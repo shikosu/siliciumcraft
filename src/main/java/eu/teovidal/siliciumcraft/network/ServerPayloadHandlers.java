@@ -7,6 +7,7 @@ import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicValidator;
@@ -72,6 +73,10 @@ public final class ServerPayloadHandlers {
         }
         if (issues.isEmpty()) {
             plan.set(ModDataComponents.LOGIC, payload.design());
+            // Le brochage du client est corrigé ici ; trop de ports : le plan reste sans brochage.
+            payload.pinout().complete(BoardPort.of(payload.design())).ifPresentOrElse(
+                    pinout -> plan.set(ModDataComponents.PINOUT, pinout),
+                    () -> plan.remove(ModDataComponents.PINOUT));
         }
         return new SaveDesignResultPayload(issues.isEmpty(), issues);
     }

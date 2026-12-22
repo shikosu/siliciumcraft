@@ -6,6 +6,7 @@ import java.util.List;
 import eu.teovidal.siliciumcraft.client.screen.ElectronicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.InventionReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.LogicEditorScreen;
+import eu.teovidal.siliciumcraft.client.screen.PinoutScreen;
 import eu.teovidal.siliciumcraft.client.screen.SheetEditorScreen;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.network.OpenEditorPayload;
@@ -16,10 +17,12 @@ import eu.teovidal.siliciumcraft.network.SaveLogicPayload;
 import eu.teovidal.siliciumcraft.progression.Invention;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -58,13 +61,19 @@ public final class ClientPayloadHandlers {
             }
         }
         Minecraft.getInstance().setScreen(new LogicEditorScreen(
-                plan.getOrDefault(ModDataComponents.LOGIC, LogicDesign.EMPTY), gates, importable, edited ->
-                        PacketDistributor.sendToServer(
-                                new SaveLogicPayload(payload.pos(), payload.hand(), edited))));
+                plan.getOrDefault(ModDataComponents.LOGIC, LogicDesign.EMPTY),
+                plan.getOrDefault(ModDataComponents.PINOUT, Pinout.EMPTY), gates, importable,
+                (edited, pinout) -> PacketDistributor.sendToServer(
+                        new SaveLogicPayload(payload.pos(), payload.hand(), edited, pinout))));
     }
 
     public static void saveDesignResult(SaveDesignResultPayload payload, IPayloadContext context) {
-        if (Minecraft.getInstance().screen instanceof SheetEditorScreen<?> editor) {
+        Screen screen = Minecraft.getInstance().screen;
+        // La réponse peut arriver alors que le joueur est déjà passé à l'écran de brochage.
+        if (screen instanceof PinoutScreen pins) {
+            screen = pins.parent();
+        }
+        if (screen instanceof SheetEditorScreen<?> editor) {
             editor.showSaveResult(payload.saved(), payload.issues());
         }
     }

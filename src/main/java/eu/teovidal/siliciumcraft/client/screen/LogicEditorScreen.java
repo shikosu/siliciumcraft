@@ -6,10 +6,11 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -20,6 +21,9 @@ import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
 import eu.teovidal.siliciumcraft.client.canvas.SiValue;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
+import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
+import eu.teovidal.siliciumcraft.sim.board.PinoutEditor;
 import eu.teovidal.siliciumcraft.sim.logic.CombinationalLoopException;
 import eu.teovidal.siliciumcraft.sim.logic.DesignWarning;
 import eu.teovidal.siliciumcraft.sim.logic.Gate;
@@ -155,26 +159,72 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private Button playButton;
     private Button pathButton;
 
+    /** Brochage : celui que le joueur modifie, celui du plan enregistré et celui en cours d'envoi. */
+    private static final class Pins {
+        private Pinout chosen;
+        private Pinout saved;
+        private Pinout sent;
+
+        Pins(Pinout initial) {
+            chosen = initial;
+            saved = initial;
+        }
+    }
+
+    private final Pins pins;
+
     /**
      * @param design     le plan à modifier
+     * @param pinout     son brochage, vide s'il n'en a pas
      * @param available  les portes inventées par le joueur
      * @param importable les autres plans logiques qu'il transporte
      * @param onSave     envoie le plan au serveur, qui répond par {@link #showSaveResult}
      */
-    public LogicEditorScreen(LogicDesign design, List<GateModel> available,
-                             List<LogicDesign> importable, Consumer<LogicDesign> onSave) {
-        this(new LogicEditor(design), design, available, importable, onSave);
+    public LogicEditorScreen(LogicDesign design, Pinout pinout, List<GateModel> available,
+                             List<LogicDesign> importable, BiConsumer<LogicDesign, Pinout> onSave) {
+        this(new LogicEditor(design), new Pins(pinout), design, available, importable, onSave);
     }
 
-    private LogicEditorScreen(LogicEditor editor, LogicDesign design, List<GateModel> available,
-                              List<LogicDesign> importable, Consumer<LogicDesign> onSave) {
-        super(Component.translatable("screen.siliciumcraft.logic.title"), editor, design, onSave);
+    private LogicEditorScreen(LogicEditor editor, Pins pins, LogicDesign design, List<GateModel> available,
+                              List<LogicDesign> importable, BiConsumer<LogicDesign, Pinout> onSave) {
+        super(Component.translatable("screen.siliciumcraft.logic.title"), editor, design, edited -> {
+            // Seuls les ports du plan partent : un port supprimé ou renommé n'alourdit pas le paquet.
+            pins.sent = pins.chosen.complete(BoardPort.of(edited)).orElse(Pinout.EMPTY);
+            onSave.accept(edited, pins.sent);
+        });
         this.editor = editor;
+        this.pins = pins;
         this.available = List.copyOf(available);
         this.importable = List.copyOf(importable);
         this.permitted = Stream.of(available.stream(), design.gateModels().stream(),
                 importable.stream().flatMap(plan -> plan.gateModels().stream()))
                 .flatMap(Function.identity()).toList();
+    }
+
+    @Override
+    public void showSaveResult(boolean saved, List<ErcIssue> found) {
+        if (saved && pins.sent != null) {
+            pins.saved = pins.sent;
+        }
+        super.showSaveResult(saved, found);
+    }
+
+    @Override
+    protected boolean unsaved() {
+        List<BoardPort> ports = BoardPort.of(editor.design());
+        return super.unsaved() || !pins.chosen.complete(ports).equals(pins.saved.complete(ports));
+    }
+
+    private void openPinout() {
+        Optional<PinoutEditor> pinout = PinoutEditor.of(pins.chosen, BoardPort.of(editor.design()));
+        if (pinout.isEmpty()) {
+            say(Component.translatable("screen.siliciumcraft.pinout.too_many"), ERROR);
+            return;
+        }
+        minecraft.setScreen(new PinoutScreen(this, pinout.get(), changed -> {
+            pins.chosen = changed;
+            closeConfirmed = false;
+        }));
     }
 
     /** Ajoute un plan transporté à la bibliothèque de puces, prêt à poser. Annulable. */
@@ -229,6 +279,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         int x = addHistoryButtons(addToolButtons(92));
         upButton = button(x + 4, 16, Component.literal("↑"), "screen.siliciumcraft.logic.up",
                 editor::up);
+        button(x + 24, 48, Component.translatable("screen.siliciumcraft.pinout.button"),
+                "screen.siliciumcraft.pinout.button_tip", this::openPinout);
 
         int bar = canvasBottom() + 3;
         playButton = barButton(PALETTE_WIDTH + 3, bar, 18, "||", "screen.siliciumcraft.logic.play",

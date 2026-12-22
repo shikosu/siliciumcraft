@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.gametest;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
@@ -15,6 +16,10 @@ import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.BoardFace;
+import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.board.PinSlot;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
 import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
@@ -77,6 +82,29 @@ public final class LogicPlanGameTests {
         SaveDesignResultPayload reply = save(player, pos, owned);
         helper.assertTrue(reply.saved(), "refusé : " + reply.issues());
         helper.assertTrue(owned.equals(plan.get(ModDataComponents.LOGIC)), "plan non écrit");
+
+        // Le brochage choisi est écrit tel quel.
+        Pinout chosen = new Pinout(Map.of("A", new PinSlot(BoardFace.TOP, 5),
+                "Y", new PinSlot(BoardFace.TOP, 5)));
+        helper.assertTrue(save(player, pos, owned, chosen).saved(), "brochage refusé");
+        helper.assertTrue(chosen.equals(plan.get(ModDataComponents.PINOUT)),
+                "brochage non écrit : " + plan.get(ModDataComponents.PINOUT));
+        // Brochage forgé : port inconnu, et port manquant. Le serveur le corrige.
+        Pinout forgedPins = new Pinout(Map.of("A", new PinSlot(BoardFace.BOTTOM, 31),
+                "ZZ", new PinSlot(BoardFace.LEFT, 0)));
+        helper.assertTrue(save(player, pos, owned, forgedPins).saved(), "brochage forgé refusé");
+        Pinout fixed = plan.get(ModDataComponents.PINOUT);
+        helper.assertTrue(fixed != null && fixed.fits(BoardPort.of(owned))
+                && fixed.slots().get("A").equals(new PinSlot(BoardFace.BOTTOM, 31)),
+                "brochage non corrigé : " + fixed);
+        // Un refus ne touche pas au brochage.
+        save(player, pos, forged, chosen);
+        helper.assertTrue(fixed.equals(plan.get(ModDataComponents.PINOUT)), "brochage modifié malgré le refus");
+        // Trop de ports pour une carte : le plan s'enregistre, sans brochage.
+        LogicDesign crowded = crowded();
+        SaveDesignResultPayload accepted = save(player, pos, crowded, chosen);
+        helper.assertTrue(accepted.saved(), "plan à nombreux ports refusé : " + accepted.issues());
+        helper.assertTrue(!plan.has(ModDataComponents.PINOUT), "brochage gardé sur un plan qui ne tient pas");
         // Un plan inachevé (ici, sans aucun fil) s'enregistre aussi : rien n'est perdu.
         LogicSheet sheet = owned.sheet();
         LogicDesign unfinished = owned.withSheet(new LogicSheet(sheet.name(), sheet.parts(), List.of()));
@@ -99,8 +127,21 @@ public final class LogicPlanGameTests {
     }
 
     private static SaveDesignResultPayload save(ServerPlayer player, BlockPos pos, LogicDesign design) {
+        return save(player, pos, design, Pinout.EMPTY);
+    }
+
+    private static SaveDesignResultPayload save(ServerPlayer player, BlockPos pos, LogicDesign design,
+                                                Pinout pinout) {
         return ServerPayloadHandlers.saveLogic(player,
-                new SaveLogicPayload(pos, InteractionHand.MAIN_HAND, design));
+                new SaveLogicPayload(pos, InteractionHand.MAIN_HAND, design, pinout));
+    }
+
+    /** Six entrées de 32 bits : une de plus que les faces d'une carte. */
+    private static LogicDesign crowded() {
+        List<LogicPart> parts = IntStream.range(0, 6)
+                .mapToObj(i -> new LogicPart(new LogicElement.Input(32), 0, 10 * i, Orientation.R0, "I" + i))
+                .toList();
+        return new LogicDesign(new LogicSheet("BUS", parts, List.of()), List.of(), List.of());
     }
 
     /** A → NOT → Y. */

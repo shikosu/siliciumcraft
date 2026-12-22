@@ -199,6 +199,11 @@ public abstract class SheetEditorScreen<D> extends Screen {
         say(Component.translatable("screen.siliciumcraft.editor." + key), WARNING);
     }
 
+    /** @return {@code true} si quelque chose reste à enregistrer */
+    protected boolean unsaved() {
+        return !design().equals(savedDesign);
+    }
+
     // ---- Barre d'outils -----------------------------------------------------------
 
     @Override
@@ -622,7 +627,7 @@ public abstract class SheetEditorScreen<D> extends Screen {
             editing.clearSelection();
         } else if (leaveLevel()) {
             return;
-        } else if (!design().equals(savedDesign) && !closeConfirmed) {
+        } else if (unsaved() && !closeConfirmed) {
             closeConfirmed = true;
             say(Component.translatable("screen.siliciumcraft.editor.unsaved"), WARNING);
         } else {
