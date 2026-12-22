@@ -222,6 +222,15 @@ def shoot_scene_phase2(out):
     render(out / "scene_phase2.png", (1.0, 2.9, -3.6), (2.0, 0.35, 1.4), lens=48, size=(1100, 620))
 
 
+def shoot_scene_phase3(out):
+    """Les trois établis côte à côte ; de face, +x est à gauche."""
+    clear()
+    floor(-1, 5, -1, 4)
+    for x, block in ((2, "electronic_workbench"), (1, "test_bench"), (0, "logic_workbench")):
+        place(block, {"facing": "north"}, x, 0, 1)
+    render(out / "scene_phase3.png", (1.5, 2.9, -2.8), (1.5, 0.45, 1.4), lens=48, size=(1100, 620))
+
+
 def shoot_front(out, label, block):
     """Vue de face à plat, pour juger la façade au pixel près."""
     clear()
@@ -245,11 +254,12 @@ def main():
         shoot_block(out, label, "copper_cable", cable_state(*connected))
     shoot_gui(out, "copper_cable", "copper_cable")
     shoot_scene(out)
-    for block in ("electronic_workbench", "test_bench"):
+    for block in ("electronic_workbench", "test_bench", "logic_workbench"):
         shoot_block(out, block, block, {"facing": "north"})
         shoot_front(out, block, block)
         shoot_gui(out, block, block)
     shoot_scene_phase2(out)
+    shoot_scene_phase3(out)
 
 
 if __name__ == "__main__":

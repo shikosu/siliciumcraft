@@ -3,7 +3,7 @@ plan électronique, fiche d'invention.
 
 Usage : python3 art/make_item_textures.py
 """
-from pixelart import BAKELITE, BLUEPRINT, BRASS, COPPER, INK, IVORY, RED, STEEL, Canvas
+from pixelart import PHOSPHOR, BAKELITE, BLUEPRINT, BRASS, COPPER, INK, IVORY, RED, STEEL, Canvas
 
 
 def copper_wire():
@@ -163,6 +163,35 @@ def schematic_plan():
     canvas.save("item/schematic_plan")
 
 
+def logic_plan():
+    """Même plan corné que schematic_plan, en vert, avec une porte ET."""
+    legend = {
+        "k": PHOSPHOR[0], "d": PHOSPHOR[1], "b": PHOSPHOR[2], "g": PHOSPHOR[3], "f": PHOSPHOR[4],
+        "W": IVORY[4], "w": IVORY[2],
+    }
+    rows = [
+        "................",
+        ".kkkkkkkkkkkk...",
+        ".kggggggggggfk..",
+        ".kgbbbbbbbbbffk.",
+        ".kgbbWWWWbbbbdk.",
+        ".kgWWWbbbWbbbdk.",
+        ".kgbbWbbbbWbbdk.",
+        ".kgbbWbbbbWWWdk.",
+        ".kgbbWbbbbWbbdk.",
+        ".kgWWWbbbWbbbdk.",
+        ".kgbbWWWWbbbbdk.",
+        ".kgbbbbbbbbbbdk.",
+        ".kgbbbbbbbbbbdk.",
+        ".kgbbbbbwwwwbdk.",
+        ".kdddddddddddddk",
+        "..kkkkkkkkkkkkk.",
+    ]
+    canvas = Canvas()
+    canvas.ascii(rows, legend)
+    canvas.save("item/logic_plan")
+
+
 def invention_sheet():
     """Fiche technique ivoire : porte ET, lignes de texte et cachet rouge."""
     legend = {
@@ -198,4 +227,5 @@ if __name__ == "__main__":
     battery()
     multimeter()
     schematic_plan()
+    logic_plan()
     invention_sheet()
