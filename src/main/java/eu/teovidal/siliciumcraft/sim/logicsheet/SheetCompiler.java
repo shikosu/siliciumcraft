@@ -5,9 +5,13 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 
 import eu.teovidal.siliciumcraft.sim.UnionFind;
 import eu.teovidal.siliciumcraft.sim.logic.Gate;
+import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
+import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.logic.InvalidCircuitException;
 import eu.teovidal.siliciumcraft.sim.logic.LogicCircuit;
 import eu.teovidal.siliciumcraft.sim.logic.NetlistCompiler;
@@ -71,10 +75,22 @@ public final class SheetCompiler {
      *                      et le détail nomme le sous-circuit en cause s'il y en a un
      */
     public static CompiledLogic compile(LogicDesign design) {
+        return compile(design, false);
+    }
+
+    /**
+     * Compile pour l'aperçu de l'éditeur : un circuit inachevé se simule quand même, les fils que
+     * personne ne pilote valant Z. Le serveur, lui, utilise toujours {@link #compile(LogicDesign)}.
+     */
+    public static CompiledLogic compilePreview(LogicDesign design) {
+        return compile(design, true);
+    }
+
+    private static CompiledLogic compile(LogicDesign design, boolean preview) {
         List<LogicCircuit> library = new ArrayList<>();
         for (LogicSheet chip : design.chips()) {
             try {
-                library.add(new SheetCompiler(design, chip, false).build());
+                library.add(new SheetCompiler(design, chip, false).build(preview));
             } catch (ErcException inChip) {
                 ErcIssue issue = inChip.issue();
                 throw new ErcException(new ErcIssue(issue.code(), new GridPoint(0, 0),
@@ -82,7 +98,7 @@ public final class SheetCompiler {
             }
         }
         SheetCompiler top = new SheetCompiler(design, design.sheet(), true);
-        LogicCircuit circuit = top.build();
+        LogicCircuit circuit = top.build(preview);
         try {
             return new CompiledLogic(NetlistCompiler.compile(circuit, library), top.nets,
                     top.wiresOfNets(), top.clocks);
@@ -157,14 +173,36 @@ public final class SheetCompiler {
 
     // ---- Éléments --------------------------------------------------------------------
 
-    private LogicCircuit build() {
+    private LogicCircuit build(boolean preview) {
         // D'abord ce qui crée son propre fil (entrées, horloges, constantes), puis le reste.
         pinsOf.forEach(this::addDriver);
         for (int bit = 0; bit < firstBit[nets.netCount()]; bit++) {
             wireOf(bits.root(bit));
         }
         pinsOf.forEach(this::addElement);
+        if (preview) {
+            tieOpenWires();
+        }
         return circuit;
+    }
+
+    /**
+     * Branche sur chaque fil sans pilote un tampon 3 états jamais validé : il sort Z, ce qui ne
+     * change rien à un fil piloté par ailleurs (sortie d'une puce).
+     */
+    private void tieOpenWires() {
+        Set<Wire> driven = new HashSet<>();
+        circuit.gates().forEach(gate -> driven.add(gate.output()));
+        circuit.inputs().forEach(port -> driven.add(port.wire()));
+        circuit.constants().forEach(constant -> driven.add(constant.wire()));
+        List<Wire> open = circuit.wires().stream().filter(wire -> !driven.contains(wire)).toList();
+        if (open.isEmpty()) {
+            return;
+        }
+        Wire zero = circuit.addConstant(INTERNAL + "zero", Signal.LOW);
+        GateSpecs specs = GateSpecs.combinational(1, 0, 0, Integer.MAX_VALUE);
+        open.forEach(wire -> circuit.addGate(
+                new Gate(INTERNAL + "open" + wire.index(), GateType.TRI_STATE, specs, wire, zero, zero)));
     }
 
     private void addDriver(LogicPart part, List<LogicPin> pins) {

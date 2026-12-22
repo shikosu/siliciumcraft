@@ -1,0 +1,767 @@
+package eu.teovidal.siliciumcraft.client.screen;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.OptionalInt;
+import java.util.function.Consumer;
+
+import org.lwjgl.glfw.GLFW;
+
+import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
+import eu.teovidal.siliciumcraft.client.canvas.Viewport;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
+import eu.teovidal.siliciumcraft.sim.sheet.SheetEditing;
+import eu.teovidal.siliciumcraft.sim.sheet.SheetGeometry;
+import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Ce que les éditeurs de schéma ont en commun : la vue, la barre d'outils, les gestes de la souris et
+ * du clavier, l'enregistrement et la barre d'état. Chaque éditeur dessine sa feuille et ses panneaux.
+ *
+ * @param <D> plan édité, <b>immuable</b>
+ */
+public abstract class SheetEditorScreen<D> extends Screen {
+
+    // ---- Disposition, en pixels d'interface ------------------------------------------
+    protected static final int TOP = 20;
+    protected static final int STATUS = 13;
+    protected static final int PROPERTIES_WIDTH = 112;
+
+    // ---- Couleurs ---------------------------------------------------------------
+    protected static final int PANEL = 0xFF23272F;
+    protected static final int PANEL_EDGE = 0xFF3A414D;
+    protected static final int SHEET = 0xFF14181E;
+    protected static final int GRID = 0xFF333A46;
+    protected static final int GRID_MAJOR = 0xFF59657A;
+    protected static final int SYMBOL = 0xFFE8E8E8;
+    protected static final int LABEL = 0xFF9FB0C4;
+    protected static final int WIRE = 0xFF7FD08A;
+    protected static final int SELECTION = 0xFFFFD54A;
+    protected static final int HOVER = 0x8840E0FF;
+    protected static final int GHOST = 0x99E8E8E8;
+    protected static final int ERROR = 0xFFFF5A52;
+    protected static final int WARNING = 0xFFFFA726;
+    protected static final int TEXT = 0xFFE0E4EA;
+    protected static final int DIM_TEXT = 0xFF9098A4;
+
+    /** Distance à une broche en dessous de laquelle on la vise, en pas de grille. */
+    protected static final double PIN_REACH = 0.45;
+    private static final long DOUBLE_CLICK_MS = 350;
+    private static final long MESSAGE_MS = 4000;
+
+    protected enum Tool { SELECT, PLACE, WIRE, PROBE }
+
+    protected enum Drag { NONE, MOVE, RECT, PAN, WIRE }
+
+    private final SheetEditing editing;
+    private final Consumer<D> onSave;
+    protected final Viewport view = new Viewport();
+
+    // ---- Interaction ------------------------------------------------------------
+    protected Tool tool = Tool.SELECT;
+    protected Orientation placeOrientation = Orientation.R0;
+    protected GridPoint wireStart;
+    /** Fil commencé sur une broche avec l'outil de sélection : on y revient une fois le fil posé. */
+    private boolean quickWire;
+    private boolean horizontalFirst = true;
+    private boolean cornerForced;
+    protected Drag drag = Drag.NONE;
+    protected double pressX;
+    protected double pressY;
+    protected boolean dragged;
+    private int lastClickedPart = -1;
+    private long lastClickMs;
+    private double lastMouseX;
+    private double lastMouseY;
+
+    // ---- Enregistrement -------------------------------------------------------------
+    private D savedDesign;
+    private D pendingSave;
+    protected List<ErcIssue> serverIssues = List.of();
+    private Component message = Component.empty();
+    private int messageColor = TEXT;
+    private long messageUntilMs;
+    protected boolean closeConfirmed;
+
+    // ---- Widgets --------------------------------------------------------------------
+    protected EditBox nameBox;
+    private Button selectButton;
+    private Button wireButton;
+    private Button undoButton;
+    private Button redoButton;
+
+    protected SheetEditorScreen(Component title, SheetEditing editing, D design, Consumer<D> onSave) {
+        super(title);
+        this.editing = editing;
+        this.onSave = onSave;
+        this.savedDesign = design;
+    }
+
+    // ---- Ce que chaque éditeur fournit -----------------------------------------
+
+    protected abstract D design();
+
+    /** À appeler après toute action : met à jour ce qui dépend du plan. */
+    protected abstract void refresh();
+
+    protected abstract int paletteWidth();
+
+    protected abstract int canvasBottom();
+
+    protected abstract boolean isPin(GridPoint point);
+
+    protected abstract List<WireSegment> wires();
+
+    /** Pose l'élément choisi dans la palette. @return {@code false} si une limite l'interdit */
+    protected abstract boolean placeAt(GridPoint point);
+
+    /** @return {@code true} si le double clic a fait quelque chose */
+    protected abstract boolean doubleClickPart(int index);
+
+    /** Clic gauche hors de la feuille et des boutons. */
+    protected abstract void clickPanel(double mouseX, double mouseY);
+
+    /** Applique les saisies en cours. */
+    protected abstract void commitFields();
+
+    /** Oublie les saisies en cours (Échap). */
+    protected abstract void revertFields();
+
+    /** @return un avertissement permanent pour la barre d'état, ou {@code null} */
+    protected Component statusWarning() {
+        return null;
+    }
+
+    protected Component issueText(ErcIssue issue) {
+        return InventionReportScreen.issueText(issue);
+    }
+
+    protected void clickProbe(GridPoint point) {
+    }
+
+    /** @return {@code true} si Échap a fait remonter d'un niveau au lieu de fermer */
+    protected boolean leaveLevel() {
+        return false;
+    }
+
+    // ---- Enregistrement ----------------------------------------------------------
+
+    /** Réponse du serveur à un enregistrement. */
+    public void showSaveResult(boolean saved, List<ErcIssue> found) {
+        serverIssues = List.copyOf(found);
+        if (saved) {
+            savedDesign = pendingSave != null ? pendingSave : savedDesign;
+            say(Component.translatable("screen.siliciumcraft.editor.saved"), WIRE);
+        } else {
+            say(Component.translatable("screen.siliciumcraft.editor.refused"), ERROR);
+        }
+        pendingSave = null;
+    }
+
+    protected void save() {
+        commitFields();
+        pendingSave = design();
+        closeConfirmed = false;
+        say(Component.translatable("screen.siliciumcraft.editor.saving"), TEXT);
+        onSave.accept(pendingSave);
+    }
+
+    protected void say(Component text, int color) {
+        message = text;
+        messageColor = color;
+        messageUntilMs = Util.getMillis() + MESSAGE_MS;
+    }
+
+    protected void refused(String key) {
+        say(Component.translatable("screen.siliciumcraft.editor." + key), WARNING);
+    }
+
+    // ---- Barre d'outils -----------------------------------------------------------
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    protected void addNameBox(int maxLength, String value) {
+        nameBox = new EditBox(font, 4, 3, 84, 14,
+                Component.translatable("screen.siliciumcraft.editor.name"));
+        nameBox.setMaxLength(maxLength);
+        nameBox.setHint(Component.translatable("screen.siliciumcraft.editor.name"));
+        nameBox.setValue(value);
+        addRenderableWidget(nameBox);
+    }
+
+    protected Button button(int x, int w, Component label, String tooltipKey, Runnable action) {
+        return button(x, w, label, Component.translatable(tooltipKey), action);
+    }
+
+    private Button button(int x, int w, Component label, Component tooltip, Runnable action) {
+        return addRenderableWidget(Button.builder(label, pressed -> {
+            action.run();
+            refresh();
+        }).bounds(x, 2, w, 16).tooltip(Tooltip.create(tooltip)).build());
+    }
+
+    /** Ajoute « Sél. » et « Fil ». @return l'abscisse du bouton suivant */
+    protected int addToolButtons(int x) {
+        selectButton = button(x, 30, Component.translatable("screen.siliciumcraft.editor.select"),
+                "screen.siliciumcraft.editor.tip.select", () -> setTool(Tool.SELECT));
+        wireButton = button(x + 31, 30, Component.translatable("screen.siliciumcraft.editor.wire"),
+                "screen.siliciumcraft.editor.tip.wire", () -> setTool(Tool.WIRE));
+        return x + 62;
+    }
+
+    /** Ajoute annuler, refaire et « Enregistrer ». @return l'abscisse qui suit « refaire » */
+    protected int addHistoryButtons(int x) {
+        undoButton = button(x, 16, Component.literal("↶"), "screen.siliciumcraft.editor.tip.undo",
+                editing::undo);
+        redoButton = button(x + 17, 16, Component.literal("↷"), "screen.siliciumcraft.editor.tip.redo",
+                editing::redo);
+        button(width - 76, 72, Component.translatable("screen.siliciumcraft.editor.save"),
+                "screen.siliciumcraft.editor.tip.save", this::save);
+        return x + 34;
+    }
+
+    protected void updateHistoryButtons() {
+        undoButton.active = editing.canUndo();
+        redoButton.active = editing.canRedo();
+    }
+
+    /** @return le bouton de l'outil actif, à souligner ; {@code null} s'il n'y en a pas */
+    protected Button activeToolButton() {
+        return switch (tool) {
+            case SELECT -> selectButton;
+            case WIRE -> wireButton;
+            case PLACE, PROBE -> null;
+        };
+    }
+
+    protected void setTool(Tool next) {
+        tool = next;
+        wireStart = null;
+        quickWire = false;
+        if (next != Tool.SELECT) {
+            editing.clearSelection();
+        }
+    }
+
+    // ---- Vue ------------------------------------------------------------------------
+
+    protected double guiScale() {
+        return minecraft.getWindow().getGuiScale();
+    }
+
+    protected int canvasRight() {
+        return width - PROPERTIES_WIDTH;
+    }
+
+    protected boolean inCanvas(double x, double y) {
+        return x >= paletteWidth() && x < canvasRight() && y >= TOP && y < canvasBottom();
+    }
+
+    /** Cadre le dessin ; une feuille vide est cadrée autour de l'origine. */
+    protected void frame(List<SheetGeometry.Box> boxes) {
+        double minX = -10;
+        double minY = -6;
+        double maxX = 10;
+        double maxY = 6;
+        if (!boxes.isEmpty()) {
+            minX = minY = Double.MAX_VALUE;
+            maxX = maxY = -Double.MAX_VALUE;
+            for (SheetGeometry.Box box : boxes) {
+                minX = Math.min(minX, box.minX());
+                minY = Math.min(minY, box.minY());
+                maxX = Math.max(maxX, box.maxX());
+                maxY = Math.max(maxY, box.maxY());
+            }
+        }
+        double s = guiScale();
+        view.fit(minX, minY, maxX, maxY, paletteWidth() * s, TOP * s,
+                (canvasRight() - paletteWidth()) * s, (canvasBottom() - TOP) * s, (int) (8 * s));
+    }
+
+    protected double gridX(double mouseX) {
+        return view.gridX(mouseX * guiScale());
+    }
+
+    protected double gridY(double mouseY) {
+        return view.gridY(mouseY * guiScale());
+    }
+
+    protected static GridPoint snap(double x, double y) {
+        return new GridPoint((int) Math.round(x), (int) Math.round(y));
+    }
+
+    // ---- Souris -----------------------------------------------------------------------
+
+    private boolean isConnectionPoint(GridPoint point) {
+        return isPin(point) || wires().stream().anyMatch(wire -> wire.contains(point));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        closeConfirmed = false;
+        if (!(getFocused() instanceof EditBox box && box.isMouseOver(mouseX, mouseY))) {
+            commitFields();
+            refresh();
+        }
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            if (!(getFocused() instanceof EditBox)) {
+                setFocused(null); // sinon Entrée ou Espace réappuierait sur le bouton
+            }
+            return true;
+        }
+        setFocused(null);
+        pressX = mouseX;
+        pressY = mouseY;
+        dragged = false;
+        if (inCanvas(mouseX, mouseY)) {
+            if (button == 0) {
+                clickSheet(gridX(mouseX), gridY(mouseY));
+            } else {
+                drag = Drag.PAN;
+            }
+        } else if (button == 0) {
+            clickPanel(mouseX, mouseY);
+        }
+        refresh();
+        return true;
+    }
+
+    private void clickSheet(double x, double y) {
+        GridPoint point = snap(x, y);
+        switch (tool) {
+            case PLACE -> {
+                if (!placeAt(point)) {
+                    refused("limit");
+                }
+                editing.clearSelection();
+            }
+            case PROBE -> clickProbe(point);
+            case WIRE -> {
+                if (wireStart == null) {
+                    startWire(point);
+                } else {
+                    endWire(point);
+                }
+                drag = Drag.WIRE;
+            }
+            case SELECT -> select(x, y, point);
+        }
+    }
+
+    private void select(double x, double y, GridPoint point) {
+        if (!hasShiftDown() && isPin(point)
+                && Math.hypot(x - point.x(), y - point.y()) <= PIN_REACH) {
+            editing.clearSelection();
+            tool = Tool.WIRE;
+            quickWire = true;
+            startWire(point);
+            drag = Drag.WIRE;
+            return;
+        }
+        OptionalInt part = editing.partAt(x, y);
+        if (part.isPresent()) {
+            int index = part.getAsInt();
+            boolean twice = index == lastClickedPart
+                    && Util.getMillis() - lastClickMs < DOUBLE_CLICK_MS;
+            lastClickedPart = index;
+            lastClickMs = Util.getMillis();
+            if (hasShiftDown()) {
+                editing.togglePartSelection(index);
+                return;
+            }
+            if (!editing.selectedParts().contains(index)) {
+                editing.selectPart(index);
+            }
+            if (twice && doubleClickPart(index)) {
+                lastClickedPart = -1;
+                return;
+            }
+            drag = Drag.MOVE;
+            return;
+        }
+        OptionalInt wire = editing.wireAt(x, y);
+        if (wire.isPresent()) {
+            if (!editing.selectedWires().contains(wire.getAsInt())) {
+                editing.selectWire(wire.getAsInt());
+            }
+            drag = Drag.MOVE;
+            return;
+        }
+        editing.clearSelection();
+        drag = Drag.RECT;
+    }
+
+    private void startWire(GridPoint point) {
+        wireStart = point;
+        cornerForced = false;
+    }
+
+    private void endWire(GridPoint point) {
+        if (point.equals(wireStart)) {
+            cancelWire();
+            return;
+        }
+        boolean connects = isConnectionPoint(point);
+        if (!editing.addWire(wireStart, point, corner(point))) {
+            refused("limit");
+            cancelWire();
+        } else if (connects) {
+            cancelWire();
+        } else {
+            startWire(point); // fil en l'air : on continue depuis son bout
+        }
+    }
+
+    private void cancelWire() {
+        wireStart = null;
+        if (quickWire) {
+            quickWire = false;
+            tool = Tool.SELECT;
+        }
+    }
+
+    /** Sens du coude : le plus long côté d'abord, sauf si le joueur l'a choisi avec F. */
+    private boolean corner(GridPoint end) {
+        return cornerForced ? horizontalFirst
+                : Math.abs(end.x() - wireStart.x()) >= Math.abs(end.y() - wireStart.y());
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (drag == Drag.NONE) {
+            return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+        }
+        dragged |= Math.hypot(mouseX - pressX, mouseY - pressY) > 3;
+        if (drag == Drag.PAN && dragged) {
+            view.pan(dx * guiScale(), dy * guiScale());
+        }
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        Drag finished = drag;
+        drag = Drag.NONE;
+        switch (finished) {
+            case MOVE -> {
+                GridPoint delta = moveDelta(mouseX, mouseY);
+                if (dragged && (delta.x() != 0 || delta.y() != 0)
+                        && !editing.move(delta.x(), delta.y())) {
+                    refused("limit");
+                }
+            }
+            case RECT -> {
+                if (dragged) {
+                    editing.selectRect(gridX(pressX), gridY(pressY), gridX(mouseX), gridY(mouseY));
+                }
+            }
+            case WIRE -> {
+                if (dragged && wireStart != null && inCanvas(mouseX, mouseY)) {
+                    endWire(snap(gridX(mouseX), gridY(mouseY)));
+                }
+            }
+            case PAN -> {
+                if (!dragged && button == 1) { // clic droit sans glisser : quitte l'outil
+                    escapeTool();
+                }
+            }
+            case NONE -> {
+                return super.mouseReleased(mouseX, mouseY, button);
+            }
+        }
+        refresh();
+        return true;
+    }
+
+    protected GridPoint moveDelta(double mouseX, double mouseY) {
+        return snap(gridX(mouseX) - gridX(pressX), gridY(mouseY) - gridY(pressY));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (inCanvas(mouseX, mouseY)) {
+            view.zoom(scrollY, mouseX * guiScale(), mouseY * guiScale());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    // ---- Clavier ------------------------------------------------------------------------
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        char letter = hasControlDown() || (modifiers & GLFW.GLFW_MOD_CONTROL) != 0
+                ? layoutLetter(keyCode, scanCode) : 0;
+        if (letter == 's') {
+            save();
+            refresh();
+            return true;
+        }
+        if (getFocused() instanceof EditBox) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                commitFields();
+                setFocused(null);
+                refresh();
+            } else if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                setFocused(null);
+                revertFields();
+                refresh();
+            } else {
+                super.keyPressed(keyCode, scanCode, modifiers);
+            }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            escape();
+        } else if (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+            editing.delete();
+        } else if (letter == 'z') {
+            editing.undo();
+        } else if (letter == 'y') {
+            editing.redo();
+        } else if (letter == 'd') {
+            editing.duplicate();
+        } else {
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        refresh();
+        return true;
+    }
+
+    /** Lettre gravée sur la touche : les codes GLFW, eux, suivent la disposition américaine. */
+    private static char layoutLetter(int keyCode, int scanCode) {
+        String name = GLFW.glfwGetKeyName(keyCode, scanCode);
+        if (name != null && name.length() == 1) {
+            return Character.toLowerCase(name.charAt(0));
+        }
+        return keyCode >= GLFW.GLFW_KEY_A && keyCode <= GLFW.GLFW_KEY_Z
+                ? (char) ('a' + keyCode - GLFW.GLFW_KEY_A) : 0;
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        if (getFocused() instanceof EditBox) {
+            return super.charTyped(codePoint, modifiers);
+        }
+        if (!typed(Character.toLowerCase(codePoint))) {
+            return false;
+        }
+        refresh();
+        return true;
+    }
+
+    /** Raccourci d'une lettre. @return {@code false} s'il n'y en a pas pour elle */
+    protected boolean typed(char letter) {
+        boolean placing = tool == Tool.PLACE;
+        switch (letter) {
+            case 'r' -> {
+                if (placing) {
+                    placeOrientation = placeOrientation.rotated();
+                } else {
+                    editing.rotate();
+                }
+            }
+            case 'f' -> {
+                if (placing) {
+                    placeOrientation = placeOrientation.flipped();
+                } else if (wireStart != null) {
+                    horizontalFirst = !corner(snap(gridX(lastMouseX), gridY(lastMouseY)));
+                    cornerForced = true;
+                } else {
+                    editing.flip();
+                }
+            }
+            case 'w' -> setTool(Tool.WIRE);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void escapeTool() {
+        if (wireStart != null) {
+            cancelWire();
+        } else {
+            setTool(Tool.SELECT);
+        }
+    }
+
+    private void escape() {
+        if (tool != Tool.SELECT) {
+            escapeTool();
+        } else if (editing.hasSelection()) {
+            editing.clearSelection();
+        } else if (leaveLevel()) {
+            return;
+        } else if (!design().equals(savedDesign) && !closeConfirmed) {
+            closeConfirmed = true;
+            say(Component.translatable("screen.siliciumcraft.editor.unsaved"), WARNING);
+        } else {
+            onClose();
+        }
+    }
+
+    // ---- Dessin ---------------------------------------------------------------------
+
+    /** Fond uni : le flou de Minecraft rendrait la feuille illisible. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int palette = paletteWidth();
+        graphics.fill(0, 0, width, height, PANEL);
+        graphics.fill(palette, TOP, canvasRight(), canvasBottom(), SHEET);
+        graphics.fill(0, TOP - 1, width, TOP, PANEL_EDGE);
+        graphics.fill(palette - 1, TOP, palette, height - STATUS, PANEL_EDGE);
+        graphics.fill(canvasRight(), TOP, canvasRight() + 1, height - STATUS, PANEL_EDGE);
+        graphics.fill(palette, canvasBottom(), canvasRight(), canvasBottom() + 1, PANEL_EDGE);
+        graphics.fill(0, height - STATUS, width, height - STATUS + 1, PANEL_EDGE);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    protected void drawToolMarker(GuiGraphics graphics) {
+        Button active = activeToolButton();
+        if (active != null) {
+            graphics.fill(active.getX() + 1, 17, active.getX() + active.getWidth() - 1, 19, SELECTION);
+        }
+    }
+
+    protected void drawGrid(CanvasPainter painter) {
+        double s = guiScale();
+        painter.grid(view, paletteWidth() * s, TOP * s, canvasRight() * s, canvasBottom() * s,
+                GRID, GRID_MAJOR);
+    }
+
+    protected void wire(CanvasPainter painter, WireSegment wire, double width, int color) {
+        painter.line(view.screenX(wire.x1()), view.screenY(wire.y1()),
+                view.screenX(wire.x2()), view.screenY(wire.y2()), width, color);
+    }
+
+    /** Point de jonction (3 branches ou plus) ou bout libre (1 branche). */
+    protected void drawEnd(CanvasPainter painter, GridPoint point, int branches, int junctionColor) {
+        int thick = CanvasPainter.stroke(view.step());
+        double px = view.screenX(point.x());
+        double py = view.screenY(point.y());
+        if (branches >= 3) {
+            painter.disc(px, py, thick * 2.2, junctionColor);
+        } else if (branches == 1) {
+            double r = thick * 2;
+            painter.frame(px - r, py - r, px + r, py + r, Math.max(1, thick / 2.0), WARNING);
+        }
+    }
+
+    /** Repère et valeur, au-dessus d'un composant couché ou à droite d'un composant debout. */
+    protected void label(CanvasPainter painter, SheetGeometry.Box box, String ref, String value,
+                         int color) {
+        double step = view.step();
+        int scale = step < 12 ? 1 : (int) Math.max(1, Math.round(guiScale() * step / 24));
+        if (box.maxX() - box.minX() >= box.maxY() - box.minY()) {
+            painter.text((ref + " " + value).strip(),
+                    view.screenX((box.minX() + box.maxX()) / 2),
+                    view.screenY(box.minY()) - font.lineHeight * scale / 2.0, scale, color);
+        } else {
+            double left = view.screenX(box.maxX()) + 2 * scale;
+            double middle = view.screenY((box.minY() + box.maxY()) / 2);
+            painter.textAt(ref, left, middle - (value.isEmpty() ? 4 : font.lineHeight) * scale, scale,
+                    color);
+            if (!value.isEmpty()) {
+                painter.textAt(value, left, middle + scale, scale, color);
+            }
+        }
+    }
+
+    /** Ce qui n'est pas encore posé : curseur, fil en cours, rectangle de sélection. */
+    protected void drawGesture(CanvasPainter painter, int mouseX, int mouseY, GridPoint cursor,
+                               boolean over) {
+        double s = guiScale();
+        int thick = CanvasPainter.stroke(view.step());
+        if ((tool == Tool.WIRE || tool == Tool.PROBE) && over) {
+            double r = thick * 2.5;
+            painter.frame(view.screenX(cursor.x()) - r, view.screenY(cursor.y()) - r,
+                    view.screenX(cursor.x()) + r, view.screenY(cursor.y()) + r, thick, SELECTION);
+        }
+        if (wireStart != null && over) {
+            SheetGeometry.route(wireStart, cursor, corner(cursor))
+                    .forEach(segment -> wire(painter, segment, thick, SELECTION));
+        }
+        if (drag == Drag.RECT && dragged) {
+            double x0 = Math.min(pressX, mouseX) * s;
+            double y0 = Math.min(pressY, mouseY) * s;
+            double x1 = Math.max(pressX, mouseX) * s;
+            double y1 = Math.max(pressY, mouseY) * s;
+            painter.rect(x0, y0, x1, y1, 0x30FFD54A);
+            painter.frame(x0, y0, x1, y1, s, SELECTION);
+        }
+    }
+
+    /** Pastille « ! » sur un défaut. */
+    protected void drawErrorMarker(CanvasPainter painter, GridPoint at) {
+        double s = guiScale();
+        double step = view.step();
+        double px = view.screenX(at.x()) - step * 0.7;
+        double py = view.screenY(at.y()) - step * 0.7;
+        painter.disc(px, py, Math.max(5 * s, step * 0.45), ERROR);
+        painter.text("!", px + s / 2, py, (int) s, 0xFFFFFFFF);
+    }
+
+    /** Titre et raccourcis, quand rien n'est sélectionné, ou nombre d'éléments sélectionnés. */
+    protected void drawHelp(GuiGraphics graphics, int y, String helpKey) {
+        int x = canvasRight() + 4;
+        int count = editing.selectedParts().size() + editing.selectedWires().size();
+        Component title = count > 0
+                ? Component.translatable("screen.siliciumcraft.editor.selection", count)
+                : Component.translatable("screen.siliciumcraft.editor.help");
+        graphics.drawString(font, title, x, y, SELECTION, false);
+        y += 14;
+        for (var line : font.split(Component.translatable(helpKey), PROPERTIES_WIDTH - 8)) {
+            if (y + 9 > height - STATUS) {
+                break;
+            }
+            graphics.drawString(font, line, x, y, DIM_TEXT, false);
+            y += 10;
+        }
+    }
+
+    protected void drawStatus(GuiGraphics graphics, List<ErcIssue> found) {
+        Component text;
+        int color;
+        if (Util.getMillis() < messageUntilMs) {
+            text = message;
+            color = messageColor;
+        } else if (!found.isEmpty()) {
+            ErcIssue first = found.getFirst();
+            text = found.size() == 1 ? issueText(first)
+                    : Component.translatable("screen.siliciumcraft.editor.more", issueText(first),
+                            found.size() - 1);
+            color = first.code().severity() == ErcIssue.Severity.ERROR ? ERROR : WARNING;
+        } else if (statusWarning() != null) {
+            text = statusWarning();
+            color = WARNING;
+        } else {
+            text = Component.translatable("screen.siliciumcraft.editor.tool."
+                    + tool.name().toLowerCase(Locale.ROOT));
+            color = DIM_TEXT;
+        }
+        graphics.drawString(font, font.plainSubstrByWidth(text.getString(), width - 8), 4,
+                height - STATUS + 3, color, false);
+    }
+}

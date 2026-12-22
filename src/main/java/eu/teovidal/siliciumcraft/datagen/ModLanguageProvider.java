@@ -64,6 +64,7 @@ class ModLanguageProvider extends LanguageProvider {
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);
         addScreenTexts(ScreenTexts.REPORT);
+        addScreenTexts(ScreenTexts.LOGIC);
     }
 
     private void addScreenTexts(List<ScreenTexts.Text> texts) {
