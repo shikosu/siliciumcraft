@@ -69,6 +69,12 @@ public class FeToGridConverterBlockEntity extends GridDeviceBlockEntity {
         return new GridTerminal.Source(emfV, emfV * emfV / (4.0 * MAX_POWER_W));
     }
 
+    /** L'énergie fournie n'est prélevée dans le tampon que par le ticker. */
+    @Override
+    protected boolean needsTickingToSupply() {
+        return true;
+    }
+
     /** @return le tampon FE vu depuis cette face, ou {@code null} si elle n'a pas de prise FE */
     @Nullable
     public IEnergyStorage energyStorage(@Nullable Direction side) {

@@ -31,6 +31,11 @@ final class GridNetwork {
     private final List<GridBlockEntity> nodes = new ArrayList<>();
     private final List<GridNetlist.Link> links = new ArrayList<>();
 
+    /** Sources qui ne débitent que si leur chunk est simulé. */
+    private final List<GridDeviceBlockEntity> tickedSources = new ArrayList<>();
+    /** Pour chacune, ce que valait {@code canSupply()} au dernier calcul. */
+    private boolean[] suppliedAtLastSolve;
+
     /** Évite de répéter la même erreur dans le journal ; remis à faux dès qu'un calcul réussit. */
     private boolean failureLogged;
 
@@ -68,6 +73,27 @@ final class GridNetwork {
                 }
             }
         }
+        for (GridBlockEntity node : nodes) {
+            if (node instanceof GridDeviceBlockEntity device && device.needsTickingToSupply()) {
+                tickedSources.add(device);
+            }
+        }
+        suppliedAtLastSolve = new boolean[tickedSources.size()];
+    }
+
+    /**
+     * La zone simulée change quand les joueurs se déplacent, sans aucun évènement de bloc :
+     * on compare donc à chaque tick. Coût : une recherche par source, rien pour les câbles.
+     *
+     * @return vrai si une source est entrée dans la zone simulée ou en est sortie
+     */
+    boolean supplyChanged() {
+        for (int i = 0; i < tickedSources.size(); i++) {
+            if (tickedSources.get(i).canSupply() != suppliedAtLastSolve[i]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Il faut une prise de chaque côté, et un câble : deux appareils accolés ne se relient pas. */
@@ -104,12 +130,15 @@ final class GridNetwork {
         GridTerminal[] terminals = new GridTerminal[nodes.size()]; // null pour un câble
         int[] terminalIndex = new int[nodes.size()]; // numéro de la source ou de la charge dans la netlist
         GridSolution solution;
+        for (int i = 0; i < tickedSources.size(); i++) {
+            suppliedAtLastSolve[i] = tickedSources.get(i).canSupply();
+        }
         try {
             nodes.forEach(node -> netlist.addNode());
             links.forEach(link -> netlist.addLink(link.nodeA(), link.nodeB(), link.ohms()));
             for (int i = 0; i < nodes.size(); i++) {
                 if (nodes.get(i) instanceof GridDeviceBlockEntity device) {
-                    terminals[i] = device.terminal();
+                    terminals[i] = device.canSupply() ? device.terminal() : GridTerminal.OPEN;
                     terminalIndex[i] = switch (terminals[i]) {
                         case GridTerminal.Source source -> netlist.addSource(i, source.emfV(), source.internalOhm());
                         case GridTerminal.Load load -> netlist.addLoad(i, load.ohms());

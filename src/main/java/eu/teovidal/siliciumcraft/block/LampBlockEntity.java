@@ -41,7 +41,9 @@ public class LampBlockEntity extends GridDeviceBlockEntity {
         super.onGridSolved(voltageV, currentA);
         boolean lit = voltageV * currentA >= LIT_POWER_FRACTION * NOMINAL_W;
         BlockState state = getBlockState();
-        if (!isRemoved() && state.getValue(LampBlock.LIT) != lit) {
+        // isLoaded : pendant le déchargement d'un grand réseau, ce chunk peut déjà être sorti de
+        // la zone chargée ; setBlock le ferait alors recharger.
+        if (!isRemoved() && level.isLoaded(worldPosition) && state.getValue(LampBlock.LIT) != lit) {
             // UPDATE_CLIENTS : envoie le nouvel état aux joueurs. UPDATE_KNOWN_SHAPE : ne consulte
             // pas les blocs voisins, ce qui chargerait leur chunk si la lampe est au bord de la
             // zone chargée (en contrepartie, un observateur ne voit pas la lampe changer).

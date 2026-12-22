@@ -41,6 +41,12 @@ public class HandCrankDynamoBlockEntity extends GridDeviceBlockEntity {
         return spinTicksLeft > 0 ? SPINNING : GridTerminal.OPEN;
     }
 
+    /** La rotation n'est décomptée que par le ticker. */
+    @Override
+    protected boolean needsTickingToSupply() {
+        return true;
+    }
+
     /** Tour de manivelle : relance la rotation pour sa durée complète. */
     public void crank() {
         boolean wasStopped = spinTicksLeft == 0;

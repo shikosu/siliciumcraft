@@ -5,8 +5,11 @@ import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.sim.grid.CableSpec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * Câble posé : garde sa chaleur, en plus de la tension et du courant.
@@ -57,9 +60,24 @@ public class CableBlockEntity extends GridBlockEntity {
         double newHeatJ = spec().heatAfterJ(heatJ, jouleW, timeStepS);
         if (newHeatJ != heatJ) {
             heatJ = newHeatJ;
-            // Marque le chunk à sauvegarder. setChanged() préviendrait en plus les comparateurs
-            // voisins, ce qui est inutile et coûteux à chaque tick.
-            level.blockEntityChanged(worldPosition);
+            markChunkUnsaved();
+        }
+    }
+
+    /**
+     * Marque le chunk à sauvegarder, sans le retenir en mémoire. {@code setChanged()} et
+     * {@code Level.blockEntityChanged} passent par {@code getChunkAt}, qui pose un ticket de
+     * chargement : appelé à chaque tick, il empêcherait le chunk d'un câble chaud de jamais se
+     * décharger. {@code getChunkNow} ne renvoie que ce qui est déjà là, sans ticket.
+     */
+    private void markChunkUnsaved() {
+        if (level instanceof ServerLevel serverLevel) {
+            LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(
+                    SectionPos.blockToSectionCoord(worldPosition.getX()),
+                    SectionPos.blockToSectionCoord(worldPosition.getZ()));
+            if (chunk != null) {
+                chunk.setUnsaved(true);
+            }
         }
     }
 

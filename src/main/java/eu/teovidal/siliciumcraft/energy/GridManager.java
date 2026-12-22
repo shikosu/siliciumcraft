@@ -58,6 +58,14 @@ public final class GridManager {
         }
     }
 
+    /**
+     * @return vrai si le bloc à cette position fait partie des blocs de réseau chargés (pour
+     *         les tests et le diagnostic)
+     */
+    public boolean isTracked(BlockPos pos) {
+        return members.containsKey(pos);
+    }
+
     // ---- Signalements des blocs ------------------------------------------------
 
     void add(GridBlockEntity node) {
@@ -87,6 +95,11 @@ public final class GridManager {
 
     private void tick(ServerLevel level) {
         rebuildChangedNetworks();
+        for (GridNetwork network : networks) {
+            if (network.supplyChanged()) {
+                networksToSolve.add(network);
+            }
+        }
         solvePendingNetworks();
         // « /tick freeze » arrête les machines : la chaleur doit s'arrêter aussi.
         if (ServerConfig.CABLE_OVERHEAT.get() && level.tickRateManager().runsNormally()) {
@@ -163,7 +176,11 @@ public final class GridManager {
             }
         }
         for (CableBlockEntity cable : melting) {
-            melt(level, cable.getBlockPos());
+            // Hors de la zone simulée, rien ne se casse : retirer le bloc préviendrait ses
+            // voisins, ce qui peut recharger un chunk en cours de déchargement.
+            if (level.shouldTickBlocksAt(cable.getBlockPos())) {
+                melt(level, cable.getBlockPos());
+            }
         }
     }
 
