@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.energy.GridManager;
+import eu.teovidal.siliciumcraft.progression.PlayerInventions;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -26,6 +27,17 @@ public final class ModAttachments {
      */
     public static final Supplier<AttachmentType<GridManager>> GRID_MANAGER =
             ATTACHMENT_TYPES.register("grid_manager", () -> AttachmentType.builder(GridManager::new).build());
+
+    /**
+     * Inventions d'un joueur : sauvegardées avec lui, conservées à sa mort, et envoyées à son
+     * seul client.
+     */
+    public static final Supplier<AttachmentType<PlayerInventions>> INVENTIONS =
+            ATTACHMENT_TYPES.register("inventions", () -> AttachmentType.builder(() -> PlayerInventions.EMPTY)
+                    .serialize(PlayerInventions.CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> holder == to, PlayerInventions.STREAM_CODEC)
+                    .build());
 
     private ModAttachments() {
         // Classe utilitaire : pas d'instance.

@@ -4,10 +4,12 @@ import java.util.List;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.CableBlock;
+import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlock;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlock;
 import eu.teovidal.siliciumcraft.block.LampBlock;
+import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -53,6 +55,12 @@ public final class ModBlocks {
 
     public static final DeferredBlock<GridToFeConverterBlock> GRID_TO_FE_CONVERTER =
             BLOCKS.registerBlock("grid_to_fe_converter", GridToFeConverterBlock::new, machine());
+
+    public static final DeferredBlock<ElectronicWorkbenchBlock> ELECTRONIC_WORKBENCH =
+            BLOCKS.registerBlock("electronic_workbench", ElectronicWorkbenchBlock::new, machine());
+
+    public static final DeferredBlock<TestBenchBlock> TEST_BENCH =
+            BLOCKS.registerBlock("test_bench", TestBenchBlock::new, machine());
 
     private ModBlocks() {
         // Classe utilitaire : pas d'instance.

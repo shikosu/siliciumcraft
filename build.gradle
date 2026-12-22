@@ -107,6 +107,10 @@ neoForge {
     }
 }
 
+// Les tests des codecs (paquetages design, progression, network) ont besoin des classes de
+// Minecraft et de NeoForge. Ceux de sim n'en importent aucune (voir PureJavaTest).
+neoForge.addModdingDependenciesTo(sourceSets.test)
+
 // Sets up a dependency configuration called 'localRuntime'.
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is

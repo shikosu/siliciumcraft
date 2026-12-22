@@ -1,0 +1,30 @@
+package eu.teovidal.siliciumcraft.network;
+
+import eu.teovidal.siliciumcraft.client.ClientPayloadHandlers;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/** Déclaration des paquets du mod. Les réceptions s'exécutent sur le fil principal (par défaut). */
+public final class ModNetworking {
+
+    /** Version du protocole : à changer si le format d'un paquet change. */
+    private static final String PROTOCOL = "1";
+
+    private ModNetworking() {
+        // Classe utilitaire : pas d'instance.
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar(PROTOCOL);
+        registrar.playToServer(SaveDesignPayload.TYPE, SaveDesignPayload.STREAM_CODEC,
+                ServerPayloadHandlers::saveDesign);
+        // Des lambdas et non des références de méthode : un serveur dédié ne charge ainsi jamais
+        // la classe client.
+        registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.openEditor(payload, context));
+        registrar.playToClient(SaveDesignResultPayload.TYPE, SaveDesignResultPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.saveDesignResult(payload, context));
+        registrar.playToClient(BenchReportPayload.TYPE, BenchReportPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.benchReport(payload, context));
+    }
+}

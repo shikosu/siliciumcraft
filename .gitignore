@@ -38,3 +38,6 @@ run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
+# Journaux écrits par les tests qui chargent les classes de Minecraft
+logs/

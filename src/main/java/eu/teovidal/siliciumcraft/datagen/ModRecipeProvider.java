@@ -124,5 +124,40 @@ class ModRecipeProvider extends RecipeProvider {
                 .define('R', Tags.Items.DUSTS_REDSTONE)
                 .unlockedBy("has_copper_cable", has(ModItems.COPPER_CABLE))
                 .save(output);
+
+        // Phase 2 : recettes provisoires, à équilibrer.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, ModItems.SCHEMATIC_PLAN)
+                .requires(Items.PAPER)
+                .requires(Tags.Items.DYES_BLUE) // papier à plans
+                .unlockedBy("has_paper", has(Items.PAPER))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.INVENTION_SHEET)
+                .requires(Items.PAPER)
+                .requires(Tags.Items.DYES_BLACK)
+                .unlockedBy("has_paper", has(Items.PAPER))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.ELECTRONIC_WORKBENCH)
+                .pattern("WRW")
+                .pattern("PTP")
+                .pattern("P P")
+                .define('W', ModItems.COPPER_WIRE)
+                .define('R', ModItems.RESISTOR)
+                .define('P', ItemTags.PLANKS)
+                .define('T', Items.CRAFTING_TABLE)
+                .unlockedBy("has_resistor", has(ModItems.RESISTOR))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.TEST_BENCH)
+                .pattern("WMW")
+                .pattern("IBI")
+                .pattern("I I")
+                .define('W', ModItems.COPPER_WIRE)
+                .define('M', ModItems.MULTIMETER)
+                .define('B', ModItems.BATTERY)
+                .define('I', Tags.Items.INGOTS_IRON)
+                .unlockedBy("has_multimeter", has(ModItems.MULTIMETER))
+                .save(output);
     }
 }
