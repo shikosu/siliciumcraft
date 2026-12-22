@@ -459,11 +459,272 @@ def test_bench():
     facing_block(name)
 
 
+# ------------------------------------------------------- phase 4 : carte (PCB)
+
+GLOWING = {"shade": False, "neoforge_data": {"block_light": 13, "sky_light": 13}}
+
+
+def lit_block(name, textures, elements_of):
+    """Bloc orientable à propriété « lit » : deux modèles, huit variantes."""
+    for model, lit in ((name, False), (f"{name}_lit", True)):
+        elements = elements_of(lit)
+        used = {f["texture"][1:] for e in elements for f in e["faces"].values()}
+        block_model(model, textures={k: tex(v) for k, v in textures(lit).items() if k in used or k == "particle"},
+                    elements=elements)
+    write(f"blockstates/{name}", {"variants": {
+        f"facing={facing},lit={'true' if lit else 'false'}":
+            {"model": tex(f"{name}_lit" if lit else name), **({"y": angle} if angle else {})}
+        for facing, angle in FACING_ROTATION.items() for lit in (False, True)}})
+    write(f"models/item/{name}", {"parent": tex(name)})
+
+
+def pcb():
+    part = "#parts"
+
+    def elements(lit):
+        # Stratifié ; son chant est la première ligne de l'atlas.
+        board = patch((0, 0, 0), (16, 1, 16), part, (0, 0), skip=("up", "down"), cull=SIDES)
+        board["faces"]["up"] = region("up", (0, 0, 0), (16, 1, 16), 0, 0, "#board")
+        board["faces"]["down"] = region("down", (0, 0, 0), (16, 1, 16), 0, 0, "#board", "down")
+        result = [board]
+
+        def add(lo, hi, side, top, **extra):
+            result.append(patch(lo, hi, part, side, skip=("down",), per={"up": top}, **extra))
+
+        # Contacts dorés au milieu de l'avant et des deux côtés.
+        for k in (5, 7, 10):
+            add((k, 1, 0), (k + 1, 1.5, 2), (10, 12), (10, 12))
+            add((0, 1, k), (2, 1.5, k + 1), (10, 12), (10, 12))
+            add((14, 1, k), (16, 1.5, k + 1), (10, 12), (10, 12))
+        # Bornier d'alimentation à l'arrière : rouge puis noir.
+        add((4.5, 1, 13), (8, 3, 16), (4, 10), (4, 7))
+        add((8, 1, 13), (11.5, 3, 16), (8, 10), (8, 7))
+        # Connecteur vertical central et ses quatre broches (seul point à 6 px).
+        add((5.5, 1, 6), (10.5, 4, 10), (5, 12), (0, 12))
+        for x in (6.5, 8.75):
+            for z in (6.75, 8.5):
+                add((x, 4, z), (x + 0.75, 6, z + 0.75), (10, 12), (10, 12))
+        # Deux circuits DIP en long et un en large.
+        for lo, hi in (((11, 1, 2.5), (13.5, 2.5, 8.5)), ((2.5, 1, 7), (5, 2.5, 13))):
+            result.append(patch(lo, hi, part, (3, 3), skip=("down",),
+                                per={"up": (0, 1), "west": (3, 1), "east": (3, 1)}))
+        add((6, 1, 2), (10, 2.5, 4), (3, 1), (9, 1))
+        # Condensateurs et résistances.
+        for x, z, h in ((2.5, 2.5, 3.5), (11.5, 10.5, 3.5), (5.5, 11, 3)):
+            add((x, 1, z), (x + 2, h, z + 2), (2, 7), (0, 7))
+        for x, z in ((2.5, 5), (11.5, 9)):
+            add((x, 1, z), (x + 2.5, 1.5, z + 1), (12, 7), (12, 7))
+        # Voyant : à l'avant, à gauche vu de face.
+        u = 14 if lit else 12
+        add((13, 1, 1), (15, 2.5, 3), (u, 9), (u, 9), **(GLOWING if lit else {}))
+        return result
+
+    lit_block("pcb", lambda lit: {"particle": "pcb_board", "board": "pcb_board", "parts": "pcb_parts"}, elements)
+
+
+# ---------------------------------------------------------- phase 4 : machines
+
+def solid(lo, hi, material, skip=("down",), **extra):
+    """Pavé d'une seule matière, lue depuis le coin haut gauche."""
+    return patch(lo, hi, f"#{material}", skip=skip, **extra)
+
+
+def lamp_box(lo, hi, lit, on="lamp_on", off="lamp_off", skip=()):
+    return solid(lo, hi, on if lit else off, skip=skip, **(GLOWING if lit else {}))
+
+
+def casing(lit):
+    """Meuble commun : socle (z = 1 à 16), coffret arrière à prise, voyant et boutons."""
+    lo, hi = (0, 0, 1), (16, 6, 16)
+    base = patch(lo, hi, "#side", (0, 10), cull=("east", "west", "south", "down"),
+                 per={"north": (0, 10, "#front"), "up": (0, 0, "#top"), "down": (0, 0, "#top")})
+    # Le dos se lit à sa place dans la texture (u = x, v = 16 − y) : prise continue.
+    base["faces"]["south"] = region("south", lo, hi, 0, 10, "#back", "south")
+    lo, hi = (3, 6, 13), (13, 14, 16)
+    cabinet = patch(lo, hi, "#side", (3, 2), skip=("down",), cull=("south",), per={"up": (0, 0, "#top")})
+    cabinet["faces"]["south"] = region("south", lo, hi, 3, 2, "#back", "south")
+    return [base, cabinet,
+            lamp_box((12, 2, 0), (14, 4, 1), lit, skip=("south",)),          # voyant (à gauche vu de face)
+            solid((4, 2.5, 0.5), (5.5, 4, 1), "red", skip=("south",)),
+            solid((1.5, 2.5, 0.5), (3, 4, 1), "black", skip=("south",))]
+
+
+MACHINE_TEXTURES = {
+    "particle": "machine_side", "side": "machine_side", "front": "machine_front", "top": "machine_top",
+    "back": "machine_back", **{m: f"machine_{m}" for m in (
+        "steel", "iron", "black", "brass", "red", "copper", "lamp_off", "lamp_on", "heat", "uv_off", "uv_on")},
+}
+
+
+def machine(name, body, extra=lambda lit: {}):
+    lit_block(name, lambda lit: {**MACHINE_TEXTURES, **extra(lit)}, lambda lit: casing(lit) + body(lit))
+
+
+def laminating_press():
+    def body(lit):
+        # Plateau bas, stratifié, plateau haut (abaissé en marche) et vérin.
+        top = 9 if lit else 11
+        result = [solid((2, 6, 2), (14, 8, 12), "iron"),
+                  solid((3, 8, 3), (13, 9, 11), "copper"),
+                  solid((2, top, 2), (14, top + 2, 12), "iron", skip=()),
+                  solid((6.5, top + 2, 6.5), (9.5, 14, 9.5), "steel", skip=("down", "up")),
+                  solid((5.5, top + 2, 5.5), (10.5, top + 2.5, 10.5), "brass")]
+        # Résistances chauffantes : un jonc autour de chaque plateau.
+        for y in (6.75, top + 0.75):
+            result.append(lamp_box((1.75, y, 1.75), (14.25, y + 0.5, 12.25), lit, "heat", "black"))
+        # Colonnes, traverse haute et volant de réglage.
+        for x in (0, 14):
+            result.append(solid((x, 6, 6.5), (x + 2, 14, 9.5), "steel", skip=("down", "up")))
+        result.append(solid((0, 14, 5.5), (16, 16, 10.5), "red", skip=(), cull=("up", "east", "west")))
+        return result
+
+    machine("laminating_press", body)
+
+
+def etching_station():
+    def body(lit):
+        liquid = "#liquid"
+        front = patch((1, 6, 2), (15, 11, 3), "#steel", per={"north": (0, 0, "#tank")}, skip=("down",))
+        result = [front,
+                  solid((1, 6, 10), (15, 11, 11), "steel"),
+                  solid((1, 6, 3), (2, 11, 10), "steel", skip=("down", "north", "south")),
+                  solid((14, 6, 3), (15, 11, 10), "steel", skip=("down", "north", "south")),
+                  box((2, 6, 3), (14, 9.5, 10), {"up": region("up", (2, 6, 3), (14, 9.5, 10), 0, 0, liquid)}),
+                  # Carte plongée dans le bain, tenue par une pince.
+                  solid((5, 9.5, 6), (11, 12, 6.75), "copper"),
+                  solid((7, 12, 5.75), (9, 12.75, 7), "black", skip=())]
+        # Tube UV sous son réflecteur, porté par deux montants à l'arrière.
+        for x in (0.5, 14):
+            result.append(solid((x, 6, 11), (x + 1.5, 15, 12.5), "iron", skip=("down",)))
+            result.append(solid((x, 13, 7), (x + 1.5, 15, 11), "black", skip=("south",)))
+        result.append(solid((2, 14.5, 6.5), (14, 15.5, 12.5), "steel", skip=()))
+        result.append(lamp_box((2, 13, 7.5), (14, 14.5, 9.5), lit, "uv_on", "uv_off", skip=("east", "west", "up")))
+        return result
+
+    machine("etching_station", body,
+            lambda lit: {"liquid": "etching_station_liquid_on" if lit else "etching_station_liquid",
+                         "tank": "etching_station_tank"})
+
+
+def cnc_drill():
+    def body(lit):
+        drop = 1.5 if lit else 0
+        # Table rainurée, carte et ses deux brides.
+        result = [solid((2, 6, 2), (14, 6.75, 12), "iron"),
+                  patch((3, 6.75, 3), (13, 7.25, 11), "#board", skip=("down",))]
+        for x in (2.25, 12.25):
+            result.append(solid((x, 7.25, 6), (x + 1.5, 7.75, 8), "brass"))
+        # Portique : deux montants, traverse et vis d'entraînement.
+        for x in (0, 14):
+            result.append(solid((x, 6, 8), (x + 2, 12, 11), "steel", skip=("down", "up")))
+        result.append(solid((0, 12, 8), (16, 15, 11), "steel", skip=(), cull=("east", "west")))
+        result.append(solid((2, 13, 7.5), (14, 14, 8), "brass", skip=("south",)))
+        # Chariot, moteur de broche, mandrin et foret (descendus en marche).
+        result.append(solid((5.5, 11.5, 6.5), (10.5, 15.5, 8), "black", skip=("south",)))
+        result.append(solid((6, 10.5 - drop, 3.5), (10, 14.5 - drop, 6.5), "red", skip=()))
+        result.append(solid((6.5, 14.5 - drop, 4), (9.5, 15.5 - drop, 6), "black"))
+        result.append(lamp_box((6.75, 9.75 - drop, 4), (9.25, 10.5 - drop, 6), lit, "lamp_on", "steel", skip=("up",)))
+        result.append(solid((7.5, 8.75 - drop, 4.5), (8.5, 9.75 - drop, 5.5), "iron", skip=("up",)))
+        result.append(solid((7.75, 7.75 - drop, 4.75), (8.25, 8.75 - drop, 5.25), "steel", skip=("up",)))
+        return result
+
+    machine("cnc_drill", body, lambda lit: {"board": "cnc_drill_board"})
+
+
+def soldering_station():
+    def body(lit):
+        # Tapis antistatique.
+        result = [patch((0.5, 6, 1.5), (15.5, 6.5, 12.5), "#mat", skip=("down",))]
+        # Station de température : à gauche vu de face.
+        result.append(patch((9, 6.5, 8), (15, 12.5, 13), "#iron", skip=("down",),
+                            per={"north": (0, 0, "#panel"), "up": (0, 0, "#black")}))
+        # Bobine d'étain à axe horizontal, basse pour dégager l'écran : flasques et fil.
+        for x in (10, 13.5):
+            result.append(solid((x, 6.5, 2), (x + 1, 9.5, 5), "black"))
+        result.append(patch((11, 7, 2.5), (13.5, 9, 4.5), "#wire", skip=("east", "west")))
+        # Support du fer et éponge métallique : à droite.
+        result.append(solid((1.5, 6.5, 3), (6, 7.5, 8), "iron"))
+        result.append(solid((3.5, 7.5, 4.25), (4.5, 9, 6.75), "brass"))
+        result.append(solid((2, 6.5, 9), (6, 8, 12), "black"))
+        result.append(solid((2.5, 8, 9.5), (5.5, 8.5, 11.5), "brass"))
+        # Fer incliné : panne (rougie en marche), virole, manche.
+        tilt = {"rotation": {"origin": [4, 9.5, 5.5], "axis": "z", "angle": 22.5}}
+        tip = lamp_box((0.75, 9.25, 5), (2.75, 10.25, 6), lit, "heat", "steel", skip=("east",))
+        tip["rotation"] = tilt["rotation"]
+        result.append(tip)
+        result.append(solid((2.75, 9, 4.75), (4.75, 10.5, 6.25), "steel", skip=(), **tilt))
+        result.append(solid((4.75, 8.75, 4.5), (6.25, 11, 6.5), "black", skip=(), **tilt))
+        result.append(solid((6.25, 8.75, 4.5), (8.75, 11, 6.5), "red", skip=("west",), **tilt))
+        return result
+
+    machine("soldering_station", body,
+            lambda lit: {"mat": "soldering_station_mat", "wire": "soldering_station_wire",
+                         "panel": "soldering_station_panel_on" if lit else "soldering_station_panel"})
+
+
+# ------------------------------------------------------ phase 4 : câbles de bus
+
+CABLE_WIDTHS = {"signal_cable": 4, "bus_cable_8": 6, "bus_cable_16": 8, "bus_cable_32": 10}
+
+
+def bus_cable(name, width):
+    """Multipart calqué sur le câble de cuivre : bras, tronçon droit, manchon."""
+    low, high = (16 - width) / 2, (16 + width) / 2
+    textures = {"particle": tex(name), "cable": tex(name), "joint": tex(f"{name}_joint"),
+                "end": tex(f"{name}_end")}
+
+    def strands(z0, z1):
+        lo, hi = (low, low, z0), (high, high, z1)
+        # v traverse la nappe ; son profil est symétrique, le sens est donc indifférent.
+        return {
+            "up": face("up", lo, hi, lambda x, y, z: (z, x - low), "#cable"),
+            "down": face("down", lo, hi, lambda x, y, z: (z, high - x), "#cable"),
+            "east": face("east", lo, hi, lambda x, y, z: (z, high - y), "#cable"),
+            "west": face("west", lo, hi, lambda x, y, z: (16 - z, high - y), "#cable"),
+        }
+
+    def section(direction, z0, z1, cull=None):
+        return region(direction, (low, low, z0), (high, high, z1), 0, 0, "#end", cull)
+
+    arm = box((low, low, 0), (high, high, low), {"north": section("north", 0, low, "north"), **strands(0, low)})
+    straight = box((low, low, low), (high, high, high), strands(low, high))
+    lo, hi = (low - 0.5,) * 3, (high + 0.5,) * 3
+    joint = box(lo, hi, {d: region(d, lo, hi, 0, 0, "#joint") for d in ALL_FACES})
+    block_model(f"{name}_arm", textures=textures, elements=[arm])
+    block_model(f"{name}_straight", textures=textures, elements=[straight])
+    block_model(f"{name}_joint", textures=textures, elements=[joint])
+    whole = box((low, low, 0), (high, high, 16), {
+        "north": section("north", 0, 16), "south": section("south", 0, 16), **strands(0, 16)})
+    # Les nappes larges sont réduites pour tenir dans la case d'inventaire.
+    scale = {4: 0.85, 6: 0.8, 8: 0.7, 10: 0.625}[width]
+    block_model(f"{name}_inventory", textures=textures, elements=[whole, joint], display={
+        "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [scale] * 3},
+        "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.35, 0.35, 0.35]},
+        "fixed": {"rotation": [0, 90, 0], "translation": [0, 0, 0], "scale": [0.75, 0.75, 0.75]},
+    })
+
+    sides = ("north", "east", "south", "west", "up", "down")
+    axes = (({"north", "south"}, {}), ({"east", "west"}, {"y": 90}), ({"up", "down"}, {"x": 90}))
+    parts, not_straight = [], []
+    for pair, rotation in axes:
+        parts.append({"when": {s: "true" if s in pair else "false" for s in sides},
+                      "apply": {"model": tex(f"{name}_straight"), **rotation}})
+        not_straight.append({"OR": [{s: "false"} for s in sides if s in pair]
+                             + [{s: "true"} for s in sides if s not in pair]})
+    parts.append({"when": {"AND": not_straight}, "apply": {"model": tex(f"{name}_joint")}})
+    for side, rotation in (("north", {}), ("east", {"y": 90}), ("south", {"y": 180}), ("west", {"y": 270}),
+                           ("up", {"x": 270}), ("down", {"x": 90})):
+        parts.append({"when": {side: "true"}, "apply": {"model": tex(f"{name}_arm"), **rotation}})
+    write(f"blockstates/{name}", {"multipart": parts})
+    write(f"models/item/{name}", {"parent": tex(f"{name}_inventory")})
+
+
 # --------------------------------------------------------------------------- items
 
 def flat_items():
     for name in ("copper_wire", "resistor", "battery", "schematic_plan", "logic_plan", "invention_sheet",
-                 "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos"):
+                 "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos",
+                 "laminate", "copper_clad", "etched_board", "drilled_board"):
         write(f"models/item/{name}", {"parent": "minecraft:item/generated",
                                       "textures": {"layer0": f"{MOD}:item/{name}"}})
     # Le multimètre est un outil : il se tient en main comme tel.
@@ -480,4 +741,11 @@ if __name__ == "__main__":
     electronic_workbench()
     logic_workbench()
     test_bench()
+    pcb()
+    laminating_press()
+    etching_station()
+    cnc_drill()
+    soldering_station()
+    for cable, width in CABLE_WIDTHS.items():
+        bus_cable(cable, width)
     flat_items()

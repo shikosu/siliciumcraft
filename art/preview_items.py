@@ -11,6 +11,7 @@ SHEETS = {
     "items": ["copper_wire", "resistor", "battery", "multimeter"],
     "items_phase2": ["schematic_plan", "invention_sheet"],
     "items_phase3": ["schematic_plan", "logic_plan", "invention_sheet"],
+    "items_phase4": ["laminate", "copper_clad", "etched_board", "drilled_board"],
     "items_components": ["resistor", "battery", "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos"],
 }
 COLUMNS = 5

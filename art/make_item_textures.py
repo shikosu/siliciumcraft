@@ -379,6 +379,54 @@ def mos_transistors():
         to92(name, (rows, {"W": IVORY[4], "b": tone}))
 
 
+def board(name, ramp, traces=None, holes=False):
+    """Plaque 14×13 vue de dessus avec son épaisseur ; les étapes d'une même carte.
+
+    ramp : (tranche, face, arête claire, contour). traces : couleur du cuivre.
+    """
+    edge, face, light, outline = ramp
+    canvas = Canvas()
+    canvas.rect(1, 1, 14, 14, outline)
+    canvas.rect(2, 2, 12, 10, face)
+    canvas.hline(2, 2, 12, light)
+    canvas.vline(2, 2, 10, light)
+    canvas.rect(2, 12, 12, 2, edge)
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        canvas.px(x, y, outline, 0)
+    if traces:
+        canvas.ascii([
+            "oo....oooo..",
+            "oo....o..o..",
+            ".o....o..oo.",
+            ".ooooooo....",
+            "....o.......",
+            "....o..ooooo",
+            "oooooo.o....",
+            "o......o..oo",
+            "o..ooooo..oo",
+        ], {"o": traces}, x0=2, y0=3)
+    else:
+        for x, y in ((5, 5), (6, 4), (10, 9), (11, 8), (4, 9)):     # reflets / fibres
+            canvas.px(x, y, light)
+    if holes:
+        # Pastilles percées : un trou sombre cerclé de laiton aux extrémités des pistes.
+        for x, y in ((2, 3), (12, 3), (12, 5), (2, 11), (12, 10), (6, 7)):
+            canvas.px(x, y, INK)
+            for dx, dy in ((1, 0), (0, 1)):
+                if 2 <= x + dx <= 13 and 3 <= y + dy <= 11:
+                    canvas.px(x + dx, y + dy, BRASS[5])
+    canvas.save(f"item/{name}")
+
+
+def circuit_boards():
+    """Stratifié nu, cuivré, gravé puis percé (chaîne de fabrication du PCB)."""
+    bare = ("#8f8a5c", "#cfd0a2", "#eef0c8", "#4a4730")
+    board("laminate", bare)
+    board("copper_clad", (bare[0], COPPER[3], COPPER[5], COPPER[0]))
+    board("etched_board", bare, traces=COPPER[2])
+    board("drilled_board", bare, traces=COPPER[2], holes=True)
+
+
 if __name__ == "__main__":
     copper_wire()
     resistor()
@@ -393,3 +441,4 @@ if __name__ == "__main__":
     diode()
     bipolar_transistors()
     mos_transistors()
+    circuit_boards()

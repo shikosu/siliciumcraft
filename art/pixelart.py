@@ -22,6 +22,8 @@ INK = "#0e0d10"
 # Phase 2 : vert des écrans cathodiques et bleu des plans d'architecte.
 PHOSPHOR = ["#06170f", "#0c3121", "#17603a", "#35c46a", "#b4ffc4"]
 BLUEPRINT = ["#0e1f4a", "#183878", "#2450a0", "#3568bc", "#6f9ada"]
+# Phase 4 : violet des tubes UV (insolation et bac de gravure).
+UV = ["#241046", "#46208a", "#7138cf", "#a46bff", "#d6bcff", "#f6efff"]
 
 
 def rgba(color, alpha=255):

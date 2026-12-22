@@ -22,11 +22,17 @@ BLOCK_STATES = {
     "electronic_workbench": {"facing": FACING},
     "test_bench": {"facing": FACING},
     "logic_workbench": {"facing": FACING},
+    "pcb": {"facing": FACING, "lit": BOOLEAN},
+    **{m: {"facing": FACING, "lit": BOOLEAN}
+       for m in ("laminating_press", "etching_station", "cnc_drill", "soldering_station")},
+    **{c: {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")}
+       for c in ("signal_cable", "bus_cable_8", "bus_cable_16", "bus_cable_32")},
 }
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400}
 ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet",
-         "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos")
+         "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos",
+         "laminate", "copper_clad", "etched_board", "drilled_board")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
 MAX_TRIANGLES = 500
 MAX_TEXTURE_PX = 32

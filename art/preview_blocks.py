@@ -231,11 +231,45 @@ def shoot_scene_phase3(out):
     render(out / "scene_phase3.png", (1.5, 2.9, -2.8), (1.5, 0.45, 1.4), lens=48, size=(1100, 620))
 
 
-def shoot_front(out, label, block):
+def shoot_front(out, label, block, state=None):
     """Vue de face à plat, pour juger la façade au pixel près."""
     clear()
-    add_quads(block, mcmodel.state_quads(block, {"facing": "north"}))
+    add_quads(block, mcmodel.state_quads(block, state or {"facing": "north"}))
     render(out / f"{label}__face.png", (0.5, 0.5, -3), (0.5, 0.5, 0.5), ortho=1.15)
+
+
+MACHINES = ("laminating_press", "etching_station", "cnc_drill", "soldering_station")
+BUSES = ("signal_cable", "bus_cable_8", "bus_cable_16", "bus_cable_32")
+
+
+def shoot_phase4(out):
+    """Vues de chaque bloc de la phase 4 (éteint, allumé, dos) et scène d'ensemble."""
+    for block in ("pcb", *MACHINES):
+        for label, lit in ((block, "false"), (f"{block}_lit", "true")):
+            shoot_block(out, label, block, {"facing": "north", "lit": lit})
+        shoot_front(out, block, block, {"facing": "north", "lit": "true"})
+        shoot_gui(out, block, block)
+    for cable in BUSES:
+        for label, connected in (("droit", ("north", "south")), ("complet", DIRECTIONS)):
+            shoot_block(out, f"{cable}_{label}", cable, cable_state(*connected))
+        shoot_gui(out, cable, cable)
+
+    clear()
+    floor(-2, 6, -1, 6)
+    # Au fond les machines, au milieu les cartes et le bus en angle, devant les quatre largeurs.
+    # De face, +x est à gauche.
+    for x, machine, lit in ((3.9, "laminating_press", "true"), (2.6, "etching_station", "true"),
+                            (1.3, "cnc_drill", "false"), (0, "soldering_station", "true")):
+        place(machine, {"facing": "north", "lit": lit}, x, 0, 3.2)
+    place("pcb", {"facing": "north", "lit": "true"}, 3.6, 0, 1.4)
+    place("pcb", {"facing": "north", "lit": "false"}, 2.3, 0, 1.4)
+    place("bus_cable_8", cable_state("east", "north"), -1.4, 0, 1.4)
+    place("bus_cable_8", cable_state("west", "up"), -0.4, 0, 1.4)
+    place("bus_cable_8", cable_state("down"), -0.4, 1, 1.4)
+    for x, cable in zip((3.9, 2.6, 1.3, 0), BUSES):
+        place(cable, cable_state("north", "south"), x, 0, -0.1)
+    place("copper_cable", cable_state("west", "east"), -1.3, 0, 3.2)
+    render(out / "scene_phase4.png", (0.75, 4.6, -4.0), (1.95, 0.2, 1.8), lens=36, size=(1100, 720))
 
 
 def main():
@@ -260,6 +294,7 @@ def main():
         shoot_gui(out, block, block)
     shoot_scene_phase2(out)
     shoot_scene_phase3(out)
+    shoot_phase4(out)
 
 
 if __name__ == "__main__":

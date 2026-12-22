@@ -6,7 +6,8 @@ Les coordonnées des zones dessinées ici sont celles que reprennent
 make_models.py (modèles JSON) et make_obj.py (modèles OBJ).
 """
 from common import DYNAMO_REGIONS
-from pixelart import BAKELITE, BRASS, COPPER, GLASS, GLOW, INK, IVORY, PHOSPHOR, RED, STEEL, Canvas
+from pixelart import (BAKELITE, BLUEPRINT, BRASS, COPPER, GLASS, GLOW, INK, IVORY, PHOSPHOR, RED, STEEL, UV,
+                      Canvas)
 
 # --------------------------------------------------------------------------- câble
 
@@ -580,7 +581,278 @@ def test_bench_parts():
     canvas.save("block/test_bench_parts")
 
 
+# ------------------------------------------------------- phase 4 : carte (PCB)
+
+def pcb_board():
+    """Dessus du circuit imprimé, 16×16 : u = x, v = z (avant en haut de l'image)."""
+    canvas = Canvas(fill=PHOSPHOR[2])
+    canvas.bevel(0, 0, 16, 16, PHOSPHOR, base=2)
+    # Pistes de cuivre : du connecteur central vers les bords et le bornier.
+    for x, y, w in ((2, 7, 4), (10, 7, 4), (4, 5, 2), (10, 9, 2), (2, 14, 3), (11, 14, 3)):
+        canvas.hline(x, y, w, COPPER[4])
+    for x, y, h in ((7, 2, 4), (8, 10, 3), (5, 2, 3), (10, 9, 4), (1, 7, 6), (14, 7, 6), (5, 12, 2)):
+        canvas.vline(x, y, h, COPPER[4])
+    for x, y in ((6, 11), (9, 5), (13, 4), (2, 6), (13, 13), (6, 14)):     # traversées
+        canvas.px(x, y, BRASS[5])
+    # Empreintes dorées des contacts, au milieu de l'avant et des côtés.
+    for k in (5, 7, 10):
+        canvas.vline(k, 0, 2, BRASS[4])
+        canvas.hline(0, k, 2, BRASS[4])
+        canvas.hline(14, k, 2, BRASS[4])
+    for x, y in ((0, 0), (15, 0), (0, 15), (15, 15)):                      # trous de fixation
+        canvas.px(x, y, INK)
+    canvas.save("block/pcb_board")
+
+
+def pcb_parts():
+    """Atlas des composants de la carte ; coordonnées reprises par make_models.py."""
+    canvas = Canvas(fill=PHOSPHOR[1])
+    # (0,0) 16×1 : chant du stratifié.
+    canvas.hline(0, 0, 16, PHOSPHOR[1])
+    for x in range(1, 16, 4):
+        canvas.px(x, 0, PHOSPHOR[0])
+    # Circuit DIP vertical : (0,1) dessus 3×6 ; (3,1) flanc long 6×2 ; (3,3) bout 3×2.
+    canvas.rect(0, 1, 3, 6, STEEL[1])
+    canvas.vline(0, 1, 6, STEEL[3])
+    canvas.px(1, 1, IVORY[2])
+    canvas.vline(1, 3, 3, STEEL[2])
+    for x in range(6):
+        canvas.px(3 + x, 1, STEEL[1])
+        canvas.px(3 + x, 2, STEEL[6] if x % 2 == 0 else STEEL[0])
+    canvas.rect(3, 3, 3, 2, STEEL[0])
+    canvas.hline(3, 3, 3, STEEL[2])
+    # Circuit DIP horizontal : (9,1) dessus 4×2.
+    canvas.rect(9, 1, 4, 2, STEEL[1])
+    canvas.hline(9, 1, 4, STEEL[3])
+    canvas.px(9, 2, IVORY[2])
+    # Condensateur : (0,7) dessus 2×2 ; (2,7) flanc 2×3.
+    canvas.rect(0, 7, 2, 2, STEEL[5])
+    canvas.px(0, 7, STEEL[6])
+    canvas.px(1, 8, STEEL[3])
+    canvas.vline(2, 7, 3, BLUEPRINT[3])
+    canvas.vline(3, 7, 3, IVORY[2])
+    # Bornier : (4,7) dessus rouge 4×3 ; (8,7) dessus noir 4×3 ; flancs en (4,10) et (8,10).
+    for x, top, side, dark in ((4, RED[3], RED[2], RED[1]), (8, STEEL[2], STEEL[1], STEEL[0])):
+        canvas.rect(x, 7, 4, 3, top)
+        canvas.hline(x, 7, 4, RED[4] if x == 4 else STEEL[4])
+        canvas.rect(x + 1, 8, 2, 1, STEEL[5])
+        canvas.px(x + 1, 8, STEEL[6])
+        canvas.rect(x, 10, 4, 2, side)
+        canvas.rect(x + 1, 11, 2, 1, INK)
+        canvas.px(x, 11, dark)
+    # Connecteur central : (0,12) dessus 5×4 ; (5,12) flanc 5×3.
+    canvas.rect(0, 12, 5, 4, STEEL[1])
+    canvas.hline(0, 12, 5, STEEL[3])
+    canvas.vline(0, 12, 4, STEEL[3])
+    for x, y in ((1, 13), (3, 13), (1, 14), (3, 14)):
+        canvas.px(x, y, INK)
+    canvas.rect(5, 12, 5, 3, STEEL[0])
+    canvas.hline(5, 12, 5, STEEL[2])
+    # Or : (10,12) 3×3 (contacts et broches).
+    canvas.rect(10, 12, 3, 3, BRASS[4])
+    canvas.hline(10, 12, 3, BRASS[5])
+    canvas.vline(10, 12, 3, BRASS[5])
+    # Résistance CMS : (12,7) 3×2.
+    canvas.rect(12, 7, 3, 2, STEEL[1])
+    canvas.vline(12, 7, 2, STEEL[6])
+    canvas.vline(14, 7, 2, STEEL[5])
+    # Voyant : éteint en (12,9), allumé en (14,9), 2×2.
+    canvas.rect(12, 9, 2, 2, PHOSPHOR[1])
+    canvas.px(12, 9, PHOSPHOR[2])
+    canvas.rect(14, 9, 2, 2, PHOSPHOR[3])
+    canvas.px(14, 9, PHOSPHOR[4])
+    canvas.px(15, 10, PHOSPHOR[4])
+    canvas.save("block/pcb_parts")
+
+
+# ---------------------------------------------------------- phase 4 : machines
+
+def material(name, ramp, base, grain=()):
+    """Matière unie 16×16 : arêtes haute et gauche claires (lues par toutes les faces)."""
+    canvas = Canvas(fill=ramp[base])
+    for x, y in grain:
+        canvas.hline(x, y, 3, ramp[base - 1])
+    canvas.hline(0, 0, 16, ramp[min(base + 1, len(ramp) - 1)])
+    canvas.vline(0, 0, 16, ramp[min(base + 1, len(ramp) - 1)])
+    canvas.save(f"block/{name}")
+
+
+def machine_materials():
+    grain = ((3, 2), (9, 3), (5, 6), (12, 8), (2, 10), (8, 12), (4, 14))
+    material("machine_steel", STEEL, 5, grain)
+    material("machine_iron", STEEL, 2, grain)
+    material("machine_black", STEEL, 1)
+    material("machine_brass", BRASS, 3, grain)
+    material("machine_red", RED, 2, grain)
+    material("machine_copper", COPPER, 3, grain)
+    material("machine_lamp_off", PHOSPHOR, 1)
+    for name, ramp in (("machine_lamp_on", PHOSPHOR[1:]), ("machine_heat", GLOW[:4]),
+                       ("machine_uv_on", UV[1:]), ("machine_uv_off", [UV[0], GLASS[0], GLASS[1], GLASS[2]])):
+        canvas = Canvas(fill=ramp[2])
+        canvas.hline(0, 0, 16, ramp[3])
+        canvas.vline(0, 0, 16, ramp[3])
+        for x in range(2, 16, 4):
+            canvas.px(x, 1, ramp[-1])
+            canvas.px(x + 1, 0, ramp[-1])
+        canvas.save(f"block/{name}")
+
+
+def machine_casing():
+    """Meuble commun aux quatre machines : flancs, façade, dessus et dos à prise."""
+    # Flancs : lignes 2 à 9 pour le coffret arrière, 10 à 15 pour le socle.
+    canvas = Canvas(fill=STEEL[3])
+    canvas.bevel(0, 2, 16, 8, STEEL, base=3, up=2, down=1)
+    for y in (4, 6):
+        canvas.hline(5, y, 6, STEEL[1])
+        canvas.hline(5, y + 1, 6, STEEL[5])
+    canvas.bevel(0, 10, 16, 6, STEEL, base=3, up=2, down=2)
+    for x in (1, 13):
+        canvas.rivet(x, 12, STEEL, base=4)
+    canvas.save("block/machine_side")
+
+    # Façade (lignes 10 à 15) : ouïes au centre, logements du voyant et des boutons.
+    canvas = Canvas(fill=STEEL[3])
+    canvas.bevel(0, 10, 16, 6, STEEL, base=3, up=2, down=2)
+    canvas.rect(1, 11, 4, 4, STEEL[1])
+    canvas.rect(10, 11, 5, 4, STEEL[2])
+    for x in (6, 8):
+        canvas.vline(x, 11, 4, STEEL[0])
+        canvas.vline(x + 1, 11, 4, STEEL[4])
+    canvas.save("block/machine_front")
+
+    canvas = Canvas(fill=STEEL[3])
+    canvas.bevel(0, 0, 16, 16, STEEL, base=3, up=2, down=2)
+    canvas.bevel(1, 1, 14, 14, STEEL, base=2, up=1, down=1)
+    canvas.save("block/machine_top")
+
+    # Dos : la même prise réseau que les convertisseurs, au centre de la face.
+    canvas = Canvas(fill=STEEL[3])
+    canvas.bevel(0, 2, 16, 14, STEEL, base=3, up=2, down=2)
+    canvas.rect(2, 3, 12, 10, STEEL[2])
+    for x, y in ((1, 13), (13, 13)):
+        canvas.rivet(x, y, BRASS, base=3)
+    _grid_port(canvas)
+    canvas.save("block/machine_back")
+
+
+def etching_surface():
+    """Perchlorure de fer : liquide brun ambré, reflets et bulles (au repos, en marche)."""
+    for name, bubbles in (("etching_station_liquid", ()),
+                          ("etching_station_liquid_on", ((3, 3), (8, 2), (11, 5), (5, 6), (2, 7), (9, 7)))):
+        canvas = Canvas(fill=COPPER[1])
+        for x, y, w in ((2, 2, 4), (8, 4, 3), (3, 6, 3)):
+            canvas.hline(x, y, w, COPPER[2])
+        for x, y in bubbles:
+            canvas.px(x, y, BRASS[5])
+            canvas.px(x + 1, y, BRASS[3])
+            canvas.px(x, y + 1, BRASS[3])
+        canvas.save(f"block/{name}")
+
+    # Paroi avant du bac (14×5) : hublot qui montre le niveau du liquide.
+    canvas = Canvas(fill=STEEL[5])
+    canvas.hline(0, 0, 16, STEEL[6])
+    canvas.vline(0, 0, 16, STEEL[6])
+    canvas.rect(3, 1, 8, 3, COPPER[1])
+    canvas.hline(3, 1, 8, GLASS[2])
+    canvas.hline(3, 2, 8, COPPER[2])
+    canvas.px(4, 1, GLASS[4])
+    canvas.save("block/etching_station_tank")
+
+
+def cnc_board():
+    """Carte bridée sur la table (10×8) : pistes et trous déjà percés."""
+    canvas = Canvas(fill=PHOSPHOR[2])
+    canvas.bevel(0, 0, 10, 8, PHOSPHOR, base=2)
+    for x, y, w in ((1, 2, 5), (4, 5, 5)):
+        canvas.hline(x, y, w, COPPER[4])
+    canvas.vline(6, 2, 4, COPPER[4])
+    for x, y in ((1, 2), (8, 2), (1, 5), (8, 5), (4, 2), (4, 5)):
+        canvas.px(x, y, INK)
+    canvas.save("block/cnc_drill_board")
+
+
+def soldering_textures():
+    """Tapis antistatique, façade de la station (6×6) et fil d'étain enroulé."""
+    canvas = Canvas(fill=BLUEPRINT[2])
+    canvas.bevel(0, 0, 16, 16, BLUEPRINT, base=2, up=1, down=1)
+    for x, y in ((3, 4), (11, 3), (7, 8), (4, 11), (12, 10)):
+        canvas.px(x, y, BLUEPRINT[3])
+    canvas.save("block/soldering_station_mat")
+
+    for name, digits, knob in (("soldering_station_panel", PHOSPHOR[1], STEEL[5]),
+                               ("soldering_station_panel_on", PHOSPHOR[3], GLOW[3])):
+        canvas = Canvas(fill=IVORY[2])
+        canvas.bevel(0, 0, 6, 6, IVORY, base=2, up=1, down=1)
+        canvas.rect(1, 1, 4, 2, PHOSPHOR[0])
+        for x, y in ((2, 1), (2, 2), (4, 1), (4, 2)):
+            canvas.px(x, y, digits)
+        canvas.px(2, 4, STEEL[1])
+        canvas.px(3, 4, knob)
+        canvas.save(f"block/{name}")
+
+    canvas = Canvas(fill=STEEL[5])
+    for x, tone in enumerate((6, 4, 5, 3) * 4):
+        canvas.vline(x, 0, 16, STEEL[tone])
+    canvas.save("block/soldering_station_wire")
+
+
+# ------------------------------------------------------ phase 4 : câbles de bus
+
+# Profil d'une face, d'un bord à l'autre : symétrique, pour que les rotations du
+# multipart raccordent toujours les conducteurs. « s » = gaine, chiffre = conducteur.
+BUS_CABLES = {
+    # nom : (largeur, rampe des conducteurs, profil)
+    "signal_cable": (4, PHOSPHOR, "s33s"),
+    "bus_cable_8": (6, BLUEPRINT, "s4114s"),
+    "bus_cable_16": (8, GLOW, "s3s22s3s"),
+    "bus_cable_32": (10, UV, "3s4s22s4s3"),
+}
+
+
+def bus_cables():
+    for name, (width, ramp, profile) in BUS_CABLES.items():
+        sheath = BAKELITE[1] if name == "signal_cable" else STEEL[1]
+        tones = [sheath if c == "s" else ramp[int(c)] for c in profile]
+        # (0,0) 16×largeur : la nappe vue de côté, couchée le long de u.
+        canvas = Canvas(fill=sheath)
+        for row, tone in enumerate(tones):
+            canvas.hline(0, row, 16, tone)
+        canvas.save(f"block/{name}")
+
+        # Manchon (largeur + 1) en (0,0) avec son repère coloré.
+        canvas = Canvas(fill=STEEL[2])
+        size = width + 1
+        canvas.rect(0, 0, size, size, STEEL[2])
+        canvas.hline(0, 0, size, STEEL[4])
+        canvas.vline(0, 0, size, STEEL[4])
+        inner = max(size - 4, 1)
+        start = (size - inner) // 2
+        canvas.rect(start, start, inner, inner, ramp[2])
+        canvas.hline(start, start, inner, ramp[3])
+        canvas.save(f"block/{name}_joint")
+
+        # Section du câble (largeur × largeur) en (0,0).
+        canvas, y0 = Canvas(fill=sheath), 0
+        if width == 4:
+            canvas.rect(1, y0 + 1, 2, 2, COPPER[3])
+            canvas.px(1, y0 + 1, COPPER[5])
+        else:
+            for j in range(1, width - 1, 2):
+                for i in range(1, width - 1, 2):
+                    canvas.px(i, y0 + j, ramp[3 if (i + j) % 4 == 2 else 2])
+                    canvas.px(i + 1 if i + 1 < width - 1 else i, y0 + j, COPPER[4])
+        canvas.save(f"block/{name}_end")
+
+
 def main():
+    pcb_board()
+    pcb_parts()
+    machine_materials()
+    machine_casing()
+    etching_surface()
+    cnc_board()
+    soldering_textures()
+    bus_cables()
     workbench_top()
     workbench_side()
     workbench_parts()
