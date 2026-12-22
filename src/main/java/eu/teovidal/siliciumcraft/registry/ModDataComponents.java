@@ -3,9 +3,12 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.design.BoardCodecs;
+import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.LogicCodecs;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.progression.Invention;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import net.minecraft.core.component.DataComponentType;
@@ -44,6 +47,18 @@ public final class ModDataComponents {
                     .persistent(LogicCodecs.CODEC)
                     .networkSynchronized(LogicCodecs.STREAM_CODEC)
                     .cacheEncoding());
+
+    /** Brochage choisi par le joueur, sur un plan puis sur une carte. Absent : automatique. */
+    public static final Supplier<DataComponentType<Pinout>> PINOUT =
+            COMPONENTS.registerComponentType("pinout", builder -> builder
+                    .persistent(BoardCodecs.PINOUT)
+                    .networkSynchronized(BoardCodecs.PINOUT_STREAM));
+
+    /** Plan dont une plaque porte le tracé. */
+    public static final Supplier<DataComponentType<DesignRef>> DESIGN_REF =
+            COMPONENTS.registerComponentType("design_ref", builder -> builder
+                    .persistent(BoardCodecs.DESIGN_REF)
+                    .networkSynchronized(BoardCodecs.DESIGN_REF_STREAM));
 
     private ModDataComponents() {
         // Classe utilitaire : pas d'instance.

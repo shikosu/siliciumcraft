@@ -47,4 +47,7 @@ public sealed interface Board permits LogicBoard {
      *         le temps <b>simulé</b> : une carte au ralenti consomme comme à pleine vitesse.
      */
     double takePowerW();
+
+    /** @return de quoi reprendre exactement ici, à sauvegarder avec le monde */
+    BoardState save();
 }

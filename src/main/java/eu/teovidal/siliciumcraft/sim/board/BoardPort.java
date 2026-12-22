@@ -1,11 +1,17 @@
 package eu.teovidal.siliciumcraft.sim.board;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 
 /**
  * Entrée ou sortie d'un circuit, à placer sur une face de sa carte.
@@ -34,5 +40,19 @@ public record BoardPort(String name, int width, boolean input) {
             }
         }
         return ports;
+    }
+
+    /**
+     * Broches d'un schéma électronique : une par nom, même si l'étiquette est posée plusieurs fois.
+     */
+    public static List<BoardPort> of(SchematicDesign design) {
+        Map<String, BoardPort> ports = new LinkedHashMap<>();
+        for (Part part : design.parts()) {
+            ComponentCatalog.find(part.kind()).map(ComponentKind::role)
+                    .filter(role -> role == ComponentKind.Role.INPUT || role == ComponentKind.Role.OUTPUT)
+                    .ifPresent(role -> ports.putIfAbsent(part.ref(),
+                            new BoardPort(part.ref(), 1, role == ComponentKind.Role.INPUT)));
+        }
+        return List.copyOf(ports.values());
     }
 }

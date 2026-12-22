@@ -76,7 +76,7 @@ public final class LogicBoard implements Board {
     private long measuredPs;
 
     /** Carte neuve : toutes les bascules sont à X. */
-    public LogicBoard(CompiledBoard board, Pinout pinout) {
+    public LogicBoard(CompiledLogicBoard board, Pinout pinout) {
         this(board, pinout, new EventSimulator(board.netlist()));
     }
 
@@ -85,12 +85,12 @@ public final class LogicBoard implements Board {
      *
      * @throws IllegalArgumentException si l'état ne correspond pas à ce circuit
      */
-    public LogicBoard(CompiledBoard board, Pinout pinout, SimulatorState state) {
+    public LogicBoard(CompiledLogicBoard board, Pinout pinout, SimulatorState state) {
         this(board, pinout, new EventSimulator(board.netlist(), state));
         publish(); // les voisins retrouvent les mêmes sorties dès le chargement
     }
 
-    private LogicBoard(CompiledBoard board, Pinout pinout, EventSimulator simulator) {
+    private LogicBoard(CompiledLogicBoard board, Pinout pinout, EventSimulator simulator) {
         if (!pinout.fits(board.ports())) {
             throw new IllegalArgumentException("Ce brochage n'est pas celui de ce circuit");
         }
@@ -218,8 +218,8 @@ public final class LogicBoard implements Board {
         return vccV < OFF_V ? 0.0 : staticPowerW + switchingW;
     }
 
-    /** @return l'état des bascules et des signaux en route, à sauvegarder avec le monde */
-    public SimulatorState save() {
-        return simulator.save();
+    @Override
+    public BoardState.Logic save() {
+        return new BoardState.Logic(simulator.save());
     }
 }

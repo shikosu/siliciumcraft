@@ -28,7 +28,7 @@ class LogicBoardTest {
     private static final double VCC_V = 5.0;
 
     private static final LogicDesign COUNTER = SheetDrawing.counter().design("counter");
-    private static final CompiledBoard COMPILED = CompiledBoard.compile(COUNTER);
+    private static final CompiledLogicBoard COMPILED = CompiledLogicBoard.compile(COUNTER);
     /** RST à gauche, CLK à l'avant, Q[3..0] à droite. */
     private static final Pinout PINOUT = Pinout.EMPTY.complete(COMPILED.ports()).orElseThrow();
 
@@ -83,7 +83,7 @@ class LogicBoardTest {
         for (int i = 0; i < 7; i++) {
             clock(board);
         }
-        LogicBoard reloaded = new LogicBoard(COMPILED, PINOUT, board.save());
+        LogicBoard reloaded = COMPILED.resume(PINOUT, board.save());
         assertEquals(7, q(reloaded), "sorties présentes dès le chargement");
         // La tension du réseau n'est connue qu'au bout de quelques ticks.
         for (int i = 0; i < 10; i++) {
@@ -153,7 +153,7 @@ class LogicBoardTest {
         for (long ticks = 0; ticks <= LogicBoard.REBASE_PS / Board.TICK_PS + 10; ticks++) {
             board.tick(BUDGET);
         }
-        assertTrue(board.save().changes().isEmpty());
+        assertTrue(board.save().simulator().changes().isEmpty());
         assertEquals(2, q(board));
         clock(board);
         assertEquals(3, q(board));
@@ -162,7 +162,7 @@ class LogicBoardTest {
     // ---- Oscillateur, budget et puissance -----------------------------------------
 
     /** Y = /(EN·Y) : une ET et un inverseur rebouclés, période 4 × 10 ns quand EN vaut 1. */
-    private static CompiledBoard ring() {
+    private static CompiledLogicBoard ring() {
         SheetDrawing d = new SheetDrawing();
         LogicPart enable = d.add("EN", new LogicElement.Input(1));
         LogicPart y = d.add("Y", new LogicElement.Output(1));
@@ -170,10 +170,10 @@ class LogicBoardTest {
         LogicPart not = d.gate("U2", SheetDrawing.NOT);
         d.connect(enable, 0, and, 0).connect(not, -1, and, 1).connect(and, -1, not, 0);
         d.connect(not, -1, y, 0);
-        return CompiledBoard.compile(d.design("ring"));
+        return CompiledLogicBoard.compile(d.design("ring"));
     }
 
-    private static LogicBoard running(CompiledBoard ring) {
+    private static LogicBoard running(CompiledLogicBoard ring) {
         LogicBoard board = new LogicBoard(ring, Pinout.EMPTY.complete(ring.ports()).orElseThrow());
         board.setVcc(VCC_V);
         board.tick(BUDGET); // EN = 0 : la boucle prend une valeur connue
@@ -204,7 +204,7 @@ class LogicBoardTest {
     @Test
     @DisplayName("100 oscillateurs et un compteur : budget total respecté, personne n'est affamé")
     void budgetIsShared() {
-        CompiledBoard ring = ring();
+        CompiledLogicBoard ring = ring();
         List<Board> boards = new ArrayList<>();
         for (int i = 0; i < 100; i++) {
             boards.add(running(ring));
@@ -250,7 +250,7 @@ class LogicBoardTest {
         for (int i = 0; i <= SheetDrawing.NOT.specs().fanOut(); i++) {
             d.connect(not, -1, d.gate("L" + i, SheetDrawing.NOT), 0);
         }
-        ErcException refused = assertThrows(ErcException.class, () -> CompiledBoard.compile(d.design("f")));
+        ErcException refused = assertThrows(ErcException.class, () -> CompiledLogicBoard.compile(d.design("f")));
         assertEquals(Code.FAN_OUT, refused.issue().code());
         assertEquals("N0 : 51 > 50", refused.issue().detail());
     }
@@ -274,7 +274,7 @@ class LogicBoardTest {
         LogicPart not = d.gate("N1", SheetDrawing.NOT);
         d.connect(d.add("DI", new LogicElement.Input(1)), 0, not, 0);
         d.connect(not, -1, d.add("Y", new LogicElement.Output(1)), 0);
-        CompiledBoard compiled = CompiledBoard.compile(d.design("b"));
+        CompiledLogicBoard compiled = CompiledLogicBoard.compile(d.design("b"));
         PinSlot wire = new PinSlot(BoardFace.TOP, 5);
         LogicBoard board = new LogicBoard(compiled,
                 new Pinout(Map.of("DI", wire, "Y", new PinSlot(BoardFace.RIGHT, 0))));
