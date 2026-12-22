@@ -47,7 +47,7 @@ Une porte logique est **inventée** quand le joueur la câble dans l'éditeur é
 
 Pour les éléments séquentiels, le banc envoie une **séquence** plutôt qu'une table.
 
-> État au 2026-12-22 : les portes sans mémoire et le tampon 3 états sont faits. Les verrous et la bascule D restent à faire ; ils n'ont pas de point de repos unique en DC, donc le banc doit les tester en transitoire.
+En pratique (décision D32), tout circuit à 2 entrées joue d'abord une séquence de 27 changements d'entrée, qui passe par toutes les situations (entrées, état mémorisé) des trois mémoires. Si une même combinaison d'entrées donne tantôt 0, tantôt 1, le circuit a une mémoire, et ses sorties sont comparées à celles de chaque mémoire théorique. Le verrou SR reconnu est actif à 1, la bascule D sur front montant.
 
 ## Fiche d'invention
 

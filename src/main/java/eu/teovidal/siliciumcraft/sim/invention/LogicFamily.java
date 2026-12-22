@@ -34,6 +34,16 @@ public record LogicFamily(String name, double supplyV, double maxOutputLowV, dou
         }
     }
 
+    /** @return {@code true} si cette tension de sortie est un 0 valable */
+    public boolean isLow(double outputV) {
+        return outputV <= maxOutputLowV;
+    }
+
+    /** @return {@code true} si cette tension de sortie est un 1 valable */
+    public boolean isHigh(double outputV) {
+        return outputV >= minOutputHighV;
+    }
+
     /** @return la famille de ce nom : les schémas enregistrés ne gardent que le nom */
     public static Optional<LogicFamily> byName(String name) {
         return ALL.stream().filter(family -> family.name().equals(name)).findFirst();

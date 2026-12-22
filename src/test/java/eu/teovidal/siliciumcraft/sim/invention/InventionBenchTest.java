@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -14,9 +13,7 @@ import org.junit.jupiter.api.Test;
 import eu.teovidal.siliciumcraft.sim.analog.Bjt;
 import eu.teovidal.siliciumcraft.sim.analog.BjtModel;
 import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
-import eu.teovidal.siliciumcraft.sim.analog.Circuit;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
-import eu.teovidal.siliciumcraft.sim.analog.MosfetModel;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
@@ -28,64 +25,7 @@ import eu.teovidal.siliciumcraft.sim.logic.GateType;
 /** Tests du banc d'invention (docs/05) sur des portes câblées transistor par transistor. */
 class InventionBenchTest {
 
-    private static final MosfetModel NMOS =
-            new MosfetModel(MosfetModel.Channel.N, 1.0, 2.0e-3, 0.02);
-    private static final MosfetModel PMOS =
-            new MosfetModel(MosfetModel.Channel.P, 1.0, 1.0e-3, 0.02);
     private static final BjtModel NPN = new BjtModel(BjtModel.Polarity.NPN, 1.0e-14, 100.0, 2.0);
-
-    /** Schéma en cours de câblage : VCC et les entrées existent déjà. */
-    private static final class Board {
-        final Circuit circuit = new Circuit();
-        final Node vcc = circuit.addNode();
-        final List<Node> inputs = new ArrayList<>();
-
-        Board(int inputCount) {
-            for (int i = 0; i < inputCount; i++) {
-                inputs.add(circuit.addNode());
-            }
-        }
-
-        Node not(Node in) {
-            return nand(List.of(in));
-        }
-
-        /** NMOS en série vers la masse, PMOS en parallèle vers VCC. */
-        Node nand(List<Node> in) {
-            Node out = circuit.addNode();
-            Node top = out;
-            for (int i = 0; i < in.size(); i++) {
-                Node bottom = i == in.size() - 1 ? Node.GROUND : circuit.addNode();
-                circuit.add(new Mosfet(in.get(i), top, bottom, NMOS));
-                circuit.add(new Mosfet(in.get(i), out, vcc, PMOS));
-                top = bottom;
-            }
-            return out;
-        }
-
-        /** PMOS en série vers VCC, NMOS en parallèle vers la masse. */
-        Node nor(List<Node> in) {
-            Node out = circuit.addNode();
-            Node top = vcc;
-            for (int i = 0; i < in.size(); i++) {
-                Node bottom = i == in.size() - 1 ? out : circuit.addNode();
-                circuit.add(new Mosfet(in.get(i), bottom, top, PMOS));
-                circuit.add(new Mosfet(in.get(i), out, Node.GROUND, NMOS));
-                top = bottom;
-            }
-            return out;
-        }
-
-        /** XOR classique à 4 NAND. */
-        Node xor(Node a, Node b) {
-            Node middle = nand(List.of(a, b));
-            return nand(List.of(nand(List.of(a, middle)), nand(List.of(b, middle))));
-        }
-
-        InventionReport test(Node output, LogicFamily family) {
-            return InventionBench.test(new GateUnderTest(circuit, inputs, output, vcc), family);
-        }
-    }
 
     private static Accepted accepted(InventionReport report) {
         return assertInstanceOf(Accepted.class, report, () -> "refusé : " + report);
@@ -146,10 +86,14 @@ class InventionBenchTest {
         Node pullUpGate = board.nand(List.of(data, enable));
         Node pullDownGate = board.nor(List.of(data, board.not(enable)));
         Node out = board.circuit.addNode();
-        board.circuit.add(new Mosfet(pullUpGate, out, board.vcc, PMOS));
-        board.circuit.add(new Mosfet(pullDownGate, out, Node.GROUND, NMOS));
+        board.circuit.add(new Mosfet(pullUpGate, out, board.vcc, Board.PMOS));
+        board.circuit.add(new Mosfet(pullDownGate, out, Node.GROUND, Board.NMOS));
 
         assertEquals(GateType.TRI_STATE, accepted(board.test(out, LogicFamily.CMOS_5V)).type());
+
+        // Même circuit, broches déclarées dans l'autre ordre.
+        assertEquals(GateType.TRI_STATE, accepted(InventionBench.test(new GateUnderTest(board.circuit,
+                List.of(enable, data), out, board.vcc), LogicFamily.CMOS_5V)).type());
     }
 
     // ---- Mesures -----------------------------------------------------------

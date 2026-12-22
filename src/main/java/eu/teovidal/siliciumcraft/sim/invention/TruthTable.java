@@ -19,6 +19,11 @@ public record TruthTable(int inputCount, int ones, int highImpedance) {
     private static final GateType[] SIMPLE_GATES = {GateType.BUFFER, GateType.NOT, GateType.NAND,
             GateType.NOR, GateType.AND, GateType.OR, GateType.XOR, GateType.XNOR};
 
+    /** Tampon 3 états : entrée 0 = donnée, entrée 1 = validation (active à 1). */
+    private static final TruthTable TRI_STATE = new TruthTable(2, 0b1000, 0b0011);
+    /** Le même, avec les deux broches dans l'autre ordre. */
+    private static final TruthTable TRI_STATE_SWAPPED = new TruthTable(2, 0b1000, 0b0101);
+
     /** @return le nombre de lignes, 2ⁿ */
     public int rows() {
         return 1 << inputCount;
@@ -40,7 +45,7 @@ public record TruthTable(int inputCount, int ones, int highImpedance) {
                 return Optional.of(type);
             }
         }
-        if (equals(triState())) {
+        if (equals(TRI_STATE) || equals(TRI_STATE_SWAPPED)) {
             return Optional.of(GateType.TRI_STATE);
         }
         return Optional.empty();
@@ -68,11 +73,6 @@ public record TruthTable(int inputCount, int ones, int highImpedance) {
             }
         }
         return new TruthTable(inputCount, ones, 0);
-    }
-
-    /** Tampon 3 états : entrée 0 = donnée, entrée 1 = validation (active à 1). */
-    static TruthTable triState() {
-        return new TruthTable(2, 0b1000, 0b0011);
     }
 
     /** Une ligne par combinaison, par exemple « 01 → 1 » (entrée 0 à droite). */

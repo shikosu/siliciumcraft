@@ -232,4 +232,25 @@ class TransientSolverTest {
         assertRelative(SOURCE_V * (1.0 - 1.0 / ratio), secondFirstStepV, REL_TOLERANCE_EXACT,
                 "v_C au 1er pas de la 2e simulation");
     }
+
+    /*
+     * RC : 1 kΩ, 1 µF, 5 V. Euler implicite, pas à pas : V ← (V + 5·Δt/τ) / (1 + Δt/τ).
+     *   Δt = 0,1 ms puis 0,5 ms : V1 = 0,5/1,1 = 0,45455 V ; V2 = (V1 + 2,5)/1,5 = 1,96970 V.
+     */
+    @Test
+    @DisplayName("Changer Δt en cours de route : temps et tension conformes au calcul à la main")
+    void timeStepCanChange() {
+        Circuit circuit = new Circuit();
+        Node in = circuit.addNode();
+        Node out = circuit.addNode();
+        circuit.add(new VoltageSource(in, Node.GROUND, 5.0));
+        circuit.add(new Resistor(in, out, 1_000.0));
+        circuit.add(new Capacitor(out, Node.GROUND, 1.0e-6));
+        TransientSolver solver = new TransientSolver(circuit, 1.0e-4);
+
+        assertEquals(0.5 / 1.1, solver.step().voltage(out), 1.0e-9);
+        solver.setTimeStepS(5.0e-4);
+        assertEquals((0.5 / 1.1 + 2.5) / 1.5, solver.step().voltage(out), 1.0e-9);
+        assertEquals(6.0e-4, solver.timeS(), 1.0e-15);
+    }
 }

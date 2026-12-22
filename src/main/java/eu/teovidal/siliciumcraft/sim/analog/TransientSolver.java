@@ -4,7 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Solveur transitoire à pas fixe, en Euler implicite (stable, du premier ordre).
+ * Solveur transitoire en Euler implicite (stable, du premier ordre). Le pas est constant, sauf si
+ * l'appelant le change entre deux pas ({@link #setTimeStepS}).
  *
  * <p>À chaque appel de {@link #step()} :
  * <ol>
@@ -40,7 +41,9 @@ public final class TransientSolver {
     private final List<VoltageSource> sources;
     /** Composants dans leur état courant ; la liste est remplacée en bloc à chaque avance. */
     private List<Component> components;
-    private final double timeStepS;
+    private double timeStepS;
+    /** Instant du dernier changement de pas, et nombre de pas faits depuis. */
+    private double timeOriginS;
     private long stepCount;
 
     /**
@@ -49,14 +52,25 @@ public final class TransientSolver {
      * @param timeStepS pas de temps Δt en secondes (fini et strictement positif)
      */
     public TransientSolver(Circuit circuit, double timeStepS) {
-        if (!(timeStepS > 0.0) || Double.isInfinite(timeStepS)) {
-            throw new IllegalArgumentException(
-                    "Pas de temps invalide (fini et > 0 requis) : " + timeStepS + " s");
-        }
         this.nodeCount = circuit.nodeCount();
         this.sources = circuit.voltageSources();
         this.components = List.copyOf(circuit.components());
-        this.timeStepS = timeStepS;
+        setTimeStepS(timeStepS);
+    }
+
+    /**
+     * Change le pas de temps à partir du prochain {@link #step()}.
+     *
+     * @param newTimeStepS pas de temps Δt en secondes (fini et strictement positif)
+     */
+    public void setTimeStepS(double newTimeStepS) {
+        if (!(newTimeStepS > 0.0) || Double.isInfinite(newTimeStepS)) {
+            throw new IllegalArgumentException(
+                    "Pas de temps invalide (fini et > 0 requis) : " + newTimeStepS + " s");
+        }
+        timeOriginS = timeS();
+        stepCount = 0;
+        timeStepS = newTimeStepS;
     }
 
     /**
@@ -109,7 +123,7 @@ public final class TransientSolver {
     /** @return l'instant atteint, en secondes (0 avant le premier pas) */
     public double timeS() {
         // Un produit plutôt qu'une somme répétée : pas de dérive d'arrondi cumulée.
-        return stepCount * timeStepS;
+        return timeOriginS + stepCount * timeStepS;
     }
 
     /** @return le pas de temps, en secondes */

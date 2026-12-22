@@ -1,18 +1,22 @@
 package eu.teovidal.siliciumcraft.sim.invention;
 
+import java.util.function.IntPredicate;
+
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport.Reason;
+import eu.teovidal.siliciumcraft.sim.invention.TestFixture.InputLevels;
 import eu.teovidal.siliciumcraft.sim.invention.TestFixture.Measurement;
 import eu.teovidal.siliciumcraft.sim.invention.TestFixture.OutputLoad;
 import eu.teovidal.siliciumcraft.sim.invention.TestFixture.Pull;
+import eu.teovidal.siliciumcraft.sim.invention.TestFixture.Response;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
 
 /**
- * Banc de test des portes sans mémoire (voir {@code docs/05-INVENTION.md}). Il applique
- * toutes les combinaisons d'entrées au circuit du joueur, reconnaît la porte, puis mesure ses
- * caractéristiques.
+ * Banc de test des portes (voir {@code docs/05-INVENTION.md}). Il applique toutes les
+ * combinaisons d'entrées au circuit du joueur, reconnaît la porte, puis mesure ses
+ * caractéristiques. Les circuits à mémoire sont confiés à {@link MemoryBench}.
  *
  * <p>Le calcul est pur et peut durer quelques dizaines de millisecondes : dans le jeu, il
  * s'exécute sur un fil dédié, jamais sur le fil du serveur.
@@ -31,13 +35,9 @@ public final class InventionBench {
     /** Précision de la recherche des seuils d'entrée, en volts. */
     private static final double THRESHOLD_PRECISION_V = 1.0e-3;
 
-    /** Durée du premier essai transitoire, en secondes ; multipliée par 4 tant que c'est trop court. */
-    private static final double FIRST_HORIZON_S = 1.0e-9;
-    private static final double HORIZON_GROWTH = 4.0;
-    /** Au-delà d'une seconde, la porte est refusée (même limite que {@link GateSpecs#MAX_DELAY_PS}). */
-    private static final double MAX_HORIZON_S = 1.0;
-    private static final int STEPS_PER_HORIZON = 200;
     private static final double PS_PER_S = 1.0e12;
+    /** Nombre d'entrées des mémoires : S et R, ou D et une horloge. */
+    private static final int MEMORY_INPUTS = 2;
 
     private final TestFixture fixture;
     private final LogicFamily family;
@@ -77,6 +77,12 @@ public final class InventionBench {
     }
 
     private InventionReport run() {
+        if (inputCount == MEMORY_INPUTS) {
+            MemoryBench memory = new MemoryBench(fixture, family);
+            if (memory.remembers()) { // à tester d'abord : en DC, un verrou D ressemble à une ET
+                return memory.run();
+            }
+        }
         TruthTable table = measureTruthTable();
         GateType type = table.recognize().orElseThrow(() -> new RejectedException(
                 Reason.UNKNOWN_FUNCTION, "Aucune porte connue n'a cette table de vérité : " + table));
@@ -92,10 +98,15 @@ public final class InventionBench {
 
         int fanOut = measureFanOut(table);
         Switching switching = measureSwitching(table);
-        GateSpecs specs = GateSpecs.combinational(Math.max(1, Math.round(switching.delayS() * PS_PER_S)),
+        GateSpecs specs = GateSpecs.combinational(picoseconds(switching.delayS()),
                 switching.energyJ(), staticPowerW(table), fanOut);
         return new InventionReport.Accepted(type, inputCount, family, specs,
                 noiseMarginHighV, noiseMarginLowV);
+    }
+
+    /** @return la durée en picosecondes, au moins 1 */
+    static long picoseconds(double durationS) {
+        return Math.max(1, Math.round(durationS * PS_PER_S));
     }
 
     // ---- Table de vérité -------------------------------------------------
@@ -111,11 +122,11 @@ public final class InventionBench {
         for (int row = 0; row < shape.rows(); row++) {
             double pulledUpV = nominalOutput(row, Pull.UP);
             double pulledDownV = nominalOutput(row, Pull.DOWN);
-            if (isHigh(pulledUpV) && isHigh(pulledDownV)) {
+            if (family.isHigh(pulledUpV) && family.isHigh(pulledDownV)) {
                 ones |= 1 << row;
-            } else if (isHigh(pulledUpV) && isLow(pulledDownV)) {
+            } else if (family.isHigh(pulledUpV) && family.isLow(pulledDownV)) {
                 highImpedance |= 1 << row;
-            } else if (!(isLow(pulledUpV) && isLow(pulledDownV))) {
+            } else if (!(family.isLow(pulledUpV) && family.isLow(pulledDownV))) {
                 throw new RejectedException(Reason.INVALID_LEVEL, String.format(
                         "Entrées %s : la sortie vaut %.2f V. En %s, il faut moins de %.2f V ou plus de %.2f V.",
                         shape.rowName(row), pulledDownV, family.name(),
@@ -126,25 +137,17 @@ public final class InventionBench {
     }
 
     private double nominalOutput(int row, Pull pull) {
-        return fixture.measure(row, 0.0, family.supplyV(), new OutputLoad(pull, 0.0)).outputV();
-    }
-
-    private boolean isLow(double outputV) {
-        return outputV <= family.maxOutputLowV();
-    }
-
-    private boolean isHigh(double outputV) {
-        return outputV >= family.minOutputHighV();
+        return fixture.measure(row, fixture.nominalLevels(), new OutputLoad(pull, 0.0)).outputV();
     }
 
     /** Vérifie que toute la table tient encore avec d'autres niveaux d'entrée. */
-    private boolean tableHolds(TruthTable table, double lowV, double highV) {
+    private boolean tableHolds(TruthTable table, InputLevels levels) {
         for (int row = 0; row < table.rows(); row++) {
             if (table.isHighImpedance(row)) {
                 continue;
             }
-            double outputV = fixture.measure(row, lowV, highV, OutputLoad.NONE).outputV();
-            if (!(table.isHigh(row) ? isHigh(outputV) : isLow(outputV))) {
+            double outputV = fixture.measure(row, levels, OutputLoad.NONE).outputV();
+            if (!(table.isHigh(row) ? family.isHigh(outputV) : family.isLow(outputV))) {
                 return false;
             }
         }
@@ -159,7 +162,7 @@ public final class InventionBench {
         double badV = family.supplyV();
         while (badV - goodV > THRESHOLD_PRECISION_V) {
             double middleV = (goodV + badV) / 2.0;
-            if (tableHolds(table, middleV, family.supplyV())) {
+            if (tableHolds(table, new InputLevels(middleV, family.supplyV()))) {
                 goodV = middleV;
             } else {
                 badV = middleV;
@@ -174,7 +177,7 @@ public final class InventionBench {
         double badV = 0.0;
         while (goodV - badV > THRESHOLD_PRECISION_V) {
             double middleV = (goodV + badV) / 2.0;
-            if (tableHolds(table, 0.0, middleV)) {
+            if (tableHolds(table, new InputLevels(0.0, middleV))) {
                 goodV = middleV;
             } else {
                 badV = middleV;
@@ -212,11 +215,25 @@ public final class InventionBench {
             }
         }
 
+        double sourcedA = inputHighA; // copies constantes, lisibles par la lambda
+        double sunkA = inputLowA;
+        return largestFanOut(inputs -> drives(table, inputs * sourcedA, inputs * sunkA));
+    }
+
+    /**
+     * Cherche par dichotomie la plus grande sortance acceptée par {@code drives}.
+     *
+     * @throws RejectedException si la sortie ne pilote même pas une entrée
+     */
+    static int largestFanOut(IntPredicate drives) {
+        if (drives.test(MAX_FAN_OUT)) {
+            return MAX_FAN_OUT; // cas courant en CMOS : une entrée ne consomme rien
+        }
         int good = 0;
-        int bad = MAX_FAN_OUT + 1;
+        int bad = MAX_FAN_OUT;
         while (bad - good > 1) {
             int middle = (good + bad) / 2;
-            if (drives(table, middle * inputHighA, middle * inputLowA)) {
+            if (drives.test(middle)) {
                 good = middle;
             } else {
                 bad = middle;
@@ -238,11 +255,11 @@ public final class InventionBench {
             OutputLoad load = new OutputLoad(null, high ? sourcedA : -sunkA);
             double outputV;
             try {
-                outputV = fixture.measure(row, 0.0, family.supplyV(), load).outputV();
+                outputV = fixture.measure(row, fixture.nominalLevels(), load).outputV();
             } catch (NonConvergenceException overloaded) {
                 return false; // charge absurde pour cette sortie : elle ne tient pas
             }
-            if (!(high ? isHigh(outputV) : isLow(outputV))) {
+            if (!(high ? family.isHigh(outputV) : family.isLow(outputV))) {
                 return false;
             }
         }
@@ -273,45 +290,17 @@ public final class InventionBench {
                         || table.isHigh(from) == table.isHigh(to)) {
                     continue;
                 }
-                Switching one = measureTransition(from, to, table.isHigh(to));
-                worstDelayS = Math.max(worstDelayS, one.delayS());
-                energySumJ += one.energyJ();
+                Response response = fixture.settle(fixture.measure(from).solution(), to);
+                double endV = response.end().outputV();
+                if (!(table.isHigh(to) ? family.isHigh(endV) : family.isLow(endV))) {
+                    throw new RejectedException(Reason.TOO_SLOW, "La sortie n'est pas stable une"
+                            + " seconde après un changement d'entrée.");
+                }
+                worstDelayS = Math.max(worstDelayS, response.crossingS());
+                energySumJ += response.energyJ();
                 transitions++;
             }
         }
         return new Switching(worstDelayS, Math.max(0.0, energySumJ / transitions));
-    }
-
-    /**
-     * Mesure une transition. L'échelle de temps du circuit est inconnue (nanosecondes en CMOS,
-     * bien plus avec de gros condensateurs) : on allonge l'essai jusqu'à ce que la sortie soit
-     * stabilisée à sa fin.
-     */
-    private Switching measureTransition(int from, int to, boolean rising) {
-        double restA = fixture.measure(to).supplyA();
-        for (double horizonS = FIRST_HORIZON_S; horizonS <= MAX_HORIZON_S; horizonS *= HORIZON_GROWTH) {
-            double timeStepS = horizonS / STEPS_PER_HORIZON;
-            TestFixture.Transition transition = fixture.transition(from, to, timeStepS);
-            double halfV = family.supplyV() / 2.0;
-            double previousV = fixture.measure(from).outputV();
-            double crossingS = 0.0;
-            double energyJ = 0.0;
-            for (int n = 1; n <= STEPS_PER_HORIZON; n++) {
-                Measurement now = transition.step();
-                double outputV = now.outputV();
-                if (previousV < halfV != outputV < halfV) {
-                    // Passage à 50 % entre deux pas : interpolation linéaire.
-                    double fraction = (halfV - previousV) / (outputV - previousV);
-                    crossingS = transition.timeS() - timeStepS * (1.0 - fraction);
-                }
-                energyJ += family.supplyV() * (now.supplyA() - restA) * timeStepS;
-                previousV = outputV;
-            }
-            if (rising ? isHigh(previousV) : isLow(previousV)) {
-                return new Switching(crossingS, energyJ);
-            }
-        }
-        throw new RejectedException(Reason.TOO_SLOW,
-                "La sortie n'est pas stable une seconde après un changement d'entrée.");
     }
 }
