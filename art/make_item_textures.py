@@ -1,9 +1,11 @@
 """Textures 16×16 des items : fil de cuivre, résistance, pile, multimètre,
-plan électronique, fiche d'invention.
+plan électronique, fiche d'invention et composants discrets.
 
 Usage : python3 art/make_item_textures.py
 """
-from pixelart import PHOSPHOR, BAKELITE, BLUEPRINT, BRASS, COPPER, INK, IVORY, RED, STEEL, Canvas
+import math
+
+from pixelart import BAKELITE, BLUEPRINT, BRASS, COPPER, GLOW, INK, IVORY, PHOSPHOR, RED, STEEL, Canvas
 
 
 def copper_wire():
@@ -221,6 +223,162 @@ def invention_sheet():
     canvas.save("item/invention_sheet")
 
 
+# ----------------------------------------------------------- composants discrets
+
+def capacitor():
+    """Électrolytique radial : gaine bleue, bande claire « − » à droite, patte + longue."""
+    legend = {
+        "k": INK, "d": BLUEPRINT[0], "1": BLUEPRINT[1], "2": BLUEPRINT[2], "3": BLUEPRINT[3], "4": BLUEPRINT[4],
+        "a": STEEL[6], "s": STEEL[5], "t": STEEL[3], "I": IVORY[3], "i": IVORY[2],
+    }
+    rows = [
+        "....kkkkkkkk....",
+        "...kaaataaaak...",
+        "...kattttttsk...",
+        "...kssstsssk k..",
+        "...k4332IIIik...",
+        "...k4322IIIik...",
+        "...k4322kkkik...",
+        "...k4322IIIik...",
+        "...k4322IIIik...",
+        "...k3221kkkik...",
+        "...k2211IIIik...",
+        "....kkkkkkkk....",
+        ".....at..at.....",
+        ".....at..at.....",
+        ".....at.........",
+        ".....at.........",
+    ]
+    rows[3] = "...kssstssssk..."
+    canvas = Canvas()
+    canvas.ascii(rows, legend)
+    canvas.save("item/capacitor")
+
+
+def inductor():
+    """Tore de ferrite bobiné : spires de cuivre autour d'un anneau, deux sorties."""
+    canvas = Canvas()
+    for y in range(14):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 6.5
+            r = math.hypot(dx, dy)
+            if not 2.0 <= r <= 7.0:
+                continue
+            turn = math.atan2(dy, dx) / (2 * math.pi) * 10 % 1
+            light = dx + dy < 0
+            if r > 6.2 or r < 2.8:
+                color = COPPER[0] if turn < 0.6 else INK
+            elif turn < 0.6:
+                color = COPPER[5 if light and turn < 0.3 else 4 if light else 3 if turn < 0.3 else 2]
+            else:
+                color = STEEL[2 if light else 1]
+            canvas.px(x, y, color)
+    for x in (5, 9):
+        canvas.vline(x, 13, 3, COPPER[4])
+        canvas.vline(x + 1, 13, 3, COPPER[1])
+    canvas.save("item/inductor")
+
+
+def switch():
+    """Interrupteur à levier : levier chromé incliné, canon fileté, boîtier rouge, cosses."""
+    legend = {
+        "k": INK, "a": STEEL[6], "s": STEEL[5], "t": STEEL[3], "u": STEEL[2],
+        "r": RED[1], "R": RED[2], "o": RED[3], "O": RED[4], "g": BRASS[3], "G": BRASS[1],
+    }
+    rows = [
+        "..........kkkk..",
+        ".........kaaatk.",
+        ".........kasttk.",
+        "........kastkk..",
+        ".......kastk....",
+        "......kastk.....",
+        "....kkkastkkk...",
+        "....kaaaaaatk...",
+        "....ksstsstuk...",
+        "..kkkkkkkkkkkk..",
+        "..kOOOOOOOOork..",
+        "..koRRRRRRRRrk..",
+        "..koRRRRRRRRrk..",
+        "..kkkkkkkkkkkk..",
+        "...gG..gG..gG...",
+        "...gG..gG..gG...",
+    ]
+    canvas = Canvas()
+    canvas.ascii(rows, legend)
+    canvas.save("item/switch")
+
+
+def diode():
+    """DO-35 couché : verre orangé, large anneau noir côté cathode (à droite)."""
+    legend = {
+        "k": RED[0], "r": RED[2], "o": GLOW[1], "O": GLOW[2], "y": GLOW[3], "W": GLOW[5],
+        "x": INK, "X": STEEL[3], "a": STEEL[6], "t": STEEL[3],
+    }
+    rows = [
+        "....kkkkkxxk....",
+        "...kyyyyyXXyk...",
+        "...kyWWWyXXyk...",
+        "aaakOOOOOxxOkaaa",
+        "tttkOrrOOxxOkttt",
+        "...korroOxxok...",
+        "...kooooOxxok...",
+        "....kkkkkxxk....",
+    ]
+    canvas = Canvas()
+    canvas.ascii(rows, legend, y0=4)
+    canvas.save("item/diode")
+
+
+def to92(name, symbol):
+    """Boîtier TO-92 vu côté face plate, trois pattes ; le symbole occupe la face (10×7)."""
+    canvas = Canvas()
+    canvas.rect(2, 1, 12, 11, INK)
+    for x, y in ((2, 1), (3, 1), (2, 2), (12, 1), (13, 1), (13, 2)):
+        canvas.px(x, y, INK, 0)
+    for x, y in ((3, 2), (12, 2)):
+        canvas.px(x, y, INK)
+    canvas.rect(3, 3, 10, 8, STEEL[1])
+    canvas.rect(4, 2, 8, 1, STEEL[3])
+    canvas.hline(3, 11, 10, INK)
+    for x in (3, 7, 11):
+        canvas.vline(x, 12, 4, STEEL[6])
+        canvas.vline(x + 1, 12, 4, STEEL[3])
+    rows, legend = symbol
+    canvas.ascii(rows, legend, x0=3, y0=3)
+    canvas.save(f"item/{name}")
+
+
+def bipolar_transistors():
+    """Barre de base à gauche et grosse flèche : sortante (NPN) ou entrante (PNP)."""
+    legend = {"W": IVORY[4]}
+    to92("npn", (["W.........",
+                  "W....W....",
+                  "W....WW...",
+                  "WWWWWWWWW.",
+                  "W....WW...",
+                  "W....W....",
+                  "W........."], legend))
+    to92("pnp", (["W.........",
+                  "W..W......",
+                  "W.WW......",
+                  "WWWWWWWWW.",
+                  "W.WW......",
+                  "W..W......",
+                  "W........."], legend))
+
+
+def mos_transistors():
+    """Grille séparée du canal par un vide, puis pastille marquée N ou P."""
+    for name, ramp, letter in (
+            ("nmos", BLUEPRINT, ["W..W", "WW.W", "W.WW", "W..W", "W..W"]),
+            ("pmos", RED, ["WWW.", "W..W", "WWW.", "W...", "W..."])):
+        tone = ramp[2]
+        rows = ["..W.bbbbbb"]
+        rows += [f"W.W.b{line.replace('.', 'b')}b" for line in letter]
+        rows += ["..W.bbbbbb"]
+        to92(name, (rows, {"W": IVORY[4], "b": tone}))
+
+
 if __name__ == "__main__":
     copper_wire()
     resistor()
@@ -229,3 +387,9 @@ if __name__ == "__main__":
     schematic_plan()
     logic_plan()
     invention_sheet()
+    capacitor()
+    inductor()
+    switch()
+    diode()
+    bipolar_transistors()
+    mos_transistors()
