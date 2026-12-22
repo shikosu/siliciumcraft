@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Régénère tous les visuels du mod, puis les planches de contrôle et la validation.
+# Usage : art/build.sh        (BLENDER=/chemin/vers/blender pour un autre Blender)
+set -euo pipefail
+cd "$(dirname "$0")"
+BLENDER="${BLENDER:-$HOME/.local/share/Steam/steamapps/common/Blender/blender}"
+RENDERS="$(mktemp -d)"
+trap 'rm -rf "$RENDERS"' EXIT
+export PYTHONDONTWRITEBYTECODE=1
+
+blender_run() {
+    "$BLENDER" --background --factory-startup --python-exit-code 1 --python "$@"
+}
+
+python3 make_item_textures.py
+python3 make_block_textures.py
+python3 make_models.py
+blender_run make_obj.py | grep make_obj
+python3 validate.py
+blender_run preview_blocks.py -- "$RENDERS" > /dev/null
+python3 preview_sheets.py "$RENDERS"
+python3 preview_items.py
+echo "Planches de contrôle : $PWD/previews"

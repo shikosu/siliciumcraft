@@ -1,0 +1,4 @@
+# Caches et sauvegardes : jamais versionnés
+__pycache__/
+*.blend
+*.blend1
