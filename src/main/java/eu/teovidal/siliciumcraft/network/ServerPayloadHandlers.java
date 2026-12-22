@@ -2,9 +2,7 @@ package eu.teovidal.siliciumcraft.network;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BiConsumer;
 
-import eu.teovidal.siliciumcraft.progression.PlayerTaskQueue;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
@@ -16,7 +14,6 @@ import eu.teovidal.siliciumcraft.sim.schematic.DesignValidator;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -30,14 +27,6 @@ public final class ServerPayloadHandlers {
 
     /** Marge au-delà de la portée du joueur, en blocs : celle des coffres et fours vanilla. */
     private static final double REACH_MARGIN = 4.0;
-
-    /** Vérifications de plans logiques en attente, en plus de celle qui tourne. */
-    private static final int LOGIC_QUEUE_CAPACITY = 8;
-
-    public static final String LOGIC_BUSY_KEY = "message.siliciumcraft.logic.busy";
-
-    public static final PlayerTaskQueue LOGIC_CHECKS =
-            new PlayerTaskQueue("SiliciumCraft-plans", LOGIC_QUEUE_CAPACITY);
 
     private ServerPayloadHandlers() {
         // Classe utilitaire : pas d'instance.
@@ -64,46 +53,27 @@ public final class ServerPayloadHandlers {
 
     static void saveLogic(SaveLogicPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            saveLogic(player, payload, (current, result) -> PacketDistributor.sendToPlayer(current, result));
+            PacketDistributor.sendToPlayer(player, saveLogic(player, payload));
         }
     }
 
     /**
-     * Enregistre le plan logique si tout est en règle. Compiler un très gros plan peut prendre plus
-     * d'une seconde : la vérification tourne sur un fil à part, et la réponse arrive plus tard.
-     *
-     * @param reply reçoit la réponse, sur le fil du serveur
+     * Enregistre le plan logique si tout est en règle. Un plan inachevé est accepté : son circuit
+     * n'est vérifié qu'à la fabrication ({@link LogicValidator#verify}).
      */
-    public static void saveLogic(ServerPlayer player, SaveLogicPayload payload,
-                                 BiConsumer<ServerPlayer, SaveDesignResultPayload> reply) {
+    public static SaveDesignResultPayload saveLogic(ServerPlayer player, SaveLogicPayload payload) {
         ItemStack plan = player.getItemInHand(payload.hand());
         if (!canEdit(player, plan, ModItems.LOGIC_PLAN, payload.pos(), ModBlocks.LOGIC_WORKBENCH)) {
-            reply.accept(player, refused(List.of()));
-            return;
+            return refused(List.of());
         }
-        LogicDesign design = payload.design();
-        List<ErcIssue> notOwned = notOwned(player, design);
-        if (!notOwned.isEmpty()) {
-            reply.accept(player, refused(notOwned));
-            return;
+        List<ErcIssue> issues = notOwned(player, payload.design());
+        if (issues.isEmpty()) {
+            issues = LogicValidator.validate(payload.design());
         }
-        PlayerTaskQueue.Submission submission = LOGIC_CHECKS.submit(player,
-                () -> LogicValidator.validate(design), (current, issues) -> {
-                    // Pendant le calcul, le joueur a pu changer de plan ou s'éloigner.
-                    if (issues == null || current.getItemInHand(payload.hand()) != plan || !canEdit(current,
-                            plan, ModItems.LOGIC_PLAN, payload.pos(), ModBlocks.LOGIC_WORKBENCH)) {
-                        reply.accept(current, refused(List.of()));
-                        return;
-                    }
-                    if (issues.isEmpty()) {
-                        plan.set(ModDataComponents.LOGIC, design);
-                    }
-                    reply.accept(current, new SaveDesignResultPayload(issues.isEmpty(), issues));
-                });
-        if (submission != PlayerTaskQueue.Submission.STARTED) {
-            player.displayClientMessage(Component.translatable(LOGIC_BUSY_KEY), true);
-            reply.accept(player, refused(List.of()));
+        if (issues.isEmpty()) {
+            plan.set(ModDataComponents.LOGIC, payload.design());
         }
+        return new SaveDesignResultPayload(issues.isEmpty(), issues);
     }
 
     private static SaveDesignResultPayload refused(List<ErcIssue> issues) {

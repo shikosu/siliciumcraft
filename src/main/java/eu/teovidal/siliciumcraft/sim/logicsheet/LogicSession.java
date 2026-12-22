@@ -58,8 +58,7 @@ public final class LogicSession {
         long targetPs = simulator.timePs() + durationPs;
         int budget = maxEvents;
         while (budget > 0) {
-            long edgePs = nextEdgePs.values().stream().mapToLong(Long::longValue).min()
-                    .orElse(Long.MAX_VALUE);
+            long edgePs = nextEdge();
             RunResult result = simulator.runUntil(Math.min(edgePs, targetPs), budget);
             budget -= result.processedEvents();
             if (result.late()) {
@@ -79,6 +78,32 @@ public final class LogicSession {
             }
         }
         return false;
+    }
+
+    /**
+     * Propage un changement pendant que le temps est arrêté : avance jusqu'à la stabilité sans
+     * produire de front d'horloge. Un front dépassé est repoussé d'une demi-période.
+     */
+    public void settle(int maxEvents) {
+        simulator.runUntilStable(maxEvents);
+        nextEdgePs.replaceAll((port, edgePs) ->
+                edgePs > simulator.timePs() ? edgePs : simulator.timePs() + logic.clocks().get(port));
+    }
+
+    /**
+     * Avance jusqu'au prochain front d'horloge, puis jusqu'à juste avant le suivant : les sorties
+     * montrent l'effet du front.
+     *
+     * @return {@code false} s'il n'y a pas d'horloge ou si le budget n'a pas suffi
+     */
+    public boolean stepEdge(int maxEvents) {
+        return !nextEdgePs.isEmpty()
+                && advance(nextEdge() - simulator.timePs(), maxEvents)
+                && advance(nextEdge() - 1 - simulator.timePs(), maxEvents);
+    }
+
+    private long nextEdge() {
+        return nextEdgePs.values().stream().mapToLong(Long::longValue).min().orElse(Long.MAX_VALUE);
     }
 
     public long timePs() {

@@ -1,0 +1,543 @@
+package eu.teovidal.siliciumcraft.sim.logicsheet;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.sheet.History;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
+import eu.teovidal.siliciumcraft.sim.sheet.Selection;
+import eu.teovidal.siliciumcraft.sim.sheet.SheetEditing;
+import eu.teovidal.siliciumcraft.sim.sheet.SheetGeometry;
+import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+
+/**
+ * État d'édition d'un plan logique, sans affichage : le pendant de
+ * {@link eu.teovidal.siliciumcraft.sim.schematic.SchematicEditor}. On édite une feuille à la fois, la
+ * principale ou un sous-circuit ; l'historique porte sur le plan entier.
+ *
+ * <p>Une opération qui dépasserait {@link LogicLimits} est refusée et ne change rien. Les modèles de
+ * porte que plus aucune feuille n'utilise sont retirés du plan.
+ */
+public final class LogicEditor implements SheetEditing {
+
+    /** Décalage d'une copie, en pas de grille. */
+    private static final int DUPLICATE_OFFSET = 2;
+    private static final Pattern REF =
+            Pattern.compile("[A-Za-z0-9_]{1," + LogicLimits.MAX_REF_LENGTH + "}");
+
+    private final History<LogicDesign> history;
+    private final Selection selection = new Selection();
+    /** Sous-circuits ouverts, du premier au plus profond ; vide sur la feuille principale. */
+    private final List<String> path = new ArrayList<>();
+
+    public LogicEditor(LogicDesign design) {
+        this.history = new History<>(design);
+    }
+
+    public LogicDesign design() {
+        return history.present();
+    }
+
+    /** @return la feuille en cours d'édition */
+    public LogicSheet sheet() {
+        return path.isEmpty() ? design().sheet() : design().chip(path.getLast()).orElseThrow();
+    }
+
+    /** @return le plan vu depuis la feuille éditée : de quoi la simuler seule */
+    public LogicDesign view() {
+        return design().withSheet(sheet());
+    }
+
+    // ---- Hiérarchie ------------------------------------------------------------
+
+    public List<String> path() {
+        return List.copyOf(path);
+    }
+
+    public boolean isTop() {
+        return path.isEmpty();
+    }
+
+    /** Entre dans un sous-circuit. */
+    public boolean openChip(String name) {
+        if (design().chip(name).isEmpty() || path.contains(name)) {
+            return false;
+        }
+        path.add(name);
+        clearSelection();
+        return true;
+    }
+
+    /** Remonte d'un niveau. */
+    public boolean up() {
+        if (path.isEmpty()) {
+            return false;
+        }
+        path.removeLast();
+        clearSelection();
+        return true;
+    }
+
+    /** @return {@code true} si ce nom peut désigner une nouvelle puce */
+    public boolean isFreeChipName(String name) {
+        return !name.isBlank() && isValidName(name) && design().chip(name).isEmpty();
+    }
+
+    /** Ajoute au plan une puce vide, sans la poser. */
+    public boolean createChip(String name) {
+        if (!isFreeChipName(name)) {
+            return false;
+        }
+        List<LogicSheet> chips = new ArrayList<>(design().chips());
+        chips.add(new LogicSheet(name, List.of(), List.of()));
+        return commit(new LogicDesign(design().sheet(), chips, design().gateModels()));
+    }
+
+    /** @return {@code false} si poser cette puce ici ferait qu'un circuit se contienne lui-même */
+    public boolean canPlaceChip(String name) {
+        return path.isEmpty() || !contains(name, path.getLast(), new HashSet<>());
+    }
+
+    /** La puce {@code from} est-elle, ou contient-elle, la puce {@code target} ? */
+    private boolean contains(String from, String target, Set<String> seen) {
+        if (from.equals(target)) {
+            return true;
+        }
+        return seen.add(from) && design().chip(from).stream().flatMap(chip -> chip.parts().stream())
+                .anyMatch(part -> part.element() instanceof LogicElement.Chip inner
+                        && contains(inner.sheetName(), target, seen));
+    }
+
+    /** Renomme la feuille éditée ; pour une puce, toutes ses instances suivent. */
+    public boolean setName(String name) {
+        if (!isValidName(name)) {
+            return false;
+        }
+        if (path.isEmpty()) {
+            return commit(design().withSheet(design().sheet().withName(name)));
+        }
+        String old = path.getLast();
+        if (name.equals(old)) {
+            return true;
+        }
+        if (!isFreeChipName(name)) {
+            return false;
+        }
+        List<LogicSheet> chips = design().chips().stream()
+                .map(chip -> renamed(chip.name().equals(old) ? chip.withName(name) : chip, old, name))
+                .toList();
+        LogicDesign next = new LogicDesign(renamed(design().sheet(), old, name), chips,
+                design().gateModels());
+        path.set(path.size() - 1, name);
+        if (!commit(next)) {
+            path.set(path.size() - 1, old);
+            return false;
+        }
+        return true;
+    }
+
+    private static LogicSheet renamed(LogicSheet sheet, String old, String name) {
+        return sheet.withParts(sheet.parts().stream().map(part ->
+                part.element() instanceof LogicElement.Chip chip && chip.sheetName().equals(old)
+                        ? with(part, new LogicElement.Chip(name)) : part).toList());
+    }
+
+    /** Remplace tout le plan (puce importée, par exemple) ; annulable. */
+    public void replace(LogicDesign design) {
+        history.push(design);
+        trimPath();
+        clearSelection();
+    }
+
+    // ---- Sélection ---------------------------------------------------------------
+
+    @Override
+    public Set<Integer> selectedParts() {
+        return selection.parts();
+    }
+
+    @Override
+    public Set<Integer> selectedWires() {
+        return selection.wires();
+    }
+
+    @Override
+    public OptionalInt singlePart() {
+        return selection.singlePart();
+    }
+
+    @Override
+    public boolean hasSelection() {
+        return !selection.isEmpty();
+    }
+
+    @Override
+    public void clearSelection() {
+        selection.clear();
+    }
+
+    @Override
+    public void selectPart(int index) {
+        selection.set(List.of(index), List.of());
+    }
+
+    @Override
+    public void selectWire(int index) {
+        selection.set(List.of(), List.of(index));
+    }
+
+    @Override
+    public void togglePartSelection(int index) {
+        selection.togglePart(index);
+    }
+
+    @Override
+    public void selectRect(double x1, double y1, double x2, double y2) {
+        selection.selectRect(x1, y1, x2, y2, origins(), sheet().wires());
+    }
+
+    private List<GridPoint> origins() {
+        return sheet().parts().stream().map(LogicPart::origin).toList();
+    }
+
+    /** @return la boîte du dessin d'un élément, orientation comprise, broches incluses */
+    public static SheetGeometry.Box bounds(LogicPart part, LogicDesign design) {
+        return SheetGeometry.bounds(LogicSymbols.symbol(part, design),
+                LogicSymbols.pins(part.element(), design).stream().map(LogicPin::position).toList(),
+                part.orientation(), part.x(), part.y());
+    }
+
+    @Override
+    public OptionalInt partAt(double x, double y) {
+        LogicDesign design = design();
+        return SheetGeometry.smallestAt(
+                sheet().parts().stream().map(part -> bounds(part, design)).toList(), x, y);
+    }
+
+    @Override
+    public OptionalInt wireAt(double x, double y) {
+        return SheetGeometry.wireAt(sheet().wires(), x, y);
+    }
+
+    // ---- Connexions ----------------------------------------------------------------
+
+    /** @return les positions des broches d'une feuille, doublons compris */
+    public static List<GridPoint> pinPositions(LogicSheet sheet, LogicDesign design) {
+        List<GridPoint> pins = new ArrayList<>();
+        for (LogicPart part : sheet.parts()) {
+            LogicSymbols.pins(part.element(), design)
+                    .forEach(pin -> pins.add(part.positionOf(pin)));
+        }
+        return pins;
+    }
+
+    // ---- Modifications -------------------------------------------------------------
+
+    /**
+     * Pose un élément avec son repère automatique, et le sélectionne. Pour une porte, utiliser
+     * {@link #placeGate}.
+     *
+     * @return {@code false} si une limite est atteinte, si la puce provoquerait une récursion, ou pour
+     *         une horloge dans un sous-circuit
+     */
+    public boolean place(LogicElement element, GridPoint at, Orientation orientation) {
+        return place(element, at, orientation, design().gateModels());
+    }
+
+    /** Pose une porte, en ajoutant son modèle au plan s'il n'y est pas encore. */
+    public boolean placeGate(GateModel model, GridPoint at, Orientation orientation) {
+        List<GateModel> models = new ArrayList<>(design().gateModels());
+        if (design().gateModel(model.id()).isEmpty()) {
+            models.add(model);
+        }
+        return place(new LogicElement.Gate(model.id()), at, orientation, models);
+    }
+
+    private boolean place(LogicElement element, GridPoint at, Orientation orientation,
+                          List<GateModel> models) {
+        if (element instanceof LogicElement.Clock && !isTop()
+                || element instanceof LogicElement.Chip chip
+                && (design().chip(chip.sheetName()).isEmpty() || !canPlaceChip(chip.sheetName()))) {
+            return false;
+        }
+        List<LogicPart> parts = new ArrayList<>(sheet().parts());
+        parts.add(new LogicPart(element, at.x(), at.y(), orientation, nextRef(element, parts)));
+        if (!commit(withSheet(sheet().withParts(parts), models))) {
+            return false;
+        }
+        selectPart(parts.size() - 1);
+        return true;
+    }
+
+    /** Entrées A, B, C…, sorties Y, Y1…, horloges CLK, CLK1… ; les autres sont numérotés. */
+    private static String nextRef(LogicElement element, List<LogicPart> parts) {
+        Set<String> used = new HashSet<>();
+        parts.forEach(part -> used.add(part.ref()));
+        Stream<String> preferred = switch (element) {
+            case LogicElement.Input input ->
+                    "ABCDEFGHIJKLMNOPQRSTUVWXZ".chars().mapToObj(c -> String.valueOf((char) c));
+            case LogicElement.Output output -> Stream.of("Y");
+            case LogicElement.Clock clock -> Stream.of("CLK");
+            default -> Stream.empty();
+        };
+        String prefix = switch (element) {
+            case LogicElement.Gate gate -> "U";
+            case LogicElement.Input input -> "IN";
+            case LogicElement.Output output -> "Y";
+            case LogicElement.Constant constant -> "K";
+            case LogicElement.Clock clock -> "CLK";
+            case LogicElement.Splitter splitter -> "SP";
+            case LogicElement.Chip chip -> "IC";
+        };
+        return preferred.filter(ref -> !used.contains(ref)).findFirst().orElseGet(() -> {
+            int number = 1;
+            while (used.contains(prefix + number)) {
+                number++;
+            }
+            return prefix + number;
+        });
+    }
+
+    /** @return ce que donnerait le déplacement de la sélection ; les autres fils ne suivent pas */
+    public LogicSheet moved(int dx, int dy) {
+        return transformed(point -> point.plus(dx, dy), UnaryOperator.identity());
+    }
+
+    @Override
+    public boolean move(int dx, int dy) {
+        LogicSheet next = moved(dx, dy);
+        selection.forgetPivot();
+        return commit(withSheet(next, design().gateModels()));
+    }
+
+    @Override
+    public boolean rotate() {
+        return commit(withSheet(transformed(selection.quarterTurn(origins(), sheet().wires()),
+                Orientation::rotated), design().gateModels()));
+    }
+
+    @Override
+    public boolean flip() {
+        return commit(withSheet(transformed(selection.mirror(origins(), sheet().wires()),
+                Orientation::flipped), design().gateModels()));
+    }
+
+    private LogicSheet transformed(UnaryOperator<GridPoint> move, UnaryOperator<Orientation> turn) {
+        LogicSheet sheet = sheet();
+        List<LogicPart> parts = new ArrayList<>(sheet.parts());
+        for (int i : selection.parts()) {
+            LogicPart part = parts.get(i);
+            GridPoint at = move.apply(part.origin());
+            parts.set(i, new LogicPart(part.element(), at.x(), at.y(),
+                    turn.apply(part.orientation()), part.ref()));
+        }
+        List<WireSegment> wires = new ArrayList<>(sheet.wires());
+        for (int i : selection.wires()) {
+            wires.set(i, new WireSegment(move.apply(wires.get(i).start()),
+                    move.apply(wires.get(i).end())));
+        }
+        return sheet.withParts(parts).withWires(wires);
+    }
+
+    @Override
+    public boolean delete() {
+        if (!hasSelection()) {
+            return false;
+        }
+        List<LogicPart> parts = new ArrayList<>(sheet().parts());
+        selection.parts().stream().sorted((a, b) -> b - a).forEach(i -> parts.remove((int) i));
+        List<WireSegment> wires = new ArrayList<>(sheet().wires());
+        selection.wires().stream().sorted((a, b) -> b - a).forEach(i -> wires.remove((int) i));
+        boolean done = commit(withSheet(sheet().withParts(parts).withWires(wires),
+                design().gateModels()));
+        clearSelection();
+        return done;
+    }
+
+    @Override
+    public boolean duplicate() {
+        if (!hasSelection()) {
+            return false;
+        }
+        List<LogicPart> parts = new ArrayList<>(sheet().parts());
+        List<WireSegment> wires = new ArrayList<>(sheet().wires());
+        List<Integer> newParts = new ArrayList<>();
+        List<Integer> newWires = new ArrayList<>();
+        for (int i : selection.parts().stream().sorted().toList()) {
+            LogicPart part = sheet().parts().get(i);
+            newParts.add(parts.size());
+            parts.add(new LogicPart(part.element(), part.x() + DUPLICATE_OFFSET,
+                    part.y() + DUPLICATE_OFFSET, part.orientation(), nextRef(part.element(), parts)));
+        }
+        for (int i : selection.wires().stream().sorted().toList()) {
+            newWires.add(wires.size());
+            wires.add(sheet().wires().get(i).translated(DUPLICATE_OFFSET, DUPLICATE_OFFSET));
+        }
+        if (!commit(withSheet(sheet().withParts(parts).withWires(wires), design().gateModels()))) {
+            return false;
+        }
+        selection.set(newParts, newWires);
+        return true;
+    }
+
+    /** Trace un fil en L, puis range les segments alignés. */
+    @Override
+    public boolean addWire(GridPoint from, GridPoint to, boolean horizontalFirst) {
+        List<WireSegment> added = SheetGeometry.route(from, to, horizontalFirst);
+        if (added.isEmpty()) {
+            return false;
+        }
+        List<WireSegment> wires = new ArrayList<>(sheet().wires());
+        wires.addAll(added);
+        SheetGeometry.merge(wires, new HashSet<>(pinPositions(sheet(), design())));
+        boolean done = commit(withSheet(sheet().withWires(wires), design().gateModels()));
+        if (done) {
+            clearSelection(); // les numéros de fils ont pu changer
+        }
+        return done;
+    }
+
+    /** Renomme un élément : pour une entrée ou une sortie, c'est le nom du port. */
+    public boolean setRef(int index, String ref) {
+        List<LogicPart> parts = new ArrayList<>(sheet().parts());
+        LogicPart part = parts.get(index);
+        if (part.ref().equals(ref)) {
+            return true;
+        }
+        if (!REF.matcher(ref).matches() || parts.stream().anyMatch(p -> p.ref().equals(ref))) {
+            return false;
+        }
+        parts.set(index, new LogicPart(part.element(), part.x(), part.y(), part.orientation(), ref));
+        return commit(withSheet(sheet().withParts(parts), design().gateModels()));
+    }
+
+    /**
+     * Règle un élément (largeur, valeur, période).
+     *
+     * @return {@code false} si la largeur, la valeur ou la période est hors bornes
+     */
+    public boolean setElement(int index, LogicElement element) {
+        if (!isValid(element)) {
+            return false;
+        }
+        List<LogicPart> parts = new ArrayList<>(sheet().parts());
+        parts.set(index, with(parts.get(index), element));
+        return commit(withSheet(sheet().withParts(parts), design().gateModels()));
+    }
+
+    private boolean isValid(LogicElement element) {
+        return switch (element) {
+            case LogicElement.Input input -> isWidth(input.width(), 1);
+            case LogicElement.Output output -> isWidth(output.width(), 1);
+            case LogicElement.Constant constant -> isWidth(constant.width(), 1)
+                    && (constant.width() == 32 || constant.value() >>> constant.width() == 0);
+            case LogicElement.Splitter splitter -> isWidth(splitter.width(), 2);
+            case LogicElement.Clock clock -> isTop() && clock.halfPeriodPs() > 0
+                    && clock.halfPeriodPs() <= LogicSession.MAX_HALF_PERIOD_PS;
+            case LogicElement.Gate gate -> true;
+            case LogicElement.Chip chip -> true;
+        };
+    }
+
+    private static boolean isWidth(int width, int min) {
+        return width >= min && width <= LogicLimits.MAX_WIDTH;
+    }
+
+    private static boolean isValidName(String name) {
+        return name.length() <= LogicLimits.MAX_NAME_LENGTH && !name.contains("/")
+                && !name.contains("#") && name.chars().noneMatch(c -> c < ' ' || c == '§');
+    }
+
+    private static LogicPart with(LogicPart part, LogicElement element) {
+        return new LogicPart(element, part.x(), part.y(), part.orientation(), part.ref());
+    }
+
+    // ---- Historique ------------------------------------------------------------------
+
+    @Override
+    public boolean canUndo() {
+        return history.canUndo();
+    }
+
+    @Override
+    public boolean canRedo() {
+        return history.canRedo();
+    }
+
+    @Override
+    public void undo() {
+        history.undo();
+        trimPath();
+        clearSelection();
+    }
+
+    @Override
+    public void redo() {
+        history.redo();
+        trimPath();
+        clearSelection();
+    }
+
+    /** Referme les puces qui n'existent plus après une annulation. */
+    private void trimPath() {
+        for (int i = 0; i < path.size(); i++) {
+            if (design().chip(path.get(i)).isEmpty()) {
+                path.subList(i, path.size()).clear();
+            }
+        }
+    }
+
+    /** @return le plan où la feuille éditée est remplacée */
+    private LogicDesign withSheet(LogicSheet sheet, List<GateModel> models) {
+        if (path.isEmpty()) {
+            return new LogicDesign(sheet, design().chips(), models);
+        }
+        String open = path.getLast();
+        return new LogicDesign(design().sheet(), design().chips().stream()
+                .map(chip -> chip.name().equals(open) ? sheet : chip).toList(), models);
+    }
+
+    /** Enregistre un nouvel état s'il respecte les tailles maximales. */
+    private boolean commit(LogicDesign next) {
+        Set<UUID> used = new HashSet<>();
+        Stream.concat(Stream.of(next.sheet()), next.chips().stream())
+                .flatMap(sheet -> sheet.parts().stream()).forEach(part -> {
+                    if (part.element() instanceof LogicElement.Gate gate) {
+                        used.add(gate.modelId());
+                    }
+                });
+        LogicDesign pruned = new LogicDesign(next.sheet(), next.chips(),
+                next.gateModels().stream().filter(model -> used.contains(model.id())).toList());
+        if (pruned.chips().size() > LogicLimits.MAX_CHIPS
+                || pruned.gateModels().size() > LogicLimits.MAX_GATE_MODELS
+                || Stream.concat(Stream.of(pruned.sheet()), pruned.chips().stream())
+                        .anyMatch(LogicEditor::tooLarge)) {
+            return false;
+        }
+        history.push(pruned);
+        return true;
+    }
+
+    private static boolean tooLarge(LogicSheet sheet) {
+        return sheet.parts().size() > LogicLimits.MAX_PARTS
+                || sheet.wires().size() > LogicLimits.MAX_WIRES
+                || sheet.parts().stream().anyMatch(part -> outside(part.origin()))
+                || sheet.wires().stream()
+                        .anyMatch(wire -> outside(wire.start()) || outside(wire.end()));
+    }
+
+    private static boolean outside(GridPoint point) {
+        int max = LogicLimits.MAX_COORDINATE;
+        return Math.abs(point.x()) > max || Math.abs(point.y()) > max;
+    }
+}

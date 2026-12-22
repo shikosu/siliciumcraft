@@ -1,15 +1,28 @@
 package eu.teovidal.siliciumcraft.client;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import eu.teovidal.siliciumcraft.client.screen.ElectronicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.InventionReportScreen;
+import eu.teovidal.siliciumcraft.client.screen.LogicEditorScreen;
+import eu.teovidal.siliciumcraft.client.screen.SheetEditorScreen;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.network.OpenEditorPayload;
 import eu.teovidal.siliciumcraft.network.OpenLogicEditorPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignResultPayload;
+import eu.teovidal.siliciumcraft.network.SaveLogicPayload;
+import eu.teovidal.siliciumcraft.progression.Invention;
+import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -28,12 +41,30 @@ public final class ClientPayloadHandlers {
                 PacketDistributor.sendToServer(new SaveDesignPayload(payload.pos(), payload.hand(), edited))));
     }
 
+    /** Les inventions du joueur et les plans de son inventaire sont déjà connus du client. */
     public static void openLogicEditor(OpenLogicEditorPayload payload, IPayloadContext context) {
-        // branché avec l'écran
+        Player player = context.player();
+        ItemStack plan = player.getItemInHand(payload.hand());
+        List<GateModel> gates = player.getData(ModAttachments.INVENTIONS).list().stream()
+                .map(Invention::gateModel).toList();
+        List<LogicDesign> importable = new ArrayList<>();
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            LogicDesign design = stack.get(ModDataComponents.LOGIC);
+            if (design != null && stack != plan && !design.sheet().name().isBlank()
+                    && !importable.contains(design)) {
+                importable.add(design);
+            }
+        }
+        Minecraft.getInstance().setScreen(new LogicEditorScreen(
+                plan.getOrDefault(ModDataComponents.LOGIC, LogicDesign.EMPTY), gates, importable, edited ->
+                        PacketDistributor.sendToServer(
+                                new SaveLogicPayload(payload.pos(), payload.hand(), edited))));
     }
 
     public static void saveDesignResult(SaveDesignResultPayload payload, IPayloadContext context) {
-        if (Minecraft.getInstance().screen instanceof ElectronicEditorScreen editor) {
+        if (Minecraft.getInstance().screen instanceof SheetEditorScreen<?> editor) {
             editor.showSaveResult(payload.saved(), payload.issues());
         }
     }

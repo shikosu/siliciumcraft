@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.Stroke;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -147,8 +148,14 @@ public final class CanvasPainter {
             line(originX - step, originY - step, originX + step, originY + step, stroke(step), color);
             return;
         }
-        var turn = part.orientation();
-        for (Stroke shape : kind.symbol().apply(part)) {
+        strokes(kind.symbol().apply(part), part.orientation(), originX, originY, step, stroke(step),
+                color);
+    }
+
+    /** Traits d'un symbole orienté dont l'origine est au pixel donné. */
+    public void strokes(List<Stroke> shapes, Orientation turn, double originX, double originY,
+                        double step, double width, int color) {
+        for (Stroke shape : shapes) {
             switch (shape) {
                 case Stroke.Polyline polyline -> {
                     List<Stroke.Vertex> v = polyline.vertices();
@@ -158,13 +165,13 @@ public final class CanvasPainter {
                         line(originX + turn.applyX(a.x(), a.y()) * step,
                                 originY + turn.applyY(a.x(), a.y()) * step,
                                 originX + turn.applyX(b.x(), b.y()) * step,
-                                originY + turn.applyY(b.x(), b.y()) * step, stroke(step), color);
+                                originY + turn.applyY(b.x(), b.y()) * step, width, color);
                     }
                 }
                 case Stroke.Circle circle -> circle(
                         originX + turn.applyX(circle.centerX(), circle.centerY()) * step,
                         originY + turn.applyY(circle.centerX(), circle.centerY()) * step,
-                        circle.radius() * step, stroke(step), color);
+                        circle.radius() * step, width, color);
                 case Stroke.Text label -> text(label.text(),
                         originX + turn.applyX(label.x(), label.y()) * step,
                         originY + turn.applyY(label.x(), label.y()) * step,

@@ -70,7 +70,7 @@ class ChipLibraryTest {
                 part("A", new LogicElement.Input(1), -10, 0),
                 part("X", new LogicElement.Chip("INV"), 0, 0)),
                 List.of(new WireSegment(-10, 0, -3, 0))));
-        assertEquals(List.of(), LogicValidator.validate(used));
+        assertEquals(List.of(), LogicValidator.verify(used));
     }
 
     @Test
@@ -143,7 +143,7 @@ class ChipLibraryTest {
         LogicDesign bomb = design(new LogicSheet("t", uses, List.of()),
                 new LogicSheet("big", ports, List.of()));
 
-        assertTrue(LogicValidator.validate(bomb).stream().anyMatch(issue -> issue.code() == Code.TOO_LARGE));
+        assertTrue(LogicValidator.verify(bomb).stream().anyMatch(issue -> issue.code() == Code.TOO_LARGE));
     }
 
     @Test
@@ -155,6 +155,6 @@ class ChipLibraryTest {
                 part("2", new LogicElement.Gate(NOT.id()), 10, 10)),
                 List.of(new WireSegment(0, 0, 7, 0), new WireSegment(7, 0, 7, 10)));
 
-        assertEquals(List.of(), LogicValidator.validate(design(sheet)));
+        assertEquals(List.of(), LogicValidator.verify(design(sheet)));
     }
 }

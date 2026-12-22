@@ -1,6 +1,5 @@
 package eu.teovidal.siliciumcraft;
 
-import java.util.List;
 
 import org.slf4j.Logger;
 
@@ -9,9 +8,7 @@ import com.mojang.logging.LogUtils;
 import eu.teovidal.siliciumcraft.datagen.ModDataGenerators;
 import eu.teovidal.siliciumcraft.energy.GridManager;
 import eu.teovidal.siliciumcraft.network.ModNetworking;
-import eu.teovidal.siliciumcraft.network.ServerPayloadHandlers;
 import eu.teovidal.siliciumcraft.progression.BenchService;
-import eu.teovidal.siliciumcraft.progression.PlayerTaskQueue;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
@@ -68,10 +65,8 @@ public class SiliciumCraft {
         modEventBus.addListener(ModDataGenerators::gatherData);
         NeoForge.EVENT_BUS.addListener(GridManager::onLevelTick);
         modEventBus.addListener(ModNetworking::register);
-        for (PlayerTaskQueue queue : List.of(BenchService.QUEUE, ServerPayloadHandlers.LOGIC_CHECKS)) {
-            NeoForge.EVENT_BUS.addListener(queue::onPlayerLoggedOut);
-            NeoForge.EVENT_BUS.addListener(queue::onServerStopping);
-        }
+        NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onServerStopping);
     }
 
     /** Initialisation commune, déclenchée une fois que tous les registres sont remplis. */

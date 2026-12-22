@@ -27,7 +27,12 @@ public final class LogicValidator {
     private LogicValidator() {
     }
 
-    /** @return les défauts, tous de gravité erreur ; vide si le plan est accepté */
+    /**
+     * Contrôle le dessin, sans le compiler : taille, positions, noms, repères et valeurs. C'est ce
+     * qu'il faut pour enregistrer un plan, même inachevé. Rapide, donc permis sur le fil du serveur.
+     *
+     * @return les défauts, tous de gravité erreur ; vide si le plan est accepté
+     */
     public static List<ErcIssue> validate(LogicDesign design) {
         if (design.chips().size() > LogicLimits.MAX_CHIPS
                 || design.gateModels().size() > LogicLimits.MAX_GATE_MODELS) {
@@ -49,11 +54,20 @@ public final class LogicValidator {
                 issues.add(new ErcIssue(Code.BAD_VALUE, ORIGIN, model.type().name()));
             }
         }
+        return issues;
+    }
+
+    /**
+     * Contrôle en plus que le circuit est complet et utilisable. Un très gros plan peut demander plus
+     * d'une seconde : à ne pas appeler sur le fil du serveur.
+     */
+    public static List<ErcIssue> verify(LogicDesign design) {
+        List<ErcIssue> issues = validate(design);
         if (issues.isEmpty()) {
             try {
                 SheetCompiler.compile(design);
             } catch (ErcException failure) {
-                issues.add(failure.issue());
+                return List.of(failure.issue());
             }
         }
         return issues;

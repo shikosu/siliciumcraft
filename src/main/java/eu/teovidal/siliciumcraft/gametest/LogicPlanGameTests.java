@@ -1,6 +1,5 @@
 package eu.teovidal.siliciumcraft.gametest;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -38,14 +37,14 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
-/** Enregistrement d'un plan logique de bout en bout, fil de vérification compris. */
+/** Enregistrement d'un plan logique de bout en bout, côté serveur. */
 @GameTestHolder(SiliciumCraft.MODID)
 @PrefixGameTestTemplate(false)
 public final class LogicPlanGameTests {
 
     private static final GateSpecs SPECS = GateSpecs.combinational(10_000, 1.0e-12, 1.0e-7, 50);
 
-    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 1200)
+    @GameTest(template = GridTestKit.EMPTY)
     public static void savesOnlyOwnedGates(GameTestHelper helper) {
         BlockPos workbench = new BlockPos(1, 1, 1);
         helper.setBlock(workbench, ModBlocks.LOGIC_WORKBENCH.get());
@@ -69,54 +68,39 @@ public final class LogicPlanGameTests {
         // La même porte, déclarée sans transistor.
         LogicDesign bare = inverter(new GateModel(id, "NOT", GateType.NOT, 1, SPECS, Bom.EMPTY));
 
-        List<SaveDesignResultPayload> replies = new ArrayList<>();
-        Runnable saveForged = () -> save(player, pos, forged, replies);
-
-        saveForged.run(); // refus immédiat
-        helper.assertTrue(replies.size() == 1 && !replies.getFirst().saved(), "porte forgée acceptée");
-        helper.assertTrue(replies.getFirst().issues().getFirst().code() == ErcIssue.Code.GATE_NOT_OWNED,
-                "mauvais défaut : " + replies.getFirst().issues());
+        SaveDesignResultPayload refusal = save(player, pos, forged);
+        helper.assertTrue(!refusal.saved() && refusal.issues().getFirst().code() == ErcIssue.Code.GATE_NOT_OWNED,
+                "porte forgée : " + refusal);
         helper.assertTrue(!plan.has(ModDataComponents.LOGIC), "plan modifié malgré le refus");
+        helper.assertTrue(!save(player, pos, bare).saved(), "nomenclature forgée acceptée");
 
-        save(player, pos, bare, replies);
-        helper.assertTrue(replies.size() == 2 && !replies.get(1).saved(), "nomenclature forgée acceptée");
-        replies.removeLast();
+        SaveDesignResultPayload reply = save(player, pos, owned);
+        helper.assertTrue(reply.saved(), "refusé : " + reply.issues());
+        helper.assertTrue(owned.equals(plan.get(ModDataComponents.LOGIC)), "plan non écrit");
+        // Un plan inachevé (ici, sans aucun fil) s'enregistre aussi : rien n'est perdu.
+        LogicSheet sheet = owned.sheet();
+        LogicDesign unfinished = owned.withSheet(new LogicSheet(sheet.name(), sheet.parts(), List.of()));
+        helper.assertTrue(save(player, pos, unfinished).saved(), "plan inachevé refusé");
 
-        save(player, pos, owned, replies);
-        helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(replies.size() == 2, "pas de réponse"))
-                .thenExecute(() -> {
-                    helper.assertTrue(replies.get(1).saved(), "refusé : " + replies.get(1).issues());
-                    helper.assertTrue(owned.equals(plan.get(ModDataComponents.LOGIC)), "plan non écrit");
-                    // Plan reçu d'un autre joueur : ses portes restent permises sans l'invention.
-                    player.setData(ModAttachments.INVENTIONS, PlayerInventions.EMPTY);
-                    save(player, pos, owned, replies);
-                })
-                .thenWaitUntil(() -> helper.assertTrue(replies.size() == 3, "pas de réponse"))
-                .thenExecute(() -> {
-                    helper.assertTrue(replies.get(2).saved(), "plan reçu refusé");
-                    // Import dans un plan vierge, l'autre plan étant ailleurs dans l'inventaire.
-                    player.getInventory().setItem(20, plan.copy());
-                    player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.LOGIC_PLAN.toStack());
-                    save(player, pos, owned, replies);
-                })
-                .thenWaitUntil(() -> helper.assertTrue(replies.size() == 4, "pas de réponse"))
-                .thenExecute(() -> {
-                    helper.assertTrue(replies.get(3).saved(), "porte d'un plan transporté refusée");
-                    // Une fois l'autre plan parti, un plan vierge n'y a plus droit.
-                    player.getInventory().setItem(20, ItemStack.EMPTY);
-                    player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.LOGIC_PLAN.toStack());
-                    save(player, pos, owned, replies);
-                    helper.assertTrue(replies.size() == 5 && !replies.get(4).saved(), "porte sans origine acceptée");
-                    helper.getLevel().getServer().getPlayerList().remove(player);
-                })
-                .thenSucceed();
+        // Plan reçu d'un autre joueur : ses portes restent permises sans l'invention.
+        player.setData(ModAttachments.INVENTIONS, PlayerInventions.EMPTY);
+        helper.assertTrue(save(player, pos, owned).saved(), "plan reçu refusé");
+        // Import dans un plan vierge, l'autre plan étant ailleurs dans l'inventaire.
+        player.getInventory().setItem(20, plan.copy());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.LOGIC_PLAN.toStack());
+        helper.assertTrue(save(player, pos, owned).saved(), "porte d'un plan transporté refusée");
+        // Une fois l'autre plan parti, un plan vierge n'y a plus droit.
+        player.getInventory().setItem(20, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.LOGIC_PLAN.toStack());
+        helper.assertTrue(!save(player, pos, owned).saved(), "porte sans origine acceptée");
+
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeed();
     }
 
-    private static void save(ServerPlayer player, BlockPos pos, LogicDesign design,
-                             List<SaveDesignResultPayload> replies) {
-        ServerPayloadHandlers.saveLogic(player, new SaveLogicPayload(pos, InteractionHand.MAIN_HAND, design),
-                (current, reply) -> replies.add(reply));
+    private static SaveDesignResultPayload save(ServerPlayer player, BlockPos pos, LogicDesign design) {
+        return ServerPayloadHandlers.saveLogic(player,
+                new SaveLogicPayload(pos, InteractionHand.MAIN_HAND, design));
     }
 
     /** A → NOT → Y. */

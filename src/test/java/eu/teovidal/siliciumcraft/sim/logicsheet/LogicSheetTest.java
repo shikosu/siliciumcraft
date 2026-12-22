@@ -151,7 +151,7 @@ class LogicSheetTest {
 
     /** @return le premier (et seul) code d'erreur du plan */
     private static Code onlyIssue(LogicDesign design) {
-        List<ErcIssue> issues = LogicValidator.validate(design);
+        List<ErcIssue> issues = LogicValidator.verify(design);
         assertEquals(1, issues.size(), issues.toString());
         return issues.getFirst().code();
     }
@@ -166,7 +166,7 @@ class LogicSheetTest {
     void drawnAdderAddsEverything() {
         Drawing drawing = adder();
         LogicDesign design = drawing.design("adder");
-        assertEquals(List.of(), LogicValidator.validate(design));
+        assertEquals(List.of(), LogicValidator.verify(design));
         CompiledLogic logic = SheetCompiler.compile(design);
         assertEquals(20, logic.netlist().gates().size(), "4 × 5 portes");
         LogicSession session = new LogicSession(logic);
@@ -214,7 +214,7 @@ class LogicSheetTest {
             d.connect(flipFlop, -1, join, 1 + bit);
         }
         LogicDesign design = d.design("counter");
-        assertEquals(List.of(), LogicValidator.validate(design));
+        assertEquals(List.of(), LogicValidator.verify(design));
         CompiledLogic logic = SheetCompiler.compile(design);
         LogicSession session = new LogicSession(logic);
 
@@ -300,7 +300,7 @@ class LogicSheetTest {
         GateModel model = new GateModel(NOT.id(), "A/B #1", GateType.NOT, 1, SPECS, Bom.EMPTY);
         LogicDesign design = new LogicDesign(new LogicSheet("ok", List.of(), List.of()), List.of(),
                 List.of(model));
-        assertEquals(List.of(), LogicValidator.validate(design));
+        assertEquals(List.of(), LogicValidator.verify(design));
 
         // Pour une feuille, « / » reste réservé aux chemins.
         assertEquals(Code.BAD_NAME, onlyIssue(new LogicDesign(new LogicSheet("A/B", List.of(), List.of()),

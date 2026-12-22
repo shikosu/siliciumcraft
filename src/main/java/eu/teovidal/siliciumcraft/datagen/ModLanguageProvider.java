@@ -8,7 +8,6 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.item.LogicPlanItem;
-import eu.teovidal.siliciumcraft.network.ServerPayloadHandlers;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
@@ -75,6 +74,7 @@ class ModLanguageProvider extends LanguageProvider {
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);
         addScreenTexts(ScreenTexts.REPORT);
+        addScreenTexts(ScreenTexts.LOGIC);
     }
 
     private void addScreenTexts(List<ScreenTexts.Text> texts) {
@@ -92,8 +92,6 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.LOGIC_PLAN.get().getDescriptionId(), "Logic Design", "Plan logique");
         text(LogicWorkbenchBlock.HELP_KEY, "Hold a logic design to open the editor",
                 "Tenez un plan logique pour ouvrir l'éditeur");
-        text(ServerPayloadHandlers.LOGIC_BUSY_KEY, "A design is already being checked, try again",
-                "Un plan est déjà en cours de vérification, réessayez");
         text(LogicPlanItem.PARTS_KEY, "Elements: %s", "Éléments : %s");
         text(LogicPlanItem.CHIPS_KEY, "Subcircuits: %s", "Sous-circuits : %s");
 
