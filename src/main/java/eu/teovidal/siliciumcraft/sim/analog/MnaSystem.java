@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -7,13 +8,13 @@ import java.util.List;
  * Système linéaire {@code G·x = b} en cours d'assemblage, avec les primitives
  * de tampon (voir {@code docs/04-SIMULATION-ANALOGIQUE.md} §1 et §2).
  *
- * <p>Disposition des inconnues, avec n = nœuds hors masse et m = sources de tension :
+ * <p>Avec n = nœuds hors masse et m = sources de tension, les inconnues sont les n tensions
+ * (en V) puis les m courants des sources (en A). Dans l'ordre naturel de {@code docs/04} §1 :
  * <pre>
- *   x = [ V1 … Vn | i_1 … i_m ]        (tensions en V, puis courants en A)
- *
  *   G = [ A   B ]     A (n×n) : conductances      B, C : incidence des sources
  *       [ C   0 ]     b = [ courants injectés | tensions des sources ]
  * </pre>
+ * En mémoire, les lignes et les colonnes sont permutées (voir ci-dessous).
  * La masse n'a ni ligne ni colonne.
  *
  * <p><b>Ordre des lignes et des colonnes.</b> La résolution élimine les inconnues dans
@@ -21,7 +22,7 @@ import java.util.List;
  * encore inconnue : dans une chaîne d'amplificateurs, son influence serait multipliée par
  * tous les gains et noierait le résultat dans les arrondis. Comme SPICE, on traite donc
  * d'abord les nœuds dont une source fixe la tension (décision D26). Chaque source se voit
- * attribuer un de ses nœuds, puis :
+ * attribuer un de ses nœuds, s'il en reste un de libre, puis :
  * <ul>
  *   <li>la colonne de ce nœud passe en tête, et l'équation de la source se place sur la même
  *       ligne : le pivot vaut ±1 ;</li>
@@ -46,6 +47,10 @@ public final class MnaSystem {
     private final int[] nodeRow;
     /** Ligne de l'équation de chaque source (numéro d'ordre → ligne). */
     private final int[] sourceRow;
+    /** Nœuds reliés par une conductance ou une source de tension. */
+    private final NodeGroups conductiveGroups;
+    /** Nœuds reliés par des sources de tension seulement. */
+    private final NodeGroups sourceGroups;
     private final double timeStepS;
     private final double timeS;
     private final double[][] matrix;
@@ -71,6 +76,8 @@ public final class MnaSystem {
         this.nodeColumn = new int[nodeCount];
         this.nodeRow = new int[nodeCount];
         this.sourceRow = new int[branchCapacity];
+        this.conductiveGroups = new NodeGroups(nodeCount);
+        this.sourceGroups = new NodeGroups(nodeCount);
         orderUnknowns(sources);
     }
 
@@ -126,6 +133,7 @@ public final class MnaSystem {
      * @param siemens conductance en siemens
      */
     public void stampConductance(Node i, Node j, double siemens) {
+        conductiveGroups.join(i, j);
         add(row(i), column(i), siemens);
         add(row(j), column(j), siemens);
         add(row(i), column(j), -siemens);
@@ -203,6 +211,13 @@ public final class MnaSystem {
             throw new IllegalStateException("Plus de sources de tension estampées que prévu ("
                     + branchCapacity + ")");
         }
+        conductiveGroups.join(plus, minus);
+        if (!sourceGroups.join(plus, minus)) {
+            throw new SingularMatrixException(SingularMatrixException.Kind.VOLTAGE_SOURCE_LOOP,
+                    List.of(plus, minus), "source de tension en court-circuit, ou en parallèle avec"
+                            + " d'autres sources, entre les nœuds " + plus.index() + " et "
+                            + minus.index() + ".");
+        }
         int currentColumn = nodeUnknowns + branchesUsed;
         int equationRow = sourceRow[branchesUsed];
         branchesUsed++;
@@ -213,6 +228,43 @@ public final class MnaSystem {
         add(equationRow, column(plus), 1.0);
         add(equationRow, column(minus), -1.0);
         rhs[equationRow] = volts;
+    }
+
+    /**
+     * Relie chaque nœud à une tension fixe par une conductance d'amortissement (voir
+     * {@code MnaSolver.solveByPowerUp}). C'est le modèle compagnon d'un condensateur vers la
+     * masse, chargé à la tension qu'avait le nœud dans {@code anchor}.
+     *
+     * @param siemens conductance d'amortissement, en siemens
+     * @param anchor  solution précédente
+     */
+    void stampDamping(double siemens, Solution anchor) {
+        for (int index = 1; index < nodeColumn.length; index++) {
+            add(nodeRow[index], nodeColumn[index], siemens);
+            rhs[nodeRow[index]] += siemens * anchor.voltage(new Node(index));
+        }
+    }
+
+    /**
+     * Vérifie que chaque nœud a un chemin conducteur vers la masse. Ce contrôle porte sur le
+     * câblage et non sur les valeurs : un seuil numérique ne sait pas distinguer un réseau
+     * flottant d'un circuit qui mélange des milliohms et des gigaohms.
+     *
+     * @throws SingularMatrixException s'il existe au moins un nœud flottant
+     */
+    void requireNoFloatingNode() {
+        List<Node> floating = new ArrayList<>();
+        for (int index = 1; index < nodeColumn.length; index++) {
+            Node node = new Node(index);
+            if (!conductiveGroups.areJoined(node, Node.GROUND)) {
+                floating.add(node);
+            }
+        }
+        if (!floating.isEmpty()) {
+            List<Integer> indices = floating.stream().map(Node::index).toList();
+            throw new SingularMatrixException(SingularMatrixException.Kind.FLOATING_NODES, floating,
+                    "nœuds flottants, sans chemin conducteur vers la masse : " + indices + ".");
+        }
     }
 
     /** @return la ligne de la loi des nœuds, ou {@link #NONE} pour la masse */

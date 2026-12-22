@@ -1,14 +1,9 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
+import java.util.List;
+
 /**
- * Levée quand le système {@code G·x = b} n'a pas de solution unique : un pivot
- * s'annule pendant la décomposition LU.
- *
- * <p>Causes typiques en électronique :
- * <ul>
- *   <li>un nœud (ou un sous-réseau) <b>flottant</b>, sans chemin vers la masse ;</li>
- *   <li>deux sources de tension en parallèle, ou une source en court-circuit.</li>
- * </ul>
+ * Levée quand le système {@code G·x = b} n'a pas de solution unique.
  *
  * <p>Exception <i>non vérifiée</i> ({@code RuntimeException}) : Java distingue les
  * exceptions vérifiées (à déclarer avec {@code throws}) des autres ; C# n'a que
@@ -16,23 +11,36 @@ package eu.teovidal.siliciumcraft.sim.analog;
  */
 public class SingularMatrixException extends RuntimeException {
 
-    private final int column;
-
-    /**
-     * @param column      colonne où le pivot s'annule (l'ordre des colonnes est
-     *                    décrit dans {@link MnaSystem})
-     * @param pivotAbs    valeur absolue du meilleur pivot trouvé
-     * @param thresholdAbs seuil sous lequel un pivot est considéré nul
-     */
-    public SingularMatrixException(int column, double pivotAbs, double thresholdAbs) {
-        super("Matrice singulière : pivot nul à la colonne " + column + " (|pivot| = " + pivotAbs
-                + " <= seuil " + thresholdAbs + "). Causes probables : nœud ou sous-réseau flottant"
-                + " (sans chemin vers la masse), sources de tension en parallèle ou en court-circuit.");
-        this.column = column;
+    /** Cause du problème, pour afficher une aide précise dans l'éditeur. */
+    public enum Kind {
+        /** Un nœud ou un sous-réseau n'a aucun chemin conducteur vers la masse. */
+        FLOATING_NODES,
+        /** Des sources de tension forment une boucle : source en court-circuit ou en parallèle. */
+        VOLTAGE_SOURCE_LOOP,
+        /** Le câblage est correct, mais le calcul perd toute sa précision. */
+        NUMERICAL
     }
 
-    /** @return la colonne où le pivot s'est annulé (voir le constructeur) */
-    public int column() {
-        return column;
+    private final Kind kind;
+    private final transient List<Node> nodes;
+
+    /**
+     * @param kind   cause
+     * @param nodes  nœuds en cause (vide si le problème est purement numérique)
+     * @param detail explication, ajoutée après « Matrice singulière : »
+     */
+    public SingularMatrixException(Kind kind, List<Node> nodes, String detail) {
+        super("Matrice singulière : " + detail);
+        this.kind = kind;
+        this.nodes = List.copyOf(nodes);
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+
+    /** @return les nœuds en cause, à mettre en évidence sur le schéma */
+    public List<Node> nodes() {
+        return nodes;
     }
 }

@@ -71,6 +71,9 @@ public sealed interface Waveform {
     record Pulse(double lowV, double highV, double delayS, double riseS, double fallS,
                  double widthS, double periodS) implements Waveform {
 
+        /** Écart d'arrondi accepté entre la période et la somme des durées (sans unité). */
+        private static final double PERIOD_TOLERANCE_REL = 1.0e-9;
+
         public Pulse {
             requireFinite(lowV, "niveau bas");
             requireFinite(highV, "niveau haut");
@@ -81,7 +84,8 @@ public sealed interface Waveform {
             requirePositive(fallS, "durée du front descendant");
             requirePositive(widthS, "largeur");
             requirePositive(periodS, "période");
-            if (periodS < riseS + widthS + fallS) {
+            // Tolérance : 0,1 + 0,1 + 0,1 dépasse très légèrement 0,3 en double.
+            if (periodS < (riseS + widthS + fallS) * (1.0 - PERIOD_TOLERANCE_REL)) {
                 throw new IllegalArgumentException(
                         "Période trop courte pour contenir l'impulsion : " + periodS + " s");
             }

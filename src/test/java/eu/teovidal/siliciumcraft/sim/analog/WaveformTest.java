@@ -73,4 +73,15 @@ class WaveformTest {
         // Alternance négative bloquée : fuite de quelques nA dans 1 kΩ, soit quelques µV.
         assertTrue(lowestV > -20.0e-6, "minimum = " + lowestV + " V");
     }
+
+    @Test
+    @DisplayName("Impulsion : la période peut valoir exactement la somme des durées")
+    void pulseMayFillItsWholePeriod() {
+        // En double, 0,1 + 0,1 + 0,1 vaut 0,30000000000000004.
+        Waveform pulse = new Waveform.Pulse(0.0, 5.0, 0.0, 0.1, 0.1, 0.1, 0.3);
+
+        assertEquals(5.0, pulse.voltsAt(0.15), 1.0e-12);
+        assertThrows(IllegalArgumentException.class,
+                () -> new Waveform.Pulse(0.0, 5.0, 0.0, 0.1, 0.1, 0.1, 0.299));
+    }
 }

@@ -250,4 +250,36 @@ class MosfetTest {
         assertTrue(new MosfetModel(MosfetModel.Channel.N, 1.0, 1.0e-3, 0.0)
                 .tangentAt(0.5, 5.0).drainCurrentA() == 0.0, "bloqué sous le seuil");
     }
+
+    /*
+     * Deux NMOS sous 12 V : M1 (G = VCC, D = out, S = mid) et M2 (G = out, D = masse, S = mid),
+     * avec 10 kΩ de VCC vers mid et 100 kΩ de VCC vers out. Newton seul oscille sans fin.
+     * Référence indépendante : le même circuit en transitoire, 1 nF par nœud, une fois stabilisé.
+     */
+    @Test
+    @DisplayName("Circuit qui fait osciller Newton : le DC rejoint l'état final du transitoire")
+    void cyclingCircuitMatchesSettledTransient() {
+        MosfetModel model = new MosfetModel(MosfetModel.Channel.N, 1.0, 2.0e-3, 0.02);
+        Circuit circuit = new Circuit();
+        Node vcc = circuit.addNode();
+        Node mid = circuit.addNode();
+        Node out = circuit.addNode();
+        circuit.add(new VoltageSource(vcc, Node.GROUND, 12.0));
+        circuit.add(new Resistor(vcc, mid, 10_000.0));
+        circuit.add(new Resistor(vcc, out, 100_000.0));
+        circuit.add(new Mosfet(vcc, out, mid, model));
+        circuit.add(new Mosfet(out, Node.GROUND, mid, model));
+
+        Solution dc = MnaSolver.solveDc(circuit);
+
+        circuit.add(new Capacitor(mid, Node.GROUND, 1.0e-9));
+        circuit.add(new Capacitor(out, Node.GROUND, 1.0e-9));
+        TransientSolver transientSolver = new TransientSolver(circuit, 1.0e-6);
+        Solution settled = null;
+        for (int i = 0; i < 5_000; i++) { // 5 ms = 50 × (100 kΩ × 1 nF)
+            settled = transientSolver.step();
+        }
+        assertEquals(settled.voltage(mid), dc.voltage(mid), 1.0e-4);
+        assertEquals(settled.voltage(out), dc.voltage(out), 1.0e-4);
+    }
 }

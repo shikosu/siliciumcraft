@@ -18,18 +18,18 @@ import java.util.Map;
 public final class MnaSolver {
 
     /**
-     * Un pivot est jugé nul s'il vaut moins de cette fraction (sans unité) des termes
-     * soustraits pour l'obtenir (décision D26). Une comparaison exacte avec 0 ne suffit
-     * pas : un {@code double} a ~16 chiffres significatifs, donc soustraire deux valeurs
-     * égales de l'ordre de 1e-3 laisse un résidu d'environ 1e-19, qui n'est que du bruit.
+     * Un pivot plus petit que cette fraction (sans unité) des termes soustraits pour l'obtenir
+     * n'a plus aucun chiffre exact (décision D26) : un {@code double} a ~16 chiffres
+     * significatifs. Les nœuds flottants, eux, sont repérés avant, sur le câblage.
      */
-    static final double PIVOT_NOISE_REL = 1.0e-12;
+    static final double PIVOT_NOISE_REL = 1.0e-15;
 
     /**
      * On garde le pivot diagonal s'il atteint cette fraction (sans unité) du plus grand
-     * candidat (décision D26 ; SPICE suit le même principe avec 1e-3). Dans une chaîne d'étages amplificateurs, le plus
-     * grand candidat est le g_m de l'étage <i>suivant</i> : le choisir à chaque fois mélange
-     * les étages et finit par noyer un circuit valide dans les erreurs d'arrondi.
+     * candidat (décision D26 ; SPICE suit le même principe avec 1e-3). Dans une chaîne
+     * d'étages amplificateurs, le plus grand candidat est le g_m de l'étage <i>suivant</i> :
+     * le choisir à chaque fois mélange les étages et finit par noyer un circuit valide dans
+     * les erreurs d'arrondi.
      */
     static final double DIAGONAL_PREFERENCE_REL = 1.0e-9;
 
@@ -42,6 +42,15 @@ public final class MnaSolver {
     /** Newton a convergé quand l'écart de linéarisation passe sous 1 µV (docs/04 §5). */
     static final double NEWTON_TOLERANCE_V = 1.0e-6;
 
+    /** Mise sous tension progressive : amortissement de départ, puis minimal, en siemens. */
+    private static final double FIRST_DAMPING_S = 1.0e-2;
+    private static final double LAST_DAMPING_S = 1.0e-10;
+    /** Facteurs appliqués à l'amortissement après une étape réussie ou ratée (sans unité). */
+    private static final double DAMPING_DECREASE = 0.25;
+    private static final double DAMPING_INCREASE = 8.0;
+    /** Plafond d'étapes de la mise sous tension (sans unité) : le coût reste borné. */
+    private static final int MAX_POWER_UP_STAGES = 60;
+
     private MnaSolver() {
         // Classe utilitaire : pas d'instance.
     }
@@ -53,14 +62,66 @@ public final class MnaSolver {
      * @return tensions des nœuds et courants des sources de tension
      * @throws SingularMatrixException si le système n'a pas de solution unique
      *                                 (nœud flottant, sources de tension incohérentes)
-     * @throws NonConvergenceException si Newton-Raphson ne converge pas
+     * @throws NonConvergenceException si ni Newton-Raphson, ni la mise sous tension
+     *                                 progressive ne convergent
      * @throws IllegalStateException   si le circuit contient un condensateur ou une
      *                                 bobine (utiliser {@link TransientSolver})
      */
     public static Solution solveDc(Circuit circuit) {
-        // Copie de travail : solve() y met à jour les points de fonctionnement.
-        List<Component> components = new ArrayList<>(circuit.components());
-        return solve(circuit.nodeCount(), components, circuit.voltageSources(), DC_TIME_STEP_S, 0.0);
+        List<VoltageSource> sources = circuit.voltageSources();
+        try {
+            // Copie de travail : solve() y met à jour les points de fonctionnement.
+            List<Component> components = new ArrayList<>(circuit.components());
+            return solve(circuit.nodeCount(), components, sources, DC_TIME_STEP_S, 0.0);
+        } catch (NonConvergenceException cycling) {
+            return solveByPowerUp(circuit, sources);
+        }
+    }
+
+    /**
+     * Repli quand Newton tourne en rond (décision D28) : on imite la mise sous tension du
+     * circuit réel. Un condensateur fictif sur chaque nœud, d'abord vide, empêche les tensions
+     * de sauter ; on suit la charge pas à pas, puis on réduit cet amortissement jusqu'à 0. Le
+     * résultat final est donc exactement celui du circuit d'origine.
+     *
+     * <p>Si une étape échoue, on revient à la précédente avec un amortissement plus fort.
+     */
+    private static Solution solveByPowerUp(Circuit circuit, List<VoltageSource> sources) {
+        Map<Node, Double> zeroV = new HashMap<>();
+        for (int index = 0; index < circuit.nodeCount(); index++) {
+            zeroV.put(new Node(index), 0.0);
+        }
+        Solution reached = new Solution(zeroV, Map.of());
+        List<Component> components = circuit.components();
+        double dampingS = FIRST_DAMPING_S;
+        NonConvergenceException lastFailure = null;
+
+        for (int stage = 0; stage < MAX_POWER_UP_STAGES; stage++) {
+            List<Component> attempt = new ArrayList<>(components);
+            try {
+                reached = newton(circuit.nodeCount(), attempt, sources, DC_TIME_STEP_S, 0.0,
+                        new Damping(dampingS, reached));
+                if (dampingS == 0.0) {
+                    return reached;
+                }
+                components = attempt;
+                dampingS = dampingS <= LAST_DAMPING_S ? 0.0 : dampingS * DAMPING_DECREASE;
+            } catch (NonConvergenceException failure) {
+                lastFailure = failure;
+                dampingS = Math.max(dampingS, LAST_DAMPING_S) * DAMPING_INCREASE;
+            }
+        }
+        throw lastFailure;
+    }
+
+    /**
+     * Amortissement de la mise sous tension.
+     *
+     * @param siemens conductance vers la tension d'ancrage (0 : aucun amortissement)
+     * @param anchor  solution de l'étape précédente
+     */
+    private record Damping(double siemens, Solution anchor) {
+        static final Damping NONE = new Damping(0.0, null);
     }
 
     /**
@@ -83,43 +144,79 @@ public final class MnaSolver {
      */
     static Solution solve(int nodeCount, List<Component> components,
                           List<VoltageSource> sources, double timeStepS, double timeS) {
-        double errorV = Double.NaN;
+        return newton(nodeCount, components, sources, timeStepS, timeS, Damping.NONE);
+    }
+
+    private static Solution newton(int nodeCount, List<Component> components,
+                                   List<VoltageSource> sources, double timeStepS, double timeS,
+                                   Damping damping) {
+        LinearizationError error = null;
         for (int iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration++) {
-            Solution solution = solveLinearized(nodeCount, components, sources, timeStepS, timeS);
-            errorV = linearizeAround(solution, components);
-            if (errorV < NEWTON_TOLERANCE_V) {
+            Solution solution;
+            try {
+                solution = solveLinearized(nodeCount, components, sources, timeStepS, timeS, damping);
+            } catch (SingularMatrixException failure) {
+                if (iteration == 0 || failure.kind() != SingularMatrixException.Kind.NUMERICAL) {
+                    throw failure; // le circuit lui-même est en cause
+                }
+                // Newton s'est emballé : un nœud tenu seulement par G_min peut partir à des
+                // millions de volts, et la matrice linéarisée là-bas n'a plus de sens.
+                throw error.toException(iteration);
+            }
+            error = linearizeAround(solution, components);
+            if (error.volts() < NEWTON_TOLERANCE_V) {
                 return solution;
             }
         }
-        throw new NonConvergenceException(MAX_NEWTON_ITERATIONS, errorV, NEWTON_TOLERANCE_V);
+        throw error.toException(MAX_NEWTON_ITERATIONS);
+    }
+
+    /**
+     * Plus grand écart de linéarisation du circuit.
+     *
+     * @param volts          écart, en volts (0 si le circuit est linéaire)
+     * @param componentIndex indice du composant concerné (−1 si le circuit est linéaire)
+     */
+    private record LinearizationError(double volts, int componentIndex) {
+        NonConvergenceException toException(int iterations) {
+            return new NonConvergenceException(iterations, volts, NEWTON_TOLERANCE_V, componentIndex);
+        }
     }
 
     /**
      * Déplace le point de fonctionnement de chaque composant non linéaire vers la solution.
      *
-     * @return le plus grand écart de linéarisation avant ce déplacement, en volts
-     *         (0 si le circuit est linéaire)
+     * @return le plus grand écart de linéarisation avant ce déplacement
      */
-    private static double linearizeAround(Solution solution, List<Component> components) {
+    private static LinearizationError linearizeAround(Solution solution, List<Component> components) {
         double maxErrorV = 0.0;
+        int worstIndex = -1;
         for (int i = 0; i < components.size(); i++) {
             if (components.get(i) instanceof NonlinearComponent nonlinear) {
-                maxErrorV = Math.max(maxErrorV, nonlinear.linearizationErrorV(solution));
+                double errorV = nonlinear.linearizationErrorV(solution);
+                if (!(errorV <= maxErrorV)) { // forme qui retient aussi NaN
+                    maxErrorV = errorV;
+                    worstIndex = i;
+                }
                 components.set(i, nonlinear.linearize(solution));
             }
         }
-        return maxErrorV;
+        return new LinearizationError(maxErrorV, worstIndex);
     }
 
     /** Assemble puis résout une fois le système linéaire {@code G·x = b}. */
     private static Solution solveLinearized(int nodeCount, List<Component> components,
                                             List<VoltageSource> sources, double timeStepS,
-                                            double timeS) {
+                                            double timeS, Damping damping) {
         MnaSystem system = new MnaSystem(nodeCount, sources, timeStepS, timeS);
 
         // Assemblage : chaque composant écrit son tampon, dans l'ordre de la liste.
         for (Component component : components) {
             component.stamp(system);
+        }
+        system.requireNoFloatingNode();
+        if (damping.siemens() > 0.0) {
+            system.stampDamping(damping.siemens(), damping.anchor());
         }
 
         double[] x = solveLinear(system.matrix(), system.rhs());
@@ -145,7 +242,7 @@ public final class MnaSolver {
      *   <li>Pour chaque colonne k : choisir le <b>pivot</b>. On garde la diagonale si elle
      *       est assez grande ; sinon on prend la plus grande valeur absolue (pivot
      *       partiel, pour limiter l'amplification des erreurs d'arrondi) ;</li>
-     *   <li>si ce pivot n'est qu'un résidu d'arrondi : matrice singulière, exception ;</li>
+     *   <li>si ce pivot n'est qu'un résidu d'arrondi : exception ;</li>
      *   <li>échanger la ligne du pivot avec la ligne k ;</li>
      *   <li>éliminer : pour chaque ligne i sous le pivot, calculer le multiplicateur
      *       {@code l = a[i][k] / a[k][k]}, le ranger dans {@code a[i][k]} (c'est le
@@ -158,7 +255,7 @@ public final class MnaSolver {
      * @param a matrice carrée n×n, <b>détruite</b> : elle contient L et U au retour
      * @param b second membre de taille n (non modifié)
      * @return la solution x
-     * @throws SingularMatrixException si un pivot est quasi nul
+     * @throws SingularMatrixException si un pivot est inutilisable ou le résultat non fini
      */
     private static double[] solveLinear(double[][] a, double[] b) {
         int n = b.length;
@@ -188,11 +285,10 @@ public final class MnaSolver {
                 pivotAbs = Math.abs(a[k][k]);
             }
 
-            // (2) matrice singulière ? La forme « !(x > seuil) » traite aussi NaN comme nul :
-            //     on ne renvoie jamais de NaN, on lève l'exception.
+            // (2) pivot inutilisable ? La forme « !(x > seuil) » rejette aussi NaN.
             double threshold = PIVOT_NOISE_REL * subtractedMagnitude(a, pivotRow, k);
             if (!(pivotAbs > threshold)) {
-                throw new SingularMatrixException(k, pivotAbs, threshold);
+                throw numericalFailure("pivot " + pivotAbs + " à la colonne " + k);
             }
 
             // (3) échange des lignes k et pivotRow : en Java, a[i] est une référence vers
@@ -236,8 +332,16 @@ public final class MnaSolver {
                 sum -= a[i][j] * x[j];
             }
             x[i] = sum / a[i][i];
+            if (!Double.isFinite(x[i])) {
+                throw numericalFailure("résultat non fini à la colonne " + i);
+            }
         }
         return x;
+    }
+
+    private static SingularMatrixException numericalFailure(String detail) {
+        return new SingularMatrixException(SingularMatrixException.Kind.NUMERICAL, List.of(),
+                detail + ". Les valeurs des composants sont trop éloignées les unes des autres.");
     }
 
     /**

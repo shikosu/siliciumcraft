@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -260,5 +262,67 @@ class MnaSolverDcTest {
 
         assertRelative(-5.0e-3, solution.current(sourceA), "i_A");
         assertRelative(-1.0e-3, solution.current(sourceB), "i_B");
+    }
+
+    // ---------------------------------------------------------------------
+    // Câblage impossible ou valeurs extrêmes (décision D28)
+    // ---------------------------------------------------------------------
+
+    /** 1 Ω et 1 MΩ dans un réseau sans masse : les arrondis cachaient la singularité. */
+    @Test
+    @DisplayName("Réseau flottant à valeurs très différentes : nœuds désignés par l'exception")
+    void floatingNetworkIsFoundFromWiring() {
+        Circuit circuit = new Circuit();
+        Node n1 = circuit.addNode();
+        Node n2 = circuit.addNode();
+        Node n3 = circuit.addNode();
+        circuit.add(new Resistor(n1, n2, 1.0));
+        circuit.add(new Resistor(n2, n3, 1.0e6));
+        circuit.add(new CurrentSource(Node.GROUND, n1, 1.0e-3));
+
+        SingularMatrixException failure =
+                assertThrows(SingularMatrixException.class, () -> MnaSolver.solveDc(circuit));
+
+        assertEquals(SingularMatrixException.Kind.FLOATING_NODES, failure.kind());
+        assertEquals(List.of(n1, n2, n3), failure.nodes());
+    }
+
+    /** 1 nA dans 1 mΩ + 1 GΩ : 12 décades d'écart, mais un circuit parfaitement valide (1 V). */
+    @Test
+    @DisplayName("Milliohm et gigaohm en série : circuit valide, 1 V")
+    void milliohmAndGigaohmAreSolved() {
+        Circuit circuit = new Circuit();
+        Node n1 = circuit.addNode();
+        Node n2 = circuit.addNode();
+        circuit.add(new CurrentSource(Node.GROUND, n1, 1.0e-9));
+        circuit.add(new Resistor(n1, n2, 1.0e-3));
+        circuit.add(new Resistor(n2, Node.GROUND, 1.0e9));
+
+        assertEquals(1.0, MnaSolver.solveDc(circuit).voltage(n1), 1.0e-3);
+    }
+
+    @Test
+    @DisplayName("Deux sources de tension en parallèle : boucle de sources")
+    void parallelSourcesAreReportedAsLoop() {
+        Circuit circuit = new Circuit();
+        Node n1 = circuit.addNode();
+        circuit.add(new VoltageSource(n1, Node.GROUND, 5.0));
+        circuit.add(new VoltageSource(n1, Node.GROUND, 5.0));
+
+        SingularMatrixException failure =
+                assertThrows(SingularMatrixException.class, () -> MnaSolver.solveDc(circuit));
+
+        assertEquals(SingularMatrixException.Kind.VOLTAGE_SOURCE_LOOP, failure.kind());
+    }
+
+    @Test
+    @DisplayName("Résultat infini : exception, jamais de valeur non finie")
+    void infiniteResultIsRejected() {
+        Circuit circuit = new Circuit();
+        Node n1 = circuit.addNode();
+        circuit.add(new CurrentSource(Node.GROUND, n1, 1.0e300));
+        circuit.add(new Resistor(n1, Node.GROUND, 1.0e10));
+
+        assertThrows(SingularMatrixException.class, () -> MnaSolver.solveDc(circuit));
     }
 }

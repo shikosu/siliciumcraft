@@ -3,6 +3,8 @@ package eu.teovidal.siliciumcraft.sim.analog;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.ArrayList;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -164,19 +166,40 @@ class DiodeTest {
     // Cas d'erreur
     // ---------------------------------------------------------------------
 
-    @Test
-    @DisplayName("Newton plafonné : NonConvergenceException au lieu d'une boucle sans fin")
-    void iterationCapRaisesExplicitError() {
-        // Diode volontairement irréaliste : I_S = 1e-300 A place son coude vers 31 V. La limitation
-        // n'accorde que ~0,45 V par itération, donc 50 itérations ne suffisent pas.
+    /*
+     * Diode volontairement irréaliste : I_S = 1e-300 A place son coude vers 31 V. La limitation
+     * n'accorde que ~0,45 V par itération, donc 50 itérations de Newton ne suffisent pas. La mise
+     * sous tension progressive (décision D28) y arrive en plusieurs étapes.
+     */
+    private static Circuit unreachableKnee() {
         Circuit circuit = new Circuit();
         Node in = circuit.addNode();
         Node anode = circuit.addNode();
         circuit.add(new VoltageSource(in, Node.GROUND, 1_000.0));
         circuit.add(new Resistor(in, anode, 1_000.0));
         circuit.add(new Diode(anode, Node.GROUND, 1.0e-300, N_1N4148));
+        return circuit;
+    }
 
-        assertThrows(NonConvergenceException.class, () -> MnaSolver.solveDc(circuit));
+    @Test
+    @DisplayName("Newton plafonné : NonConvergenceException au lieu d'une boucle sans fin")
+    void iterationCapRaisesExplicitError() {
+        Circuit circuit = unreachableKnee();
+
+        assertThrows(NonConvergenceException.class, () -> MnaSolver.solve(circuit.nodeCount(),
+                new ArrayList<>(circuit.components()), circuit.voltageSources(),
+                MnaSolver.DC_TIME_STEP_S, 0.0));
+    }
+
+    @Test
+    @DisplayName("Mise sous tension progressive : elle trouve le point que Newton seul rate")
+    void powerUpReachesFarKnee() {
+        double anodeV = MnaSolver.solveDc(unreachableKnee()).voltage(new Node(2));
+
+        // Bilan des courants : ce qui traverse la résistance traverse la diode.
+        double resistorA = (1_000.0 - anodeV) / 1_000.0;
+        double diodeA = 1.0e-300 * Math.exp(anodeV / SLOPE_V) + 1.0e-9 * anodeV;
+        assertRelative(resistorA, diodeA, 1.0e-4, "courant");
     }
 
     @Test

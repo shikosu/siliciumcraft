@@ -47,6 +47,8 @@ Une porte logique est **inventée** quand le joueur la câble dans l'éditeur é
 
 Pour les éléments séquentiels, le banc envoie une **séquence** plutôt qu'une table.
 
+> État au 2026-12-22 : les portes sans mémoire et le tampon 3 états sont faits. Les verrous et la bascule D restent à faire ; ils n'ont pas de point de repos unique en DC, donc le banc doit les tester en transitoire.
+
 ## Fiche d'invention
 
 Le résultat est un item : la fiche d'invention. Elle contient le nom de la porte, la famille, t_pd, la puissance statique, la sortance et les marges de bruit. Elle sert à la fois d'ingrédient et de fiche technique, comme une vraie datasheet.
