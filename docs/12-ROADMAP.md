@@ -25,28 +25,28 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 
 ## Phase 1 — Squelette du mod et ère 0
 
-- [ ] Projet MDK propre, mod ID, paquetages, registres
-- [ ] Items : fil de cuivre, résistance, pile ; blocs : dynamo, câble, lampe
-- [ ] Réseau d'énergie DC (`GridNetwork`) avec chute de tension et fusion des câbles
-- [ ] Multimètre (item) : affiche U et I sur un câble
-- [ ] Pont FE (convertisseurs)
+- [x] Projet MDK propre, mod ID, paquetages, registres
+- [x] Items : fil de cuivre, résistance, pile ; blocs : dynamo, câble, lampe
+- [x] Réseau d'énergie DC (`GridNetwork`) avec chute de tension et fusion des câbles
+- [x] Multimètre (item) : affiche U et I sur un câble
+- [x] Pont FE (convertisseurs)
 
 ## Phase 2 — Éditeur électronique et invention
 
-- [ ] Modèle `SchematicDesign` + Codec
+- [x] Modèle `SchematicDesign` + Codec
 - [ ] Écran d'édition : grille, placement, fils, zoom et déplacement
 - [ ] Aperçu de simulation côté client (fil dédié), sondes
 - [ ] Oscilloscope
-- [ ] Banc de test (`InventionBench`) et fiche d'invention
-- [ ] Inventions stockées par joueur
+- [x] Banc de test (`InventionBench`) et fiche d'invention
+- [x] Inventions stockées par joueur
 
 ## Phase 3 — Éditeur logique (MVP)
 
 - [ ] Modèle `LogicDesign` + Codec, sous-circuits
 - [ ] Écran d'édition logique, bus
-- [ ] `EventSimulator` (0, 1, X, Z)
-- [ ] `TimingAnalyzer` : chemin critique, f_max
-- [ ] Détection des boucles combinatoires et de la récursion
+- [x] `EventSimulator` (0, 1, X, Z)
+- [x] `TimingAnalyzer` : chemin critique, f_max
+- [x] Détection des boucles combinatoires et de la récursion
 
 **Jalon MVP** : partie de démonstration de l'ère 0 jusqu'à un compteur 4 bits fait avec ses propres portes.
 

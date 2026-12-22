@@ -152,6 +152,8 @@ class ModLanguageProvider extends LanguageProvider {
                     "Les valeurs des composants sont trop éloignées pour être calculées");
             case BENCH_PINS -> text(key, "The bench needs VCC, ground, 1 to 4 inputs and exactly one output",
                     "Le banc exige VCC, la masse, 1 à 4 entrées et exactement une sortie");
+            case WIDTH_MISMATCH -> text(key, "Bus widths do not match", "Largeurs de bus différentes");
+            case BAD_CIRCUIT -> text(key, "The circuit cannot be compiled", "Le circuit ne peut pas être compilé");
         }
     }
 

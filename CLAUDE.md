@@ -31,7 +31,7 @@ La conception complète est dans `docs/`. En cas de doute sur un comportement, l
 | Décisions et questions ouvertes | `docs/13-DECISIONS.md` |
 | Glossaire | `docs/GLOSSAIRE.md` |
 
-**Phase actuelle : phase 0**, le moteur MNA en Java pur, hors Minecraft (voir `docs/12-ROADMAP.md`).
+**Phase actuelle : phases 2 et 3** (éditeurs électronique et logique, jusqu'au MVP). Les phases 0 et 1 sont terminées (voir `docs/12-ROADMAP.md`).
 
 ## Stack technique
 
@@ -50,7 +50,8 @@ La conception complète est dans `docs/`. En cas de doute sur un comportement, l
 
 ```bash
 ./gradlew build            # compile et produit le jar dans build/libs
-./gradlew test             # tests JUnit (moteurs de simulation)
+./gradlew test             # tests JUnit (moteurs de simulation, codecs)
+./gradlew runGameTestServer # tests en jeu (GameTests), sur un serveur sans affichage
 ./gradlew runClient        # lance le client de développement
 ./gradlew runServer        # lance un serveur dédié de développement
 ./gradlew runData          # data generation (recettes, modèles, traductions)
