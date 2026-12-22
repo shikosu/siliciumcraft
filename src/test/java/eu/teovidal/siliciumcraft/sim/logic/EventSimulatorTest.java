@@ -126,6 +126,8 @@ class EventSimulatorTest {
         assertEquals(Signal.LOW, drive(sim, Signal.HIGH, Signal.LOW), "t0 seul");
         // Passage de relais simultané : t0 se retire et t1 prend la main à la même date.
         assertEquals(Signal.HIGH, drive(sim, Signal.LOW, Signal.HIGH), "t1 seul");
+        // Et dans l'autre sens : une date est traitée en bloc, donc l'ordre des portes ne joue pas.
+        assertEquals(Signal.LOW, drive(sim, Signal.HIGH, Signal.LOW), "t0 seul");
         assertEquals(Set.of(), sim.conflicts(), "aucun conflit jusqu'ici, même fugitif");
 
         assertEquals(Signal.X, drive(sim, Signal.HIGH, Signal.HIGH), "court-circuit 0 contre 1");
@@ -199,17 +201,21 @@ class EventSimulatorTest {
         }
     }
 
-    @Test
-    @DisplayName("Bascule D : D qui change entre le front et t_clk→q ne perturbe pas la sortie")
-    void flipFlopKeepsCapturedValue() {
+    /** Bascule D seule : entrées « d » et « clk », sortie « q ». */
+    private static EventSimulator flipFlop() {
         LogicCircuit c = new LogicCircuit("ff");
         Wire d = c.addInput("d");
         Wire clk = c.addInput("clk");
         Wire q = c.addWire("q");
         c.addGate(new Gate("ff", GateType.D_FLIP_FLOP, LogicTestCircuits.FLIP_FLOP, q, d, clk));
         c.addOutput("q", q);
-        EventSimulator sim = new EventSimulator(NetlistCompiler.compile(c));
+        return new EventSimulator(NetlistCompiler.compile(c));
+    }
 
+    @Test
+    @DisplayName("Bascule D : D qui change entre le front et t_clk→q ne perturbe pas la sortie")
+    void flipFlopKeepsCapturedValue() {
+        EventSimulator sim = flipFlop();
         sim.setInput("clk", Signal.LOW);
         sim.setInput("d", Signal.HIGH);
         sim.scheduleInput("clk", Signal.HIGH, 100 * NS); // capture 1, visible à 120 ns
@@ -221,6 +227,21 @@ class EventSimulatorTest {
         sim.setInput("clk", Signal.LOW);
         sim.runUntil(400 * NS, LARGE_BUDGET);
         assertEquals(Signal.HIGH, sim.output("q"), "un front descendant ne capture rien");
+    }
+
+    @Test
+    @DisplayName("Bascule D : D et CLK à la même date, la nouvelle valeur de D est capturée dans les deux ordres")
+    void flipFlopSimultaneousDataAndClock() {
+        for (boolean clockFirst : new boolean[] {true, false}) {
+            EventSimulator sim = flipFlop();
+            sim.setInput("clk", Signal.LOW);
+            sim.setInput("d", Signal.LOW);
+            sim.runUntil(100 * NS, LARGE_BUDGET);
+            sim.setInput(clockFirst ? "clk" : "d", Signal.HIGH);
+            sim.setInput(clockFirst ? "d" : "clk", Signal.HIGH);
+            sim.runUntil(200 * NS, LARGE_BUDGET);
+            assertEquals(Signal.HIGH, sim.output("q"), "horloge en premier : " + clockFirst);
+        }
     }
 
     // ---------------------------------------------------------------------

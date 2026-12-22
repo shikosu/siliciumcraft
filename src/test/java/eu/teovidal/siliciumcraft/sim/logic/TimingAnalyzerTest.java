@@ -114,6 +114,21 @@ class TimingAnalyzerTest {
     }
 
     @Test
+    @DisplayName("Un grand t_setup peut rendre critique un chemin qui a moins de portes")
+    void setupTimeDecides() {
+        LogicCircuit c = new LogicCircuit("setup");
+        Wire clk = c.addInput("clk");
+        Wire q = addStage(c, "src", c.addInput("in"), 0, LogicTestCircuits.FLIP_FLOP, clk);
+        // Voie a : 20 + 2 × 7 + 1 = 35 ns. Voie b : 20 + 7 + 12 = 39 ns.
+        addStage(c, "a", q, 2, GateSpecs.clocked(1 * NS, 20 * NS, 0, 0, 10), clk);
+        addStage(c, "b", q, 1, GateSpecs.clocked(12 * NS, 20 * NS, 0, 0, 10), clk);
+        TimingReport report = TimingAnalyzer.analyze(NetlistCompiler.compile(c));
+        assertEquals("b_ff", report.capture().orElseThrow().name());
+        assertEquals(List.of("b_inv0"), names(report.criticalPath()));
+        assertEquals(39 * NS, report.minPeriodPs());
+    }
+
+    @Test
     @DisplayName("Registre à décalage : aucun chemin combinatoire, seules les bascules limitent f_max")
     void shiftRegister() {
         LogicCircuit c = new LogicCircuit("shift");
