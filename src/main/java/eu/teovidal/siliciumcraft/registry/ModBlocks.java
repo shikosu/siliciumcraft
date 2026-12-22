@@ -1,0 +1,77 @@
+package eu.teovidal.siliciumcraft.registry;
+
+import java.util.List;
+
+import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.CableBlock;
+import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
+import eu.teovidal.siliciumcraft.block.GridToFeConverterBlock;
+import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlock;
+import eu.teovidal.siliciumcraft.block.LampBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Blocs du mod.
+ *
+ * <p>Notion NeoForge, <b>registre</b> et {@link DeferredRegister} : Minecraft tient un
+ * registre (dictionnaire identifiant → objet) pour chaque type de contenu, ouvert seulement
+ * pendant une phase précise du démarrage. Un {@code DeferredRegister} note ici ce qu'il
+ * faudra enregistrer, puis le fait au bon moment. Chaque champ est donc une référence
+ * différée ({@link DeferredBlock}, l'équivalent d'un {@code Lazy<T>} de C#), à lire avec
+ * {@code get()} une fois le jeu démarré.
+ */
+public final class ModBlocks {
+
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(SiliciumCraft.MODID);
+
+    // strength(dureté, résistance aux explosions). noOcclusion() : le modèle ne remplit pas le
+    // bloc, le jeu doit donc quand même dessiner les faces des blocs voisins.
+
+    public static final DeferredBlock<HandCrankDynamoBlock> HAND_CRANK_DYNAMO =
+            BLOCKS.registerBlock("hand_crank_dynamo", HandCrankDynamoBlock::new, machine());
+
+    /** forceSolidOn() : sans cela, l'eau emporterait le câble comme une torche. */
+    public static final DeferredBlock<CableBlock> COPPER_CABLE =
+            BLOCKS.registerBlock("copper_cable", CableBlock::new, BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE).strength(0.3F).sound(SoundType.COPPER)
+                    .forceSolidOn().noOcclusion());
+
+    public static final DeferredBlock<LampBlock> LAMP =
+            BLOCKS.registerBlock("lamp", LampBlock::new, BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(0.3F).sound(SoundType.GLASS)
+                    .lightLevel(LampBlock::lightLevel).noOcclusion());
+
+    public static final DeferredBlock<FeToGridConverterBlock> FE_TO_GRID_CONVERTER =
+            BLOCKS.registerBlock("fe_to_grid_converter", FeToGridConverterBlock::new, machine());
+
+    public static final DeferredBlock<GridToFeConverterBlock> GRID_TO_FE_CONVERTER =
+            BLOCKS.registerBlock("grid_to_fe_converter", GridToFeConverterBlock::new, machine());
+
+    private ModBlocks() {
+        // Classe utilitaire : pas d'instance.
+    }
+
+    /** Propriétés communes des machines : métal, à récolter à la pioche. */
+    private static BlockBehaviour.Properties machine() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)
+                .requiresCorrectToolForDrops().noOcclusion();
+    }
+
+    /** @return tous les blocs du mod (utilisé par la génération de données) */
+    public static List<Block> all() {
+        return BLOCKS.getEntries().stream().<Block>map(DeferredHolder::get).toList();
+    }
+
+    /** Branche le registre sur le bus du mod ; appelée par le constructeur de {@link SiliciumCraft}. */
+    public static void register(IEventBus modEventBus) {
+        BLOCKS.register(modEventBus);
+    }
+}

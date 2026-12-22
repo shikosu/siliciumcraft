@@ -1,0 +1,15 @@
+{
+  "block.siliciumcraft.copper_cable": "Copper Cable",
+  "block.siliciumcraft.fe_to_grid_converter": "FE to Grid Converter",
+  "block.siliciumcraft.grid_to_fe_converter": "Grid to FE Converter",
+  "block.siliciumcraft.hand_crank_dynamo": "Hand-Crank Dynamo",
+  "block.siliciumcraft.lamp": "Lamp",
+  "item.siliciumcraft.battery": "Battery",
+  "item.siliciumcraft.copper_wire": "Copper Wire",
+  "item.siliciumcraft.multimeter": "Multimeter",
+  "item.siliciumcraft.resistor": "Resistor",
+  "itemGroup.siliciumcraft.main": "SiliciumCraft",
+  "message.siliciumcraft.multimeter": "U = %s  |  I = %s  |  P = %s",
+  "message.siliciumcraft.setpoint": "Voltage setpoint: %s V",
+  "siliciumcraft.configuration.cableOverheat": "Cables melt when overloaded"
+}

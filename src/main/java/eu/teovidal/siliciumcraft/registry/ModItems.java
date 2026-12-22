@@ -1,0 +1,49 @@
+package eu.teovidal.siliciumcraft.registry;
+
+import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.item.MultimeterItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Items du mod. Un bloc et l'item qui permet de le poser sont deux objets distincts, dans
+ * deux registres : chaque bloc a donc ici son {@link BlockItem}, avec le même identifiant.
+ */
+public final class ModItems {
+
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(SiliciumCraft.MODID);
+
+    /** Fil de cuivre fin (0,5 mm²) : matière première du câble et des bobines. */
+    public static final DeferredItem<Item> COPPER_WIRE = ITEMS.registerSimpleItem("copper_wire");
+
+    public static final DeferredItem<Item> RESISTOR = ITEMS.registerSimpleItem("resistor");
+
+    /** Pile. Pour l'instant un composant de fabrication ; elle servira dans l'éditeur électronique (phase 2). */
+    public static final DeferredItem<Item> BATTERY = ITEMS.registerSimpleItem("battery");
+
+    public static final DeferredItem<MultimeterItem> MULTIMETER =
+            ITEMS.registerItem("multimeter", MultimeterItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<BlockItem> HAND_CRANK_DYNAMO =
+            ITEMS.registerSimpleBlockItem(ModBlocks.HAND_CRANK_DYNAMO);
+    public static final DeferredItem<BlockItem> COPPER_CABLE =
+            ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_CABLE);
+    public static final DeferredItem<BlockItem> LAMP =
+            ITEMS.registerSimpleBlockItem(ModBlocks.LAMP);
+    public static final DeferredItem<BlockItem> FE_TO_GRID_CONVERTER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.FE_TO_GRID_CONVERTER);
+    public static final DeferredItem<BlockItem> GRID_TO_FE_CONVERTER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.GRID_TO_FE_CONVERTER);
+
+    private ModItems() {
+        // Classe utilitaire : pas d'instance.
+    }
+
+    /** Branche le registre sur le bus du mod ; appelée par le constructeur de {@link SiliciumCraft}. */
+    public static void register(IEventBus modEventBus) {
+        ITEMS.register(modEventBus);
+    }
+}

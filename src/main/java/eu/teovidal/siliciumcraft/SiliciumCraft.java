@@ -4,9 +4,19 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
+import eu.teovidal.siliciumcraft.datagen.ModDataGenerators;
+import eu.teovidal.siliciumcraft.energy.GridManager;
+import eu.teovidal.siliciumcraft.registry.ModAttachments;
+import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
+import eu.teovidal.siliciumcraft.registry.ModCreativeTabs;
+import eu.teovidal.siliciumcraft.registry.ModItems;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Point d'entrée du mod, exécuté côté client <b>et</b> côté serveur.
@@ -29,14 +39,26 @@ public class SiliciumCraft {
      * Constructeur appelé une fois par NeoForge au chargement du mod.
      *
      * <p>NeoForge reconnaît certains types de paramètres et les fournit
-     * automatiquement : ici {@link IEventBus} (le bus d'évènements du mod).
-     * On peut aussi demander un {@code ModContainer}, quand on en aura besoin
-     * (par exemple pour déclarer une configuration).
+     * automatiquement : ici {@link IEventBus} (le bus d'évènements du mod) et
+     * {@link ModContainer} (la fiche du mod, qui porte ses configurations).
      *
-     * @param modEventBus bus sur lequel s'abonner aux évènements de cycle de vie
+     * <p>Il y a deux bus : celui du mod pour le démarrage (registres, capabilities,
+     * datagen) et {@link NeoForge#EVENT_BUS} pour ce qui se passe en jeu (ticks…).
+     *
+     * @param modEventBus  bus sur lequel s'abonner aux évènements de cycle de vie
+     * @param modContainer fiche du mod
      */
-    public SiliciumCraft(IEventBus modEventBus) {
+    public SiliciumCraft(IEventBus modEventBus, ModContainer modContainer) {
+        ModBlocks.register(modEventBus);
+        ModItems.register(modEventBus);
+        ModBlockEntities.register(modEventBus);
+        ModCreativeTabs.register(modEventBus);
+        ModAttachments.register(modEventBus);
+        modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(ModDataGenerators::gatherData);
+        NeoForge.EVENT_BUS.addListener(GridManager::onLevelTick);
     }
 
     /** Initialisation commune, déclenchée une fois que tous les registres sont remplis. */

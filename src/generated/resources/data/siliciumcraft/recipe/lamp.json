@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": {
+      "item": "minecraft:charcoal"
+    },
+    "G": {
+      "tag": "c:glass_blocks"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    " G ",
+    "GCG",
+    " W "
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:lamp"
+  }
+}

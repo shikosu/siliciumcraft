@@ -1,0 +1,73 @@
+package eu.teovidal.siliciumcraft.registry;
+
+import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.CableBlockEntity;
+import eu.teovidal.siliciumcraft.block.FeToGridConverterBlockEntity;
+import eu.teovidal.siliciumcraft.block.GridToFeConverterBlockEntity;
+import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlockEntity;
+import eu.teovidal.siliciumcraft.block.LampBlockEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Types de BlockEntity du mod. Un {@link BlockEntityType} dit comment créer la BlockEntity
+ * (référence de constructeur) et pour quels blocs elle est valide ; son identifiant est
+ * écrit dans la sauvegarde pour savoir quelle classe recréer au chargement.
+ */
+public final class ModBlockEntities {
+
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, SiliciumCraft.MODID);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HandCrankDynamoBlockEntity>>
+            HAND_CRANK_DYNAMO = register(ModBlocks.HAND_CRANK_DYNAMO, HandCrankDynamoBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CableBlockEntity>>
+            COPPER_CABLE = register(ModBlocks.COPPER_CABLE, CableBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LampBlockEntity>>
+            LAMP = register(ModBlocks.LAMP, LampBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FeToGridConverterBlockEntity>>
+            FE_TO_GRID_CONVERTER = register(ModBlocks.FE_TO_GRID_CONVERTER, FeToGridConverterBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GridToFeConverterBlockEntity>>
+            GRID_TO_FE_CONVERTER = register(ModBlocks.GRID_TO_FE_CONVERTER, GridToFeConverterBlockEntity::new);
+
+    private ModBlockEntities() {
+        // Classe utilitaire : pas d'instance.
+    }
+
+    /** Enregistre un type de BlockEntity sous le même identifiant que son bloc. */
+    private static <T extends BlockEntity> DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> register(
+            DeferredBlock<? extends Block> block, BlockEntityType.BlockEntitySupplier<T> factory) {
+        // build(null) : le paramètre sert aux conversions de sauvegardes de Mojang, inutiles à un mod.
+        return BLOCK_ENTITIES.register(block.getId().getPath(),
+                () -> BlockEntityType.Builder.of(factory, block.get()).build(null));
+    }
+
+    /** Branche le registre et les capabilities sur le bus du mod. */
+    public static void register(IEventBus modEventBus) {
+        BLOCK_ENTITIES.register(modEventBus);
+        modEventBus.addListener(ModBlockEntities::registerCapabilities);
+    }
+
+    /**
+     * Déclare aux autres mods que nos convertisseurs offrent la capability « énergie FE ».
+     * La fonction reçoit la face demandée et renvoie {@code null} si elle n'a pas de prise FE.
+     */
+    private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, FE_TO_GRID_CONVERTER.get(),
+                FeToGridConverterBlockEntity::energyStorage);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, GRID_TO_FE_CONVERTER.get(),
+                GridToFeConverterBlockEntity::energyStorage);
+    }
+}
