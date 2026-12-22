@@ -19,8 +19,12 @@ BLOCK_STATES = {
     "lamp": {"lit": BOOLEAN},
     "fe_to_grid_converter": {"facing": FACING},
     "grid_to_fe_converter": {"facing": FACING},
+    "electronic_workbench": {"facing": FACING},
+    "test_bench": {"facing": FACING},
 }
-ITEMS = ("copper_wire", "resistor", "battery", "multimeter")
+# Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES.
+TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400}
+ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "invention_sheet")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
 MAX_TRIANGLES = 500
 MAX_TEXTURE_PX = 32
@@ -109,7 +113,7 @@ def main():
             check_quads(f"{block} {state}", quads)
             most = max(most, triangles(quads))
             count += 1
-        check(most < MAX_TRIANGLES, f"{block} : {most} triangles")
+        check(most < TRIANGLE_BUDGETS.get(block, MAX_TRIANGLES), f"{block} : {most} triangles")
         item = check_model_chain(f"{mcmodel.NAMESPACE}:item/{block}")
         check(mcmodel.model_quads(item), f"item {block} : modèle vide")
         print(f"{block:24} {count:3} états, {most:4} triangles au plus")

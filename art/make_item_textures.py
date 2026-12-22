@@ -1,8 +1,9 @@
-"""Textures 16×16 des items : fil de cuivre, résistance, pile, multimètre.
+"""Textures 16×16 des items : fil de cuivre, résistance, pile, multimètre,
+plan électronique, fiche d'invention.
 
 Usage : python3 art/make_item_textures.py
 """
-from pixelart import BAKELITE, BRASS, COPPER, INK, IVORY, RED, STEEL, Canvas
+from pixelart import BAKELITE, BLUEPRINT, BRASS, COPPER, INK, IVORY, RED, STEEL, Canvas
 
 
 def copper_wire():
@@ -133,8 +134,68 @@ def multimeter():
     canvas.save("item/multimeter")
 
 
+def schematic_plan():
+    """Bleu d'architecte au coin corné, avec le symbole d'une diode."""
+    legend = {
+        "k": BLUEPRINT[0], "d": BLUEPRINT[1], "b": BLUEPRINT[2], "g": BLUEPRINT[3], "f": BLUEPRINT[4],
+        "W": IVORY[4], "w": IVORY[2],
+    }
+    rows = [
+        "................",
+        ".kkkkkkkkkkkk...",
+        ".kggggggggggfk..",
+        ".kgbbbbbbbbbffk.",
+        ".kgbbbbbbbbbbdk.",
+        ".kgbbWbbbbWbbdk.",
+        ".kgbbWWbbbWbbdk.",
+        ".kgbbWWWbbWbbdk.",
+        ".kgWWWWWWWWWWdk.",
+        ".kgbbWWWbbWbbdk.",
+        ".kgbbWWbbbWbbdk.",
+        ".kgbbWbbbbWbbdk.",
+        ".kgbbbbbbbbbbdk.",
+        ".kgbbbbbwwwwbdk.",
+        ".kdddddddddddddk",
+        "..kkkkkkkkkkkkk.",
+    ]
+    canvas = Canvas()
+    canvas.ascii(rows, legend)
+    canvas.save("item/schematic_plan")
+
+
+def invention_sheet():
+    """Fiche technique ivoire : porte ET, lignes de texte et cachet rouge."""
+    legend = {
+        "k": IVORY[0], "i": IVORY[2], "I": IVORY[3], "W": IVORY[4], "t": IVORY[1],
+        "x": INK, "r": RED[2], "R": RED[3], "o": RED[4],
+    }
+    rows = [
+        "..kkkkkkkkkkk...",
+        "..kWWWWWWWWWIk..",
+        "..kWxxxxxxWWIik.",
+        "..kWWWWWWWWWWIk.",
+        "..kWWxxxxWWWWIk.",
+        "..kxxxWWWxWWWIk.",
+        "..kWWxWWWWxWWIk.",
+        "..kWWxWWWWxxxIk.",
+        "..kWWxWWWWxWWIk.",
+        "..kxxxWWWxWWWIk.",
+        "..kWWxxxxWWWWIk.",
+        "..kWWWWWWWrrrIk.",
+        "..kWtttttrRRWrk.",
+        "..kWWWWWWrWRWrk.",
+        "..kWttttIrRWRrk.",
+        "..kkkkkkkkrrrk..",
+    ]
+    canvas = Canvas()
+    canvas.ascii(rows, legend)
+    canvas.save("item/invention_sheet")
+
+
 if __name__ == "__main__":
     copper_wire()
     resistor()
     battery()
     multimeter()
+    schematic_plan()
+    invention_sheet()

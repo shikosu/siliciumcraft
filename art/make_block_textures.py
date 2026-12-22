@@ -1,11 +1,12 @@
-"""Textures des blocs de la phase 1 : câble, lampe, convertisseurs, dynamo.
+"""Textures des blocs : phase 1 (câble, lampe, convertisseurs, dynamo) et
+phase 2 (établi électronique, banc de test).
 
 Usage : python3 art/make_block_textures.py
 Les coordonnées des zones dessinées ici sont celles que reprennent
 make_models.py (modèles JSON) et make_obj.py (modèles OBJ).
 """
 from common import DYNAMO_REGIONS
-from pixelart import BAKELITE, BRASS, COPPER, GLASS, GLOW, INK, RED, STEEL, Canvas
+from pixelart import BAKELITE, BRASS, COPPER, GLASS, GLOW, INK, IVORY, PHOSPHOR, RED, STEEL, Canvas
 
 # --------------------------------------------------------------------------- câble
 
@@ -338,7 +339,205 @@ def hand_crank_dynamo():
     canvas.save("block/hand_crank_dynamo")
 
 
+# ------------------------------------------------------------- établi électronique
+
+def workbench_top():
+    """Plateau en bois : quatre planches, joints sombres, cornières en laiton."""
+    canvas = Canvas(fill=BAKELITE[4])
+    for y0 in (0, 4, 8, 12):
+        canvas.hline(0, y0, 16, BAKELITE[5])
+        canvas.hline(0, y0 + 3, 16, BAKELITE[2])
+    for x, y, w in ((2, 1, 5), (9, 2, 4), (4, 5, 3), (11, 6, 4), (1, 9, 4), (8, 10, 6), (3, 14, 5), (12, 13, 3)):
+        canvas.hline(x, y, w, BAKELITE[3])
+    for x, y in ((0, 0), (14, 0), (0, 14), (14, 14)):
+        canvas.rivet(x, y, BRASS, base=3)
+    canvas.save("block/electronic_workbench_top")
+
+
+def workbench_side():
+    """(0,0) 16×2 chant ; (0,2) 10×3 tiroir ; (10,2) 2×9 pied ; (0,6) 10×1 tablette ;
+    (12,2) 4×4 bois de bout ; (0,11) 16×3 dosseret."""
+    canvas = Canvas(fill=BAKELITE[3])
+    canvas.hline(0, 0, 16, BAKELITE[5])
+    canvas.hline(0, 1, 16, BAKELITE[2])
+    canvas.bevel(0, 2, 10, 3, BAKELITE, base=3, up=2, down=2)
+    canvas.hline(3, 3, 4, BRASS[4])
+    canvas.px(6, 3, BRASS[2])
+    canvas.vline(10, 2, 9, STEEL[4])
+    canvas.vline(11, 2, 9, STEEL[2])
+    canvas.hline(10, 10, 2, STEEL[1])
+    canvas.hline(0, 6, 10, BAKELITE[4])
+    canvas.rect(12, 2, 4, 4, BAKELITE[2])
+    canvas.bevel(0, 11, 16, 3, BAKELITE, base=3, up=2, down=1)
+    for x in (1, 13):
+        canvas.rivet(x, 12, BRASS, base=3)
+    canvas.save("block/electronic_workbench_side")
+
+
+def workbench_parts():
+    """Atlas des accessoires ; les coordonnées sont reprises par make_models.py."""
+    canvas = Canvas(fill=STEEL[3])
+    # Plaque d'essai 8×6 : rails rouge et noir, rangées de trous, rainure centrale.
+    canvas.rect(0, 0, 8, 6, IVORY[3])
+    canvas.hline(0, 0, 8, RED[3])
+    canvas.hline(0, 5, 8, STEEL[2])
+    for y in (1, 4):
+        for x in range(0, 8, 2):
+            canvas.px(x, y, IVORY[1])
+    for y in (2, 3):
+        for x in range(1, 8, 2):
+            canvas.px(x, y, IVORY[1])
+    canvas.hline(0, 6, 8, IVORY[2])
+    # Circuit intégré DIP : (8,0) dessus 4×2, (8,2) flanc 4×1 avec ses pattes.
+    canvas.rect(8, 0, 4, 2, STEEL[0])
+    canvas.px(8, 0, IVORY[2])
+    canvas.hline(9, 1, 2, STEEL[2])
+    for x, tone in enumerate((STEEL[6], STEEL[0], STEEL[6], STEEL[0])):
+        canvas.px(8 + x, 2, tone)
+    # Bobine d'étain : (12,0) flasque 4×4, (12,4) fil enroulé 4×4.
+    canvas.bevel(12, 0, 4, 4, STEEL, base=2, up=2, down=1)
+    canvas.rect(13, 1, 2, 2, INK)
+    for j, tone in enumerate((6, 4, 5, 3)):
+        canvas.hline(12, 4 + j, 4, STEEL[tone])
+    # Résistance couchée 3×1 (dessus puis flanc) et ses anneaux.
+    for y, tones in ((7, (IVORY[3], RED[3], IVORY[2])), (8, (IVORY[1], RED[1], IVORY[1]))):
+        for x, tone in enumerate(tones):
+            canvas.px(x, y, tone)
+    # DEL rouge : (3,7) dessus 2×2, (3,9) flanc 2×2.
+    canvas.rect(3, 7, 2, 2, RED[3])
+    canvas.px(3, 7, RED[5])
+    canvas.hline(3, 9, 2, RED[4])
+    canvas.hline(3, 10, 2, RED[2])
+    # Condensateur électrolytique : (5,7) dessus 2×2, (5,9) flanc 2×2.
+    canvas.rect(5, 7, 2, 2, STEEL[5])
+    canvas.px(5, 7, STEEL[6])
+    canvas.px(6, 8, STEEL[3])
+    canvas.vline(5, 9, 2, STEEL[1])
+    canvas.vline(6, 9, 2, STEEL[6])
+    # Laiton (8,8) 4×4, acier (12,8) 4×4.
+    canvas.bevel(8, 8, 4, 4, BRASS, base=3, up=2, down=2)
+    canvas.bevel(12, 8, 4, 4, STEEL, base=4, up=2, down=2)
+    # Manche du fer : (0,11) 5×2, bout 2×2 en (5,11).
+    canvas.hline(0, 11, 5, RED[3])
+    canvas.hline(0, 12, 5, RED[2])
+    canvas.px(0, 11, RED[1])
+    canvas.px(0, 12, RED[0])
+    canvas.rect(5, 11, 2, 2, RED[2])
+    canvas.px(5, 11, RED[4])
+    # Verre allumé de la lampe (0,13) 4×3 ; abat-jour vert (8,12) 6×4.
+    canvas.rect(0, 13, 4, 3, GLOW[3])
+    canvas.rect(1, 14, 2, 1, GLOW[5])
+    canvas.hline(8, 12, 6, PHOSPHOR[3])
+    canvas.rect(8, 13, 6, 2, PHOSPHOR[2])
+    canvas.hline(8, 15, 6, PHOSPHOR[1])
+    canvas.px(9, 12, PHOSPHOR[4])
+    canvas.save("block/electronic_workbench_parts")
+
+
+# ------------------------------------------------------------------- banc de test
+
+def test_bench_front():
+    """Façade 16×16 ; la ligne v correspond à y = 16 − v (lignes 1 à 14 visibles)."""
+    canvas = Canvas(fill=STEEL[5])
+    canvas.bevel(0, 1, 16, 14, STEEL, base=5, up=1, down=2)
+    # Logement du tube, caché en grande partie par la lunette.
+    canvas.rect(2, 3, 9, 9, STEEL[1])
+    # Repères gravés autour de la lunette.
+    for x, y in ((2, 2), (10, 2), (2, 12), (10, 12)):
+        canvas.px(x, y, STEEL[2])
+    # Gravures sous les bornes.
+    canvas.hline(2, 14, 5, STEEL[2])
+    canvas.hline(12, 14, 3, STEEL[2])
+    canvas.save("block/test_bench_front")
+
+
+def test_bench_screen():
+    """Tube 9×9 : réticule discret et sinusoïde verte."""
+    canvas = Canvas(fill=PHOSPHOR[1])
+    for k in range(0, 9, 2):                     # réticule en pointillés
+        canvas.px(k, 4, PHOSPHOR[2])
+        canvas.px(4, k, PHOSPHOR[2])
+    trace = (4, 2, 1, 2, 4, 6, 7, 6, 4)          # ordonnée de la trace, colonne par colonne
+    for x, y in enumerate(trace):
+        previous = trace[max(x - 1, 0)]
+        for j in range(min(y, previous) + 1, max(y, previous)):
+            canvas.px(x, j, PHOSPHOR[3])
+        canvas.px(x, y, PHOSPHOR[4] if y in (1, 7) else PHOSPHOR[3])
+    canvas.save("block/test_bench_screen")
+
+
+def test_bench_sheet_metal():
+    """Flanc à ouïes d'aération, dos avec plaque signalétique, capot."""
+    def panel():
+        canvas = Canvas(fill=STEEL[3])
+        canvas.bevel(0, 1, 16, 14, STEEL, base=3, up=2, down=2)
+        for x, y in ((1, 2), (13, 2), (1, 12), (13, 12)):
+            canvas.rivet(x, y, STEEL, base=4)
+        return canvas
+
+    canvas = panel()
+    for y in (5, 7, 9, 11):
+        canvas.hline(4, y, 8, STEEL[0])
+        canvas.hline(4, y + 1, 8, STEEL[5])
+    canvas.save("block/test_bench_side")
+
+    canvas = panel()
+    canvas.bevel(4, 3, 8, 4, BRASS, base=3, up=2, down=2)
+    canvas.hline(5, 4, 6, BRASS[1])
+    canvas.hline(5, 5, 4, BRASS[1])
+    for y in (9, 11):
+        for x in (3, 9):
+            canvas.hline(x, y, 4, STEEL[0])
+            canvas.hline(x, y + 1, 4, STEEL[5])
+    canvas.save("block/test_bench_back")
+
+    canvas = Canvas(fill=STEEL[3])
+    canvas.bevel(0, 0, 16, 16, STEEL, base=3, up=2, down=2)
+    canvas.bevel(1, 1, 14, 14, STEEL, base=4, up=1, down=1)
+    for y in (3, 12):
+        for x in (3, 9):
+            canvas.hline(x, y, 4, STEEL[1])
+    canvas.save("block/test_bench_top")
+
+
+def test_bench_parts():
+    """Lunette, boutons, bornes bananes, voyant, poignée et pieds."""
+    canvas = Canvas(fill=BAKELITE[1])
+    # (0,0) 5×5 : bakélite noire de la lunette.
+    canvas.rect(0, 0, 5, 5, STEEL[1])
+    canvas.hline(0, 0, 5, STEEL[2])
+    # Bouton : (6,0) face 2×2 avec son index ivoire, (8,0) flanc 2×2.
+    canvas.rect(6, 0, 2, 2, BAKELITE[2])
+    canvas.px(6, 0, IVORY[4])
+    canvas.px(7, 1, BAKELITE[0])
+    canvas.rect(8, 0, 2, 2, BAKELITE[1])
+    canvas.hline(8, 0, 2, BAKELITE[3])
+    # Bananes rouge (10,0) et noire (12,0), 2×2 ; flancs en dessous.
+    for x, face, side in ((10, (RED[4], RED[3], RED[3], RED[2]), RED[1]),
+                          (12, (STEEL[3], STEEL[1], STEEL[1], INK), INK)):
+        for i, tone in enumerate(face):
+            canvas.px(x + i % 2, i // 2, tone)
+        canvas.rect(x, 2, 2, 2, side)
+    # Voyant ambre (14,0) 2×2.
+    canvas.rect(14, 0, 2, 2, GLOW[2])
+    canvas.px(14, 0, GLOW[4])
+    canvas.px(15, 1, GLOW[1])
+    # (0,6) 10×2 : poignée en bakélite ; (0,8) 2×2 : pied en caoutchouc.
+    canvas.rect(0, 6, 10, 2, BAKELITE[3])
+    canvas.hline(0, 6, 10, BAKELITE[5])
+    canvas.rect(0, 8, 2, 2, INK)
+    canvas.hline(0, 8, 2, STEEL[2])
+    canvas.save("block/test_bench_parts")
+
+
 def main():
+    workbench_top()
+    workbench_side()
+    workbench_parts()
+    test_bench_front()
+    test_bench_screen()
+    test_bench_sheet_metal()
+    test_bench_parts()
     copper_cable()
     copper_cable_joint()
     lamp_base()

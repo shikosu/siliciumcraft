@@ -19,6 +19,9 @@ RED = ["#3b0709", "#701014", "#a81d1f", "#dd3a31", "#ff7a5c", "#ffc2a0"]
 GLOW = ["#8a3a08", "#d3700f", "#ffa928", "#ffd75e", "#fff2ae", "#fffdf0"]
 GLASS = ["#54707e", "#7f9fae", "#a9c6d2", "#d3e8ef", "#ffffff"]
 INK = "#0e0d10"
+# Phase 2 : vert des écrans cathodiques et bleu des plans d'architecte.
+PHOSPHOR = ["#06170f", "#0c3121", "#17603a", "#35c46a", "#b4ffc4"]
+BLUEPRINT = ["#0e1f4a", "#183878", "#2450a0", "#3568bc", "#6f9ada"]
 
 
 def rgba(color, alpha=255):

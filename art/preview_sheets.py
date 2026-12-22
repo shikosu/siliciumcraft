@@ -16,6 +16,9 @@ SHEETS = {
     "lamp": ["lamp__avant", "lamp_lit__avant", "lamp__inventaire"],
     "copper_cable": ["copper_cable_droit__avant", "copper_cable_angle__avant", "copper_cable_complet__avant",
                      "copper_cable_isole__avant", "copper_cable_droit__arriere", "copper_cable__inventaire"],
+    "electronic_workbench": ["electronic_workbench__avant", "electronic_workbench__face",
+                             "electronic_workbench__inventaire", "electronic_workbench__arriere"],
+    "test_bench": ["test_bench__avant", "test_bench__face", "test_bench__inventaire", "test_bench__arriere"],
 }
 COLUMNS = 3
 GAP = 6
@@ -27,12 +30,13 @@ def main():
     for sheet, names in SHEETS.items():
         images = [Image.open(source / f"{name}.png").convert("RGB") for name in names]
         w, h = images[0].size
-        rows = -(-len(images) // COLUMNS)
-        board = Image.new("RGB", (COLUMNS * (w + GAP) - GAP, rows * (h + GAP) - GAP), (30, 30, 34))
+        columns = 2 if len(images) == 4 else COLUMNS
+        rows = -(-len(images) // columns)
+        board = Image.new("RGB", (columns * (w + GAP) - GAP, rows * (h + GAP) - GAP), (30, 30, 34))
         for i, image in enumerate(images):
-            board.paste(image, ((i % COLUMNS) * (w + GAP), (i // COLUMNS) * (h + GAP)))
+            board.paste(image, ((i % columns) * (w + GAP), (i // columns) * (h + GAP)))
         board.save(PREVIEWS_DIR / f"{sheet}.png", optimize=True)
-    for name in ("scene", "scene_dos"):
+    for name in ("scene", "scene_dos", "scene_phase2"):
         Image.open(source / f"{name}.png").convert("RGB").save(PREVIEWS_DIR / f"{name}.png", optimize=True)
 
 

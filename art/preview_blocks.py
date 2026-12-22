@@ -211,6 +211,24 @@ def shoot_scene(out):
     render(out / "scene_dos.png", (7.4, 4.2, 7.6), (2.7, 0.3, 1.9), lens=42, size=(1100, 620))
 
 
+def shoot_scene_phase2(out):
+    """Établi et banc de test, avec quelques blocs de la phase 1 pour l'échelle."""
+    clear()
+    floor(-1, 5, -1, 4)
+    place("electronic_workbench", {"facing": "north"}, 2, 0, 1)
+    place("test_bench", {"facing": "north"}, 1, 0, 1)
+    place("lamp", {"lit": "true"}, 3, 0, 1)
+    place("hand_crank_dynamo", {"facing": "north"}, 0, 0, 1)
+    render(out / "scene_phase2.png", (1.0, 2.9, -3.6), (2.0, 0.35, 1.4), lens=48, size=(1100, 620))
+
+
+def shoot_front(out, label, block):
+    """Vue de face à plat, pour juger la façade au pixel près."""
+    clear()
+    add_quads(block, mcmodel.state_quads(block, {"facing": "north"}))
+    render(out / f"{label}__face.png", (0.5, 0.5, -3), (0.5, 0.5, 0.5), ortho=1.15)
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
@@ -227,6 +245,11 @@ def main():
         shoot_block(out, label, "copper_cable", cable_state(*connected))
     shoot_gui(out, "copper_cable", "copper_cable")
     shoot_scene(out)
+    for block in ("electronic_workbench", "test_bench"):
+        shoot_block(out, block, block, {"facing": "north"})
+        shoot_front(out, block, block)
+        shoot_gui(out, block, block)
+    shoot_scene_phase2(out)
 
 
 if __name__ == "__main__":
