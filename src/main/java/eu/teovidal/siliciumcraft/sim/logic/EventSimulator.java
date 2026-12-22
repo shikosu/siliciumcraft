@@ -152,6 +152,66 @@ public final class EventSimulator {
         touchedWires.set(0, wireValues.length);
     }
 
+    /**
+     * Reprend une simulation sauvegardée. La date repart de 0 ; les commutations et les
+     * conflits aussi, comme après {@link #resetStatistics()}.
+     *
+     * @param netlist la même netlist que celle de la simulation sauvegardée
+     * @param state   état rendu par {@link #save()}
+     * @throws IllegalArgumentException si l'état ne correspond pas à cette netlist
+     */
+    public EventSimulator(Netlist netlist, SimulatorState state) {
+        this(netlist);
+        int gateCount = targets.length;
+        int drivenCount = gateCount + netlist.inputs().size(); // les constantes ne changent jamais
+        requireState(state.sources().size() == drivenCount && state.targets().size() == gateCount
+                && state.previousClocks().size() == gateCount);
+        for (int source = 0; source < drivenCount; source++) {
+            sourceValues[source] = state.sources().get(source);
+        }
+        for (int g = 0; g < gateCount; g++) {
+            targets[g] = state.targets().get(g);
+            previousClocks[g] = state.previousClocks().get(g);
+            lastLevels[g] = sourceValues[g].isDefined() ? sourceValues[g] : Signal.X;
+        }
+        for (SimulatorState.Change change : state.changes()) {
+            int source = change.source();
+            requireState(source >= 0 && source < drivenCount
+                    && change.delayPs() >= 0 && change.delayPs() <= MAX_TIME_PS);
+            Event event = schedule(change.delayPs(), source, change.value());
+            if (source < gateCount) {
+                requireState(pending[source] == null && change.value() == targets[source]);
+                pending[source] = event;
+            }
+        }
+        for (int g = 0; g < gateCount; g++) {
+            // Sans cet événement, la sortie resterait bloquée sur son ancienne valeur.
+            requireState((pending[g] != null) == (targets[g] != sourceValues[g]));
+        }
+        for (int w = 0; w < wireValues.length; w++) {
+            wireValues[w] = resolveSources(w);
+        }
+        // Le constructeur a noté toutes les portes « à évaluer » : sans effet sur celles dont
+        // les entrées n'ont pas bougé, et nécessaire si le budget s'était épuisé en pleine date.
+    }
+
+    /**
+     * Photographie l'état du circuit, pour le sauvegarder avec un chunk par exemple.
+     *
+     * @return de quoi reprendre la simulation exactement où elle en est
+     */
+    public SimulatorState save() {
+        List<SimulatorState.Change> changes = queue.stream()
+                .filter(event -> !isStale(event))
+                .sorted(Event.ORDER)
+                .map(event -> new SimulatorState.Change(
+                        event.timePs() - timePs, event.source(), event.value()))
+                .toList();
+        int drivenCount = targets.length + netlist.inputs().size();
+        return new SimulatorState(List.of(sourceValues).subList(0, drivenCount), List.of(targets),
+                List.of(previousClocks), changes);
+    }
+
     // =========================================================================
     // Commande
     // =========================================================================
@@ -473,6 +533,12 @@ public final class EventSimulator {
         sourceValues[source] = initialValue;
         sourceWires[source] = wire;
         wireSources.get(wire.index()).add(source);
+    }
+
+    private static void requireState(boolean consistent) {
+        if (!consistent) {
+            throw new IllegalArgumentException("État sauvegardé incompatible avec cette netlist");
+        }
     }
 
     private void requireReachable(long datePs) {
