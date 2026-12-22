@@ -1,5 +1,8 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * Système linéaire {@code G·x = b} en cours d'assemblage, avec les primitives
  * de tampon (voir {@code docs/04-SIMULATION-ANALOGIQUE.md} §1 et §2).
@@ -11,37 +14,102 @@ package eu.teovidal.siliciumcraft.sim.analog;
  *   G = [ A   B ]     A (n×n) : conductances      B, C : incidence des sources
  *       [ C   0 ]     b = [ courants injectés | tensions des sources ]
  * </pre>
- * Le nœud d'indice {@code k ≥ 1} occupe la ligne et la colonne {@code k − 1} ;
- * la masse n'en a pas. La {@code j}-ième source de tension estampée occupe la
- * ligne et la colonne {@code n + j}.
+ * La masse n'a ni ligne ni colonne.
+ *
+ * <p><b>Ordre des lignes et des colonnes.</b> La résolution élimine les inconnues dans
+ * l'ordre des colonnes. Si elle commençait par les nœuds internes, l'alimentation serait
+ * encore inconnue : dans une chaîne d'amplificateurs, son influence serait multipliée par
+ * tous les gains et noierait le résultat dans les arrondis. Comme SPICE, on traite donc
+ * d'abord les nœuds dont une source fixe la tension (décision D26). Chaque source se voit
+ * attribuer un de ses nœuds, puis :
+ * <ul>
+ *   <li>la colonne de ce nœud passe en tête, et l'équation de la source se place sur la même
+ *       ligne : le pivot vaut ±1 ;</li>
+ *   <li>la loi des nœuds de ce nœud prend la ligne {@code n + j}, où elle sert à trouver le
+ *       courant de la source : le pivot vaut encore ±1.</li>
+ * </ul>
+ * Les autres nœuds suivent dans l'ordre de leur création.
  *
  * <p>Seul {@link MnaSolver} crée un {@code MnaSystem} ; les composants s'y
  * contentent d'appeler les méthodes {@code stamp...}.
  */
 public final class MnaSystem {
 
-    private final int nodeCount;
+    /** Valeur des tables ci-dessous pour la masse, qui n'a ni ligne ni colonne. */
+    private static final int NONE = -1;
+
     private final int nodeUnknowns;
     private final int branchCapacity;
+    /** Colonne de la tension de chaque nœud (indice du nœud → colonne). */
+    private final int[] nodeColumn;
+    /** Ligne de la loi des nœuds de chaque nœud (indice du nœud → ligne). */
+    private final int[] nodeRow;
+    /** Ligne de l'équation de chaque source (numéro d'ordre → ligne). */
+    private final int[] sourceRow;
     private final double timeStepS;
+    private final double timeS;
     private final double[][] matrix;
     private final double[] rhs;
     private int branchesUsed;
 
     /**
-     * @param nodeCount   nombre de nœuds, masse comprise
-     * @param branchCount nombre de sources de tension (inconnues de courant)
-     * @param timeStepS   pas de temps du transitoire en secondes, ou
-     *                    {@link MnaSolver#DC_TIME_STEP_S} (0) en régime continu
+     * @param nodeCount nombre de nœuds, masse comprise
+     * @param sources   sources de tension, dans l'ordre où elles seront estampées
+     * @param timeStepS pas de temps du transitoire en secondes, ou
+     *                  {@link MnaSolver#DC_TIME_STEP_S} (0) en régime continu
+     * @param timeS     instant à calculer, en secondes (0 en régime continu)
      */
-    MnaSystem(int nodeCount, int branchCount, double timeStepS) {
+    MnaSystem(int nodeCount, List<VoltageSource> sources, double timeStepS, double timeS) {
         this.timeStepS = timeStepS;
-        this.nodeCount = nodeCount;
+        this.timeS = timeS;
         this.nodeUnknowns = nodeCount - 1;
-        this.branchCapacity = branchCount;
-        int size = nodeUnknowns + branchCount;
+        this.branchCapacity = sources.size();
+        int size = nodeUnknowns + branchCapacity;
         this.matrix = new double[size][size]; // initialisé à 0.0 par Java
         this.rhs = new double[size];
+
+        this.nodeColumn = new int[nodeCount];
+        this.nodeRow = new int[nodeCount];
+        this.sourceRow = new int[branchCapacity];
+        orderUnknowns(sources);
+    }
+
+    /** Attribue lignes et colonnes, sources en tête (voir la Javadoc de la classe). */
+    private void orderUnknowns(List<VoltageSource> sources) {
+        Arrays.fill(nodeColumn, NONE);
+        Arrays.fill(nodeRow, NONE);
+
+        int nextColumn = 0;
+        for (int j = 0; j < sources.size(); j++) {
+            int currentIndex = nodeUnknowns + j; // colonne du courant i_j
+            int node = freeNodeOf(sources.get(j));
+            if (node == NONE) {
+                sourceRow[j] = currentIndex; // aucun nœud libre : le pivotage s'en chargera
+            } else {
+                nodeColumn[node] = nextColumn;
+                sourceRow[j] = nextColumn;
+                nodeRow[node] = currentIndex;
+                nextColumn++;
+            }
+        }
+        for (int node = 1; node < nodeColumn.length; node++) {
+            if (nodeColumn[node] == NONE) {
+                nodeColumn[node] = nextColumn;
+                nodeRow[node] = nextColumn;
+                nextColumn++;
+            }
+        }
+    }
+
+    /** @return un nœud de la source, hors masse et pas encore attribué, ou {@link #NONE} */
+    private int freeNodeOf(VoltageSource source) {
+        for (Node node : List.of(source.plus(), source.minus())) {
+            requireKnown(node);
+            if (!node.isGround() && nodeColumn[node.index()] == NONE) {
+                return node.index();
+            }
+        }
+        return NONE;
     }
 
     /**
@@ -58,17 +126,41 @@ public final class MnaSystem {
      * @param siemens conductance en siemens
      */
     public void stampConductance(Node i, Node j, double siemens) {
-        int ri = row(i);
-        int rj = row(j);
-        if (ri >= 0) {
-            matrix[ri][ri] += siemens;
-        }
-        if (rj >= 0) {
-            matrix[rj][rj] += siemens;
-        }
-        if (ri >= 0 && rj >= 0) {
-            matrix[ri][rj] -= siemens;
-            matrix[rj][ri] -= siemens;
+        add(row(i), column(i), siemens);
+        add(row(j), column(j), siemens);
+        add(row(i), column(j), -siemens);
+        add(row(j), column(i), -siemens);
+    }
+
+    /**
+     * Tampon d'une source de courant commandée en tension : un courant
+     * {@code g_m · (V(ctrlPlus) − V(ctrlMinus))} circule de {@code from} vers {@code to}.
+     * C'est ainsi qu'une grille ou une base commande un transistor.
+     * <pre>
+     *          ctrlPlus  ctrlMinus
+     *   from [   +g_m      -g_m   ]
+     *   to   [   -g_m      +g_m   ]
+     * </pre>
+     * Contrairement à une résistance, cette contribution rend G non symétrique.
+     *
+     * @param from      nœud d'où le courant est prélevé
+     * @param to        nœud où il est injecté
+     * @param ctrlPlus  nœud de commande positif
+     * @param ctrlMinus nœud de commande négatif
+     * @param siemens   transconductance g_m, en siemens
+     */
+    public void stampTransconductance(Node from, Node to, Node ctrlPlus, Node ctrlMinus,
+                                      double siemens) {
+        add(row(from), column(ctrlPlus), siemens);
+        add(row(from), column(ctrlMinus), -siemens);
+        add(row(to), column(ctrlPlus), -siemens);
+        add(row(to), column(ctrlMinus), siemens);
+    }
+
+    /** Ajoute une valeur à G, sauf si la ligne ou la colonne est celle de la masse. */
+    private void add(int row, int column, double value) {
+        if (row != NONE && column != NONE) {
+            matrix[row][column] += value;
         }
     }
 
@@ -83,10 +175,10 @@ public final class MnaSystem {
     public void stampCurrentSource(Node from, Node to, double amps) {
         int rf = row(from);
         int rt = row(to);
-        if (rf >= 0) {
+        if (rf != NONE) {
             rhs[rf] -= amps;
         }
-        if (rt >= 0) {
+        if (rt != NONE) {
             rhs[rt] += amps;
         }
     }
@@ -100,6 +192,7 @@ public final class MnaSystem {
      *   minus[              -1 ]
      *   k    [ +1    -1      0 ]      b[k] = V
      * </pre>
+     * La ligne k est ensuite rangée à la place prévue par la Javadoc de la classe.
      *
      * @param plus  borne positive
      * @param minus borne négative
@@ -110,27 +203,53 @@ public final class MnaSystem {
             throw new IllegalStateException("Plus de sources de tension estampées que prévu ("
                     + branchCapacity + ")");
         }
-        int rp = row(plus);
-        int rm = row(minus);
-        int k = nodeUnknowns + branchesUsed++;
-        if (rp >= 0) {
-            matrix[rp][k] += 1.0;
-            matrix[k][rp] += 1.0;
-        }
-        if (rm >= 0) {
-            matrix[rm][k] -= 1.0;
-            matrix[k][rm] -= 1.0;
-        }
-        rhs[k] = volts;
+        int currentColumn = nodeUnknowns + branchesUsed;
+        int equationRow = sourceRow[branchesUsed];
+        branchesUsed++;
+        // Loi des nœuds : i_V sort du nœud + et revient par le nœud −.
+        add(row(plus), currentColumn, 1.0);
+        add(row(minus), currentColumn, -1.0);
+        // Équation de la source : V(plus) − V(minus) = volts.
+        add(equationRow, column(plus), 1.0);
+        add(equationRow, column(minus), -1.0);
+        rhs[equationRow] = volts;
     }
 
-    /** @return la ligne/colonne du nœud, ou -1 pour la masse (qui n'en a pas) */
+    /** @return la ligne de la loi des nœuds, ou {@link #NONE} pour la masse */
     private int row(Node node) {
-        if (node.index() >= nodeCount) {
+        requireKnown(node);
+        return nodeRow[node.index()];
+    }
+
+    /** @return la colonne de la tension du nœud, ou {@link #NONE} pour la masse */
+    private int column(Node node) {
+        requireKnown(node);
+        return nodeColumn[node.index()];
+    }
+
+    private void requireKnown(Node node) {
+        if (node.index() >= nodeColumn.length) {
             throw new IllegalArgumentException("Nœud " + node.index() + " inconnu : le circuit a "
-                    + nodeCount + " nœuds (masse comprise)");
+                    + nodeColumn.length + " nœuds (masse comprise)");
         }
-        return node.index() - 1;
+    }
+
+    /**
+     * @param x    solution du système
+     * @param node nœud du circuit
+     * @return la tension du nœud, en volts (0 pour la masse)
+     */
+    double nodeVoltage(double[] x, Node node) {
+        return node.isGround() ? 0.0 : x[column(node)];
+    }
+
+    /**
+     * @param x solution du système
+     * @param j numéro d'ordre de la source de tension
+     * @return son courant, en ampères
+     */
+    double sourceCurrent(double[] x, int j) {
+        return x[nodeUnknowns + j];
     }
 
     /**
@@ -143,6 +262,11 @@ public final class MnaSystem {
         return timeStepS;
     }
 
+    /** @return l'instant à calculer en secondes, ou 0 en régime continu */
+    public double timeS() {
+        return timeS;
+    }
+
     /** @return matrice G (le solveur la modifie en place pendant la LU) */
     double[][] matrix() {
         return matrix;
@@ -151,10 +275,5 @@ public final class MnaSystem {
     /** @return vecteur b */
     double[] rhs() {
         return rhs;
-    }
-
-    /** @return nombre d'inconnues de tension (nœuds hors masse) */
-    int nodeUnknowns() {
-        return nodeUnknowns;
     }
 }

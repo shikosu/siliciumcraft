@@ -19,10 +19,8 @@ public class SingularMatrixException extends RuntimeException {
     private final int column;
 
     /**
-     * @param column      colonne où le pivot s'annule : si elle est inférieure au
-     *                    nombre de nœuds hors masse n, c'est la tension du nœud
-     *                    {@code column + 1} ; sinon le courant de la source de
-     *                    tension numéro {@code column - n}
+     * @param column      colonne où le pivot s'annule (l'ordre des colonnes est
+     *                    décrit dans {@link MnaSystem})
      * @param pivotAbs    valeur absolue du meilleur pivot trouvé
      * @param thresholdAbs seuil sous lequel un pivot est considéré nul
      */

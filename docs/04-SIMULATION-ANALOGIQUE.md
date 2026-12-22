@@ -112,7 +112,7 @@ pour chaque pas de temps :
         construire G, b (linéaires + compagnons + non linéaires linéarisés en x)
         x_new ← résoudre G · x_new = b
         limiter la variation des tensions de jonction (évite exp() → ∞)
-        si max |x_new − x| < 1 µV : convergé, sortir
+        si max |écart des tensions de jonction| < 1 µV : convergé, sortir   (D17)
         x ← x_new
     si non convergé : réduire Δt et réessayer, ou signaler « non convergé »
 ```
@@ -122,7 +122,7 @@ pour chaque pas de temps :
 | Régime | Condition | I_D |
 | --- | --- | --- |
 | Bloqué | V_GS < V_th | 0 |
-| Linéaire | V_DS < V_GS − V_th | K·[(V_GS − V_th)·V_DS − V_DS²/2] |
+| Linéaire | V_DS < V_GS − V_th | K·[(V_GS − V_th)·V_DS − V_DS²/2]·(1 + λ·V_DS) |
 | Saturé | V_DS ≥ V_GS − V_th | (K/2)·(V_GS − V_th)²·(1 + λ·V_DS) |
 
 On le linéarise avec g_m = ∂I_D/∂V_GS et g_ds = ∂I_D/∂V_DS, ce qui donne une source de courant commandée et une conductance.
@@ -142,6 +142,18 @@ Les parades, à combiner :
 3. **Pas adaptatif** : grand Δt quand rien ne bouge, petit Δt sur les fronts.
 4. **Séparation des rôles** : la simulation fine tourne dans l'éditeur (oscilloscope). Dans le monde, une carte analogique reste petite (alimentation, ampli, oscillateur lent), et le gros du calcul passe par le moteur logique (`06-SIMULATION-LOGIQUE.md`).
 5. **Fil séparé** : la simulation d'aperçu côté client tourne hors du fil de rendu.
+
+### Mesures (2026-12-22, un cœur du PC de développement, JDK 21)
+
+LU dense, matrice refactorisée à chaque itération, sans aucune des parades ci-dessus.
+
+| Nœuds | Réseau RC linéaire | Chaîne d'inverseurs CMOS |
+| --- | --- | --- |
+| 10 | 1,2 µs/pas | 2,2 µs/pas |
+| 50 | 15 µs/pas | 38 µs/pas |
+| 100 | 65 µs/pas | 308 µs/pas |
+
+Un tick dure 50 ms, et tout le serveur le partage. Avec un budget de 1 ms par carte, on peut donc calculer environ 450 pas pour un circuit CMOS de 10 nœuds, mais 3 seulement à 100 nœuds. Les parades 1 et 2 restent nécessaires avant d'autoriser de grosses cartes analogiques dans le monde.
 
 ## 7. Composants par ère
 

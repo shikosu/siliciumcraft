@@ -14,7 +14,7 @@ package eu.teovidal.siliciumcraft.sim.analog;
  *
  * <p>Deux familles ont un comportement en plus : {@link ReactiveComponent} (à
  * mémoire : condensateur, bobine) et {@link NonlinearComponent} (à linéariser :
- * diode).
+ * diode, MOSFET, transistor bipolaire).
  */
 public sealed interface Component
         permits Resistor, VoltageSource, CurrentSource, ReactiveComponent, NonlinearComponent {
