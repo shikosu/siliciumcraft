@@ -10,6 +10,7 @@ from common import PREVIEWS_DIR, TEXTURES_DIR
 SHEETS = {
     "items": ["copper_wire", "resistor", "battery", "multimeter"],
     "items_phase2": ["schematic_plan", "invention_sheet"],
+    "items_phase3": ["schematic_plan", "logic_plan", "invention_sheet"],
 }
 ZOOM = 16
 MARGIN = 16

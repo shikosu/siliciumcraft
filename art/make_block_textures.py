@@ -434,6 +434,56 @@ def workbench_parts():
     canvas.save("block/electronic_workbench_parts")
 
 
+# ------------------------------------------------------------------ établi logique
+# Même meuble que l'établi électronique (mêmes textures de bois et de pieds) ;
+# seuls la platine et les accessoires sont propres à cet établi.
+
+def logic_board():
+    """Platine d'essai logique : (0,0) dessus 14×12, (0,12) chant 14×1."""
+    canvas = Canvas(fill=PHOSPHOR[2])
+    canvas.bevel(0, 0, 14, 12, PHOSPHOR, base=2)
+    for x, y, w in ((2, 3, 4), (8, 3, 4), (4, 8, 6)):     # pistes
+        canvas.hline(x, y, w, PHOSPHOR[3])
+    for x in (2, 6, 7, 11):
+        canvas.vline(x, 8, 2, PHOSPHOR[1])
+    for x, y in ((0, 0), (13, 0), (0, 11), (13, 11)):     # vis
+        canvas.px(x, y, BRASS[4])
+    canvas.hline(0, 12, 14, PHOSPHOR[1])
+    canvas.save("block/logic_workbench_board")
+
+
+def logic_parts():
+    """Atlas des accessoires ; les coordonnées sont reprises par make_models.py."""
+    canvas = Canvas(fill=STEEL[3])
+    # Panneau 12×5 : porte ET noire sur ivoire.
+    canvas.rect(0, 0, 12, 5, IVORY[3])
+    canvas.ascii(["..XXXX....",
+                  "XXX...X...",
+                  "..X....XXX",
+                  "XXX...X...",
+                  "..XXXX...."], {"X": INK}, x0=1)
+    # Circuit DIP : (0,5) dessus 5×3 avec son encoche, (0,8) flanc à pattes 5×1.
+    canvas.rect(0, 5, 5, 3, STEEL[1])
+    canvas.hline(0, 5, 5, STEEL[3])
+    canvas.px(0, 6, IVORY[2])
+    for x in range(5):
+        canvas.px(x, 8, STEEL[0] if x % 2 else STEEL[6])
+    # DEL allumée en (5,5), éteinte en (7,5) : dessus 2×2 puis flanc 2×1.
+    canvas.rect(5, 5, 2, 2, RED[4])
+    canvas.px(5, 5, RED[5])
+    canvas.hline(5, 7, 2, RED[3])
+    canvas.rect(7, 5, 2, 2, RED[1])
+    canvas.px(7, 5, RED[2])
+    canvas.hline(7, 7, 2, RED[0])
+    # Interrupteur : (9,5) embase 2×3, (9,8) flanc 2×1 ; (11,5) levier ivoire 2×2.
+    canvas.rect(9, 5, 2, 3, STEEL[1])
+    canvas.hline(9, 8, 2, STEEL[0])
+    canvas.rect(11, 5, 2, 2, IVORY[3])
+    canvas.px(11, 5, IVORY[4])
+    canvas.hline(11, 6, 2, IVORY[2])
+    canvas.save("block/logic_workbench_parts")
+
+
 # ------------------------------------------------------------------- banc de test
 
 def test_bench_front():
@@ -534,6 +584,8 @@ def main():
     workbench_top()
     workbench_side()
     workbench_parts()
+    logic_board()
+    logic_parts()
     test_bench_front()
     test_bench_screen()
     test_bench_sheet_metal()

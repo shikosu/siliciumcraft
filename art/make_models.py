@@ -307,11 +307,8 @@ def patch(lo, hi, texture, side=(0, 0), skip=(), cull=(), per=None, **extra):
     return box(lo, hi, faces, **extra)
 
 
-def electronic_workbench():
-    name = "electronic_workbench"
-    part = "#parts"
-
-    # Meuble : plateau, quatre pieds, tiroir, tablette et dosseret.
+def bench_frame():
+    """Meuble commun aux établis : plateau, quatre pieds, tiroir et tablette."""
     elements = [patch((0, 9, 0), (16, 11, 16), "#side", (0, 0), cull=("north", "south", "east", "west"),
                       per={"up": (0, 0, "#top"), "down": (0, 0, "#top")})]
     for x in (1, 13):
@@ -322,6 +319,15 @@ def electronic_workbench():
                           per={"down": (0, 0, "#top"), "east": (0, 2), "west": (0, 2), "south": (0, 2)}))
     elements.append(patch((3, 2, 2), (13, 3, 14), "#side", (0, 6),
                           per={"up": (0, 0, "#top"), "down": (0, 0, "#top"), "east": (0, 0), "west": (0, 0)}))
+    return elements
+
+
+def electronic_workbench():
+    name = "electronic_workbench"
+    part = "#parts"
+
+    # Meuble commun, puis le dosseret.
+    elements = bench_frame()
     elements.append(patch((0, 11, 15), (16, 14, 16), "#side", (0, 11), skip=("down",),
                           cull=("south", "east", "west"), per={"up": (0, 0), "east": (12, 2), "west": (12, 2)}))
 
@@ -358,6 +364,44 @@ def electronic_workbench():
     block_model(name, textures={
         "particle": tex(f"{name}_top"), "top": tex(f"{name}_top"), "side": tex(f"{name}_side"),
         "parts": tex(f"{name}_parts")}, elements=elements)
+    facing_block(name)
+
+
+def logic_workbench():
+    name = "logic_workbench"
+    part = "#parts"
+    lit = {"shade": False, "neoforge_data": {"block_light": 12, "sky_light": 12}}
+    elements = bench_frame()
+
+    # Panneau arrière : la porte ET entre deux montants de bois.
+    elements.append(patch((2, 11, 14), (14, 16, 16), "#side", (0, 11), skip=("down",), cull=("south", "up"),
+                          per={"north": (0, 0, part), "up": (0, 0, "#top")}))
+    for x in (0, 14):
+        elements.append(patch((x, 11, 13.5), (x + 2, 16, 16), "#side", (0, 11), skip=("down",),
+                              cull=("south", "up", "west" if x == 0 else "east"), per={"up": (12, 2)}))
+
+    # Platine verte, mince et basse pour ne pas masquer la porte du panneau.
+    elements.append(patch((1, 11, 1), (15, 11.5, 13), "#board", (0, 12), skip=("down",), per={"up": (0, 0)}))
+    # Les x élevés sont à gauche vu de face.
+    columns = (11.5, 8.5, 5.5, 2.5)
+    # Rangée de DEL au fond : la sortie, 1 0 1 1.
+    for x, on in zip(columns, (True, False, True, True)):
+        u = 5 if on else 7
+        elements.append(patch((x, 11.5, 9), (x + 2, 12.25, 11), part, (u, 7), skip=("down",),
+                              per={"up": (u, 5)}, **(lit if on else {})))
+    # Deux circuits DIP au milieu.
+    for x in (2.5, 8.5):
+        elements.append(patch((x, 11.5, 5), (x + 5, 12.25, 8), part, (0, 8), skip=("down",), per={"up": (0, 5)}))
+    # Rangée d'interrupteurs devant : levier poussé au fond (1) ou tiré (0).
+    for x, on in zip(columns, (True, True, False, True)):
+        elements.append(patch((x, 11.5, 1.5), (x + 2, 12, 4.5), part, (9, 8), skip=("down",), per={"up": (9, 5)}))
+        z = 3 if on else 1.5
+        elements.append(patch((x + 0.5, 12, z), (x + 1.5, 13, z + 1.5), part, (11, 5), skip=("down",)))
+
+    block_model(name, textures={
+        "particle": tex("electronic_workbench_top"), "top": tex("electronic_workbench_top"),
+        "side": tex("electronic_workbench_side"), "board": tex(f"{name}_board"), "parts": tex(f"{name}_parts")},
+        elements=elements)
     facing_block(name)
 
 
@@ -418,7 +462,7 @@ def test_bench():
 # --------------------------------------------------------------------------- items
 
 def flat_items():
-    for name in ("copper_wire", "resistor", "battery", "schematic_plan", "invention_sheet"):
+    for name in ("copper_wire", "resistor", "battery", "schematic_plan", "logic_plan", "invention_sheet"):
         write(f"models/item/{name}", {"parent": "minecraft:item/generated",
                                       "textures": {"layer0": f"{MOD}:item/{name}"}})
     # Le multimètre est un outil : il se tient en main comme tel.
@@ -433,5 +477,6 @@ if __name__ == "__main__":
     converter("grid_to_fe_converter", "cell")
     hand_crank_dynamo()
     electronic_workbench()
+    logic_workbench()
     test_bench()
     flat_items()

@@ -19,6 +19,8 @@ SHEETS = {
     "electronic_workbench": ["electronic_workbench__avant", "electronic_workbench__face",
                              "electronic_workbench__inventaire", "electronic_workbench__arriere"],
     "test_bench": ["test_bench__avant", "test_bench__face", "test_bench__inventaire", "test_bench__arriere"],
+    "logic_workbench": ["logic_workbench__avant", "logic_workbench__face",
+                        "logic_workbench__inventaire", "logic_workbench__arriere"],
 }
 COLUMNS = 3
 GAP = 6
@@ -36,7 +38,7 @@ def main():
         for i, image in enumerate(images):
             board.paste(image, ((i % columns) * (w + GAP), (i // columns) * (h + GAP)))
         board.save(PREVIEWS_DIR / f"{sheet}.png", optimize=True)
-    for name in ("scene", "scene_dos", "scene_phase2"):
+    for name in ("scene", "scene_dos", "scene_phase2", "scene_phase3"):
         Image.open(source / f"{name}.png").convert("RGB").save(PREVIEWS_DIR / f"{name}.png", optimize=True)
 
 

@@ -21,10 +21,11 @@ BLOCK_STATES = {
     "grid_to_fe_converter": {"facing": FACING},
     "electronic_workbench": {"facing": FACING},
     "test_bench": {"facing": FACING},
+    "logic_workbench": {"facing": FACING},
 }
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES.
-TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400}
-ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "invention_sheet")
+TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400}
+ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
 MAX_TRIANGLES = 500
 MAX_TEXTURE_PX = 32
