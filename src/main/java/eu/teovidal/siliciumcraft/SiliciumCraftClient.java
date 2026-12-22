@@ -1,10 +1,13 @@
 package eu.teovidal.siliciumcraft;
 
+import eu.teovidal.siliciumcraft.client.screen.MachineScreen;
+import eu.teovidal.siliciumcraft.registry.ModMenus;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 /**
  * Point d'entrée <b>client seulement</b> : cette classe n'est jamais chargée sur
@@ -25,5 +28,11 @@ public class SiliciumCraftClient {
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
         SiliciumCraft.LOGGER.info("SiliciumCraft : initialisation client");
+    }
+
+    /** Associe chaque type de menu à l'écran qui l'affiche. */
+    @SubscribeEvent
+    static void onRegisterScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMenus.MACHINE.get(), MachineScreen::new);
     }
 }

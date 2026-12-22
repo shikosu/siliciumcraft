@@ -1,0 +1,30 @@
+package eu.teovidal.siliciumcraft.registry;
+
+import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.menu.MachineMenu;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.inventory.MenuType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Types de menus du mod. */
+public final class ModMenus {
+
+    private static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, SiliciumCraft.MODID);
+
+    /** IMenuTypeExtension : permet au serveur d'envoyer des données à l'ouverture (le type de machine). */
+    public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MACHINE =
+            MENUS.register("machine", () -> IMenuTypeExtension.create(MachineMenu::new));
+
+    private ModMenus() {
+        // Classe utilitaire : pas d'instance.
+    }
+
+    /** Branche le registre sur le bus du mod. */
+    public static void register(IEventBus modEventBus) {
+        MENUS.register(modEventBus);
+    }
+}

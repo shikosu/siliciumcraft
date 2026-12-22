@@ -10,6 +10,22 @@ final class ScreenTexts {
     record Text(String key, String english, String french) {
     }
 
+    /** Machines de fabrication. */
+    static final List<Text> MACHINE = List.of(
+            new Text("machine.parts", "Components", "Composants"),
+            new Text("machine.status.idle", "Waiting for parts", "En attente de pièces"),
+            new Text("machine.status.working", "Working", "En cours"),
+            new Text("machine.status.no_power", "No power", "Pas de courant"),
+            new Text("machine.status.checking", "Checking the design…", "Vérification du plan…"),
+            new Text("machine.status.refused", "Design refused: %s", "Plan refusé : %s"),
+            new Text("machine.status.blank_plan", "Blank design", "Plan vierge"),
+            new Text("machine.status.bad_plan", "The ports do not fit on a board",
+                    "Les ports ne tiennent pas sur une carte"),
+            new Text("machine.status.mismatch", "This plate does not match the design",
+                    "Cette plaque ne correspond pas au plan"),
+            new Text("machine.status.missing", "Missing components", "Composants manquants"),
+            new Text("machine.status.output_full", "Output full", "Sortie pleine"));
+
     /** Éditeur électronique. */
     static final List<Text> EDITOR = List.of(
             new Text("editor.title", "Electronics editor", "Éditeur électronique"),

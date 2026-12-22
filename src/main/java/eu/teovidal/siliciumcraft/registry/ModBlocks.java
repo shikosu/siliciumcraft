@@ -10,6 +10,8 @@ import eu.teovidal.siliciumcraft.block.GridToFeConverterBlock;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlock;
 import eu.teovidal.siliciumcraft.block.LampBlock;
 import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
+import eu.teovidal.siliciumcraft.block.MachineBlock;
+import eu.teovidal.siliciumcraft.block.MachineKind;
 import eu.teovidal.siliciumcraft.block.PcbBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import net.minecraft.world.level.block.Block;
@@ -72,8 +74,19 @@ public final class ModBlocks {
             BLOCKS.registerBlock("pcb", PcbBlock::new, BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GREEN).strength(0.3F).sound(SoundType.METAL).noOcclusion());
 
+    // Chaîne PCB : quatre blocs d'une même classe.
+    public static final DeferredBlock<MachineBlock> LAMINATING_PRESS = pcbMachine(MachineKind.LAMINATING_PRESS);
+    public static final DeferredBlock<MachineBlock> ETCHING_STATION = pcbMachine(MachineKind.ETCHING_STATION);
+    public static final DeferredBlock<MachineBlock> CNC_DRILL = pcbMachine(MachineKind.CNC_DRILL);
+    public static final DeferredBlock<MachineBlock> SOLDERING_STATION = pcbMachine(MachineKind.SOLDERING_STATION);
+
     private ModBlocks() {
         // Classe utilitaire : pas d'instance.
+    }
+
+    private static DeferredBlock<MachineBlock> pcbMachine(MachineKind kind) {
+        return BLOCKS.registerBlock(kind.getSerializedName(), properties -> new MachineBlock(kind, properties),
+                machine());
     }
 
     /** Propriétés communes des machines : métal, à récolter à la pioche. */

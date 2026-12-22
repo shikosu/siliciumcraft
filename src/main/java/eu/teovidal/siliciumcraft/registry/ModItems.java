@@ -1,12 +1,13 @@
 package eu.teovidal.siliciumcraft.registry;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.item.DesignedPlateItem;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
@@ -40,9 +41,12 @@ public final class ModItems {
     public static final DeferredItem<Item> NMOS = ITEMS.registerSimpleItem("nmos");
     public static final DeferredItem<Item> PMOS = ITEMS.registerSimpleItem("pmos");
 
+    private static final List<DeferredItem<Item>> COMPONENT_ITEMS =
+            List.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS);
+
     /** Item de chaque composant de circuit : son identifiant est celui du type dans le catalogue. */
     private static final Map<String, DeferredItem<Item>> COMPONENTS =
-            Stream.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS)
+            COMPONENT_ITEMS.stream()
                     .collect(Collectors.toUnmodifiableMap(item -> item.getId().getPath(), Function.identity()));
 
     /** Pile. Pour l'instant un composant de fabrication ; elle servira dans l'éditeur électronique (phase 2). */
@@ -83,6 +87,28 @@ public final class ModItems {
 
     public static final DeferredItem<PcbItem> PCB = ITEMS.registerItem("pcb",
             properties -> new PcbItem(ModBlocks.PCB.get(), properties), new Item.Properties().stacksTo(16));
+
+    // Chaîne PCB : les plaques gravées et percées portent la référence de leur plan.
+    public static final DeferredItem<Item> LAMINATE = ITEMS.registerSimpleItem("laminate");
+    public static final DeferredItem<Item> COPPER_CLAD = ITEMS.registerSimpleItem("copper_clad");
+    public static final DeferredItem<DesignedPlateItem> ETCHED_BOARD =
+            ITEMS.registerItem("etched_board", DesignedPlateItem::new, new Item.Properties());
+    public static final DeferredItem<DesignedPlateItem> DRILLED_BOARD =
+            ITEMS.registerItem("drilled_board", DesignedPlateItem::new, new Item.Properties());
+
+    public static final DeferredItem<BlockItem> LAMINATING_PRESS =
+            ITEMS.registerSimpleBlockItem(ModBlocks.LAMINATING_PRESS);
+    public static final DeferredItem<BlockItem> ETCHING_STATION =
+            ITEMS.registerSimpleBlockItem(ModBlocks.ETCHING_STATION);
+    public static final DeferredItem<BlockItem> CNC_DRILL =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CNC_DRILL);
+    public static final DeferredItem<BlockItem> SOLDERING_STATION =
+            ITEMS.registerSimpleBlockItem(ModBlocks.SOLDERING_STATION);
+
+    /** @return les items de composants, dans un ordre fixe */
+    public static List<DeferredItem<Item>> components() {
+        return COMPONENT_ITEMS;
+    }
 
     /** @return l'item du type de composant {@code kindId}, s'il en a un */
     public static Optional<Item> forComponent(String kindId) {

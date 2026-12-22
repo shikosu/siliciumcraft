@@ -8,6 +8,10 @@
     "siliciumcraft:electronic_workbench",
     "siliciumcraft:test_bench",
     "siliciumcraft:logic_workbench",
-    "siliciumcraft:pcb"
+    "siliciumcraft:pcb",
+    "siliciumcraft:laminating_press",
+    "siliciumcraft:etching_station",
+    "siliciumcraft:cnc_drill",
+    "siliciumcraft:soldering_station"
   ]
 }

@@ -41,6 +41,7 @@ class ModRecipeProvider extends RecipeProvider {
     private static final int DIODES_PER_CRAFT = 2;
     private static final int INDUCTORS_PER_CRAFT = 2;
     private static final int SWITCHES_PER_CRAFT = 2;
+    private static final int LAMINATES_PER_CRAFT = 2;
 
     ModRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries);
@@ -113,6 +114,7 @@ class ModRecipeProvider extends RecipeProvider {
                 .save(output);
 
         buildProvisionalComponents(output);
+        buildFabricationRecipes(output);
 
         // Les deux convertisseurs : même contenu, prises inversées de haut en bas. (Un motif
         // retourné de gauche à droite serait, lui, reconnu comme la même recette.)
@@ -189,6 +191,33 @@ class ModRecipeProvider extends RecipeProvider {
                 .define('P', ItemTags.PLANKS)
                 .define('T', Items.CRAFTING_TABLE)
                 .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
+    }
+
+    /** Chaîne PCB : recettes provisoires, à équilibrer. Chaque machine a son élément distinctif. */
+    private void buildFabricationRecipes(RecipeOutput output) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.LAMINATE, LAMINATES_PER_CRAFT)
+                .requires(Items.PAPER, 2) // fibres
+                .requires(Tags.Items.GLASS_PANES) // verre
+                .unlockedBy("has_paper", has(Items.PAPER))
+                .save(output);
+
+        fabricationMachine(output, ModItems.LAMINATING_PRESS, Items.PISTON);
+        fabricationMachine(output, ModItems.ETCHING_STATION, Items.BUCKET); // bac
+        fabricationMachine(output, ModItems.CNC_DRILL, Items.DIAMOND); // foret
+        fabricationMachine(output, ModItems.SOLDERING_STATION, ModItems.RESISTOR); // panne chauffante
+    }
+
+    private void fabricationMachine(RecipeOutput output, ItemLike machine, ItemLike part) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, machine)
+                .pattern("CRC")
+                .pattern("IPI")
+                .pattern("III")
+                .define('C', Tags.Items.INGOTS_COPPER)
+                .define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('P', part)
+                .unlockedBy("has_copper_ingot", has(Tags.Items.INGOTS_COPPER))
                 .save(output);
     }
 

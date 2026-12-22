@@ -6,6 +6,7 @@ import eu.teovidal.siliciumcraft.block.FeToGridConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlockEntity;
 import eu.teovidal.siliciumcraft.block.LampBlockEntity;
+import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
@@ -46,6 +47,12 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PcbBlockEntity>>
             PCB = register(ModBlocks.PCB, PcbBlockEntity::new);
 
+    /** Un seul type pour les quatre machines de la chaîne PCB. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineBlockEntity>>
+            MACHINE = BLOCK_ENTITIES.register("machine", () -> BlockEntityType.Builder.of(MachineBlockEntity::new,
+                    ModBlocks.LAMINATING_PRESS.get(), ModBlocks.ETCHING_STATION.get(), ModBlocks.CNC_DRILL.get(),
+                    ModBlocks.SOLDERING_STATION.get()).build(null));
+
     private ModBlockEntities() {
         // Classe utilitaire : pas d'instance.
     }
@@ -73,5 +80,7 @@ public final class ModBlockEntities {
                 FeToGridConverterBlockEntity::energyStorage);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, GRID_TO_FE_CONVERTER.get(),
                 GridToFeConverterBlockEntity::energyStorage);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MACHINE.get(),
+                (machine, side) -> machine.automation());
     }
 }

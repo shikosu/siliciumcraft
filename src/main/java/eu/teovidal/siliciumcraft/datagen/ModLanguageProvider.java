@@ -9,6 +9,7 @@ import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
+import eu.teovidal.siliciumcraft.item.DesignedPlateItem;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
@@ -74,10 +75,27 @@ class ModLanguageProvider extends LanguageProvider {
         text(ServerConfig.CABLE_OVERHEAT_KEY, "Cables melt when overloaded", "Les câbles fondent en surintensité");
 
         addInventionTexts();
+        addFabricationTexts();
+        addScreenTexts(ScreenTexts.MACHINE);
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);
         addScreenTexts(ScreenTexts.REPORT);
         addScreenTexts(ScreenTexts.LOGIC);
+    }
+
+    /** Phase 4 : machines et plaques de la chaîne PCB. */
+    private void addFabricationTexts() {
+        text(ModItems.LAMINATING_PRESS.get().getDescriptionId(), "Laminating Press", "Presse à stratifier");
+        text(ModItems.ETCHING_STATION.get().getDescriptionId(), "Etching Station", "Station de gravure");
+        text(ModItems.CNC_DRILL.get().getDescriptionId(), "CNC Drill", "Perceuse CNC");
+        text(ModItems.SOLDERING_STATION.get().getDescriptionId(), "Soldering Station", "Station de soudure");
+        text(ModItems.LAMINATE.get().getDescriptionId(), "Laminate", "Stratifié");
+        text(ModItems.COPPER_CLAD.get().getDescriptionId(), "Copper-Clad Board", "Plaque cuivrée");
+        text(ModItems.ETCHED_BOARD.get().getDescriptionId(), "Etched Board", "Plaque gravée");
+        text(ModItems.DRILLED_BOARD.get().getDescriptionId(), "Drilled Board", "Plaque percée");
+        text(ModItems.PCB.get().getDescriptionId(), "Circuit Board", "Carte électronique");
+        text(DesignedPlateItem.DESIGN_KEY, "Design: %s", "Plan : %s");
+        text(DesignedPlateItem.UNNAMED_KEY, "unnamed", "sans nom");
     }
 
     private void addScreenTexts(List<ScreenTexts.Text> texts) {
@@ -95,7 +113,6 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.LOGIC_PLAN.get().getDescriptionId(), "Logic Design", "Plan logique");
         text(LogicWorkbenchBlock.HELP_KEY, "Hold a logic design to open the editor",
                 "Tenez un plan logique pour ouvrir l'éditeur");
-        text(ModItems.PCB.get().getDescriptionId(), "Circuit Board", "Carte électronique");
         text(PcbItem.BLANK_KEY, "Blank board", "Carte sans circuit");
         text(PcbItem.INPUTS_KEY, "Inputs: %s", "Entrées : %s");
         text(PcbItem.OUTPUTS_KEY, "Outputs: %s", "Sorties : %s");

@@ -38,11 +38,9 @@ public class PcbBlock extends GridMachineBlock {
     /** Voyant : la carte est correctement alimentée. */
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
-    /** Circuit imprimé à plat et connecteur central, en pixels, selon l'axe de l'avant. */
-    private static final VoxelShape SHAPE_Z = Shapes.or(Block.box(0, 0, 0, 16, 3, 16),
-            Block.box(5.5, 3, 6, 10.5, 6, 10));
-    private static final VoxelShape SHAPE_X = Shapes.or(Block.box(0, 0, 0, 16, 3, 16),
-            Block.box(6, 3, 5.5, 10, 6, 10.5));
+    /** Circuit imprimé à plat et connecteur central, en pixels. */
+    private static final FacingShapes SHAPES = new FacingShapes(Shapes.or(Block.box(0, 0, 0, 16, 3, 16),
+            Block.box(5.5, 3, 6, 10.5, 6, 10)));
 
     public PcbBlock(Properties properties) {
         super(properties);
@@ -94,7 +92,7 @@ public class PcbBlock extends GridMachineBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(FACING).getAxis() == Direction.Axis.Z ? SHAPE_Z : SHAPE_X;
+        return SHAPES.get(state.getValue(FACING));
     }
 
     @Override

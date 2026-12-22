@@ -46,6 +46,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.INVENTION_SHEET);
                         output.accept(ModItems.LOGIC_WORKBENCH);
                         output.accept(ModItems.LOGIC_PLAN);
+                        output.accept(ModItems.LAMINATING_PRESS);
+                        output.accept(ModItems.ETCHING_STATION);
+                        output.accept(ModItems.CNC_DRILL);
+                        output.accept(ModItems.SOLDERING_STATION);
+                        output.accept(ModItems.LAMINATE);
+                        output.accept(ModItems.COPPER_CLAD);
                         output.accept(ModItems.PCB);
                     })
                     .build());

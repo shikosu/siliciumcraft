@@ -104,7 +104,7 @@ public final class LogicPlanGameTests {
     }
 
     /** A → NOT → Y. */
-    private static LogicDesign inverter(GateModel model) {
+    static LogicDesign inverter(GateModel model) {
         LogicSheet sheet = new LogicSheet("INV", List.of(
                 new LogicPart(new LogicElement.Input(1), 0, 0, Orientation.R0, "A"),
                 new LogicPart(new LogicElement.Gate(model.id()), 10, 0, Orientation.R0, "U1"),
