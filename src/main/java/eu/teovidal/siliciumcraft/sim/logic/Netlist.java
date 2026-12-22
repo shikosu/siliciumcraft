@@ -13,6 +13,11 @@ import java.util.stream.Collectors;
  *
  * <p>Elle s'obtient par {@link NetlistCompiler#compile}. Une porte d'un sous-circuit
  * porte le chemin complet dans son nom, par ex. {@code fa0/xor1}.
+ *
+ * <p>Plusieurs fils peuvent ne former qu'un seul <b>nœud</b> électrique (un
+ * sous-circuit qui expose un signal sur deux ports les relie). Ils restent tous dans
+ * {@link #wires()}, mais les portes, ports et constantes ne désignent que l'un
+ * d'eux, celui de plus petit indice.
  */
 public final class Netlist {
 
@@ -26,15 +31,23 @@ public final class Netlist {
     private final Map<String, Integer> gateIndexes = new HashMap<>();
     private final List<List<Integer>> readers;
     private final List<List<Integer>> drivers;
+    /** Pour chaque fil, le fil qui représente son nœud. */
+    private final List<Wire> nodes;
+    private final Map<Wire, List<Wire>> nodeWires;
 
     /**
      * Réservé à {@link NetlistCompiler}, qui garantit des noms uniques et des
      * indices de fils continus.
      *
+     * @param nodes pour chaque fil, le représentant de son nœud ; les portes, ports
+     *              et constantes ne doivent utiliser que des représentants
+     *
      * @throws InvalidCircuitException si un fil lu n'a aucune source
      */
     Netlist(List<Wire> wires, List<Port> inputs, List<Port> outputs,
-            List<Constant> constants, List<Gate> gates) {
+            List<Constant> constants, List<Gate> gates, List<Wire> nodes) {
+        this.nodes = List.copyOf(nodes);
+        this.nodeWires = wires.stream().collect(Collectors.groupingBy(wire -> nodes.get(wire.index())));
         this.wires = List.copyOf(wires);
         this.inputs = List.copyOf(inputs);
         this.outputs = List.copyOf(outputs);
@@ -96,6 +109,16 @@ public final class Netlist {
             totalW += gate.specs().staticPowerW();
         }
         return totalW;
+    }
+
+    /** @return le fil qui représente le nœud de ce fil */
+    Wire node(Wire wire) {
+        return nodes.get(wire.index());
+    }
+
+    /** @return tous les fils du même nœud que celui-ci, lui compris */
+    List<Wire> wiresOfNode(Wire wire) {
+        return nodeWires.get(node(wire));
     }
 
     /** @return position de la porte dans {@link #gates()} */

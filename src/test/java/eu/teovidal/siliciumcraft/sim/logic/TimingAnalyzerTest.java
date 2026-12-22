@@ -129,6 +129,26 @@ class TimingAnalyzerTest {
     }
 
     @Test
+    @DisplayName("Un chemin qui arrive sur S ou sur R d'un verrou SR est analysé")
+    void srLatchDataInputs() {
+        GateSpecs latch = new GateSpecs(10 * NS, 3 * NS, 0, 0, 0, 10);
+        for (boolean onSet : new boolean[] {true, false}) {
+            LogicCircuit c = new LogicCircuit("sr");
+            Wire idle = c.addInput("idle");
+            Wire n1 = c.addWire("n1");
+            Wire n2 = c.addWire("n2");
+            Wire q = c.addWire("q");
+            c.addGate(new Gate("inv1", GateType.NOT, LogicTestCircuits.NOT, n1, c.addInput("in")));
+            c.addGate(new Gate("inv2", GateType.NOT, LogicTestCircuits.NOT, n2, n1));
+            c.addGate(new Gate("sr", GateType.SR_LATCH, latch, q, onSet ? n2 : idle, onSet ? idle : n2));
+            TimingReport report = TimingAnalyzer.analyze(NetlistCompiler.compile(c));
+            assertEquals(List.of("inv1", "inv2"), names(report.criticalPath()), "sur S : " + onSet);
+            assertEquals("sr", report.capture().orElseThrow().name());
+            assertEquals(17 * NS, report.minPeriodPs()); // 2 × 7 + 3
+        }
+    }
+
+    @Test
     @DisplayName("Registre à décalage : aucun chemin combinatoire, seules les bascules limitent f_max")
     void shiftRegister() {
         LogicCircuit c = new LogicCircuit("shift");

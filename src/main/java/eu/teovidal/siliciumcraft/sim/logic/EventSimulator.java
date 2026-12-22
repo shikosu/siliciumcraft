@@ -32,8 +32,20 @@ import java.util.Set;
  * propagation : sa sortie n'a pas le temps de basculer. Le simulateur fait de même,
  * comme {@code y <= a after 10 ns} en VHDL. Chaque porte a <b>au plus un</b> événement
  * en attente ; si ses entrées changent encore avant l'échéance, cet événement est
- * annulé et remplacé. La file reste donc bornée. (Le modèle « transport »
- * conserverait toutes les impulsions, même infiniment courtes.)
+ * annulé et remplacé. (Le modèle « transport » conserverait toutes les impulsions,
+ * même infiniment courtes.)
+ *
+ * <p>L'annulation est <b>paresseuse</b> : retirer un événement du milieu d'une
+ * {@link PriorityQueue} coûte O(n). Il reste donc dans la file, et on l'ignore quand
+ * il en sort (il compte tout de même dans le budget). Si les événements périmés
+ * deviennent majoritaires, la file est purgée d'un coup : sa taille reste bornée.
+ *
+ * <h2>Éléments mémoire</h2>
+ * Le retard inertiel vaut aussi pour le verrou SR : son état mémorisé est sa sortie
+ * <b>actuelle</b>, donc une impulsion sur S ou R plus courte que t_pd est ignorée.
+ * À l'inverse, un verrou D ou une bascule D mémorise la valeur <b>capturée</b> : une
+ * fois capturée, elle le reste et sortira après t_clk→q, même si l'horloge ou la
+ * validation retombe avant.
  *
  * <h2>État initial</h2>
  * À t = 0, les sorties de portes valent X et les entrées du circuit valent Z (rien
@@ -45,6 +57,9 @@ public final class EventSimulator {
 
     /** Plus grande date simulée : ~106 jours, avec la marge d'un retard maximal. */
     public static final long MAX_TIME_PS = Long.MAX_VALUE - GateSpecs.MAX_DELAY_PS;
+
+    /** En dessous de ce nombre d'événements périmés, la file n'est jamais purgée. */
+    private static final int MIN_STALE_EVENTS_TO_PURGE = 1_024;
 
     /**
      * Changement à venir d'une source.
@@ -64,6 +79,8 @@ public final class EventSimulator {
     private final PriorityQueue<Event> queue = new PriorityQueue<>(Event.ORDER);
     private long nextSequence;
     private long timePs;
+    /** Événements annulés encore présents dans la file. */
+    private int staleEvents;
 
     // --- Sources : tout ce qui pilote un fil -----------------------------------
     // Indices 0 … gates-1 : sorties des portes ; puis ports d'entrée ; puis constantes.
@@ -76,7 +93,10 @@ public final class EventSimulator {
     private final List<List<Integer>> wireSources;
 
     // --- Portes (l'indice est celui de la porte dans la netlist) ----------------
-    /** Dernier résultat calculé : la valeur que la sortie a, ou aura après le retard. */
+    /**
+     * Dernier résultat calculé : la valeur que la sortie a, ou aura après le retard.
+     * Pour un verrou D ou une bascule D, c'est la valeur mémorisée.
+     */
     private final Signal[] targets;
     /** L'unique événement en attente de chaque porte, ou null. */
     private final Event[] pending;
@@ -211,7 +231,7 @@ public final class EventSimulator {
      * @return valeur actuelle du fil
      */
     public Signal signal(Wire wire) {
-        return wireValues[wire.index()];
+        return wireValues[netlist.node(wire).index()];
     }
 
     /**
@@ -234,7 +254,7 @@ public final class EventSimulator {
     public boolean isInConflict(Wire wire) {
         boolean low = false;
         boolean high = false;
-        for (int source : wireSources.get(wire.index())) {
+        for (int source : wireSources.get(netlist.node(wire).index())) {
             low |= sourceValues[source] == Signal.LOW;
             high |= sourceValues[source] == Signal.HIGH;
         }
@@ -243,7 +263,8 @@ public final class EventSimulator {
 
     /**
      * @return les fils qui ont connu un court-circuit, même bref, depuis le début ou
-     *         le dernier {@link #resetStatistics()} (vue non modifiable)
+     *         le dernier {@link #resetStatistics()}, et ceux qui y sont encore
+     *         (vue non modifiable)
      */
     public Set<Wire> conflicts() {
         return Collections.unmodifiableSet(conflicts);
@@ -276,10 +297,18 @@ public final class EventSimulator {
         return totalJ;
     }
 
-    /** Remet à zéro les commutations et la liste des conflits (l'état du circuit est conservé). */
+    /**
+     * Remet à zéro les commutations et la liste des conflits (l'état du circuit est
+     * conservé). Un court-circuit toujours présent reste dans la liste.
+     */
     public void resetStatistics() {
         Arrays.fill(toggleCounts, 0);
-        conflicts.clear();
+        conflicts.removeIf(wire -> !isInConflict(wire));
+    }
+
+    /** @return taille de la file, événements annulés compris (pour les tests) */
+    int queuedEventCount() {
+        return queue.size();
     }
 
     // =========================================================================
@@ -311,9 +340,13 @@ public final class EventSimulator {
                 return new RunResult(timePs, processed, true);
             }
             queue.remove();
+            processed++;
+            if (isStale(next)) {
+                staleEvents--; // annulé : ni le temps ni les fils ne changent
+                continue;
+            }
             timePs = next.timePs();
             apply(next);
-            processed++;
         }
     }
 
@@ -342,7 +375,7 @@ public final class EventSimulator {
         for (int w = touchedWires.nextSetBit(0); w >= 0; w = touchedWires.nextSetBit(w + 1)) {
             Wire wire = netlist.wires().get(w);
             if (isInConflict(wire)) {
-                conflicts.add(wire);
+                conflicts.addAll(netlist.wiresOfNode(wire));
             }
         }
         touchedWires.clear();
@@ -363,8 +396,9 @@ public final class EventSimulator {
 
         // Les entrées ont changé avant l'échéance : l'événement prévu n'aura pas lieu.
         if (pending[g] != null) {
-            queue.remove(pending[g]);
             pending[g] = null;
+            staleEvents++;
+            purgeStaleEvents();
         }
         if (target != sourceValues[g]) {
             pending[g] = schedule(timePs + netlist.gates().get(g).delayPs(), g, target);
@@ -378,9 +412,10 @@ public final class EventSimulator {
         for (int i = 0; i < inputs.length; i++) {
             inputs[i] = signal(gate.inputs().get(i));
         }
-        // Pour un élément mémoire, targets[g] est la valeur mémorisée.
+        // État mémorisé : la sortie actuelle pour le verrou SR (retard inertiel), la
+        // valeur capturée (targets[g]) pour le verrou D et la bascule D.
         return switch (gate.type()) {
-            case SR_LATCH -> GateLogic.srLatch(inputs[0], inputs[1], targets[g]);
+            case SR_LATCH -> GateLogic.srLatch(inputs[0], inputs[1], sourceValues[g]);
             case D_LATCH -> GateLogic.dLatch(inputs[0], inputs[1], targets[g]);
             case D_FLIP_FLOP -> {
                 Signal previousClock = previousClocks[g];
@@ -396,6 +431,23 @@ public final class EventSimulator {
         Event event = new Event(atPs, nextSequence++, source, value);
         queue.add(event);
         return event;
+    }
+
+    /** @return {@code true} pour un événement de porte annulé ou remplacé depuis sa création */
+    private boolean isStale(Event event) {
+        return event.source() < pending.length && pending[event.source()] != event;
+    }
+
+    /**
+     * Retire les événements périmés quand ils forment plus de la moitié de la file.
+     * Le parcours est en O(n), mais il faut au moins n/2 annulations pour le redéclencher :
+     * le coût par annulation reste constant.
+     */
+    private void purgeStaleEvents() {
+        if (staleEvents > MIN_STALE_EVENTS_TO_PURGE && staleEvents > queue.size() / 2) {
+            queue.removeIf(this::isStale);
+            staleEvents = 0;
+        }
     }
 
     private void countToggle(int g, Signal value) {

@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -135,6 +137,113 @@ class NetlistCompilerTest {
         wireOnly.addOutput("out", wireOnly.addInput("in"));
         assertInvalid(() -> NetlistCompiler.compile(chain("top", "wire_only", 1), List.of(wireOnly)),
                 "wire_only", "BUFFER");
+    }
+
+    @Test
+    @DisplayName("Sortie interne exposée sur deux ports : les deux fils du parent sont fusionnés")
+    void sharedOutputMergesParentWires() {
+        LogicCircuit fork = new LogicCircuit("fork");
+        Wire in = fork.addInput("in");
+        Wire out = fork.addWire("out");
+        fork.addGate(new Gate("not", GateType.NOT, LogicTestCircuits.NOT, out, in));
+        fork.addOutput("x", out);
+        fork.addOutput("y", out);
+
+        LogicCircuit top = new LogicCircuit("top");
+        Wire a = top.addInput("a");
+        Wire x = top.addWire("x");
+        Wire y = top.addWire("y");
+        Wire z = top.addWire("z");
+        top.addGate(new Gate("g", GateType.NOT, LogicTestCircuits.NOT, z, y)); // lit avant la fusion
+        top.addSubcircuit(new Subcircuit("u0", "fork", Map.of("in", a, "x", x, "y", y)));
+        top.addOutput("y", y);
+        top.addOutput("z", z);
+        Netlist netlist = NetlistCompiler.compile(top, List.of(fork));
+        assertEquals(top.wires(), netlist.wires());
+
+        EventSimulator sim = new EventSimulator(netlist);
+        sim.setInput("a", Signal.LOW);
+        sim.runUntilStable(LogicTestCircuits.LARGE_BUDGET);
+        assertEquals(Signal.HIGH, sim.signal(x));
+        assertEquals(Signal.HIGH, sim.signal(y));
+        assertEquals(Signal.HIGH, sim.output("y"));
+        assertEquals(Signal.LOW, sim.output("z"));
+        assertEquals(List.of(), NetlistChecker.check(netlist));
+    }
+
+    @Test
+    @DisplayName("Fils fusionnés pilotés en 0 et en 1 : court-circuit signalé sur les deux")
+    void mergedWiresShort() {
+        LogicCircuit fork = new LogicCircuit("fork");
+        Wire k = fork.addWire("k");
+        fork.addOutput("x", k);
+        fork.addOutput("y", k);
+        LogicCircuit top = new LogicCircuit("top");
+        Wire zero = top.addConstant("zero", Signal.LOW);
+        Wire one = top.addConstant("one", Signal.HIGH);
+        top.addSubcircuit(new Subcircuit("u0", "fork", Map.of("x", zero, "y", one)));
+        EventSimulator sim = new EventSimulator(NetlistCompiler.compile(top, List.of(fork)));
+        sim.runUntilStable(LogicTestCircuits.LARGE_BUDGET);
+        assertTrue(sim.isInConflict(zero));
+        assertTrue(sim.isInConflict(one));
+        assertEquals(Set.of(zero, one), sim.conflicts());
+        sim.resetStatistics();
+        assertEquals(Set.of(zero, one), sim.conflicts());
+    }
+
+    @Test
+    @Timeout(10)
+    @DisplayName("Les ports comptent dans le plafond, et leur vérification reste rapide")
+    void portLimits() {
+        LogicCircuit manyOutputs = new LogicCircuit("many_outputs");
+        Wire k = manyOutputs.addConstant("k", Signal.LOW);
+        for (int i = 0; i < 1_000; i++) {
+            manyOutputs.addOutput("o" + i, k);
+        }
+        LogicCircuit top = new LogicCircuit("top");
+        for (int i = 0; i < 600; i++) {
+            top.addSubcircuit(new Subcircuit("u" + i, "many_outputs", Map.of()));
+        }
+        assertInvalid(() -> NetlistCompiler.compile(top, List.of(manyOutputs)), "trop grand");
+
+        LogicCircuit manyInputs = new LogicCircuit("many_inputs");
+        LogicCircuit parent = new LogicCircuit("parent");
+        Wire a = parent.addInput("a");
+        Map<String, Wire> connections = new HashMap<>();
+        for (int i = 0; i < 100_000; i++) {
+            manyInputs.addInput("i" + i);
+            connections.put("i" + i, a);
+        }
+        parent.addSubcircuit(new Subcircuit("u0", "many_inputs", connections));
+        NetlistCompiler.compile(parent, List.of(manyInputs));
+    }
+
+    @Test
+    @DisplayName("Les fils seuls comptent dans le plafond")
+    void wireLimit() {
+        LogicCircuit circuit = new LogicCircuit("wires");
+        for (int i = 0; i <= NetlistCompiler.MAX_ELEMENTS; i++) {
+            circuit.addWire("w" + i);
+        }
+        assertInvalid(() -> NetlistCompiler.compile(circuit), "trop grand");
+    }
+
+    @Test
+    @DisplayName("Constante d'un sous-circuit conservée, sortie non reliée acceptée")
+    void subcircuitConstantAndFloatingOutput() {
+        LogicCircuit child = new LogicCircuit("child");
+        Wire k = child.addConstant("k", Signal.HIGH);
+        Wire nk = child.addWire("nk");
+        child.addGate(new Gate("not", GateType.NOT, LogicTestCircuits.NOT, nk, k));
+        child.addOutput("used", nk);
+        child.addOutput("unused", k);
+        LogicCircuit top = new LogicCircuit("top");
+        Wire y = top.addWire("y");
+        top.addSubcircuit(new Subcircuit("u0", "child", Map.of("used", y)));
+        top.addOutput("y", y);
+        EventSimulator sim = new EventSimulator(NetlistCompiler.compile(top, List.of(child)));
+        sim.runUntilStable(LogicTestCircuits.LARGE_BUDGET);
+        assertEquals(Signal.LOW, sim.output("y"));
     }
 
     @Test

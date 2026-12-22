@@ -5,8 +5,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Compile un {@link LogicCircuit} en {@link Netlist} : chaque sous-circuit est
@@ -16,6 +19,9 @@ import java.util.Map;
  * <p>Relier un port d'un sous-circuit à un fil du parent, c'est décider que les
  * deux ne font qu'<b>un seul fil</b>. L'aplatissement consiste donc à construire,
  * pour chaque copie, une table « fil local → fil aplati ».
+ *
+ * <p>Si un sous-circuit expose un même signal interne sur deux ports reliés à deux
+ * fils du parent, ces deux fils sont <b>fusionnés</b> en un nœud (simple dérivation).
  */
 public final class NetlistCompiler {
 
@@ -23,7 +29,7 @@ public final class NetlistCompiler {
     public static final int MAX_DEPTH = 32;
 
     /**
-     * Nombre maximal d'éléments aplatis (fils, portes, sous-circuits). Sans ce plafond,
+     * Nombre maximal d'éléments aplatis (fils, ports, portes, sous-circuits). Sans ce plafond,
      * 30 niveaux contenant chacun deux copies du suivant donneraient 2^30 copies à
      * partir d'un design minuscule, et le serveur manquerait de mémoire.
      */
@@ -39,6 +45,9 @@ public final class NetlistCompiler {
     private final List<Constant> constants = new ArrayList<>();
     private final List<Gate> gates = new ArrayList<>();
     private int elementCount;
+
+    /** Fusions de fils : indice d'un fil aplati → indice plus petit du même nœud. */
+    private final Map<Integer, Integer> mergedInto = new HashMap<>();
 
     private NetlistCompiler(Collection<LogicCircuit> circuits) {
         for (LogicCircuit circuit : circuits) {
@@ -64,13 +73,52 @@ public final class NetlistCompiler {
         NetlistCompiler compiler = new NetlistCompiler(library);
         // Le circuit principal n'a pas de parent : aucun de ses ports n'est relié.
         compiler.expand(top, "", Map.of());
-        return new Netlist(compiler.wires, top.inputs(), top.outputs(),
-                compiler.constants, compiler.gates);
+        return compiler.buildNetlist(top);
     }
 
     /** Compile un circuit qui ne contient aucun sous-circuit. */
     public static Netlist compile(LogicCircuit top) {
         return compile(top, List.of());
+    }
+
+    /**
+     * Construit la netlist. Les fusions ne sont connues qu'à la fin de l'expansion :
+     * c'est donc ici qu'on remplace chaque fil par le représentant de son nœud.
+     */
+    private Netlist buildNetlist(LogicCircuit top) {
+        List<Wire> nodes = wires.stream().map(this::node).toList();
+        return new Netlist(wires, onNodes(top.inputs()), onNodes(top.outputs()),
+                constants.stream().map(c -> new Constant(node(c.wire()), c.value())).toList(),
+                gates.stream().map(gate -> new Gate(gate.name(), gate.type(), gate.specs(),
+                        node(gate.output()), gate.inputs().stream().map(this::node).toList())).toList(),
+                nodes);
+    }
+
+    private List<Port> onNodes(List<Port> ports) {
+        return ports.stream().map(port -> new Port(port.name(), node(port.wire()))).toList();
+    }
+
+    /** @return le représentant du nœud d'un fil aplati (structure « union-find ») */
+    private Wire node(Wire wire) {
+        int index = wire.index();
+        while (mergedInto.containsKey(index)) {
+            int next = mergedInto.get(index);
+            Integer afterNext = mergedInto.get(next);
+            if (afterNext != null) {
+                mergedInto.put(index, afterNext); // raccourcit le chemin pour les appels suivants
+            }
+            index = next;
+        }
+        return wires.get(index);
+    }
+
+    /** Relie deux fils aplatis. Le plus petit indice gagne : le circuit principal est prioritaire. */
+    private void merge(Wire first, Wire second) {
+        int a = node(first).index();
+        int b = node(second).index();
+        if (a != b) {
+            mergedInto.put(Math.max(a, b), Math.min(a, b));
+        }
     }
 
     /**
@@ -116,7 +164,8 @@ public final class NetlistCompiler {
             throw new InvalidCircuitException(
                     "Hiérarchie trop profonde (maximum : " + MAX_DEPTH + " niveaux)");
         }
-        elementCount += circuit.wires().size() + circuit.gates().size() + circuit.subcircuits().size();
+        elementCount += circuit.wires().size() + circuit.inputs().size() + circuit.outputs().size()
+                + circuit.gates().size() + circuit.subcircuits().size();
         if (elementCount > MAX_ELEMENTS) {
             throw new InvalidCircuitException(
                     "Circuit trop grand une fois aplati (maximum : " + MAX_ELEMENTS + " éléments)");
@@ -128,6 +177,8 @@ public final class NetlistCompiler {
         Wire[] flatWires = new Wire[circuit.wires().size()];
 
         // 1. Les fils reliés à un port du parent deviennent le fil du parent.
+        Set<Integer> inputWires = circuit.inputs().stream()
+                .map(port -> port.wire().index()).collect(Collectors.toSet());
         List<Port> ports = new ArrayList<>(circuit.inputs());
         ports.addAll(circuit.outputs());
         for (Port port : ports) {
@@ -136,13 +187,16 @@ public final class NetlistCompiler {
                 continue; // circuit principal, ou sortie laissée en l'air
             }
             int local = port.wire().index();
-            if (flatWires[local] != null && !flatWires[local].equals(parentWire)) {
+            if (flatWires[local] == null || flatWires[local].equals(parentWire)) {
+                flatWires[local] = parentWire;
+            } else if (!inputWires.contains(local)) {
+                merge(flatWires[local], parentWire); // une même sortie sur deux ports
+            } else {
                 throw new InvalidCircuitException("Dans « " + circuit.name() + " », le fil « "
                         + port.wire().name() + " » relie directement deux ports : il mettrait en"
                         + " court-circuit les fils « " + flatWires[local].name() + " » et « "
                         + parentWire.name() + " » du parent. Insérer un BUFFER entre les deux ports.");
             }
-            flatWires[local] = parentWire;
         }
 
         // 2. Les autres sont internes : on crée un nouveau fil.
@@ -165,8 +219,9 @@ public final class NetlistCompiler {
                     where + "désigne un circuit inconnu : « " + subcircuit.circuitName() + " »");
         }
 
-        List<String> inputNames = child.inputs().stream().map(Port::name).toList();
-        List<String> outputNames = child.outputs().stream().map(Port::name).toList();
+        // Des ensembles : contains() sur une liste rendrait la vérification quadratique.
+        Set<String> inputNames = portNames(child.inputs());
+        Set<String> outputNames = portNames(child.outputs());
         for (String portName : subcircuit.connections().keySet()) {
             if (!inputNames.contains(portName) && !outputNames.contains(portName)) {
                 throw new InvalidCircuitException(where + "n'a pas de port « " + portName + " »");
@@ -179,5 +234,10 @@ public final class NetlistCompiler {
             }
         }
         return child;
+    }
+
+    /** @return les noms des ports, dans leur ordre de déclaration */
+    private static Set<String> portNames(List<Port> ports) {
+        return ports.stream().map(Port::name).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

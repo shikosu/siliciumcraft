@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -326,6 +328,124 @@ class EventSimulatorTest {
         for (Gate gate : netlist.gates()) {
             assertEquals(oneShot.toggleCount(gate.name()), stepByStep.toggleCount(gate.name()), gate.name());
         }
+    }
+
+    @Test
+    @DisplayName("Un événement annulé reste dans la file, compte dans le budget et n'avance pas le temps")
+    void cancelledEventCountsInBudget() {
+        EventSimulator sim = inverter();
+        sim.setInput("a", Signal.LOW);          // y ← 1 prévu à 10 ns…
+        sim.runUntil(NS, LARGE_BUDGET);
+        sim.setInput("a", Signal.HIGH);         // … annulé à 1 ns, remplacé par y ← 0 à 11 ns
+        // Entrée, événement périmé de 10 ns, événement de 11 ns.
+        assertEquals(new RunResult(NS, 1, true), sim.runUntilStable(1));
+        assertEquals(new RunResult(NS, 1, true), sim.runUntilStable(1), "périmé : le temps n'avance pas");
+        assertEquals(new RunResult(11 * NS, 1, false), sim.runUntilStable(1));
+        assertEquals(Signal.LOW, sim.output("y"));
+    }
+
+    @Test
+    @Timeout(10)
+    @DisplayName("Porte lente attaquée par un signal rapide : la file reste bornée")
+    void cancelledEventsDoNotPileUp() {
+        LogicCircuit c = new LogicCircuit("ring_slow");
+        Wire en = c.addInput("en");
+        Wire r1 = c.addWire("r1");
+        Wire r2 = c.addWire("r2");
+        Wire r3 = c.addWire("r3");
+        Wire y = c.addWire("y");
+        c.addGate(new Gate("g1", GateType.NAND, LogicTestCircuits.combinational(10 * NS), r1, en, r3));
+        c.addGate(new Gate("g2", GateType.NOT, LogicTestCircuits.combinational(12 * NS), r2, r1));
+        c.addGate(new Gate("g3", GateType.NOT, LogicTestCircuits.combinational(15 * NS), r3, r2));
+        c.addGate(new Gate("slow", GateType.NOT, LogicTestCircuits.combinational(100_000_000 * NS), y, r3));
+        c.addOutput("y", y);
+        EventSimulator sim = new EventSimulator(NetlistCompiler.compile(c));
+        sim.setInput("en", Signal.LOW);
+        sim.runUntil(100 * NS, LARGE_BUDGET);
+        sim.setInput("en", Signal.HIGH);
+
+        assertFalse(sim.runUntil(1_000_000 * NS, LARGE_BUDGET).late()); // ~27 000 annulations
+        assertTrue(sim.queuedEventCount() < 3_000, "file : " + sim.queuedEventCount());
+    }
+
+    // ---------------------------------------------------------------------
+    // Conflits, verrou SR, budget de runUntil
+    // ---------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Un court-circuit permanent reste listé après resetStatistics()")
+    void permanentConflictSurvivesReset() {
+        LogicCircuit c = new LogicCircuit("short");
+        Wire a = c.addInput("a");
+        Wire b = c.addInput("b");
+        Wire y = c.addWire("y");
+        c.addGate(new Gate("g1", GateType.BUFFER, LogicTestCircuits.NOT, y, a));
+        c.addGate(new Gate("g2", GateType.BUFFER, LogicTestCircuits.NOT, y, b));
+        c.addOutput("y", y);
+        EventSimulator sim = new EventSimulator(NetlistCompiler.compile(c));
+        sim.setInput("a", Signal.LOW);
+        sim.setInput("b", Signal.HIGH);
+        sim.runUntilStable(LARGE_BUDGET);
+        sim.resetStatistics();
+        sim.runUntilStable(LARGE_BUDGET);
+        assertTrue(sim.isInConflict(y));
+        assertEquals(Set.of(y), sim.conflicts());
+    }
+
+    @Test
+    @DisplayName("Deux constantes opposées : conflit vu dès le démarrage")
+    void constantConflictAtStartup() {
+        LogicCircuit one = new LogicCircuit("one");
+        one.addOutput("out", one.addConstant("k", Signal.HIGH));
+        LogicCircuit c = new LogicCircuit("top");
+        Wire zero = c.addConstant("zero", Signal.LOW);
+        c.addSubcircuit(new Subcircuit("u0", "one", Map.of("out", zero)));
+        EventSimulator sim = new EventSimulator(NetlistCompiler.compile(c, List.of(one)));
+        sim.runUntilStable(LARGE_BUDGET);
+        assertEquals(Set.of(zero), sim.conflicts());
+    }
+
+    /** Verrou SR de 10 ns : entrées « s » et « r », sortie « q », déjà remis à 0. */
+    private static EventSimulator resetLatch() {
+        LogicCircuit c = new LogicCircuit("sr");
+        Wire s = c.addInput("s");
+        Wire r = c.addInput("r");
+        Wire q = c.addWire("q");
+        c.addGate(new Gate("sr", GateType.SR_LATCH, LogicTestCircuits.combinational(10 * NS), q, s, r));
+        c.addOutput("q", q);
+        EventSimulator sim = new EventSimulator(NetlistCompiler.compile(c));
+        sim.setInput("s", Signal.LOW);
+        sim.setInput("r", Signal.HIGH);
+        sim.runUntil(50 * NS, LARGE_BUDGET);
+        sim.setInput("r", Signal.LOW);
+        sim.runUntil(100 * NS, LARGE_BUDGET);
+        return sim;
+    }
+
+    @Test
+    @DisplayName("Verrou SR : une impulsion plus courte que t_pd n'est pas mémorisée")
+    void srLatchIgnoresShortPulse() {
+        EventSimulator sim = resetLatch();
+        sim.setInput("s", Signal.HIGH);
+        sim.scheduleInput("s", Signal.LOW, 100 * NS + 1);
+        sim.runUntilStable(LARGE_BUDGET);
+        assertEquals(Signal.LOW, sim.output("q"));
+
+        // Impulsion de t_pd exactement : mémorisée.
+        long start = sim.timePs();
+        sim.setInput("s", Signal.HIGH);
+        sim.scheduleInput("s", Signal.LOW, start + 10 * NS);
+        sim.runUntilStable(LARGE_BUDGET);
+        assertEquals(Signal.HIGH, sim.output("q"));
+    }
+
+    @Test
+    @DisplayName("runUntil à court de budget ne saute pas à la date demandée")
+    void lateRunUntilStaysAtLastEvent() {
+        EventSimulator sim = ringOscillator();
+        sim.setInput("en", Signal.HIGH);
+        assertEquals(new RunResult(3_800 * NS, 301, true), sim.runUntil(10_000 * NS, 301));
+        assertEquals(3_800 * NS, sim.timePs());
     }
 
     // ---------------------------------------------------------------------
