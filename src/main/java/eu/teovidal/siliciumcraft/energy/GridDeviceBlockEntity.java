@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -16,6 +17,33 @@ public abstract class GridDeviceBlockEntity extends GridBlockEntity {
 
     /** @return ce que l'appareil présente au réseau maintenant */
     public abstract GridTerminal terminal();
+
+    /**
+     * À redéfinir par un appareil qui <b>fournit</b> de l'énergie et fait ses comptes (durée de
+     * rotation, FE payés) dans son ticker. Dans un chunk chargé mais non simulé, ce ticker ne
+     * tourne pas : sans ce signalement, la source débiterait sans fin et sans rien payer.
+     *
+     * @return vrai si l'appareil doit être débranché tant que son ticker ne tourne pas
+     */
+    protected boolean needsTickingToSupply() {
+        return false;
+    }
+
+    /**
+     * Même condition que celle du jeu pour appeler un ticker (voir
+     * {@code LevelChunk.isTicking}), hors « /tick freeze » qui arrête aussi les consommateurs.
+     */
+    private boolean isSimulated() {
+        return level instanceof ServerLevel serverLevel
+                && serverLevel.getWorldBorder().isWithinBounds(worldPosition)
+                && serverLevel.shouldTickBlocksAt(worldPosition)
+                && serverLevel.areEntitiesLoaded(ChunkPos.asLong(worldPosition));
+    }
+
+    /** @return vrai si le réseau peut compter sur cette source (toujours vrai pour une charge) */
+    final boolean canSupply() {
+        return !needsTickingToSupply() || isSimulated();
+    }
 
     /**
      * Reçoit le résultat du solveur, sur le fil serveur. À redéfinir pour réagir.
