@@ -95,7 +95,7 @@ class ModRecipeProvider extends RecipeProvider {
                 .pattern(" G ")
                 .pattern("GCG")
                 .pattern(" W ")
-                .define('G', Tags.Items.GLASS_BLOCKS)
+                .define('G', Tags.Items.GLASS_BLOCKS_CHEAP)
                 .define('C', Items.CHARCOAL) // filament de carbone
                 .define('W', ModItems.COPPER_WIRE)
                 .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))

@@ -42,8 +42,11 @@ public class LampBlockEntity extends GridDeviceBlockEntity {
         boolean lit = voltageV * currentA >= LIT_POWER_FRACTION * NOMINAL_W;
         BlockState state = getBlockState();
         if (!isRemoved() && state.getValue(LampBlock.LIT) != lit) {
-            // UPDATE_CLIENTS : envoie le nouvel état aux joueurs, sans déranger les blocs voisins.
-            level.setBlock(worldPosition, state.setValue(LampBlock.LIT, lit), Block.UPDATE_CLIENTS);
+            // UPDATE_CLIENTS : envoie le nouvel état aux joueurs. UPDATE_KNOWN_SHAPE : ne consulte
+            // pas les blocs voisins, ce qui chargerait leur chunk si la lampe est au bord de la
+            // zone chargée (en contrepartie, un observateur ne voit pas la lampe changer).
+            level.setBlock(worldPosition, state.setValue(LampBlock.LIT, lit),
+                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
     }
 }

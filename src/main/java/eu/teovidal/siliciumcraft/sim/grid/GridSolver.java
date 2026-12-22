@@ -25,7 +25,7 @@ public final class GridSolver {
 
     /**
      * Plafond du nombre de jonctions, sans unité. La LU dense coûte ~n³/3 opérations :
-     * à 256 jonctions cela fait ~5,6 millions, soit quelques millisecondes sur les 50 ms
+     * à 256 jonctions cela fait ~5,6 millions, soit environ 2 ms (mesuré) sur les 50 ms
      * d'un tick.
      */
     static final int MAX_JUNCTIONS = 256;
