@@ -25,7 +25,8 @@ BLOCK_STATES = {
 }
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400}
-ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet")
+ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet",
+         "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
 MAX_TRIANGLES = 500
 MAX_TEXTURE_PX = 32

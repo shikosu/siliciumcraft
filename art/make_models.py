@@ -462,7 +462,8 @@ def test_bench():
 # --------------------------------------------------------------------------- items
 
 def flat_items():
-    for name in ("copper_wire", "resistor", "battery", "schematic_plan", "logic_plan", "invention_sheet"):
+    for name in ("copper_wire", "resistor", "battery", "schematic_plan", "logic_plan", "invention_sheet",
+                 "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos"):
         write(f"models/item/{name}", {"parent": "minecraft:item/generated",
                                       "textures": {"layer0": f"{MOD}:item/{name}"}})
     # Le multimètre est un outil : il se tient en main comme tel.
