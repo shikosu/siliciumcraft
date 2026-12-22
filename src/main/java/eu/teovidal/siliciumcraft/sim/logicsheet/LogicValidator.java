@@ -42,7 +42,7 @@ public final class LogicValidator {
             }
         }
         for (GateModel model : design.gateModels()) {
-            if (!isValidName(model.name()) || model.inputCount() < model.type().minInputs()
+            if (!isPrintable(model.name()) || model.inputCount() < model.type().minInputs()
                     || model.inputCount() > model.type().maxInputs()) {
                 issues.add(new ErcIssue(Code.BAD_VALUE, ORIGIN, model.type().name()));
             }
@@ -100,9 +100,15 @@ public final class LogicValidator {
         return width >= 1 && width <= LogicLimits.MAX_WIDTH;
     }
 
-    private static boolean isValidName(String name) {
-        return name.length() <= LogicLimits.MAX_NAME_LENGTH && !name.contains("/")
-                && !name.contains("#") && name.chars().noneMatch(c -> c < ' ' || c == '§');
+    /** Nom de feuille : il sert dans les chemins (« fa0/xor1 ») et les noms internes (« # »). */
+    static boolean isValidName(String name) {
+        return isPrintable(name) && !name.contains("/") && !name.contains("#");
+    }
+
+    /** Nom simplement affiché, comme celui d'une porte : même règle que pour un schéma. */
+    private static boolean isPrintable(String name) {
+        return name.length() <= LogicLimits.MAX_NAME_LENGTH
+                && name.chars().noneMatch(c -> c < ' ' || c == '§');
     }
 
     private static void checkPosition(GridPoint point, List<ErcIssue> issues) {

@@ -3,8 +3,10 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.design.LogicCodecs;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.progression.Invention;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -35,6 +37,13 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("invention", builder -> builder
                     .persistent(Invention.CODEC)
                     .networkSynchronized(Invention.STREAM_CODEC));
+
+    /** Circuit dessiné sur un plan logique. Absent : plan vierge. */
+    public static final Supplier<DataComponentType<LogicDesign>> LOGIC =
+            COMPONENTS.registerComponentType("logic", builder -> builder
+                    .persistent(LogicCodecs.CODEC)
+                    .networkSynchronized(LogicCodecs.STREAM_CODEC)
+                    .cacheEncoding());
 
     private ModDataComponents() {
         // Classe utilitaire : pas d'instance.

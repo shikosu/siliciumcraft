@@ -32,7 +32,7 @@ public final class InventionCodecs {
             Codec.DOUBLE.fieldOf("min_output_high_v").forGetter(LogicFamily::minOutputHighV)
     ).apply(instance, LogicFamily::new));
 
-    private static final Codec<GateSpecs> SPECS = RecordCodecBuilder.create(instance -> instance.group(
+    public static final Codec<GateSpecs> SPECS = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("propagation_delay_ps").forGetter(GateSpecs::propagationDelayPs),
             Codec.LONG.fieldOf("setup_time_ps").forGetter(GateSpecs::setupTimePs),
             Codec.LONG.fieldOf("clock_to_output_ps").forGetter(GateSpecs::clockToOutputPs),
@@ -65,7 +65,7 @@ public final class InventionCodecs {
                     ByteBufCodecs.DOUBLE, LogicFamily::minOutputHighV,
                     LogicFamily::new));
 
-    private static final StreamCodec<ByteBuf, GateSpecs> SPECS_STREAM = CheckedCodecs.guarded(
+    public static final StreamCodec<ByteBuf, GateSpecs> SPECS_STREAM = CheckedCodecs.guarded(
             StreamCodec.composite(
                     ByteBufCodecs.VAR_LONG, GateSpecs::propagationDelayPs,
                     ByteBufCodecs.VAR_LONG, GateSpecs::setupTimePs,

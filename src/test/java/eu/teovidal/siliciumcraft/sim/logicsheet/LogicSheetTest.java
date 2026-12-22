@@ -289,6 +289,19 @@ class LogicSheetTest {
     }
 
     @Test
+    @DisplayName("Nom d'une porte : tout ce que le banc accepte, « A/B » compris")
+    void gateModelNameCanContainSlash() {
+        GateModel model = new GateModel(NOT.id(), "A/B #1", GateType.NOT, 1, SPECS);
+        LogicDesign design = new LogicDesign(new LogicSheet("ok", List.of(), List.of()), List.of(),
+                List.of(model));
+        assertEquals(List.of(), LogicValidator.validate(design));
+
+        // Pour une feuille, « / » reste réservé aux chemins.
+        assertEquals(Code.BAD_NAME, onlyIssue(new LogicDesign(new LogicSheet("A/B", List.of(), List.of()),
+                List.of(), List.of())));
+    }
+
+    @Test
     @DisplayName("Chaque type de porte a un symbole et le bon nombre de broches")
     void everyGateHasPinsAndSymbol() {
         for (GateType type : GateType.values()) {

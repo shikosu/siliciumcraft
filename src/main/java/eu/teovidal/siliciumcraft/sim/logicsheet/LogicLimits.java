@@ -19,6 +19,13 @@ public final class LogicLimits {
     public static final int MAX_COORDINATE = 512;
     public static final int MAX_NAME_LENGTH = 32;
     public static final int MAX_REF_LENGTH = 8;
+    /**
+     * Broches de tous les éléments, toutes feuilles confondues. Sans ce plafond, une puce à 512
+     * ports posée 512 fois sur 65 feuilles épuiserait la mémoire du serveur à la compilation.
+     */
+    public static final int MAX_TOTAL_PINS = 200_000;
+    /** Bits des équipotentielles, toutes feuilles confondues (un bus de 32 bits en compte 32). */
+    public static final int MAX_TOTAL_BITS = 500_000;
 
     private LogicLimits() {
     }

@@ -16,4 +16,10 @@ import eu.teovidal.siliciumcraft.sim.logic.GateType;
  * @param specs      caractéristiques mesurées au banc
  */
 public record GateModel(UUID id, String name, GateType type, int inputCount, GateSpecs specs) {
+
+    /** @return {@code true} si c'est la même porte ; seul le nom affiché peut différer */
+    public boolean isSameGate(GateModel other) {
+        return id.equals(other.id) && type == other.type && inputCount == other.inputCount
+                && specs.equals(other.specs);
+    }
 }

@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
+import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -36,4 +37,9 @@ public record Invention(UUID id, String name, String inventor, InventionReport.A
             ByteBufCodecs.stringUtf8(MAX_NAME_LENGTH), Invention::inventor,
             InventionCodecs.ACCEPTED_STREAM, Invention::result,
             Invention::new);
+
+    /** @return la porte telle qu'un plan logique la garde */
+    public GateModel gateModel() {
+        return new GateModel(id, name, result.type(), result.inputCount(), result.specs());
+    }
 }

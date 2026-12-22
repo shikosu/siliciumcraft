@@ -4,6 +4,7 @@ import eu.teovidal.siliciumcraft.client.screen.ElectronicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.InventionReportScreen;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.network.OpenEditorPayload;
+import eu.teovidal.siliciumcraft.network.OpenLogicEditorPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignResultPayload;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
@@ -25,6 +26,10 @@ public final class ClientPayloadHandlers {
                 .getOrDefault(ModDataComponents.SCHEMATIC, SchematicDesign.EMPTY);
         Minecraft.getInstance().setScreen(new ElectronicEditorScreen(design, edited ->
                 PacketDistributor.sendToServer(new SaveDesignPayload(payload.pos(), payload.hand(), edited))));
+    }
+
+    public static void openLogicEditor(OpenLogicEditorPayload payload, IPayloadContext context) {
+        // branché avec l'écran
     }
 
     public static void saveDesignResult(SaveDesignResultPayload payload, IPayloadContext context) {

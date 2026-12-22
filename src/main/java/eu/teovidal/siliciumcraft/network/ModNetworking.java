@@ -18,10 +18,14 @@ public final class ModNetworking {
         PayloadRegistrar registrar = event.registrar(PROTOCOL);
         registrar.playToServer(SaveDesignPayload.TYPE, SaveDesignPayload.STREAM_CODEC,
                 ServerPayloadHandlers::saveDesign);
+        registrar.playToServer(SaveLogicPayload.TYPE, SaveLogicPayload.STREAM_CODEC,
+                ServerPayloadHandlers::saveLogic);
         // Des lambdas et non des références de méthode : un serveur dédié ne charge ainsi jamais
         // la classe client.
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.openEditor(payload, context));
+        registrar.playToClient(OpenLogicEditorPayload.TYPE, OpenLogicEditorPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.openLogicEditor(payload, context));
         registrar.playToClient(SaveDesignResultPayload.TYPE, SaveDesignResultPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.saveDesignResult(payload, context));
         registrar.playToClient(BenchReportPayload.TYPE, BenchReportPayload.STREAM_CODEC,
