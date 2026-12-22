@@ -23,13 +23,16 @@ file de priorité (triée par date) :
     [t=0 ns  : A ← 1]
     [t=0 ns  : B ← 1]
 
-traiter l'événement le plus ancien :
-    pour chaque porte connectée au signal modifié :
-        nouvelle_sortie ← évaluer(porte)
+prendre la date t la plus ancienne, et appliquer TOUS ses événements ;
+puis, une seule fois par porte connectée à un signal modifié :
+    nouvelle_sortie ← évaluer(porte)
+    si nouvelle_sortie ≠ sortie visée par la porte :
+        annuler l'événement encore en attente de cette porte      (retard inertiel)
         si nouvelle_sortie ≠ sortie_actuelle :
             ajouter [t + t_pd(porte) : sortie ← nouvelle_sortie]
 ```
 
+- **Retard inertiel** (décision D30) : une porte ne réagit pas à une impulsion plus courte que son t_pd.
 - **Valeurs** : `0`, `1`, `X` (indéterminé, par ex. au démarrage ou en conflit), `Z` (haute impédance, pour les bus 3 états).
 - **Conflits** : deux sorties actives sur le même fil donnent `X` et un avertissement (court-circuit). Dans le monde, cela crée un échauffement.
 - **Boucles combinatoires** : détectées à la compilation (recherche de cycle dans le graphe des portes, hors bascules déclarées) et signalées.

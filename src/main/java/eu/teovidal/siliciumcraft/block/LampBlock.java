@@ -30,7 +30,7 @@ public class LampBlock extends BaseEntityBlock implements GridConnectable {
 
     /** Socle et ampoule, en pixels (16 par bloc). */
     private static final VoxelShape SHAPE =
-            Shapes.or(Block.box(2, 0, 2, 14, 6, 14), Block.box(4, 6, 4, 12, 15.5, 12));
+            Shapes.or(Block.box(1, 0, 1, 15, 8, 15), Block.box(4, 8, 4, 12, 16, 12));
 
     public LampBlock(Properties properties) {
         super(properties);
