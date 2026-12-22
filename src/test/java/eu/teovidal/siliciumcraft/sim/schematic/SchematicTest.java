@@ -205,6 +205,10 @@ class SchematicTest {
         // Chaque durée est permise, mais leur somme dépasse la période.
         assertRefused(Code.BAD_VALUE, part("pulse_source", "V1", 0, 0, Map.of("width", 1.0)));
 
+        // Période infime mais non nulle : l'entrée est traitée comme fixe, sans planter.
+        assertEquals(List.of(), DesignValidator.validate(design(
+                List.of(part("input", "A", 0, 0, Map.of("period", 1.0e-322))), List.of())));
+
         List<Part> tooMany = new ArrayList<>();
         for (int i = 0; i <= SchematicLimits.MAX_PARTS; i++) {
             tooMany.add(part("ground", "GND", i, 0));

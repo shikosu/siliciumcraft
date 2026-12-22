@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.invention;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 
 import eu.teovidal.siliciumcraft.sim.analog.Bjt;
 import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
@@ -60,6 +61,17 @@ final class TestFixture {
     private static final double STEP_INCREASE = 1.5;
     /** Un pas ne dépasse jamais cette fraction (sans unité) du temps déjà écoulé. */
     private static final double MAX_STEP_REL = 0.25;
+    /**
+     * Plafonds de pas, pour une réponse et pour tout l'essai. Une porte saine en demande quelques
+     * centaines par réponse, car le pas s'allonge dès que tout se calme ; un oscillateur, des
+     * milliards. Sans plafond, il occuperait le serveur sans fin.
+     */
+    static final int MAX_RESPONSE_STEPS = 10_000;
+    static final int MAX_TOTAL_STEPS = 400_000;
+    /** Résistance de fuite d'une jonction bloquée, en ohms : l'inverse du G_min des modèles, 1 nS. */
+    private static final double LEAKAGE_OHM = 1.0e9;
+    /** Nombre de constantes de temps après lequel une charge a disparu (sans unité). */
+    private static final double DISCHARGED_TAUS = 10.0;
     /** La sortie est stabilisée quand elle reste à moins de 1 mV de sa valeur finale. */
     private static final double SETTLED_V = 1.0e-3;
 
@@ -67,6 +79,7 @@ final class TestFixture {
     private final LogicFamily family;
     private final List<Component> staticParts = new ArrayList<>();
     private final List<Capacitor> capacitors = new ArrayList<>();
+    private int totalSteps;
 
     TestFixture(GateUnderTest gate, LogicFamily family) {
         this.gate = gate;
@@ -105,19 +118,28 @@ final class TestFixture {
         }
     }
 
-    /** Capacité de l'entrée la plus chargée : 5 pF par grille ou base reliée, au moins 5 pF. */
+    /**
+     * Capacité de l'entrée la plus chargée : 5 pF par grille ou base reliée, plus les condensateurs
+     * du joueur vers un rail (masse ou VCC), et au moins 5 pF. Un condensateur vers un nœud interne,
+     * comme celui qui accélère une base, n'est pas compté.
+     */
     private double inputLoadF() {
         double largestF = InventionBench.INPUT_CAPACITANCE_F;
         for (Node input : gate.inputs()) {
             double sumF = 0.0;
             for (Capacitor capacitor : capacitors) {
-                if (capacitor.a().equals(input)) {
+                if (capacitor.a().equals(input) && isRail(capacitor.b())
+                        || capacitor.b().equals(input) && isRail(capacitor.a())) {
                     sumF += capacitor.farads();
                 }
             }
             largestF = Math.max(largestF, sumF);
         }
         return largestF;
+    }
+
+    private boolean isRail(Node node) {
+        return node.isGround() || node.equals(gate.supply());
     }
 
     /** Entrées à 0 V et à VCC. */
@@ -147,24 +169,27 @@ final class TestFixture {
      *
      * @param before    état juste avant le changement ; {@code null} : condensateurs vides
      * @param durationS durée d'observation, en secondes
+     * @throws UnstableException si le circuit oscille
      */
-    Response respond(Solution before, int row, InputLevels levels, OutputLoad load, double durationS) {
+    Response respond(Measurement before, int row, InputLevels levels, OutputLoad load, double durationS) {
         Circuit circuit = new Circuit();
         Wiring wiring = wire(circuit, row, levels, load);
         for (Capacitor capacitor : capacitors) {
             circuit.add(new Capacitor(capacitor.a(), capacitor.b(), capacitor.farads(),
-                    before == null ? 0.0 : across(capacitor, before)));
+                    before == null ? 0.0 : across(capacitor, before.solution())));
         }
 
         TransientSolver solver = new TransientSolver(circuit, FIRST_STEP_S);
         List<Sample> samples = new ArrayList<>();
-        Solution previous = before;
+        Solution previous = before == null ? null : before.solution();
+        Measurement end = null;
         double stepS = FIRST_STEP_S;
         while (durationS - solver.timeS() > durationS * 1.0e-12) { // marge d'arrondi
+            countStep(samples.size());
             double startS = solver.timeS();
             solver.setTimeStepS(Math.min(stepS, durationS - startS));
             Measurement now = new Measurement(solver.step(), wiring, gate.output());
-            samples.add(new Sample(startS, solver.timeS(), now));
+            samples.add(new Sample(startS, solver.timeS(), now.outputV(), now.supplyA()));
 
             double changeV = largestChangeV(previous, now.solution());
             if (changeV > LARGE_CHANGE_V) {
@@ -175,13 +200,38 @@ final class TestFixture {
             stepS = Math.clamp(stepS, FIRST_STEP_S,
                     Math.max(FIRST_STEP_S, MAX_STEP_REL * solver.timeS()));
             previous = now.solution();
+            end = now;
         }
-        double startV = before == null ? 0.0 : before.voltage(gate.output());
-        return summarize(samples, startV);
+        return summarize(samples, before, end);
+    }
+
+    /** Refuse un circuit qui n'en finit pas, et s'arrête si le serveur ferme. */
+    private void countStep(int responseSteps) {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new CancellationException("Essai interrompu");
+        }
+        if (responseSteps >= MAX_RESPONSE_STEPS) {
+            throw new UnstableException("Le circuit oscille : ses tensions ne se stabilisent jamais.");
+        }
+        if (++totalSteps > MAX_TOTAL_STEPS) {
+            throw new RejectedException(InventionReport.Reason.TOO_SLOW,
+                    "L'essai est trop long : le circuit met trop de temps à se stabiliser.");
+        }
+    }
+
+    /** @return le nombre de pas calculés depuis le début de l'essai (pour les tests) */
+    int totalSteps() {
+        return totalSteps;
+    }
+
+    /** @return la durée après laquelle toute charge isolée a fui, en secondes */
+    double leakageS() {
+        double totalF = capacitors.stream().mapToDouble(Capacitor::farads).sum();
+        return Math.max(SETTLE_S, DISCHARGED_TAUS * LEAKAGE_OHM * totalF);
     }
 
     /** Réponse à un changement complet : on attend que tout soit stable. */
-    Response settle(Solution before, int row) {
+    Response settle(Measurement before, int row) {
         return respond(before, row, nominalLevels(), OutputLoad.NONE, SETTLE_S);
     }
 
@@ -199,35 +249,60 @@ final class TestFixture {
         return largestV;
     }
 
-    private Response summarize(List<Sample> samples, double startV) {
-        Measurement end = samples.getLast().measurement();
-        double halfV = family.supplyV() / 2.0;
+    private Response summarize(List<Sample> samples, Measurement before, Measurement end) {
+        double startV = before == null ? 0.0 : before.outputV();
+        double endV = end.outputV();
+        // Mi-course de cette sortie, et non VCC/2 : un 1 TTL peut valoir moins de 2,5 V.
+        double halfV = (startV + endV) / 2.0;
         double crossingS = 0.0;
         double settledS = 0.0;
         double previousV = startV;
         for (Sample sample : samples) {
-            double outputV = sample.measurement().outputV();
+            double outputV = sample.outputV();
             if (previousV < halfV != outputV < halfV) {
                 // Passage à 50 % entre deux pas : interpolation linéaire.
                 double fraction = (halfV - previousV) / (outputV - previousV);
                 crossingS = sample.startS() + fraction * (sample.endS() - sample.startS());
             }
-            if (Math.abs(outputV - end.outputV()) > SETTLED_V) {
+            if (Math.abs(outputV - endV) > SETTLED_V) {
                 settledS = sample.endS();
             }
             previousV = outputV;
         }
 
-        // Énergie prise en plus de la consommation au repos, jusqu'à la stabilisation. Au-delà, on
-        // n'intégrerait que des arrondis, et pendant une seconde entière.
+        // Énergie prise en plus de la consommation au repos : l'ancienne jusqu'à la bascule, la
+        // nouvelle ensuite, comme les voit le simulateur logique, qui bascule après t_pd. On s'arrête
+        // à la stabilisation : au-delà, on n'intégrerait que des arrondis.
+        double restBeforeA = before == null ? 0.0 : before.supplyA();
         double energyJ = 0.0;
         for (Sample sample : samples) {
             if (sample.startS() <= settledS) {
-                energyJ += family.supplyV() * (sample.measurement().supplyA() - end.supplyA())
-                        * (sample.endS() - sample.startS());
+                double beforeS = Math.clamp(crossingS - sample.startS(), 0.0, sample.endS() - sample.startS());
+                double afterS = sample.endS() - sample.startS() - beforeS;
+                energyJ += family.supplyV() * ((sample.supplyA() - restBeforeA) * beforeS
+                        + (sample.supplyA() - end.supplyA()) * afterS);
             }
         }
-        return new Response(end, crossingS, energyJ);
+        return new Response(end, crossingS, energyJ, capacitorLossJ(before, end));
+    }
+
+    /**
+     * Énergie perdue à charger et décharger les condensateurs, quel que soit le chemin du courant :
+     * la somme des ½·C·ΔV². Ceux qui relient une entrée à un rail sont payés par la porte qui pilote
+     * cette entrée, dont ils sont la charge.
+     */
+    private double capacitorLossJ(Measurement before, Measurement end) {
+        double lossJ = 0.0;
+        for (Capacitor capacitor : capacitors) {
+            boolean onInput = gate.inputs().contains(capacitor.a()) && isRail(capacitor.b())
+                    || gate.inputs().contains(capacitor.b()) && isRail(capacitor.a());
+            if (!onInput) {
+                double changeV = across(capacitor, end.solution())
+                        - (before == null ? 0.0 : across(capacitor, before.solution()));
+                lossJ += 0.5 * capacitor.farads() * changeV * changeV;
+            }
+        }
+        return lossJ;
     }
 
     /** Recopie le circuit du joueur, puis branche l'alimentation, les entrées et la charge. */
@@ -278,17 +353,32 @@ final class TestFixture {
         }
     }
 
-    /** Un pas de temps, de {@code startS} à {@code endS}, et la mesure à sa fin. */
-    private record Sample(double startS, double endS, Measurement measurement) {
+    /** Un pas de temps, de {@code startS} à {@code endS}, et la sortie et l'alimentation à sa fin. */
+    private record Sample(double startS, double endS, double outputV, double supplyA) {
     }
 
     /**
      * Réponse du circuit à un changement d'entrées.
      *
      * @param end       mesure à la fin de l'observation
-     * @param crossingS dernier passage de la sortie à 50 % de VCC, en secondes (0 s'il n'y en a pas)
+     * @param crossingS dernier passage de la sortie à mi-course, en secondes (0 s'il n'y en a pas)
      * @param energyJ   énergie prise à l'alimentation en plus de la consommation au repos, en joules
+     *                  (peut être négative)
+     * @param lossJ     énergie perdue dans les condensateurs, en joules
      */
-    record Response(Measurement end, double crossingS, double energyJ) {
+    record Response(Measurement end, double crossingS, double energyJ, double lossJ) {
+
+        /**
+         * Énergie moyenne d'une commutation. Le bilan de l'alimentation suppose que tout le circuit
+         * bascule avec sa sortie : il est faux, et parfois négatif, si des étages internes consomment
+         * au repos et commutent plus tôt. Les pertes des condensateurs servent donc de minimum. On ne
+         * les compare qu'en moyenne : une montée prend C·V² à l'alimentation et une descente rien,
+         * alors que chacune perd ½·C·V².
+         */
+        static double meanEnergyJ(List<Response> switchings) {
+            double suppliedJ = switchings.stream().mapToDouble(Response::energyJ).average().orElse(0.0);
+            double lostJ = switchings.stream().mapToDouble(Response::lossJ).average().orElse(0.0);
+            return Math.max(suppliedJ, lostJ);
+        }
     }
 }

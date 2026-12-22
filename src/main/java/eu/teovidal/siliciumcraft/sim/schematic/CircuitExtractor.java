@@ -37,6 +37,8 @@ import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
  */
 public final class CircuitExtractor {
 
+    /** En dessous, l'entrée est fixe : ses fronts seraient trop courts pour être calculés. */
+    private static final double MIN_CLOCK_PERIOD_S = 1.0e-12;
     /** Durée d'un front du signal carré d'une entrée, en fraction de sa période (sans unité). */
     private static final double CLOCK_EDGE_REL = 1.0e-3;
 
@@ -163,7 +165,7 @@ public final class CircuitExtractor {
 
     private Waveform inputWaveform(Part input) {
         double periodS = input.value(ComponentCatalog.CLOCK_PERIOD);
-        if (periodS == 0.0) {
+        if (periodS < MIN_CLOCK_PERIOD_S) {
             boolean high = input.value(ComponentCatalog.LEVEL) >= 0.5;
             return new Waveform.Constant(high ? family.supplyV() : 0.0);
         }

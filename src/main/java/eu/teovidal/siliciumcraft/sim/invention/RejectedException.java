@@ -4,7 +4,7 @@ package eu.teovidal.siliciumcraft.sim.invention;
  * Interrompt le banc dès qu'une étape échoue. Interne au paquetage : {@link InventionBench}
  * l'attrape et la convertit en {@link InventionReport.Rejected}.
  */
-final class RejectedException extends RuntimeException {
+class RejectedException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 

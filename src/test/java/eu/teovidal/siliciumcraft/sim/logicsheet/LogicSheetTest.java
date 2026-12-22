@@ -286,6 +286,11 @@ class LogicSheetTest {
         Drawing wide = new Drawing();
         wide.add("A", new LogicElement.Input(33));
         assertEquals(Code.BAD_VALUE, onlyIssue(wide.design("b")));
+
+        // Porte forgée sans retard : elle ferait tourner une boucle sans que le temps avance.
+        GateModel instant = model(9, GateType.NOT, 1, GateSpecs.combinational(0, 0.0, 0.0, 1));
+        assertEquals(Code.BAD_VALUE, onlyIssue(new LogicDesign(new LogicSheet("ok", List.of(), List.of()),
+                List.of(), List.of(instant))));
     }
 
     @Test

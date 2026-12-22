@@ -1,14 +1,16 @@
 package eu.teovidal.siliciumcraft.sim.invention;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.DoublePredicate;
 import java.util.function.Predicate;
 
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
-import eu.teovidal.siliciumcraft.sim.analog.Solution;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport.Reason;
 import eu.teovidal.siliciumcraft.sim.invention.TestFixture.InputLevels;
+import eu.teovidal.siliciumcraft.sim.invention.TestFixture.Measurement;
 import eu.teovidal.siliciumcraft.sim.invention.TestFixture.OutputLoad;
 import eu.teovidal.siliciumcraft.sim.invention.TestFixture.Pull;
 import eu.teovidal.siliciumcraft.sim.invention.TestFixture.Response;
@@ -62,8 +64,8 @@ final class MemoryBench {
             return response.end().outputV();
         }
 
-        Solution endState() {
-            return response.end().solution();
+        Measurement end() {
+            return response.end();
         }
     }
 
@@ -149,11 +151,11 @@ final class MemoryBench {
     private List<Phase> play(InputLevels levels, OutputLoad load, Predicate<List<Phase>> goOn) {
         List<Phase> phases = new ArrayList<>();
         int previousRow = START_ROW;
-        Solution state = null; // mise sous tension : condensateurs vides
+        Measurement state = null; // mise sous tension : condensateurs vides
         for (int row : rows()) {
             Response response = fixture.respond(state, row, levels, load, TestFixture.SETTLE_S);
             phases.add(new Phase(previousRow, row, response));
-            state = response.end().solution();
+            state = response.end();
             previousRow = row;
             if (!goOn.test(phases)) {
                 break;
@@ -194,33 +196,52 @@ final class MemoryBench {
                         "Ce circuit a une mémoire, mais ce n'est ni un verrou SR actif à 1, ni un"
                                 + " verrou D, ni une bascule D sur front montant."));
 
+        requireStatic(phases);
         double noiseMarginLowV = highestLowInput(memory) - family.maxOutputLowV();
         double noiseMarginHighV = family.minOutputHighV() - lowestHighInput(memory);
         if (!(noiseMarginLowV > 0.0 && noiseMarginHighV > 0.0)) {
-            throw new RejectedException(Reason.NO_NOISE_MARGIN, String.format(
-                    "Marge de bruit insuffisante : NM_L = %.2f V, NM_H = %.2f V.",
-                    noiseMarginLowV, noiseMarginHighV));
+            throw InventionBench.noNoiseMargin(noiseMarginLowV, noiseMarginHighV);
         }
         return new InventionReport.Accepted(memory.type(), 2, family, measureSpecs(memory, phases),
                 noiseMarginHighV, noiseMarginLowV);
     }
 
+    /**
+     * Refuse une mémoire dynamique : son état n'est qu'une charge dans un condensateur, et il
+     * s'efface tout seul. Chaque situation (entrées et sortie) est maintenue jusqu'à ce que toute
+     * charge isolée ait fui.
+     */
+    private void requireStatic(List<Phase> phases) {
+        Set<Integer> checked = new HashSet<>();
+        for (Phase phase : phases) {
+            boolean high = family.isHigh(phase.outputV());
+            if (!checked.add(phase.row() << 1 | (high ? 1 : 0))) {
+                continue;
+            }
+            double heldV = fixture.respond(phase.end(), phase.row(), fixture.nominalLevels(),
+                    OutputLoad.NONE, fixture.leakageS()).end().outputV();
+            if (!(high ? family.isHigh(heldV) : family.isLow(heldV))) {
+                throw new RejectedException(Reason.UNKNOWN_FUNCTION, "La mémoire s'efface toute seule :"
+                        + " son état n'est qu'une charge dans un condensateur. Reboucle la sortie pour"
+                        + " qu'il s'entretienne.");
+            }
+        }
+    }
+
     private GateSpecs measureSpecs(Hypothesis memory, List<Phase> phases) {
         double worstDelayS = 0.0;
-        double energySumJ = 0.0;
         double supplySumA = 0.0;
-        int transitions = 0;
+        List<Response> switchings = new ArrayList<>();
         for (int i = 0; i < phases.size(); i++) {
             Phase phase = phases.get(i);
             supplySumA += phase.response().end().supplyA();
             if (i > 0 && family.isHigh(phase.outputV()) != family.isHigh(phases.get(i - 1).outputV())) {
                 worstDelayS = Math.max(worstDelayS, phase.response().crossingS());
-                energySumJ += phase.response().energyJ();
-                transitions++;
+                switchings.add(phase.response());
             }
         }
         long delayPs = InventionBench.picoseconds(worstDelayS);
-        double energyJ = Math.max(0.0, energySumJ / transitions);
+        double energyJ = Response.meanEnergyJ(switchings);
         double staticPowerW = Math.max(0.0, family.supplyV() * supplySumA / phases.size());
         int fanOut = measureFanOut(phases);
         if (memory.type() == GateType.SR_LATCH) {
@@ -259,7 +280,7 @@ final class MemoryBench {
         try {
             // S'arrête à la première erreur : inutile de jouer la suite.
             return matches(memory, play(levels, OutputLoad.NONE, phases -> matches(memory, phases)));
-        } catch (NonConvergenceException unstable) {
+        } catch (NonConvergenceException | UnstableException unstable) {
             return false;
         }
     }
@@ -286,10 +307,10 @@ final class MemoryBench {
 
     private boolean drives(Phase phase, double loadA) {
         try {
-            double outputV = fixture.respond(phase.endState(), phase.row(), fixture.nominalLevels(),
+            double outputV = fixture.respond(phase.end(), phase.row(), fixture.nominalLevels(),
                     new OutputLoad(null, loadA), TestFixture.SETTLE_S).end().outputV();
             return family.isHigh(phase.outputV()) ? family.isHigh(outputV) : family.isLow(outputV);
-        } catch (NonConvergenceException overloaded) {
+        } catch (NonConvergenceException | UnstableException overloaded) {
             return false; // charge absurde pour cette sortie : elle ne tient pas
         }
     }
@@ -310,9 +331,9 @@ final class MemoryBench {
     private double measureSetup(Hypothesis memory, boolean data) {
         boolean idleClock = memory.type() == GateType.D_LATCH; // verrou transparent, ou CLK à 0
         // Mémorise d'abord l'autre valeur, puis revient au repos.
-        Solution ready = null;
+        Measurement ready = null;
         for (boolean clock : new boolean[] {false, true, idleClock}) {
-            ready = fixture.settle(ready, memory.row(!data, clock)).end().solution();
+            ready = fixture.settle(ready, memory.row(!data, clock)).end();
         }
 
         double tooShortS = 0.0;
@@ -325,7 +346,8 @@ final class MemoryBench {
                         "D doit rester stable plus d'une seconde avant l'horloge.");
             }
         }
-        while (enoughS - tooShortS > SETUP_PRECISION_REL * enoughS) {
+        // Une picoseconde suffit parfois : inutile de chercher plus court.
+        while (enoughS > FIRST_SETUP_S && enoughS - tooShortS > SETUP_PRECISION_REL * enoughS) {
             double middleS = (tooShortS + enoughS) / 2.0;
             if (captures(memory, ready, data, idleClock, middleS)) {
                 enoughS = middleS;
@@ -336,11 +358,15 @@ final class MemoryBench {
         return enoughS;
     }
 
-    private boolean captures(Hypothesis memory, Solution ready, boolean data, boolean idleClock,
+    private boolean captures(Hypothesis memory, Measurement ready, boolean data, boolean idleClock,
                              double setupS) {
-        Solution atEdge = fixture.respond(ready, memory.row(data, idleClock), fixture.nominalLevels(),
-                OutputLoad.NONE, setupS).end().solution();
-        double outputV = fixture.settle(atEdge, memory.row(data, !idleClock)).end().outputV();
-        return data ? family.isHigh(outputV) : family.isLow(outputV);
+        try {
+            Measurement atEdge = fixture.respond(ready, memory.row(data, idleClock),
+                    fixture.nominalLevels(), OutputLoad.NONE, setupS).end();
+            double outputV = fixture.settle(atEdge, memory.row(data, !idleClock)).end().outputV();
+            return data ? family.isHigh(outputV) : family.isLow(outputV);
+        } catch (UnstableException undecided) {
+            return false;
+        }
     }
 }

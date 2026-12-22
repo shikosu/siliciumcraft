@@ -11,6 +11,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport.Accepted;
@@ -157,6 +158,40 @@ class MemoryBenchTest {
         Board falling = new Board(2);
         Node output = flipFlop(falling, falling.inputs.get(0), falling.not(falling.inputs.get(1)));
         assertUnknown(falling.test(output, LogicFamily.CMOS_5V));
+    }
+
+    /** Porte de transmission : relie x et y quand {@code on} = 1 et {@code off} = 0. */
+    private static void transmissionGate(Board board, Node x, Node y, Node on, Node off) {
+        board.circuit.add(new Mosfet(on, x, y, Board.NMOS));
+        board.circuit.add(new Mosfet(off, x, y, Board.PMOS));
+    }
+
+    @Test
+    @DisplayName("Verrou dynamique : refusé même avec un gros condensateur, car il finit par s'effacer")
+    void rejectsDynamicLatch() {
+        for (double farads : new double[] {1.0e-6, 100.0e-6}) {
+            Board board = new Board(2);
+            Node enable = board.inputs.get(1);
+            Node stored = board.circuit.addNode();
+            transmissionGate(board, board.inputs.get(0), stored, enable, board.not(enable));
+            board.circuit.add(new Capacitor(stored, Node.GROUND, farads));
+
+            assertUnknown(board.test(board.not(board.not(stored)), LogicFamily.CMOS_5V));
+        }
+    }
+
+    @Test
+    @DisplayName("Verrou à portes de transmission, rebouclé : accepté")
+    void acceptsStaticTransmissionLatch() {
+        Board board = new Board(2);
+        Node enable = board.inputs.get(1);
+        Node notEnable = board.not(enable);
+        Node stored = board.circuit.addNode();
+        transmissionGate(board, board.inputs.get(0), stored, enable, notEnable);
+        Node q = board.not(board.not(stored));
+        transmissionGate(board, q, stored, notEnable, enable);
+
+        assertEquals(GateType.D_LATCH, accepted(board.test(q, LogicFamily.CMOS_5V)).type());
     }
 
     private static void assertUnknown(InventionReport report) {

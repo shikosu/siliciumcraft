@@ -3,9 +3,13 @@ package eu.teovidal.siliciumcraft.sim.invention;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.function.BiConsumer;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -166,6 +170,117 @@ class InventionBenchTest {
         assertEquals(GateType.NOR, report.type());
         assertEquals(18.5e-3, report.specs().staticPowerW(), 18.5e-3 * 0.02, "puissance statique");
         assertEquals(4, report.specs().fanOut(), "sortance");
+    }
+
+    /** Inverseur RTL : 10 kΩ de base, 1 kΩ de collecteur. */
+    private static Accepted rtlInverter(BiConsumer<Board, Node> extra) {
+        Board board = new Board(1);
+        Node base = board.circuit.addNode();
+        Node out = board.circuit.addNode();
+        board.circuit.add(new Resistor(board.inputs.get(0), base, 10_000.0));
+        board.circuit.add(new Bjt(base, out, Node.GROUND, NPN));
+        board.circuit.add(new Resistor(board.vcc, out, 1_000.0));
+        extra.accept(board, base);
+        return accepted(board.test(out, LogicFamily.RTL_5V));
+    }
+
+    /*
+     * Pertes d'une commutation : ½·C·ΔV² dans chaque condensateur de 5 pF.
+     *   Sortie : ½ × 5 pF × (5 − 0,05)² = 61,3 pJ ; base : ½ × 5 pF × 0,7² = 1,2 pJ.
+     * Le courant de repos (4,95 mA) ne doit pas entrer dans le compte.
+     */
+    @Test
+    @DisplayName("Inverseur RTL : énergie de commutation juste malgré le courant de repos")
+    void measuresRtlSwitchingEnergy() {
+        Accepted report = rtlInverter((board, base) -> { });
+
+        assertEquals(62.5e-12, report.specs().switchingEnergyJ(), 62.5e-12 * 0.03, "énergie");
+        assertEquals(8_300, report.specs().propagationDelayPs(), 8_300 * 0.03, "t_pd en ps");
+    }
+
+    @Test
+    @DisplayName("Un condensateur se mesure pareil dans les deux sens")
+    void capacitorDirectionDoesNotMatter() {
+        Accepted toGround = rtlInverter((board, base) ->
+                board.circuit.add(new Capacitor(board.inputs.get(0), Node.GROUND, 1.0e-9)));
+        Accepted fromGround = rtlInverter((board, base) ->
+                board.circuit.add(new Capacitor(Node.GROUND, board.inputs.get(0), 1.0e-9)));
+
+        assertEquals(toGround.specs(), fromGround.specs());
+        // Une entrée 200 fois plus lourde ralentit la même porte qui la pilote.
+        assertTrue(toGround.specs().propagationDelayPs() > 100_000, toGround.toString());
+    }
+
+    @Test
+    @DisplayName("Le condensateur d'accélération d'une base raccourcit t_pd, dans les deux sens")
+    void speedUpCapacitorHelps() {
+        long plainPs = rtlInverter((board, base) -> { }).specs().propagationDelayPs();
+        Accepted forward = rtlInverter((board, base) ->
+                board.circuit.add(new Capacitor(board.inputs.get(0), base, 100.0e-12)));
+        Accepted backward = rtlInverter((board, base) ->
+                board.circuit.add(new Capacitor(base, board.inputs.get(0), 100.0e-12)));
+
+        assertEquals(forward.specs(), backward.specs());
+        assertTrue(forward.specs().propagationDelayPs() < plainPs / 2,
+                plainPs + " ps → " + forward.specs().propagationDelayPs() + " ps");
+    }
+
+    /*
+     * Inverseur NMOS chargé par un pont : le 1 vaut 5 × R / (R + 10 kΩ).
+     *   R = 9,62 kΩ : 2,45 V, sous VCC/2 ; R = 10,5 kΩ : 2,56 V, au-dessus.
+     * Montée : τ = (10 kΩ ∥ R) × 5 pF, et t = τ·ln 2 à mi-course, soit 17,0 et 17,8 ns.
+     */
+    @Test
+    @DisplayName("Un 1 TTL inférieur à VCC/2 donne quand même un vrai t_pd")
+    void measuresDelayAtTheMiddleOfTheActualSwing() {
+        for (double loadOhm : new double[] {9_620.0, 10_500.0}) {
+            Board board = new Board(1);
+            Node out = board.circuit.addNode();
+            board.circuit.add(new Mosfet(board.inputs.get(0), out, Node.GROUND, Board.NMOS));
+            board.circuit.add(new Resistor(board.vcc, out, 10_000.0));
+            board.circuit.add(new Resistor(out, Node.GROUND, loadOhm));
+            double expectedPs = 10_000.0 * loadOhm / (10_000.0 + loadOhm) * 5.0e-12 * Math.log(2.0) * 1.0e12;
+
+            Accepted report = accepted(board.test(out, LogicFamily.TTL_5V));
+
+            assertEquals(expectedPs, report.specs().propagationDelayPs(), expectedPs * 0.03,
+                    "t_pd avec " + loadOhm + " Ω");
+        }
+    }
+
+    // ---- Circuits instables ------------------------------------------------
+
+    /** Anneau de trois étages, bloqué si {@code enable} = 0 : fb = /( /( /(enable·fb) ) ). */
+    private static Node ring(Board board, Node enable) {
+        Node feedback = board.circuit.addNode();
+        Node inverted = board.not(board.nand(List.of(enable, feedback)));
+        board.circuit.add(new Mosfet(inverted, feedback, Node.GROUND, Board.NMOS));
+        board.circuit.add(new Mosfet(inverted, feedback, board.vcc, Board.PMOS));
+        return feedback;
+    }
+
+    @Test
+    @DisplayName("Oscillateur : refusé vite, sans remplir la mémoire")
+    void rejectsOscillators() {
+        Board beside = new Board(1); // l'inverseur est bon, mais un anneau tourne à côté
+        ring(beside, beside.inputs.get(0));
+        Node inverted = beside.not(beside.inputs.get(0));
+
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> assertRejected(Reason.TOO_SLOW,
+                beside.test(inverted, LogicFamily.CMOS_5V)));
+    }
+
+    @Test
+    @DisplayName("Un essai interrompu s'arrête aussitôt")
+    void stopsWhenInterrupted() {
+        Board board = new Board(1);
+        Node out = board.not(board.inputs.get(0));
+        Thread.currentThread().interrupt();
+        try {
+            assertThrows(CancellationException.class, () -> board.test(out, LogicFamily.CMOS_5V));
+        } finally {
+            Thread.interrupted(); // ne pas gêner les tests suivants
+        }
     }
 
     // ---- Refus -------------------------------------------------------------

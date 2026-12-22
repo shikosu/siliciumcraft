@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -71,7 +72,9 @@ public final class PlayerTaskQueue {
             R result = null;
             try {
                 result = work.get();
-            } catch (RuntimeException bug) {
+            } catch (CancellationException stopped) {
+                return; // le serveur ferme : personne n'attend plus la réponse
+            } catch (Throwable bug) { // même une Error : sinon le joueur resterait « occupé »
                 SiliciumCraft.LOGGER.error("Échec d'un calcul du fil {}", threadName, bug);
             }
             R outcome = result;

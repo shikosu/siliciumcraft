@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import eu.teovidal.siliciumcraft.sim.logic.Gate;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
@@ -43,7 +44,8 @@ public final class LogicValidator {
         }
         for (GateModel model : design.gateModels()) {
             if (!isPrintable(model.name()) || model.inputCount() < model.type().minInputs()
-                    || model.inputCount() > model.type().maxInputs()) {
+                    || model.inputCount() > model.type().maxInputs()
+                    || !Gate.isValidDelay(model.type(), model.specs())) {
                 issues.add(new ErcIssue(Code.BAD_VALUE, ORIGIN, model.type().name()));
             }
         }

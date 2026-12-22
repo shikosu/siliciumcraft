@@ -1,5 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.invention;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntPredicate;
 
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
@@ -18,8 +20,9 @@ import eu.teovidal.siliciumcraft.sim.logic.GateType;
  * combinaisons d'entrées au circuit du joueur, reconnaît la porte, puis mesure ses
  * caractéristiques. Les circuits à mémoire sont confiés à {@link MemoryBench}.
  *
- * <p>Le calcul est pur et peut durer quelques dizaines de millisecondes : dans le jeu, il
- * s'exécute sur un fil dédié, jamais sur le fil du serveur.
+ * <p>Le calcul est pur. Il dure de quelques millisecondes à quelques secondes selon le circuit,
+ * et son nombre de pas est plafonné : dans le jeu, il s'exécute sur un fil dédié, jamais sur
+ * celui du serveur.
  */
 public final class InventionBench {
 
@@ -91,9 +94,7 @@ public final class InventionBench {
         double noiseMarginLowV = highestLowInput(table) - family.maxOutputLowV();
         double noiseMarginHighV = family.minOutputHighV() - lowestHighInput(table);
         if (!(noiseMarginLowV > 0.0 && noiseMarginHighV > 0.0)) {
-            throw new RejectedException(Reason.NO_NOISE_MARGIN, String.format(
-                    "Marge de bruit insuffisante : NM_L = %.2f V, NM_H = %.2f V.",
-                    noiseMarginLowV, noiseMarginHighV));
+            throw noNoiseMargin(noiseMarginLowV, noiseMarginHighV);
         }
 
         int fanOut = measureFanOut(table);
@@ -102,6 +103,12 @@ public final class InventionBench {
                 switching.energyJ(), staticPowerW(table), fanOut);
         return new InventionReport.Accepted(type, inputCount, family, specs,
                 noiseMarginHighV, noiseMarginLowV);
+    }
+
+    static RejectedException noNoiseMargin(double lowV, double highV) {
+        return new RejectedException(Reason.NO_NOISE_MARGIN, String.format("Marge de bruit insuffisante :"
+                + " NM_L = %.2f V, NM_H = %.2f V. Une porte doit régénérer ses niveaux : essaie d'ajouter"
+                + " deux inverseurs en sortie.", lowV, highV));
     }
 
     /** @return la durée en picosecondes, au moins 1 */
@@ -281,8 +288,7 @@ public final class InventionBench {
      */
     private Switching measureSwitching(TruthTable table) {
         double worstDelayS = 0.0;
-        double energySumJ = 0.0;
-        int transitions = 0;
+        List<Response> switchings = new ArrayList<>();
         for (int from = 0; from < table.rows(); from++) {
             for (int i = 0; i < inputCount; i++) {
                 int to = from ^ 1 << i;
@@ -290,17 +296,16 @@ public final class InventionBench {
                         || table.isHigh(from) == table.isHigh(to)) {
                     continue;
                 }
-                Response response = fixture.settle(fixture.measure(from).solution(), to);
+                Response response = fixture.settle(fixture.measure(from), to);
                 double endV = response.end().outputV();
                 if (!(table.isHigh(to) ? family.isHigh(endV) : family.isLow(endV))) {
                     throw new RejectedException(Reason.TOO_SLOW, "La sortie n'est pas stable une"
                             + " seconde après un changement d'entrée.");
                 }
                 worstDelayS = Math.max(worstDelayS, response.crossingS());
-                energySumJ += response.energyJ();
-                transitions++;
+                switchings.add(response);
             }
         }
-        return new Switching(worstDelayS, Math.max(0.0, energySumJ / transitions));
+        return new Switching(worstDelayS, Response.meanEnergyJ(switchings));
     }
 }

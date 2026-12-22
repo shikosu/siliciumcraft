@@ -27,7 +27,7 @@ public record Gate(String name, GateType type, GateSpecs specs, Wire output, Lis
                     + " à " + type.maxInputs());
         }
         // Sans retard, une boucle pourrait tourner sans que le temps simulé avance.
-        if (delayPs(type, specs) < 1) {
+        if (!isValidDelay(type, specs)) {
             throw new IllegalArgumentException("La porte « " + name + " » (" + type
                     + ") doit avoir un retard d'au moins 1 ps");
         }
@@ -45,6 +45,11 @@ public record Gate(String name, GateType type, GateSpecs specs, Wire output, Lis
      */
     public long delayPs() {
         return delayPs(type, specs);
+    }
+
+    /** @return {@code true} si une porte de ce type peut avoir ces caractéristiques */
+    public static boolean isValidDelay(GateType type, GateSpecs specs) {
+        return delayPs(type, specs) >= 1;
     }
 
     private static long delayPs(GateType type, GateSpecs specs) {
