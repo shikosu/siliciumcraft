@@ -1,0 +1,240 @@
+package eu.teovidal.siliciumcraft.sim.logicsheet;
+
+import static eu.teovidal.siliciumcraft.sim.sheet.Stroke.line;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import eu.teovidal.siliciumcraft.sim.logic.GateType;
+import eu.teovidal.siliciumcraft.sim.sheet.Stroke;
+
+/**
+ * Broches et dessin des éléments logiques. Les portes ont la forme américaine, celle de Quartus et
+ * de Logisim. Les entrées sont à gauche et les sorties à droite.
+ */
+public final class LogicSymbols {
+
+    /** Abscisse des broches d'une porte ou d'une puce, en pas de grille. */
+    private static final int PIN_X = 3;
+    /** Écart entre deux broches d'un même côté. */
+    private static final int PIN_PITCH = 2;
+    private static final int CURVE_SIDES = 10;
+
+    private LogicSymbols() {
+    }
+
+    /**
+     * Broches d'un élément. Les entrées viennent d'abord, puis la ou les sorties ; pour un
+     * éclateur : le bus, puis le fil de chaque bit.
+     *
+     * @return une liste vide si l'élément désigne une porte ou un sous-circuit absent du plan
+     */
+    public static List<LogicPin> pins(LogicElement element, LogicDesign design) {
+        return switch (element) {
+            case LogicElement.Gate gate -> design.gateModel(gate.modelId())
+                    .map(LogicSymbols::gatePins).orElse(List.of());
+            case LogicElement.Input input -> List.of(new LogicPin("", 0, 0, input.width()));
+            case LogicElement.Output output -> List.of(new LogicPin("", 0, 0, output.width()));
+            case LogicElement.Constant constant -> List.of(new LogicPin("", 0, 0, constant.width()));
+            case LogicElement.Clock clock -> List.of(new LogicPin("", 0, 0, 1));
+            case LogicElement.Splitter splitter -> splitterPins(splitter.width());
+            case LogicElement.Chip chip -> design.chip(chip.sheetName())
+                    .map(LogicSymbols::chipPins).orElse(List.of());
+        };
+    }
+
+    private static List<LogicPin> gatePins(GateModel model) {
+        List<String> names = switch (model.type()) {
+            case SR_LATCH -> List.of("S", "R");
+            case D_LATCH -> List.of("D", "E");
+            case D_FLIP_FLOP -> List.of("D", "CLK");
+            case TRI_STATE -> List.of("", "E");
+            default -> List.of("", "", "", "");
+        };
+        List<LogicPin> pins = new ArrayList<>();
+        for (int i = 0; i < model.inputCount(); i++) {
+            pins.add(new LogicPin(names.get(i), -PIN_X, pinY(i, model.inputCount()), 1));
+        }
+        pins.add(new LogicPin(model.type().isMemory() ? "Q" : "", PIN_X, 0, 1));
+        return pins;
+    }
+
+    private static List<LogicPin> splitterPins(int width) {
+        List<LogicPin> pins = new ArrayList<>();
+        pins.add(new LogicPin("", 0, 0, width));
+        for (int bit = 0; bit < width; bit++) {
+            pins.add(new LogicPin(Integer.toString(bit), 2, bit, 1));
+        }
+        return pins;
+    }
+
+    private static List<LogicPin> chipPins(LogicSheet sheet) {
+        List<LogicPin> pins = new ArrayList<>();
+        addPorts(pins, sheet.inputs(), -PIN_X);
+        addPorts(pins, sheet.outputs(), PIN_X);
+        return pins;
+    }
+
+    private static void addPorts(List<LogicPin> pins, List<LogicPart> ports, int x) {
+        for (int i = 0; i < ports.size(); i++) {
+            int width = switch (ports.get(i).element()) {
+                case LogicElement.Input input -> input.width();
+                case LogicElement.Output output -> output.width();
+                default -> throw new IllegalStateException("Pas un port : " + ports.get(i));
+            };
+            pins.add(new LogicPin(ports.get(i).ref(), x, PIN_PITCH * i, width));
+        }
+    }
+
+    /** Broches centrées sur l'axe : 0 ; −1 et 1 ; −2, 0 et 2 ; −3, −1, 1 et 3. */
+    private static int pinY(int index, int count) {
+        return PIN_PITCH * index - (count - 1);
+    }
+
+    // ---- Dessin --------------------------------------------------------------------
+
+    /** @return les traits du symbole ; un élément inconnu est un carré barré d'un « ? » */
+    public static List<Stroke> symbol(LogicPart part, LogicDesign design) {
+        return switch (part.element()) {
+            case LogicElement.Gate gate -> design.gateModel(gate.modelId())
+                    .map(LogicSymbols::gateSymbol).orElseGet(LogicSymbols::unknown);
+            case LogicElement.Input input -> List.of(
+                    line(0, 0, -0.6, -0.6, -2.4, -0.6, -2.4, 0.6, -0.6, 0.6, 0, 0),
+                    new Stroke.Text(-1.4, 0, part.ref()));
+            case LogicElement.Output output -> List.of(
+                    line(0, 0, 0.6, -0.6, 2.4, -0.6, 2.4, 0.6, 0.6, 0.6, 0, 0),
+                    new Stroke.Text(1.4, 0, part.ref()));
+            case LogicElement.Constant constant -> List.of(
+                    line(0, 0, -0.4, 0), box(-2.4, -0.6, -0.4, 0.6),
+                    new Stroke.Text(-1.4, 0, Integer.toUnsignedString(constant.value())));
+            case LogicElement.Clock clock -> List.of(
+                    line(0, 0, -0.4, 0), box(-2.4, -0.8, -0.4, 0.8),
+                    line(-2.1, 0.4, -1.75, 0.4, -1.75, -0.4, -1.05, -0.4, -1.05, 0.4, -0.7, 0.4));
+            case LogicElement.Splitter splitter -> splitterSymbol(splitter.width());
+            case LogicElement.Chip chip -> design.chip(chip.sheetName())
+                    .map(LogicSymbols::chipSymbol).orElseGet(LogicSymbols::unknown);
+        };
+    }
+
+    private static List<Stroke> unknown() {
+        return List.of(box(-1.5, -1.5, 1.5, 1.5), new Stroke.Text(0, 0, "?"));
+    }
+
+    private static Stroke box(double left, double top, double right, double bottom) {
+        return line(left, top, right, top, right, bottom, left, bottom, left, top);
+    }
+
+    private static List<Stroke> gateSymbol(GateModel model) {
+        GateType type = model.type();
+        int inputs = model.inputCount();
+        double half = Math.max(1.5, inputs); // demi-hauteur du corps
+        List<Stroke> strokes = new ArrayList<>();
+        double bodyLeft = -2;
+        double bodyRight = 1.6;
+        switch (type) {
+            case BUFFER, NOT, TRI_STATE -> strokes.add(line(-2, -1.5, 1.6, 0, -2, 1.5, -2, -1.5));
+            case AND, NAND -> strokes.add(andBody(half));
+            case OR, NOR, XOR, XNOR -> {
+                strokes.add(orBody(half));
+                if (type == GateType.XOR || type == GateType.XNOR) {
+                    strokes.add(orBack(-2.5, half));
+                }
+                bodyLeft = -1.6; // le dos est creux : les broches vont un peu plus loin
+            }
+            case SR_LATCH, D_LATCH, D_FLIP_FLOP -> {
+                half = 2;
+                strokes.add(box(-2, -half, 1.6, half));
+                strokes.add(new Stroke.Text(1, 0, "Q"));
+            }
+        }
+
+        boolean inverted = switch (type) {
+            case NOT, NAND, NOR, XNOR -> true;
+            default -> false;
+        };
+        if (inverted) {
+            strokes.add(new Stroke.Circle(bodyRight + 0.3, 0, 0.3));
+            bodyRight += 0.6;
+        }
+        strokes.add(line(bodyRight, 0, PIN_X, 0));
+        List<LogicPin> pins = gatePins(model);
+        for (int i = 0; i < inputs; i++) {
+            LogicPin pin = pins.get(i);
+            double y = pin.position().y();
+            if (type == GateType.TRI_STATE) { // triangle : ses bords sont obliques
+                bodyLeft = -2;
+            }
+            strokes.add(line(-PIN_X, y, bodyLeft, y));
+            if (type == GateType.D_FLIP_FLOP && i == 1) {
+                strokes.add(line(-2, y - 0.4, -1.4, y, -2, y + 0.4)); // front montant
+            } else if (type.isMemory()) {
+                strokes.add(new Stroke.Text(-1.4, y, pin.name()));
+            }
+        }
+        return strokes;
+    }
+
+    /** Corps en D : côté gauche droit, côté droit arrondi. */
+    private static Stroke andBody(double half) {
+        List<Stroke.Vertex> vertices = new ArrayList<>();
+        vertices.add(new Stroke.Vertex(-2, -half));
+        for (int i = 0; i <= CURVE_SIDES; i++) {
+            double angle = Math.PI * i / CURVE_SIDES - Math.PI / 2;
+            vertices.add(new Stroke.Vertex(0.1 + 1.5 * Math.cos(angle), half * Math.sin(angle)));
+        }
+        vertices.add(new Stroke.Vertex(-2, half));
+        vertices.add(new Stroke.Vertex(-2, -half));
+        return new Stroke.Polyline(vertices);
+    }
+
+    /** Corps en ogive : deux courbes qui se rejoignent à droite, et un dos creux. */
+    private static Stroke orBody(double half) {
+        List<Stroke.Vertex> vertices = new ArrayList<>();
+        for (int i = 0; i <= CURVE_SIDES; i++) { // du coin haut gauche à la pointe
+            double t = (double) i / CURVE_SIDES;
+            vertices.add(new Stroke.Vertex(-2 + 3.6 * t, -half * (1 - t * t)));
+        }
+        for (int i = CURVE_SIDES - 1; i >= 0; i--) { // de la pointe au coin bas gauche
+            double t = (double) i / CURVE_SIDES;
+            vertices.add(new Stroke.Vertex(-2 + 3.6 * t, half * (1 - t * t)));
+        }
+        List<Stroke.Vertex> back = ((Stroke.Polyline) orBack(-2, half)).vertices();
+        vertices.addAll(back.subList(1, back.size()));
+        return new Stroke.Polyline(vertices);
+    }
+
+    /** Dos creux d'une porte OU, de bas en haut. */
+    private static Stroke orBack(double x, double half) {
+        List<Stroke.Vertex> vertices = new ArrayList<>();
+        for (int i = 0; i <= CURVE_SIDES; i++) {
+            double t = 2.0 * i / CURVE_SIDES - 1; // de −1 à 1
+            vertices.add(new Stroke.Vertex(x + 0.5 * (1 - t * t), -half * t));
+        }
+        return new Stroke.Polyline(vertices);
+    }
+
+    private static List<Stroke> splitterSymbol(int width) {
+        List<Stroke> strokes = new ArrayList<>();
+        strokes.add(line(0, 0, 1, 0));
+        strokes.add(line(1, -0.4, 1, width - 0.6));
+        for (int bit = 0; bit < width; bit++) {
+            strokes.add(line(1, bit, 2, bit));
+        }
+        return strokes;
+    }
+
+    private static List<Stroke> chipSymbol(LogicSheet sheet) {
+        int rows = Math.max(1, Math.max(sheet.inputs().size(), sheet.outputs().size()));
+        double bottom = PIN_PITCH * (rows - 1) + 1;
+        List<Stroke> strokes = new ArrayList<>();
+        strokes.add(box(-2, -1, 2, bottom));
+        strokes.add(new Stroke.Text(0, -1.6, sheet.name()));
+        for (LogicPin pin : chipPins(sheet)) {
+            double side = Math.signum(pin.position().x());
+            double y = pin.position().y();
+            strokes.add(line(side * PIN_X, y, side * 2, y));
+            strokes.add(new Stroke.Text(side * 1.2, y, pin.name()));
+        }
+        return strokes;
+    }
+}
