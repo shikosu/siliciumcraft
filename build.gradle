@@ -210,3 +210,9 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// Les GameTests tournent depuis les sources : ils n'ont rien à faire dans le jar livré.
+tasks.named('jar') {
+    exclude 'eu/teovidal/siliciumcraft/gametest/**'
+    exclude 'data/siliciumcraft/structure/empty.nbt'
+}

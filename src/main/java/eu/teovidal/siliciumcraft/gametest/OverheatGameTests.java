@@ -60,12 +60,15 @@ public final class OverheatGameTests {
     @GameTest(template = GridTestKit.EMPTY, batch = NO_OVERHEAT_BATCH)
     public static void nothingMeltsWhenOverheatDisabled(GameTestHelper helper) {
         List<BlockPos> cables = buildOverloadedLine(helper);
+        CableBlockEntity heated = helper.getBlockEntity(cables.getFirst());
+        double startJ = heated.heatJ();
         helper.startSequence()
                 .thenIdle(60)
                 .thenExecute(() -> {
                     helper.assertValueEqual(remaining(helper, cables), CABLE_COUNT, "nombre de câbles restants");
                     CableBlockEntity first = helper.getBlockEntity(cables.getFirst());
                     helper.assertTrue(first.currentA() > 16.0, "La ligne n'est pas surchargée : " + first.currentA());
+                    helper.assertTrue(first.heatJ() < startJ, "Pas de refroidissement : " + first.heatJ() + " J");
                 })
                 .thenSucceed();
     }

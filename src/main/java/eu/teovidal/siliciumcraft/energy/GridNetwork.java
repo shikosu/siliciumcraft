@@ -207,12 +207,13 @@ final class GridNetwork {
      * Fait évoluer la chaleur des câbles d'un pas de temps. Ne coûte rien si aucun câble
      * n'est chaud ni en surintensité.
      *
+     * @param overheat {@code false} : les câbles ne font que refroidir, et rien ne fond
      * @return le câble qui fond pendant ce pas, ou {@code null}. Un seul à la fois : dans une
      *         ligne, tous les câbles chauffent pareil, mais le premier qui cède ouvre le
      *         circuit et sauve les autres, comme un fusible.
      */
     @Nullable
-    CableBlockEntity updateHeat(double timeStepS) {
+    CableBlockEntity updateHeat(double timeStepS, boolean overheat) {
         if (!heating) {
             return null;
         }
@@ -220,9 +221,9 @@ final class GridNetwork {
         CableBlockEntity melting = null;
         for (GridBlockEntity node : nodes) {
             if (node instanceof CableBlockEntity cable) {
-                cable.updateHeat(timeStepS);
+                cable.updateHeat(timeStepS, overheat);
                 heating |= cable.needsHeatUpdate();
-                if (cable.isMelting() && (melting == null || cable.heatJ() > melting.heatJ())) {
+                if (overheat && cable.isMelting() && (melting == null || cable.heatJ() > melting.heatJ())) {
                     melting = cable;
                 }
             }

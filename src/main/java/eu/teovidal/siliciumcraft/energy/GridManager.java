@@ -102,8 +102,8 @@ public final class GridManager {
         }
         solvePendingNetworks();
         // « /tick freeze » arrête les machines : la chaleur doit s'arrêter aussi.
-        if (ServerConfig.CABLE_OVERHEAT.get() && level.tickRateManager().runsNormally()) {
-            updateCableHeat(level);
+        if (level.tickRateManager().runsNormally()) {
+            updateCableHeat(level, ServerConfig.CABLE_OVERHEAT.get());
         }
     }
 
@@ -167,10 +167,11 @@ public final class GridManager {
         pending.forEach(GridNetwork::solve);
     }
 
-    private void updateCableHeat(ServerLevel level) {
+    /** @param overheat option du serveur ; désactivée, les câbles ne font que refroidir */
+    private void updateCableHeat(ServerLevel level, boolean overheat) {
         List<CableBlockEntity> melting = new ArrayList<>();
         for (GridNetwork network : networks) {
-            CableBlockEntity cable = network.updateHeat(TICK_S);
+            CableBlockEntity cable = network.updateHeat(TICK_S, overheat);
             if (cable != null) {
                 melting.add(cable);
             }

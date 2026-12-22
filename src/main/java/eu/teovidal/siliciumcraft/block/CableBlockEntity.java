@@ -55,9 +55,13 @@ public class CableBlockEntity extends GridBlockEntity {
         return heatJ > 0.0 || isOverloaded();
     }
 
-    /** Avance la chaleur d'un pas de temps (équation dans {@link CableSpec}). */
-    public void updateHeat(double timeStepS) {
-        double newHeatJ = spec().heatAfterJ(heatJ, jouleW, timeStepS);
+    /**
+     * Avance la chaleur d'un pas de temps (équation dans {@link CableSpec}).
+     *
+     * @param overheat {@code false} : le câble refroidit, quel que soit son courant
+     */
+    public void updateHeat(double timeStepS, boolean overheat) {
+        double newHeatJ = spec().heatAfterJ(heatJ, overheat ? jouleW : 0.0, timeStepS);
         if (newHeatJ != heatJ) {
             heatJ = newHeatJ;
             markChunkUnsaved();
