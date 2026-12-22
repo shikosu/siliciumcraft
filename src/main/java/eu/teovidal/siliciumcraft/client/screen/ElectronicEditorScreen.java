@@ -34,6 +34,7 @@ import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.SheetGeometry;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -65,6 +66,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private static final int WARM = 0xFFC24A;
     private static final int RED_HOT = 0xFF3B1F;
 
+    private static final long UNDO_GRACE_MS = 1_500;
+
     /** Au-delà de ce multiple de la limite, la valeur exacte n'a plus de sens (sans unité). */
     private static final double ABSURD_RATIO = 1.0e3;
 
@@ -86,6 +89,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private List<ErcIssue> issues = List.of();
 
     private String placeKind = "";
+    /** Aucun composant n'est retiré avant cette heure. */
+    private long burnsFromMs;
     /** Composants en train de brûler : déjà retirés du schéma, encore visibles un instant. */
     private final List<BurnEffect> burning = new ArrayList<>();
 
@@ -235,10 +240,22 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         }
     }
 
+    /**
+     * Un claquage est immédiat : sans ce répit, le composant remis par Ctrl+Z disparaîtrait avant
+     * qu'on puisse annuler aussi sa cause.
+     */
+    @Override
+    protected void historyMoved() {
+        burnsFromMs = Util.getMillis() + UNDO_GRACE_MS;
+    }
+
     /** Vingt fois par seconde : retire le composant que l'aperçu vient de voir griller. */
     @Override
     public void tick() {
         burning.removeIf(BurnEffect::isOver);
+        if (Util.getMillis() < burnsFromMs) {
+            return;
+        }
         if (drag != Drag.NONE) {
             return; // on ne change pas le schéma sous un glissé : ce sera au relâchement
         }
@@ -347,7 +364,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                         : part.value(param) >= 0.5 ? "high" : "low";
                 propertyWidgets.add(addRenderableWidget(Button.builder(
                         Component.translatable("screen.siliciumcraft.editor." + state), b -> {
-                            editor.toggle(index.getAsInt());
+                            // Relu au clic : un composant grillé entre-temps a décalé les rangs.
+                            editor.singlePart().ifPresent(editor::toggle);
                             setFocused(null);
                             refresh();
                         }).bounds(x, y + 10, PROPERTIES_WIDTH - 8, 14).build()));

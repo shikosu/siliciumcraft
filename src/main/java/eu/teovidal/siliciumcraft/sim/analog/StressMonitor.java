@@ -11,10 +11,17 @@ import java.util.OptionalInt;
  * <p>L'aperçu de l'éditeur tourne souvent au ralenti, comme un oscilloscope réglé sur des
  * microsecondes. Pendant ce temps, un vrai composant continuerait de chauffer. {@link #hold} ajoute
  * donc la chaleur du temps réel écoulé, mais seulement pour la charge qui <b>persiste</b> : la plus
- * petite des moyennes sur les deux dernières fenêtres de temps. Un signal continu ou périodique
- * chauffe ainsi à la bonne vitesse, et une pointe unique ne compte que pour sa vraie durée.
+ * petite des moyennes sur les deux dernières fenêtres de temps. Une pointe unique ne compte ainsi que
+ * pour sa vraie durée.
+ *
+ * <p>Chaque fenêtre dure autant que toutes les précédentes réunies. Un signal lent, dont la période
+ * dépasse la première fenêtre, finit donc toujours par tenir plusieurs fois dans les suivantes, et
+ * la moyenne tend vers la bonne valeur.
  */
 public final class StressMonitor {
+
+    /** Marge sur la fin d'une fenêtre, pour les arrondis de la somme des pas (sans unité). */
+    private static final double ROUNDING = 1.0e-9;
 
     private final List<Ratings> ratings;
     private final double[] heat;
@@ -24,12 +31,19 @@ public final class StressMonitor {
     private final double[] windowSum;
     private final double[] lastMean;
     private final double[] persistent;
+    /** Temps écoulé dans la fenêtre en cours, durée de cette fenêtre, et temps depuis le début. */
     private double windowS;
+    private double windowLengthS;
+    private double totalS;
 
     private int destroyed = -1;
 
-    /** @param ratings limites des composants, dans l'ordre du circuit */
-    public StressMonitor(List<Ratings> ratings) {
+    /**
+     * @param ratings      limites des composants, dans l'ordre du circuit
+     * @param firstWindowS durée de la première fenêtre de mesure, en secondes
+     */
+    public StressMonitor(List<Ratings> ratings, double firstWindowS) {
+        this.windowLengthS = firstWindowS;
         this.ratings = List.copyOf(ratings);
         int count = ratings.size();
         this.heat = new double[count];
@@ -60,16 +74,17 @@ public final class StressMonitor {
             windowSum[i] += load * durationS;
             warm(i, load, durationS);
             if (limits.breaksDown(stress)) {
-                destroyed = i;
+                destroy(i);
             }
+        }
+        totalS += durationS;
+        if (windowS >= windowLengthS * (1.0 - ROUNDING)) {
+            endWindow();
         }
     }
 
     /** Termine une fenêtre de mesure de la charge moyenne. */
-    public void endWindow() {
-        if (windowS <= 0.0) {
-            return;
-        }
+    private void endWindow() {
         for (int i = 0; i < heat.length; i++) {
             double mean = windowSum[i] / windowS;
             persistent[i] = Math.min(mean, lastMean[i]);
@@ -77,6 +92,7 @@ public final class StressMonitor {
             windowSum[i] = 0.0;
         }
         windowS = 0.0;
+        windowLengthS = totalS;
     }
 
     /** Prolonge la charge persistante pendant une durée qui n'a pas été simulée, en secondes. */
@@ -90,6 +106,13 @@ public final class StressMonitor {
     private void warm(int i, double load, double durationS) {
         heat[i] += (load - heat[i]) * -Math.expm1(-durationS / ratings.get(i).thermalTimeS());
         if (heat[i] >= Ratings.DESTRUCTION) {
+            destroy(i);
+        }
+    }
+
+    /** Si plusieurs composants meurent au même pas, on retient le plus chaud. */
+    private void destroy(int i) {
+        if (destroyed < 0 || heat[i] > heat[destroyed]) {
             destroyed = i;
         }
     }
@@ -99,7 +122,7 @@ public final class StressMonitor {
         return heat[index];
     }
 
-    /** @return le dernier composant détruit ; la simulation n'a alors plus de sens */
+    /** @return le composant détruit ; la simulation n'a alors plus de sens */
     public OptionalInt destroyed() {
         return destroyed < 0 ? OptionalInt.empty() : OptionalInt.of(destroyed);
     }

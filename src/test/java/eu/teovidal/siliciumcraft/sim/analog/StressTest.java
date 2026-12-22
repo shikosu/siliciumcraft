@@ -100,7 +100,7 @@ class StressTest {
         Node a = circuit.addNode();
         circuit.add(new VoltageSource(a, Node.GROUND, 5.0));
         circuit.add(new Resistor(a, Node.GROUND, ohms));
-        StressMonitor monitor = new StressMonitor(List.of(Ratings.NONE, QUARTER_WATT));
+        StressMonitor monitor = new StressMonitor(List.of(Ratings.NONE, QUARTER_WATT), 1.0);
         TransientSolver solver = new TransientSolver(circuit, 1.0e-2);
         while (solver.timeS() < maxS) {
             monitor.record(solver.components(), solver.step(), solver.timeStepS());
@@ -139,13 +139,11 @@ class StressTest {
         Solution overload = solutionAt(5.0); // 25 W, soit 100 fois la limite
         Solution rest = solutionAt(0.0);
 
-        StressMonitor steady = new StressMonitor(List.of(QUARTER_WATT));
-        StressMonitor spike = new StressMonitor(List.of(QUARTER_WATT));
+        StressMonitor steady = new StressMonitor(List.of(QUARTER_WATT), 1.0e-3);
+        StressMonitor spike = new StressMonitor(List.of(QUARTER_WATT), 1.0e-3);
         for (int window = 0; window < 4; window++) {
             steady.record(circuit.components(), overload, 1.0e-3);
-            steady.endWindow();
             spike.record(circuit.components(), window == 0 ? overload : rest, 1.0e-3);
-            spike.endWindow();
             steady.hold(0.05);
             spike.hold(0.05);
         }
@@ -156,6 +154,30 @@ class StressTest {
         assertTrue(steady.destroyed().isPresent());
         // Pointe : 1 ms seulement, x ≈ 100 × 0,001 / 14 = 0,007.
         assertEquals(0.007, spike.heat(0), 0.001);
+    }
+
+    /*
+     * Créneau deux fois plus lent que la première fenêtre : une fenêtre sur deux serait vide, et la
+     * charge persistante nulle. Charge moyenne 4,5 : claquage à 14 × ln(4,5 / 2,5) = 8,2 s, plus le
+     * temps des premières fenêtres.
+     */
+    @Test
+    @DisplayName("Aperçu au ralenti : un créneau plus lent que la fenêtre de mesure fait bien griller")
+    void slowSquareWaveStillBurns() {
+        Circuit circuit = new Circuit();
+        Node a = circuit.addNode();
+        circuit.add(new Resistor(a, Node.GROUND, 100.0));
+        Solution high = solutionAt(15.0); // 2,25 W, soit 9 fois la limite
+        Solution low = solutionAt(0.0);
+        StressMonitor monitor = new StressMonitor(List.of(QUARTER_WATT), 5.0e-3);
+
+        // 1 ms simulée toutes les 100 ms : ralenti ×1/100, période du créneau 10 ms.
+        int ms = 0;
+        while (monitor.destroyed().isEmpty() && ms < 300) {
+            monitor.record(circuit.components(), ms++ / 5 % 2 == 0 ? low : high, 1.0e-3);
+            monitor.hold(0.099);
+        }
+        assertEquals(10.0, ms * 0.1, 3.0, "secondes réelles avant de griller");
     }
 
     private static Solution solutionAt(double volts) {

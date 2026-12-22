@@ -34,7 +34,7 @@ public final class PreviewSession implements AutoCloseable {
     /** Période de publication, en millisecondes : environ 50 images par seconde. */
     private static final long PUBLISH_PERIOD_MS = 20;
     private static final double NS_PER_S = 1.0e9;
-    /** Fenêtre de mesure de la charge thermique, en divisions : un demi-écran d'oscilloscope. */
+    /** Première fenêtre de mesure de la charge thermique, en divisions : un demi-écran d'oscilloscope. */
     private static final int HEAT_WINDOW_DIVISIONS = TimeBase.DIVISIONS / 2;
     /** Échauffement à partir duquel un composant est signalé, en fraction de sa limite. */
     private static final double WARM = 0.5;
@@ -93,7 +93,8 @@ public final class PreviewSession implements AutoCloseable {
             this.revision = revision;
             this.circuit = circuit;
             this.timeBase = timeBase;
-            this.stress = new StressMonitor(circuit.ratings());
+            this.stress = new StressMonitor(circuit.ratings(),
+                    HEAT_WINDOW_DIVISIONS * TimeBase.STEPS_PER_DIVISION * timeBase.timeStepS());
             for (GridPoint probe : probes) {
                 channels.add(new Channel(circuit.ammeterAt(probe).orElse(null),
                         circuit.nodeAt(probe).orElse(null)));
@@ -109,8 +110,6 @@ public final class PreviewSession implements AutoCloseable {
             TransientSolver solver = new TransientSolver(circuit.circuit(), timeStepS);
             double targetSpeed = Math.min(1.0, timeBase.divisionS() / MIN_DIVISION_REAL_S);
             Solution solution = null;
-            int windowSteps = HEAT_WINDOW_DIVISIONS * TimeBase.STEPS_PER_DIVISION;
-            int stepsInWindow = 0;
             long publishedNs = System.nanoTime();
             double publishedS = 0.0;
             try {
@@ -124,10 +123,6 @@ public final class PreviewSession implements AutoCloseable {
                             channel.record(solution);
                         }
                         stress.record(solver.components(), solution, timeStepS);
-                        if (++stepsInWindow == windowSteps) {
-                            stress.endWindow();
-                            stepsInWindow = 0;
-                        }
                     } while (solver.timeS() < goalS && System.nanoTime() < deadlineNs
                             && stress.destroyed().isEmpty()
                             && !Thread.currentThread().isInterrupted());

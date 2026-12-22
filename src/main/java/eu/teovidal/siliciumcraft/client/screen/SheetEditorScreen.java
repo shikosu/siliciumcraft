@@ -133,6 +133,20 @@ public abstract class SheetEditorScreen<D> extends Screen {
     /** Applique les saisies en cours. */
     protected abstract void commitFields();
 
+    private void undo() {
+        editing.undo();
+        historyMoved();
+    }
+
+    private void redo() {
+        editing.redo();
+        historyMoved();
+    }
+
+    /** Le joueur vient d'annuler ou de refaire. */
+    protected void historyMoved() {
+    }
+
     /** Oublie les saisies en cours (Échap). */
     protected abstract void revertFields();
 
@@ -224,9 +238,9 @@ public abstract class SheetEditorScreen<D> extends Screen {
     /** Ajoute annuler, refaire et « Enregistrer ». @return l'abscisse qui suit « refaire » */
     protected int addHistoryButtons(int x) {
         undoButton = button(x, 16, Component.literal("↶"), "screen.siliciumcraft.editor.tip.undo",
-                editing::undo);
+                this::undo);
         redoButton = button(x + 17, 16, Component.literal("↷"), "screen.siliciumcraft.editor.tip.redo",
-                editing::redo);
+                this::redo);
         button(width - 76, 72, Component.translatable("screen.siliciumcraft.editor.save"),
                 "screen.siliciumcraft.editor.tip.save", this::save);
         return x + 34;
@@ -530,9 +544,9 @@ public abstract class SheetEditorScreen<D> extends Screen {
         } else if (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
             editing.delete();
         } else if (letter == 'z') {
-            editing.undo();
+            undo();
         } else if (letter == 'y') {
-            editing.redo();
+            redo();
         } else if (letter == 'd') {
             editing.duplicate();
         } else {
