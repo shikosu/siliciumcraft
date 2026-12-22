@@ -5,6 +5,9 @@ import java.util.Locale;
 import eu.teovidal.siliciumcraft.ServerConfig;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
+import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
+import eu.teovidal.siliciumcraft.item.LogicPlanItem;
+import eu.teovidal.siliciumcraft.network.ServerPayloadHandlers;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
@@ -68,6 +71,15 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.TEST_BENCH.get().getDescriptionId(), "Test Bench", "Banc de test");
         text(ModItems.SCHEMATIC_PLAN.get().getDescriptionId(), "Schematic", "Plan électronique");
         text(ModItems.INVENTION_SHEET.get().getDescriptionId(), "Invention Sheet", "Fiche d'invention");
+
+        text(ModItems.LOGIC_WORKBENCH.get().getDescriptionId(), "Logic Workbench", "Établi logique");
+        text(ModItems.LOGIC_PLAN.get().getDescriptionId(), "Logic Design", "Plan logique");
+        text(LogicWorkbenchBlock.HELP_KEY, "Hold a logic design to open the editor",
+                "Tenez un plan logique pour ouvrir l'éditeur");
+        text(ServerPayloadHandlers.LOGIC_BUSY_KEY, "A design is already being checked, try again",
+                "Un plan est déjà en cours de vérification, réessayez");
+        text(LogicPlanItem.PARTS_KEY, "Elements: %s", "Éléments : %s");
+        text(LogicPlanItem.CHIPS_KEY, "Subcircuits: %s", "Sous-circuits : %s");
 
         text(ElectronicWorkbenchBlock.HELP_KEY, "Hold a schematic to open the editor",
                 "Tenez un plan électronique en main pour ouvrir l'éditeur");
@@ -154,6 +166,7 @@ class ModLanguageProvider extends LanguageProvider {
                     "Le banc exige VCC, la masse, 1 à 4 entrées et exactement une sortie");
             case WIDTH_MISMATCH -> text(key, "Bus widths do not match", "Largeurs de bus différentes");
             case BAD_CIRCUIT -> text(key, "The circuit cannot be compiled", "Le circuit ne peut pas être compilé");
+            case GATE_NOT_OWNED -> text(key, "You have not invented this gate", "Vous n'avez pas inventé cette porte");
         }
     }
 

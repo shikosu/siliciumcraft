@@ -100,7 +100,7 @@ public final class LogicValidator {
         return width >= 1 && width <= LogicLimits.MAX_WIDTH;
     }
 
-    private static boolean isValidName(String name) {
+    static boolean isValidName(String name) {
         return name.length() <= LogicLimits.MAX_NAME_LENGTH && !name.contains("/")
                 && !name.contains("#") && name.chars().noneMatch(c -> c < ' ' || c == '§');
     }

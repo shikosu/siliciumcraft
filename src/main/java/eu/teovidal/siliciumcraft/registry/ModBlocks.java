@@ -9,6 +9,7 @@ import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlock;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlock;
 import eu.teovidal.siliciumcraft.block.LampBlock;
+import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -61,6 +62,9 @@ public final class ModBlocks {
 
     public static final DeferredBlock<TestBenchBlock> TEST_BENCH =
             BLOCKS.registerBlock("test_bench", TestBenchBlock::new, machine());
+
+    public static final DeferredBlock<LogicWorkbenchBlock> LOGIC_WORKBENCH =
+            BLOCKS.registerBlock("logic_workbench", LogicWorkbenchBlock::new, machine());
 
     private ModBlocks() {
         // Classe utilitaire : pas d'instance.

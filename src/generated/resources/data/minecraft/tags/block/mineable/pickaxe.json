@@ -6,6 +6,7 @@
     "siliciumcraft:fe_to_grid_converter",
     "siliciumcraft:grid_to_fe_converter",
     "siliciumcraft:electronic_workbench",
-    "siliciumcraft:test_bench"
+    "siliciumcraft:test_bench",
+    "siliciumcraft:logic_workbench"
   ]
 }

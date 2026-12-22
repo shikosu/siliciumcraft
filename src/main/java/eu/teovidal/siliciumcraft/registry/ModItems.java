@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
+import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
 import net.minecraft.world.item.BlockItem;
@@ -51,6 +52,13 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.ELECTRONIC_WORKBENCH);
     public static final DeferredItem<BlockItem> TEST_BENCH =
             ITEMS.registerSimpleBlockItem(ModBlocks.TEST_BENCH);
+
+    /** Plan logique : un circuit par plan, d'où l'empilage à 1. */
+    public static final DeferredItem<LogicPlanItem> LOGIC_PLAN =
+            ITEMS.registerItem("logic_plan", LogicPlanItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<BlockItem> LOGIC_WORKBENCH =
+            ITEMS.registerSimpleBlockItem(ModBlocks.LOGIC_WORKBENCH);
 
     private ModItems() {
         // Classe utilitaire : pas d'instance.

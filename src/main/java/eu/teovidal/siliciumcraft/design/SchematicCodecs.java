@@ -46,7 +46,7 @@ public final class SchematicCodecs {
     public static final int MAX_ISSUES = 64;
 
     /** Précision d'un défaut (« R1.2 », « 130 > 128 »). */
-    private static final int MAX_DETAIL_LENGTH = 64;
+    private static final int MAX_DETAIL_LENGTH = 128;
 
     // ---- Disque ---------------------------------------------------------
 
@@ -57,12 +57,12 @@ public final class SchematicCodecs {
             point -> IntStream.of(point.x(), point.y()));
 
     /** {@code guarded} : un fil oblique donne une erreur de codec. */
-    private static final Codec<WireSegment> WIRE = CheckedCodecs.guarded(Codec.INT_STREAM.comapFlatMap(
+    static final Codec<WireSegment> WIRE = CheckedCodecs.guarded(Codec.INT_STREAM.comapFlatMap(
             stream -> Util.fixedSize(stream, 4).map(v -> new WireSegment(v[0], v[1], v[2], v[3])),
             wire -> IntStream.of(wire.x1(), wire.y1(), wire.x2(), wire.y2())));
 
     /** Une orientation inconnue (version future) retombe sur R0 plutôt que de perdre le plan. */
-    private static final Codec<Orientation> ORIENTATION = Codec.STRING.xmap(
+    static final Codec<Orientation> ORIENTATION = Codec.STRING.xmap(
             name -> Arrays.stream(Orientation.values()).filter(o -> o.name().equals(name))
                     .findFirst().orElse(Orientation.R0),
             Orientation::name);
@@ -96,7 +96,7 @@ public final class SchematicCodecs {
             ByteBufCodecs.VAR_INT, GridPoint::y,
             GridPoint::new);
 
-    private static final StreamCodec<ByteBuf, WireSegment> WIRE_STREAM = CheckedCodecs.guarded(
+    static final StreamCodec<ByteBuf, WireSegment> WIRE_STREAM = CheckedCodecs.guarded(
             StreamCodec.composite(
                     ByteBufCodecs.VAR_INT, WireSegment::x1,
                     ByteBufCodecs.VAR_INT, WireSegment::y1,
@@ -139,8 +139,12 @@ public final class SchematicCodecs {
         // Classe utilitaire : pas d'instance.
     }
 
-    /** @return les premiers défauts, en nombre transmissible */
+    /** @return les premiers défauts, en nombre et en longueur transmissibles */
     public static List<ErcIssue> truncated(List<ErcIssue> issues) {
-        return List.copyOf(issues.subList(0, Math.min(issues.size(), MAX_ISSUES)));
+        return issues.stream().limit(MAX_ISSUES)
+                .map(issue -> issue.detail().length() <= MAX_DETAIL_LENGTH ? issue
+                        : new ErcIssue(issue.code(), issue.at(),
+                                issue.detail().substring(0, MAX_DETAIL_LENGTH)))
+                .toList();
     }
 }

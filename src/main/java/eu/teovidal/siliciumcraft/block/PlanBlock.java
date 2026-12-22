@@ -18,9 +18,10 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.registries.DeferredItem;
 
 /**
- * Base des blocs sur lesquels on pose un plan électronique (établi, banc de test). Orientables,
+ * Base des blocs sur lesquels on pose un plan (établis, banc de test). Orientables,
  * l'avant vers le joueur ; sans BlockEntity : tout est dans le plan.
  */
 public abstract class PlanBlock extends HorizontalDirectionalBlock {
@@ -28,6 +29,11 @@ public abstract class PlanBlock extends HorizontalDirectionalBlock {
     protected PlanBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    /** @return le genre de plan que ce bloc accepte */
+    protected DeferredItem<?> plan() {
+        return ModItems.SCHEMATIC_PLAN;
     }
 
     /** Action du bloc sur le plan tenu dans cette main, côté serveur. */
@@ -49,7 +55,7 @@ public abstract class PlanBlock extends HorizontalDirectionalBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (stack.is(ModItems.SCHEMATIC_PLAN)) {
+        if (stack.is(plan().get())) {
             if (player instanceof ServerPlayer serverPlayer) {
                 usePlan(serverPlayer, pos, hand);
             }
@@ -65,7 +71,7 @@ public abstract class PlanBlock extends HorizontalDirectionalBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hitResult) {
         // Plan dans l'autre main : laisser le jeu réessayer avec elle.
-        if (player.getOffhandItem().is(ModItems.SCHEMATIC_PLAN)) {
+        if (player.getOffhandItem().is(plan().get())) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {

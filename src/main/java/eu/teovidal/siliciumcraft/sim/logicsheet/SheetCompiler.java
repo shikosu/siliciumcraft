@@ -48,17 +48,33 @@ public final class SheetCompiler {
     private final Map<Integer, Wire> wireOf = new HashMap<>();
     private final Map<String, Long> clocks = new HashMap<>();
 
-    private SheetCompiler(LogicDesign design, LogicSheet sheet, boolean top) {
+    /** Ce que les feuilles déjà lues ont consommé des plafonds de {@link LogicLimits}. */
+    private static final class Budget {
+        private int pins;
+        private int bits;
+
+        void add(int morePins, int moreBits) {
+            pins += morePins;
+            bits += moreBits;
+            if (pins > LogicLimits.MAX_TOTAL_PINS || bits > LogicLimits.MAX_TOTAL_BITS) {
+                throw new ErcException(new ErcIssue(Code.TOO_LARGE, new GridPoint(0, 0), ""));
+            }
+        }
+    }
+
+    private SheetCompiler(LogicDesign design, LogicSheet sheet, boolean top, Budget budget) {
         this.design = design;
         this.sheet = sheet;
         List<GridPoint> positions = new ArrayList<>();
         for (LogicPart part : sheet.parts()) {
             List<LogicPin> pins = LogicSymbols.pins(part.element(), design);
+            budget.add(pins.size(), 0); // avant NetMap, dont le coût est en broches × fils
             pinsOf.put(part, pins);
             pins.forEach(pin -> positions.add(part.positionOf(pin)));
         }
         this.nets = NetMap.of(positions, sheet.wires(), List.of());
         this.firstBit = placeBits();
+        budget.add(0, firstBit[nets.netCount()]); // avant de créer un fil par bit
         this.bits = new UnionFind(firstBit[nets.netCount()]);
         joinSplitters();
         this.circuit = new LogicCircuit(top ? INTERNAL + "top" : sheet.name());
@@ -72,16 +88,17 @@ public final class SheetCompiler {
      */
     public static CompiledLogic compile(LogicDesign design) {
         List<LogicCircuit> library = new ArrayList<>();
+        Budget budget = new Budget();
         for (LogicSheet chip : design.chips()) {
             try {
-                library.add(new SheetCompiler(design, chip, false).build());
+                library.add(new SheetCompiler(design, chip, false, budget).build());
             } catch (ErcException inChip) {
                 ErcIssue issue = inChip.issue();
                 throw new ErcException(new ErcIssue(issue.code(), new GridPoint(0, 0),
                         chip.name() + " : " + issue.detail()));
             }
         }
-        SheetCompiler top = new SheetCompiler(design, design.sheet(), true);
+        SheetCompiler top = new SheetCompiler(design, design.sheet(), true, budget);
         LogicCircuit circuit = top.build();
         try {
             return new CompiledLogic(NetlistCompiler.compile(circuit, library), top.nets,
@@ -140,7 +157,8 @@ public final class SheetCompiler {
     }
 
     private Wire wireOf(int group) {
-        return wireOf.computeIfAbsent(group, g -> circuit.addWire(INTERNAL + g));
+        // Double « # » : « #5 » est déjà le port d'une horloge de repère « 5 ».
+        return wireOf.computeIfAbsent(group, g -> circuit.addWire(INTERNAL + INTERNAL + g));
     }
 
     private List<List<Wire>> wiresOfNets() {

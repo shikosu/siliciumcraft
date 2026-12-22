@@ -43,7 +43,9 @@ public record ErcIssue(Code code, GridPoint at, String detail) {
         BENCH_PINS(Severity.ERROR),
         // ---- Schéma logique ----
         WIDTH_MISMATCH(Severity.ERROR),
-        BAD_CIRCUIT(Severity.ERROR);
+        BAD_CIRCUIT(Severity.ERROR),
+        /** Porte que le joueur n'a ni inventée ni reçue avec ce plan. */
+        GATE_NOT_OWNED(Severity.ERROR);
 
         private final Severity severity;
 

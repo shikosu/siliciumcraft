@@ -35,7 +35,7 @@ public class ElectronicWorkbenchBlock extends PlanBlock {
     }
 
     /** Table, et rebord à l'arrière. Dimensions en pixels, 16 par bloc. */
-    private static VoxelShape shape(Direction front) {
+    static VoxelShape shape(Direction front) {
         VoxelShape rim = switch (front) {
             case SOUTH -> Block.box(0, 11, 0, 16, 14, 1);
             case EAST -> Block.box(0, 11, 0, 1, 14, 16);

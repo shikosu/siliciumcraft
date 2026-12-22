@@ -1,19 +1,11 @@
 package eu.teovidal.siliciumcraft.progression;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
 
-import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
@@ -28,12 +20,9 @@ import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -55,12 +44,7 @@ public final class BenchService {
     /** Essais en attente, en plus de celui qui tourne. */
     private static final int QUEUE_CAPACITY = 8;
 
-    /** Essai en cours ou en attente de chaque joueur. */
-    private static final Map<UUID, FutureTask<Void>> PENDING = new HashMap<>();
-
-    /** Créé au premier essai, détruit à l'arrêt du serveur. */
-    @Nullable
-    private static ThreadPoolExecutor executor;
+    public static final PlayerTaskQueue QUEUE = new PlayerTaskQueue("SiliciumCraft-banc", QUEUE_CAPACITY);
 
     private BenchService() {
         // Classe utilitaire : pas d'instance.
@@ -72,7 +56,7 @@ public final class BenchService {
         if (!stack.is(ModItems.SCHEMATIC_PLAN)) {
             return;
         }
-        if (PENDING.containsKey(player.getUUID())) {
+        if (QUEUE.isBusy(player)) {
             notify(player, BUSY_KEY);
             return;
         }
@@ -94,49 +78,16 @@ public final class BenchService {
     }
 
     private static void submit(ServerPlayer player, String designName, GateUnderTest gate, LogicFamily family) {
-        MinecraftServer server = player.server;
-        UUID playerId = player.getUUID();
-        FutureTask<Void> task = new FutureTask<>(() -> {
-            InventionReport result = null;
-            try {
-                result = InventionBench.test(gate, family);
-            } catch (RuntimeException bug) {
-                SiliciumCraft.LOGGER.error("Le banc d'invention a échoué", bug);
-            }
-            InventionReport verdict = result;
-            server.execute(() -> {
-                // Serveur arrêté : execute() lancerait ce code sur le fil de calcul, on abandonne.
-                if (server.isSameThread()) {
-                    finish(server, playerId, designName, verdict);
-                }
-            });
-        }, null);
-        if (executor == null) {
-            executor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.SECONDS,
-                    new ArrayBlockingQueue<>(QUEUE_CAPACITY), runnable -> {
-                        Thread thread = new Thread(runnable, "SiliciumCraft-banc");
-                        thread.setDaemon(true); // un calcul en cours ne retarde pas la fermeture du jeu
-                        return thread;
-                    });
+        switch (QUEUE.submit(player, () -> InventionBench.test(gate, family),
+                (current, verdict) -> finish(current, designName, verdict))) {
+            case STARTED -> notify(player, STARTED_KEY);
+            case BUSY -> notify(player, BUSY_KEY);
+            case FULL -> notify(player, QUEUE_FULL_KEY);
         }
-        try {
-            executor.execute(task);
-        } catch (RejectedExecutionException full) {
-            notify(player, QUEUE_FULL_KEY);
-            return;
-        }
-        PENDING.put(playerId, task);
-        notify(player, STARTED_KEY);
     }
 
     /** Sur le fil du serveur. {@code verdict} est {@code null} si le calcul a échoué. */
-    private static void finish(MinecraftServer server, UUID playerId, String designName,
-                               @Nullable InventionReport verdict) {
-        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-        // Plus d'essai attendu : le joueur s'est déconnecté entre-temps.
-        if (PENDING.remove(playerId) == null || player == null) {
-            return;
-        }
+    private static void finish(ServerPlayer player, String designName, @Nullable InventionReport verdict) {
         if (verdict == null) {
             notify(player, FAILED_KEY);
             return;
@@ -179,21 +130,5 @@ public final class BenchService {
 
     private static void notify(ServerPlayer player, String key) {
         player.displayClientMessage(Component.translatable(key), true);
-    }
-
-    /** Joueur parti : son essai est retiré de la file, ou son résultat sera ignoré. */
-    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        FutureTask<Void> task = PENDING.remove(event.getEntity().getUUID());
-        if (task != null && executor != null) {
-            executor.remove(task);
-        }
-    }
-
-    public static void onServerStopping(ServerStoppingEvent event) {
-        if (executor != null) {
-            executor.shutdownNow();
-            executor = null;
-        }
-        PENDING.clear();
     }
 }

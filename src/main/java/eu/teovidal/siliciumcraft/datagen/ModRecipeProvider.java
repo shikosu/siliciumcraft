@@ -159,5 +159,23 @@ class ModRecipeProvider extends RecipeProvider {
                 .define('I', Tags.Items.INGOTS_IRON)
                 .unlockedBy("has_multimeter", has(ModItems.MULTIMETER))
                 .save(output);
+
+        // Phase 3 : recettes provisoires, à équilibrer.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, ModItems.LOGIC_PLAN)
+                .requires(Items.PAPER)
+                .requires(Tags.Items.DYES_GREEN)
+                .unlockedBy("has_paper", has(Items.PAPER))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.LOGIC_WORKBENCH)
+                .pattern("WRW")
+                .pattern("PTP")
+                .pattern("P P")
+                .define('W', ModItems.COPPER_WIRE)
+                .define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('P', ItemTags.PLANKS)
+                .define('T', Items.CRAFTING_TABLE)
+                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
     }
 }

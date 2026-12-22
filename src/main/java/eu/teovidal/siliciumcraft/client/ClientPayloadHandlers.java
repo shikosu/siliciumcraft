@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.client;
 
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.network.OpenEditorPayload;
+import eu.teovidal.siliciumcraft.network.OpenLogicEditorPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignResultPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -13,6 +14,10 @@ public final class ClientPayloadHandlers {
     }
 
     public static void openEditor(OpenEditorPayload payload, IPayloadContext context) {
+        // branché avec l'écran
+    }
+
+    public static void openLogicEditor(OpenLogicEditorPayload payload, IPayloadContext context) {
         // branché avec l'écran
     }
 
