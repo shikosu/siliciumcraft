@@ -1,4 +1,4 @@
-"""Modèles JSON, blockstates et modèles d'items de la phase 1.
+"""Modèles JSON, blockstates et modèles d'items (phases 1 et 2).
 
 Usage : python3 art/make_models.py
 Les coordonnées sont en pixels (un bloc = 16). L'avant d'un bloc orientable est
@@ -284,10 +284,141 @@ def hand_crank_dynamo():
     facing_block(name)
 
 
+# ------------------------------------------------------------- blocs de la phase 2
+
+SIDES = ("north", "south", "east", "west")
+
+
+def patch(lo, hi, texture, side=(0, 0), skip=(), cull=(), per=None, **extra):
+    """Pavé dont chaque face lit la texture à partir d'un coin donné.
+
+    side : coin (u, v) commun à toutes les faces ; per : exceptions par face,
+    {direction: (u, v)} ou {direction: (u, v, texture)} ; skip : faces cachées ;
+    cull : faces posées sur le bord du bloc.
+    """
+    faces = {}
+    for direction in ALL_FACES:
+        if direction in skip:
+            continue
+        spot = (per or {}).get(direction, side)
+        faces[direction] = region(direction, lo, hi, spot[0], spot[1],
+                                  spot[2] if len(spot) > 2 else texture,
+                                  direction if direction in cull else None)
+    return box(lo, hi, faces, **extra)
+
+
+def electronic_workbench():
+    name = "electronic_workbench"
+    part = "#parts"
+
+    # Meuble : plateau, quatre pieds, tiroir, tablette et dosseret.
+    elements = [patch((0, 9, 0), (16, 11, 16), "#side", (0, 0), cull=("north", "south", "east", "west"),
+                      per={"up": (0, 0, "#top"), "down": (0, 0, "#top")})]
+    for x in (1, 13):
+        for z in (1, 13):
+            elements.append(patch((x, 0, z), (x + 2, 9, z + 2), "#side", (10, 2), skip=("up",), cull=("down",),
+                                  per={"down": (12, 2)}))
+    elements.append(patch((3, 6, 1.5), (13, 9, 13), "#side", (0, 2), skip=("up",),
+                          per={"down": (0, 0, "#top"), "east": (0, 2), "west": (0, 2), "south": (0, 2)}))
+    elements.append(patch((3, 2, 2), (13, 3, 14), "#side", (0, 6),
+                          per={"up": (0, 0, "#top"), "down": (0, 0, "#top"), "east": (0, 0), "west": (0, 0)}))
+    elements.append(patch((0, 11, 15), (16, 14, 16), "#side", (0, 11), skip=("down",),
+                          cull=("south", "east", "west"), per={"up": (0, 0), "east": (12, 2), "west": (12, 2)}))
+
+    # Plaque d'essai, devant à gauche (les x élevés sont à gauche vu de face).
+    elements.append(patch((7.5, 11, 1.5), (15.5, 12, 7.5), part, (0, 6), skip=("down",), per={"up": (0, 0)}))
+    for lo, hi, top, side in (((11, 12, 3.5), (14, 13, 5.5), (8, 0), (8, 2)),      # circuit intégré
+                              ((8.5, 12, 2.5), (10.5, 14, 4.5), (3, 7), (3, 9)),   # DEL rouge
+                              ((8.5, 12, 5.5), (11.5, 13, 6.5), (0, 7), (0, 8))):  # résistance
+        elements.append(patch(lo, hi, part, side, skip=("down",), per={"up": top}))
+
+    # Bobine d'étain, devant à droite : deux flasques et le fil entre elles.
+    for y in (11, 13):
+        elements.append(patch((1.5, y, 2), (5.5, y + 1, 6), part, (12, 0), skip=("down",) if y == 11 else ()))
+    elements.append(patch((2, 12, 2.5), (5, 13, 5.5), part, (12, 4), skip=("up", "down")))
+
+    # Support du fer, derrière à droite, puis le fer incliné qui y repose.
+    elements.append(patch((1.5, 11, 9.5), (5.5, 12, 13.5), part, (12, 8), skip=("down",)))
+    elements.append(patch((3, 12, 10), (4.5, 12.5, 13), part, (8, 8), skip=("down",)))
+    tilt = {"rotation": {"origin": [3, 12.3, 11.5], "axis": "z", "angle": 22.5}}
+    elements.append(patch((1, 11.8, 11), (3, 12.8, 12), part, (12, 8), skip=("east",), **tilt))  # panne
+    elements.append(patch((3, 11.55, 10.75), (4.5, 13.05, 12.25), part, (8, 8), **tilt))        # virole
+    elements.append(patch((4.5, 11.3, 10.5), (8.5, 13.3, 12.5), part, (0, 11), **tilt,
+                          per={"west": (5, 11), "east": (5, 11)}))                              # manche
+
+    # Lampe d'établi, derrière à gauche : socle, tige, bras, abat-jour et ampoule.
+    elements.append(patch((12, 11, 11.5), (15, 12, 14.5), part, (8, 8), skip=("down",)))
+    elements.append(patch((13, 12, 12.5), (14, 15, 13.5), part, (12, 8), skip=("down", "up")))
+    elements.append(patch((13, 15, 10), (14, 16, 13.5), part, (12, 8), cull=("up",)))
+    elements.append(patch((11, 14, 8), (16, 15, 12), part, (8, 13), per={"up": (8, 12), "down": (8, 12)}))
+    elements.append(patch((12, 15, 9), (15, 15.75, 11), part, (8, 12), skip=("down",)))
+    elements.append(patch((12, 13.25, 9), (15, 14, 11), part, (0, 13), skip=("up",), shade=False,
+                          neoforge_data={"block_light": 13, "sky_light": 13}))
+
+    block_model(name, textures={
+        "particle": tex(f"{name}_top"), "top": tex(f"{name}_top"), "side": tex(f"{name}_side"),
+        "parts": tex(f"{name}_parts")}, elements=elements)
+    facing_block(name)
+
+
+def test_bench():
+    name = "test_bench"
+    part = "#parts"
+
+    def screen_area(u0, v0, u1, v1):
+        """Rectangle de la façade (colonnes u, lignes v) → bornes (x, y) du bloc."""
+        return (16 - u1, 16 - v1), (16 - u0, 16 - v0)
+
+    def on_front(u0, v0, u1, v1, z0, texture, spot, z1=1, **extra):
+        (x0, y0), (x1, y1) = screen_area(u0, v0, u1, v1)
+        return patch((x0, y0, z0), (x1, y1, z1), texture, spot, skip=("south",), **extra)
+
+    # Coffret en tôle peinte.
+    elements = [patch((0, 1, 1), (16, 15, 16), "#side", (0, 1), cull=("south", "east", "west"),
+                      per={"north": (0, 1, "#front"), "south": (0, 1, "#back"),
+                           "up": (0, 0, "#top"), "down": (0, 0, "#top")})]
+    for x in (1, 13):
+        for z in (2, 13):
+            elements.append(patch((x, 0, z), (x + 2, 1, z + 2), part, (0, 8), skip=("up",), cull=("down",)))
+    elements.append(patch((3, 15, 7), (13, 16, 10), part, (0, 6), cull=("up",), skip=("down",),
+                          per={"east": (0, 6), "west": (0, 6)}))
+
+    # Lunette ronde du tube : douze petits pavés en saillie (origine en u = 1, v = 2).
+    ring = [(3, 0, 8, 1), (3, 10, 8, 11), (0, 3, 1, 8), (10, 3, 11, 8),
+            (1, 1, 3, 2), (8, 1, 10, 2), (1, 9, 3, 10), (8, 9, 10, 10),
+            (1, 2, 2, 3), (9, 2, 10, 3), (1, 8, 2, 9), (9, 8, 10, 9)]
+    for u0, v0, u1, v1 in ring:
+        elements.append(on_front(u0 + 1, v0 + 2, u1 + 1, v1 + 2, 0, part, (0, 0)))
+
+    # Écran : cinq bandes jointives qui dessinent un disque, légèrement lumineuses.
+    for u0, v0, u1, v1 in ((2, 1, 9, 2), (2, 9, 9, 10), (1, 3, 2, 8), (9, 3, 10, 8), (2, 2, 9, 9)):
+        if (u0, v0) == (2, 1) or (u0, v0) == (2, 9):
+            u0, u1 = 3, 8
+        lo, hi = screen_area(u0 + 1, v0 + 2, u1 + 1, v1 + 2)
+        elements.append(box((*lo, 0.9), (*hi, 1), {"north": region(
+            "north", (*lo, 0.9), (*hi, 1), u0 - 1, v0 - 1, "#screen")},
+            shade=False, neoforge_data={"block_light": 11, "sky_light": 11}))
+
+    # Quatre boutons à droite.
+    for v in (2, 5, 8, 11):
+        elements.append(on_front(13, v, 15, v + 2, 0, part, (8, 0), per={"north": (6, 0)}))
+    # En bas : deux bornes bananes et le voyant.
+    elements.append(on_front(2, 13, 4, 15, 0, part, (10, 2), per={"north": (10, 0)}))
+    elements.append(on_front(5, 13, 7, 15, 0, part, (12, 2), per={"north": (12, 0)}))
+    elements.append(on_front(9, 13, 11, 15, 0.5, part, (14, 0), shade=False,
+                             neoforge_data={"block_light": 12, "sky_light": 12}))
+
+    block_model(name, textures={
+        "particle": tex(f"{name}_side"), "front": tex(f"{name}_front"), "side": tex(f"{name}_side"),
+        "back": tex(f"{name}_back"), "top": tex(f"{name}_top"), "screen": tex(f"{name}_screen"),
+        "parts": tex(f"{name}_parts")}, elements=elements)
+    facing_block(name)
+
+
 # --------------------------------------------------------------------------- items
 
 def flat_items():
-    for name in ("copper_wire", "resistor", "battery"):
+    for name in ("copper_wire", "resistor", "battery", "schematic_plan", "invention_sheet"):
         write(f"models/item/{name}", {"parent": "minecraft:item/generated",
                                       "textures": {"layer0": f"{MOD}:item/{name}"}})
     # Le multimètre est un outil : il se tient en main comme tel.
@@ -301,4 +432,6 @@ if __name__ == "__main__":
     converter("fe_to_grid_converter", "coil")
     converter("grid_to_fe_converter", "cell")
     hand_crank_dynamo()
+    electronic_workbench()
+    test_bench()
     flat_items()
