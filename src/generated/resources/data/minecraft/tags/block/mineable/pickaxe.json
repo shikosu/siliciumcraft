@@ -1,0 +1,9 @@
+{
+  "values": [
+    "siliciumcraft:hand_crank_dynamo",
+    "siliciumcraft:copper_cable",
+    "siliciumcraft:lamp",
+    "siliciumcraft:fe_to_grid_converter",
+    "siliciumcraft:grid_to_fe_converter"
+  ]
+}

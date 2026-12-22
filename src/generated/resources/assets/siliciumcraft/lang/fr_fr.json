@@ -1,0 +1,15 @@
+{
+  "block.siliciumcraft.copper_cable": "Câble de cuivre",
+  "block.siliciumcraft.fe_to_grid_converter": "Convertisseur FE → réseau",
+  "block.siliciumcraft.grid_to_fe_converter": "Convertisseur réseau → FE",
+  "block.siliciumcraft.hand_crank_dynamo": "Dynamo à manivelle",
+  "block.siliciumcraft.lamp": "Lampe",
+  "item.siliciumcraft.battery": "Pile",
+  "item.siliciumcraft.copper_wire": "Fil de cuivre",
+  "item.siliciumcraft.multimeter": "Multimètre",
+  "item.siliciumcraft.resistor": "Résistance",
+  "itemGroup.siliciumcraft.main": "SiliciumCraft",
+  "message.siliciumcraft.multimeter": "U = %s  |  I = %s  |  P = %s",
+  "message.siliciumcraft.setpoint": "Consigne de tension : %s V",
+  "siliciumcraft.configuration.cableOverheat": "Les câbles fondent en surintensité"
+}

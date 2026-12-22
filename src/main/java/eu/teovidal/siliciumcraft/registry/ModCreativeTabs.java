@@ -1,0 +1,46 @@
+package eu.teovidal.siliciumcraft.registry;
+
+import java.util.function.Supplier;
+
+import eu.teovidal.siliciumcraft.SiliciumCraft;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Onglet du mode créatif. */
+public final class ModCreativeTabs {
+
+    private static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SiliciumCraft.MODID);
+
+    /** Clé de traduction du titre de l'onglet. */
+    public static final String MAIN_TITLE_KEY = "itemGroup.siliciumcraft.main";
+
+    public static final Supplier<CreativeModeTab> MAIN = CREATIVE_TABS.register("main",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable(MAIN_TITLE_KEY))
+                    .icon(() -> ModItems.HAND_CRANK_DYNAMO.toStack())
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.HAND_CRANK_DYNAMO);
+                        output.accept(ModItems.COPPER_CABLE);
+                        output.accept(ModItems.LAMP);
+                        output.accept(ModItems.FE_TO_GRID_CONVERTER);
+                        output.accept(ModItems.GRID_TO_FE_CONVERTER);
+                        output.accept(ModItems.MULTIMETER);
+                        output.accept(ModItems.COPPER_WIRE);
+                        output.accept(ModItems.RESISTOR);
+                        output.accept(ModItems.BATTERY);
+                    })
+                    .build());
+
+    private ModCreativeTabs() {
+        // Classe utilitaire : pas d'instance.
+    }
+
+    /** Branche le registre sur le bus du mod ; appelée par le constructeur de {@link SiliciumCraft}. */
+    public static void register(IEventBus modEventBus) {
+        CREATIVE_TABS.register(modEventBus);
+    }
+}
