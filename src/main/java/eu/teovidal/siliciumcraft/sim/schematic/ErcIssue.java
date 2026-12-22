@@ -41,6 +41,8 @@ public record ErcIssue(Code code, GridPoint at, String detail) {
         NUMERICAL(Severity.ERROR),
         // ---- Banc d'invention ----
         BENCH_PINS(Severity.ERROR),
+        /** Composants du schéma absents de l'inventaire. */
+        MISSING_PARTS(Severity.ERROR),
         // ---- Schéma logique ----
         WIDTH_MISMATCH(Severity.ERROR),
         BAD_CIRCUIT(Severity.ERROR),

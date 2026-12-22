@@ -2,8 +2,10 @@ package eu.teovidal.siliciumcraft.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.network.SaveDesignResultPayload;
 import eu.teovidal.siliciumcraft.network.SaveLogicPayload;
@@ -57,12 +59,15 @@ public final class LogicPlanGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, plan);
 
         UUID id = UUID.randomUUID();
+        Bom bom = new Bom(Map.of("nmos", 1, "pmos", 1));
         player.setData(ModAttachments.INVENTIONS, PlayerInventions.EMPTY.with(new Invention(id, "NOT", "test",
-                new InventionReport.Accepted(GateType.NOT, 1, LogicFamily.CMOS_5V, SPECS, 2.0, 2.0))));
-        LogicDesign owned = inverter(new GateModel(id, "NOT", GateType.NOT, 1, SPECS));
+                new InventionReport.Accepted(GateType.NOT, 1, LogicFamily.CMOS_5V, SPECS, 2.0, 2.0), bom)));
+        LogicDesign owned = inverter(new GateModel(id, "NOT", GateType.NOT, 1, SPECS, bom));
         // La même porte, avec un retard inventé.
         LogicDesign forged = inverter(new GateModel(id, "NOT", GateType.NOT, 1,
-                GateSpecs.combinational(1, 0, 0, 50)));
+                GateSpecs.combinational(1, 0, 0, 50), bom));
+        // La même porte, déclarée sans transistor.
+        LogicDesign bare = inverter(new GateModel(id, "NOT", GateType.NOT, 1, SPECS, Bom.EMPTY));
 
         List<SaveDesignResultPayload> replies = new ArrayList<>();
         Runnable saveForged = () -> save(player, pos, forged, replies);
@@ -72,6 +77,10 @@ public final class LogicPlanGameTests {
         helper.assertTrue(replies.getFirst().issues().getFirst().code() == ErcIssue.Code.GATE_NOT_OWNED,
                 "mauvais défaut : " + replies.getFirst().issues());
         helper.assertTrue(!plan.has(ModDataComponents.LOGIC), "plan modifié malgré le refus");
+
+        save(player, pos, bare, replies);
+        helper.assertTrue(replies.size() == 2 && !replies.get(1).saved(), "nomenclature forgée acceptée");
+        replies.removeLast();
 
         save(player, pos, owned, replies);
         helper.startSequence()

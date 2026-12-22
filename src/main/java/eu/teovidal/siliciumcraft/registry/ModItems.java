@@ -1,5 +1,11 @@
 package eu.teovidal.siliciumcraft.registry;
 
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.LogicPlanItem;
@@ -23,6 +29,20 @@ public final class ModItems {
     public static final DeferredItem<Item> COPPER_WIRE = ITEMS.registerSimpleItem("copper_wire");
 
     public static final DeferredItem<Item> RESISTOR = ITEMS.registerSimpleItem("resistor");
+
+    public static final DeferredItem<Item> CAPACITOR = ITEMS.registerSimpleItem("capacitor");
+    public static final DeferredItem<Item> INDUCTOR = ITEMS.registerSimpleItem("inductor");
+    public static final DeferredItem<Item> SWITCH = ITEMS.registerSimpleItem("switch");
+    public static final DeferredItem<Item> DIODE = ITEMS.registerSimpleItem("diode");
+    public static final DeferredItem<Item> NPN = ITEMS.registerSimpleItem("npn");
+    public static final DeferredItem<Item> PNP = ITEMS.registerSimpleItem("pnp");
+    public static final DeferredItem<Item> NMOS = ITEMS.registerSimpleItem("nmos");
+    public static final DeferredItem<Item> PMOS = ITEMS.registerSimpleItem("pmos");
+
+    /** Item de chaque composant de circuit : son identifiant est celui du type dans le catalogue. */
+    private static final Map<String, DeferredItem<Item>> COMPONENTS =
+            Stream.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS)
+                    .collect(Collectors.toUnmodifiableMap(item -> item.getId().getPath(), Function.identity()));
 
     /** Pile. Pour l'instant un composant de fabrication ; elle servira dans l'éditeur électronique (phase 2). */
     public static final DeferredItem<Item> BATTERY = ITEMS.registerSimpleItem("battery");
@@ -59,6 +79,11 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> LOGIC_WORKBENCH =
             ITEMS.registerSimpleBlockItem(ModBlocks.LOGIC_WORKBENCH);
+
+    /** @return l'item du type de composant {@code kindId}, s'il en a un */
+    public static Optional<Item> forComponent(String kindId) {
+        return Optional.ofNullable(COMPONENTS.get(kindId)).map(DeferredItem::get);
+    }
 
     private ModItems() {
         // Classe utilitaire : pas d'instance.

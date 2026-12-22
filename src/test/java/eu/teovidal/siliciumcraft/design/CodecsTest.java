@@ -18,6 +18,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.progression.Invention;
 import eu.teovidal.siliciumcraft.progression.PlayerInventions;
@@ -53,7 +54,8 @@ class CodecsTest {
 
     private static final Invention INVENTION = new Invention(UUID.randomUUID(), "Ma NAND", "Dev",
             new InventionReport.Accepted(GateType.NAND, 2, LogicFamily.CMOS_5V,
-                    GateSpecs.combinational(12_000, 3.0e-12, 1.0e-7, 50), 2.4, 2.1));
+                    GateSpecs.combinational(12_000, 3.0e-12, 1.0e-7, 50), 2.4, 2.1),
+            new Bom(Map.of("nmos", 2, "pmos", 2)));
 
     private static <T> T diskRoundTrip(Codec<T> codec, T value) {
         Tag tag = codec.encodeStart(NbtOps.INSTANCE, value).getOrThrow();
@@ -151,6 +153,18 @@ class CodecsTest {
         Tag tag = Invention.CODEC.encodeStart(NbtOps.INSTANCE, INVENTION).getOrThrow();
         ((net.minecraft.nbt.CompoundTag) tag).getCompound("result").getCompound("specs").putInt("fan_out", 0);
         assertTrue(Invention.CODEC.parse(NbtOps.INSTANCE, tag).isError());
+    }
+
+    @Test
+    @DisplayName("Inventions : un ancien JSON sans nomenclature reste lisible")
+    void inventionWithoutBomIsReadable() {
+        Invention old = new Invention(INVENTION.id(), "a", "Dev", INVENTION.result(), Bom.EMPTY);
+        var json = Invention.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow();
+        assertTrue(!json.getAsJsonObject().has("bom"), "le champ vide ne s'écrit pas");
+        assertEquals(old, Invention.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+
+        json.getAsJsonObject().add("bom", JsonParser.parseString("{\"nmos\":0}"));
+        assertTrue(Invention.CODEC.parse(JsonOps.INSTANCE, json).isError(), "compte nul");
     }
 
     @Test

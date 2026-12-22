@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 
 /**
  * Porte inventée, utilisable dans un schéma logique. Deux NAND de performances différentes sont
@@ -14,12 +15,14 @@ import eu.teovidal.siliciumcraft.sim.logic.GateType;
  * @param type       fonction logique
  * @param inputCount nombre d'entrées
  * @param specs      caractéristiques mesurées au banc
+ * @param bom        composants du circuit inventé ; vide pour les portes d'avant la nomenclature
  */
-public record GateModel(UUID id, String name, GateType type, int inputCount, GateSpecs specs) {
+public record GateModel(UUID id, String name, GateType type, int inputCount, GateSpecs specs,
+                        Bom bom) {
 
     /** @return {@code true} si c'est la même porte ; seul le nom affiché peut différer */
     public boolean isSameGate(GateModel other) {
         return id.equals(other.id) && type == other.type && inputCount == other.inputCount
-                && specs.equals(other.specs);
+                && specs.equals(other.specs) && bom.equals(other.bom);
     }
 }

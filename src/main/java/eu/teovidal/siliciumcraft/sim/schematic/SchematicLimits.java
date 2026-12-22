@@ -20,6 +20,8 @@ public final class SchematicLimits {
     public static final int MAX_REF_LENGTH = 8;
     /** Longueur d'un identifiant de type ou de paramètre. */
     public static final int MAX_ID_LENGTH = 32;
+    /** Longueur maximale de la précision d'un défaut, telle qu'elle passe sur le réseau. */
+    public static final int MAX_DETAIL_LENGTH = 128;
     /** Nœuds électriques d'un schéma simulé dans l'éditeur. */
     public static final int MAX_NODES = 128;
     /** Nœuds électriques d'un circuit passé au banc d'invention, qui tourne sur le serveur. */

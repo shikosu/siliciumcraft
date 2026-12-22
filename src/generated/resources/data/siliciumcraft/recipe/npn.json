@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": {
+      "item": "minecraft:bone_meal"
+    },
+    "P": {
+      "item": "minecraft:clay_ball"
+    },
+    "Q": {
+      "tag": "c:gems/quartz"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "NPN",
+    " Q ",
+    "WWW"
+  ],
+  "result": {
+    "count": 4,
+    "id": "siliciumcraft:npn"
+  }
+}
