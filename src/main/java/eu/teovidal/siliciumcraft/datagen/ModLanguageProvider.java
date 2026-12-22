@@ -12,6 +12,7 @@ import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
+import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
 import eu.teovidal.siliciumcraft.progression.BenchService;
 import eu.teovidal.siliciumcraft.registry.ModCreativeTabs;
@@ -68,6 +69,8 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModCreativeTabs.MAIN_TITLE_KEY, "SiliciumCraft", "SiliciumCraft");
         text(MultimeterItem.READING_KEY, "U = %s  |  I = %s  |  P = %s", "U = %s  |  I = %s  |  P = %s");
         text(FeToGridConverterBlock.SETPOINT_KEY, "Voltage setpoint: %s V", "Consigne de tension : %s V");
+        text(ServerConfig.BOARD_EVENTS_KEY, "Board computing budget per tick (events)",
+                "Calcul des cartes par tick (événements)");
         text(ServerConfig.CABLE_OVERHEAT_KEY, "Cables melt when overloaded", "Les câbles fondent en surintensité");
 
         addInventionTexts();
@@ -92,6 +95,10 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.LOGIC_PLAN.get().getDescriptionId(), "Logic Design", "Plan logique");
         text(LogicWorkbenchBlock.HELP_KEY, "Hold a logic design to open the editor",
                 "Tenez un plan logique pour ouvrir l'éditeur");
+        text(ModItems.PCB.get().getDescriptionId(), "Circuit Board", "Carte électronique");
+        text(PcbItem.BLANK_KEY, "Blank board", "Carte sans circuit");
+        text(PcbItem.INPUTS_KEY, "Inputs: %s", "Entrées : %s");
+        text(PcbItem.OUTPUTS_KEY, "Outputs: %s", "Sorties : %s");
         text(LogicPlanItem.PARTS_KEY, "Elements: %s", "Éléments : %s");
         text(LogicPlanItem.CHIPS_KEY, "Subcircuits: %s", "Sous-circuits : %s");
 

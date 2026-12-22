@@ -3,10 +3,16 @@ package eu.teovidal.siliciumcraft.datagen;
 import java.util.Set;
 
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
+import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
 /** Butins : chaque bloc du mod se récupère lui-même quand on le casse. */
 class ModBlockLootProvider extends BlockLootSubProvider {
@@ -18,6 +24,16 @@ class ModBlockLootProvider extends BlockLootSubProvider {
     @Override
     protected void generate() {
         ModBlocks.all().forEach(this::dropSelf);
+        dropWithDesign(ModBlocks.PCB.get());
+    }
+
+    /** La carte récupérée garde son plan et son brochage. */
+    private void dropWithDesign(Block block) {
+        add(block, LootTable.lootTable().withPool(applyExplosionCondition(block,
+                LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).add(LootItem.lootTableItem(block)
+                        .apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                .include(ModDataComponents.LOGIC.get())
+                                .include(ModDataComponents.PINOUT.get()))))));
     }
 
     /** Le générateur vérifie que chacun de ces blocs a bien un butin. */

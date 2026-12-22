@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
+import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.datagen.ModDataGenerators;
 import eu.teovidal.siliciumcraft.energy.GridManager;
 import eu.teovidal.siliciumcraft.network.ModNetworking;
@@ -69,6 +70,7 @@ public class SiliciumCraft {
         NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onServerStopping);
         NeoForge.EVENT_BUS.addListener(BoardCompiler::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(BoardManager::onServerTick);
     }
 
     /** Initialisation commune, déclenchée une fois que tous les registres sont remplis. */

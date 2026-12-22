@@ -33,7 +33,7 @@ public abstract class GridDeviceBlockEntity extends GridBlockEntity {
      * Même condition que celle du jeu pour appeler un ticker (voir
      * {@code LevelChunk.isTicking}), hors « /tick freeze » qui arrête aussi les consommateurs.
      */
-    private boolean isSimulated() {
+    protected final boolean isSimulated() {
         return level instanceof ServerLevel serverLevel
                 && serverLevel.getWorldBorder().isWithinBounds(worldPosition)
                 && serverLevel.shouldTickBlocksAt(worldPosition)

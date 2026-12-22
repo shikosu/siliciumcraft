@@ -1,0 +1,87 @@
+package eu.teovidal.siliciumcraft.gametest;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
+import eu.teovidal.siliciumcraft.design.BoardStacks;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
+import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
+import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
+import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
+import eu.teovidal.siliciumcraft.sim.logic.GateType;
+import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
+import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+
+/** Outils communs aux GameTests des cartes. */
+final class BoardTestKit {
+
+    private static final GateModel NOT = new GateModel(new UUID(0, 1), "NOT", GateType.NOT, 1,
+            GateSpecs.combinational(3_000, 1.25e-10, 1.0e-9, 50), new Bom(Map.of("nmos", 1, "pmos", 1)));
+    private static final GateModel FLIP_FLOP = new GateModel(new UUID(0, 2), "DFF", GateType.D_FLIP_FLOP, 2,
+            GateSpecs.clocked(5_000, 10_000, 1.0e-9, 1.0e-8, 50), new Bom(Map.of("nmos", 10, "pmos", 10)));
+
+    private BoardTestKit() {
+        // Classe utilitaire : pas d'instance.
+    }
+
+    /** Y = /A. Brochage automatique : A à gauche, Y à droite. */
+    static BoardDesign inverter() {
+        return withAutomaticPinout(new LogicSheet("INV", List.of(
+                part(new LogicElement.Input(1), 0, 0, "A"),
+                part(new LogicElement.Gate(NOT.id()), 10, 0, "U1"),
+                part(new LogicElement.Output(1), 20, 0, "Y")),
+                List.of(new WireSegment(0, 0, 7, 0), new WireSegment(13, 0, 20, 0))), NOT);
+    }
+
+    /** Q ← D au front montant de CLK. Brochage automatique : D à gauche, CLK à l'avant, Q à droite. */
+    static BoardDesign flipFlop() {
+        return withAutomaticPinout(new LogicSheet("DFF", List.of(
+                part(new LogicElement.Input(1), 0, -1, "D"),
+                part(new LogicElement.Input(1), 0, 1, "CLK"),
+                part(new LogicElement.Gate(FLIP_FLOP.id()), 10, 0, "U1"),
+                part(new LogicElement.Output(1), 20, 0, "Q")),
+                List.of(new WireSegment(0, -1, 7, -1), new WireSegment(0, 1, 7, 1),
+                        new WireSegment(13, 0, 20, 0))), FLIP_FLOP);
+    }
+
+    private static LogicPart part(LogicElement element, int x, int y, String ref) {
+        return new LogicPart(element, x, y, Orientation.R0, ref);
+    }
+
+    private static BoardDesign withAutomaticPinout(LogicSheet sheet, GateModel model) {
+        LogicDesign design = new LogicDesign(sheet, List.of(), List.of(model));
+        return new BoardDesign.Logic(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
+    }
+
+    /** Pose une carte et lui donne le contenu de son item, comme le fait la main du joueur. */
+    static PcbBlockEntity place(GameTestHelper helper, BlockPos pos, Direction facing, BoardDesign design) {
+        helper.setBlock(pos, GridTestKit.machine(ModBlocks.PCB.get(), facing));
+        ItemStack stack = ModItems.PCB.toStack();
+        BoardStacks.write(stack, design);
+        PcbBlockEntity pcb = helper.getBlockEntity(pos);
+        pcb.applyComponentsFromItemStack(stack);
+        return pcb;
+    }
+
+    /** Alimentation 12 V à l'ouest, reliée par câble jusqu'à la case à l'ouest de {@code board}. */
+    static void power(GameTestHelper helper, BlockPos board) {
+        BlockPos source = new BlockPos(1, board.getY(), board.getZ());
+        helper.setBlock(source, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), Direction.EAST));
+        GridTestKit.cableLine(helper, 2, board.getX() - 1, board.getY(), board.getZ());
+        GridTestKit.fill(GridTestKit.energy(helper, source));
+    }
+}

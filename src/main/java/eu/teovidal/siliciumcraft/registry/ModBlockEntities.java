@@ -6,6 +6,7 @@ import eu.teovidal.siliciumcraft.block.FeToGridConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlockEntity;
 import eu.teovidal.siliciumcraft.block.LampBlockEntity;
+import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -41,6 +42,9 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GridToFeConverterBlockEntity>>
             GRID_TO_FE_CONVERTER = register(ModBlocks.GRID_TO_FE_CONVERTER, GridToFeConverterBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PcbBlockEntity>>
+            PCB = register(ModBlocks.PCB, PcbBlockEntity::new);
 
     private ModBlockEntities() {
         // Classe utilitaire : pas d'instance.

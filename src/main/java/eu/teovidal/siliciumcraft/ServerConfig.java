@@ -24,6 +24,17 @@ public final class ServerConfig {
             .translation(CABLE_OVERHEAT_KEY)
             .define("cableOverheat", true);
 
+    public static final String BOARD_EVENTS_KEY = "siliciumcraft.configuration.boardEventsPerTick";
+
+    /**
+     * Un événement coûte de 0,05 à 0,2 µs : 20 000 par tick font 1 à 4 ms, sur les 50 ms d'un tick.
+     */
+    public static final ModConfigSpec.IntValue BOARD_EVENTS_PER_TICK = BUILDER
+            .comment("Calcul partagé par toutes les cartes logiques à chaque tick, en événements.",
+                    "Au-delà, les cartes ralentissent au lieu de ralentir le serveur.")
+            .translation(BOARD_EVENTS_KEY)
+            .defineInRange("boardEventsPerTick", 20_000, 1_000, 1_000_000);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private ServerConfig() {

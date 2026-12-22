@@ -10,6 +10,7 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
+import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -79,6 +80,9 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> LOGIC_WORKBENCH =
             ITEMS.registerSimpleBlockItem(ModBlocks.LOGIC_WORKBENCH);
+
+    public static final DeferredItem<PcbItem> PCB = ITEMS.registerItem("pcb",
+            properties -> new PcbItem(ModBlocks.PCB.get(), properties), new Item.Properties().stacksTo(16));
 
     /** @return l'item du type de composant {@code kindId}, s'il en a un */
     public static Optional<Item> forComponent(String kindId) {

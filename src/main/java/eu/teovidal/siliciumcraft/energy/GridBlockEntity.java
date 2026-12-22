@@ -2,10 +2,12 @@ package eu.teovidal.siliciumcraft.energy;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * Base commune de tout élément du réseau posé dans le monde.
@@ -45,6 +47,23 @@ public abstract class GridBlockEntity extends BlockEntity {
     protected final void setMeasurement(double newVoltageV, double newCurrentA) {
         this.voltageV = newVoltageV;
         this.currentA = newCurrentA;
+    }
+
+    /**
+     * Marque le chunk à sauvegarder, sans le retenir en mémoire. {@code setChanged()} et
+     * {@code Level.blockEntityChanged} passent par {@code getChunkAt}, qui pose un ticket de
+     * chargement : appelé à chaque tick, il empêcherait le chunk d'un appareil actif de jamais se
+     * décharger. {@code getChunkNow} ne renvoie que ce qui est déjà là, sans ticket.
+     */
+    protected final void markChunkUnsaved() {
+        if (level instanceof ServerLevel serverLevel) {
+            LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(
+                    SectionPos.blockToSectionCoord(worldPosition.getX()),
+                    SectionPos.blockToSectionCoord(worldPosition.getZ()));
+            if (chunk != null) {
+                chunk.setUnsaved(true);
+            }
+        }
     }
 
     final boolean connectsTo(Direction side) {

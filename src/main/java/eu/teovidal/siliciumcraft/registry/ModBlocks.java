@@ -10,6 +10,7 @@ import eu.teovidal.siliciumcraft.block.GridToFeConverterBlock;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlock;
 import eu.teovidal.siliciumcraft.block.LampBlock;
 import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
+import eu.teovidal.siliciumcraft.block.PcbBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -65,6 +66,11 @@ public final class ModBlocks {
 
     public static final DeferredBlock<LogicWorkbenchBlock> LOGIC_WORKBENCH =
             BLOCKS.registerBlock("logic_workbench", LogicWorkbenchBlock::new, machine());
+
+    /** Carte électronique : se casse à la main, comme un répéteur. */
+    public static final DeferredBlock<PcbBlock> PCB =
+            BLOCKS.registerBlock("pcb", PcbBlock::new, BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN).strength(0.3F).sound(SoundType.METAL).noOcclusion());
 
     private ModBlocks() {
         // Classe utilitaire : pas d'instance.
