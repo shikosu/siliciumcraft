@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.sim.UnionFind;
+
 /**
  * Système linéaire {@code G·x = b} en cours d'assemblage, avec les primitives
  * de tampon (voir {@code docs/04-SIMULATION-ANALOGIQUE.md} §1 et §2).
@@ -48,9 +50,9 @@ public final class MnaSystem {
     /** Ligne de l'équation de chaque source (numéro d'ordre → ligne). */
     private final int[] sourceRow;
     /** Nœuds reliés par une conductance ou une source de tension. */
-    private final NodeGroups conductiveGroups;
+    private final UnionFind conductiveGroups;
     /** Nœuds reliés par des sources de tension seulement. */
-    private final NodeGroups sourceGroups;
+    private final UnionFind sourceGroups;
     private final double timeStepS;
     private final double timeS;
     private final double[][] matrix;
@@ -76,8 +78,8 @@ public final class MnaSystem {
         this.nodeColumn = new int[nodeCount];
         this.nodeRow = new int[nodeCount];
         this.sourceRow = new int[branchCapacity];
-        this.conductiveGroups = new NodeGroups(nodeCount);
-        this.sourceGroups = new NodeGroups(nodeCount);
+        this.conductiveGroups = new UnionFind(nodeCount);
+        this.sourceGroups = new UnionFind(nodeCount);
         orderUnknowns(sources);
     }
 
@@ -133,7 +135,7 @@ public final class MnaSystem {
      * @param siemens conductance en siemens
      */
     public void stampConductance(Node i, Node j, double siemens) {
-        conductiveGroups.join(i, j);
+        conductiveGroups.join(i.index(), j.index());
         add(row(i), column(i), siemens);
         add(row(j), column(j), siemens);
         add(row(i), column(j), -siemens);
@@ -211,8 +213,8 @@ public final class MnaSystem {
             throw new IllegalStateException("Plus de sources de tension estampées que prévu ("
                     + branchCapacity + ")");
         }
-        conductiveGroups.join(plus, minus);
-        if (!sourceGroups.join(plus, minus)) {
+        conductiveGroups.join(plus.index(), minus.index());
+        if (!sourceGroups.join(plus.index(), minus.index())) {
             throw new SingularMatrixException(SingularMatrixException.Kind.VOLTAGE_SOURCE_LOOP,
                     List.of(plus, minus), "source de tension en court-circuit, ou en parallèle avec"
                             + " d'autres sources, entre les nœuds " + plus.index() + " et "
@@ -255,9 +257,8 @@ public final class MnaSystem {
     void requireNoFloatingNode() {
         List<Node> floating = new ArrayList<>();
         for (int index = 1; index < nodeColumn.length; index++) {
-            Node node = new Node(index);
-            if (!conductiveGroups.areJoined(node, Node.GROUND)) {
-                floating.add(node);
+            if (!conductiveGroups.areJoined(index, Node.GROUND.index())) {
+                floating.add(new Node(index));
             }
         }
         if (!floating.isEmpty()) {

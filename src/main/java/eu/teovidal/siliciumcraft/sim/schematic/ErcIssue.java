@@ -1,0 +1,55 @@
+package eu.teovidal.siliciumcraft.sim.schematic;
+
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+
+/**
+ * Défaut trouvé dans un schéma (ERC : contrôle des règles électriques), avec sa position pour le
+ * montrer à l'écran.
+ *
+ * @param code   nature du défaut ; l'interface en tire une phrase traduite
+ * @param at     position sur la feuille
+ * @param detail précision affichée telle quelle : repère, nom de paramètre… (peut être vide)
+ */
+public record ErcIssue(Code code, GridPoint at, String detail) {
+
+    /** Gravité d'un défaut. */
+    public enum Severity {
+        /** Le schéma reste simulable. */
+        WARNING,
+        /** Le schéma ne peut pas être simulé, ou pas enregistré. */
+        ERROR
+    }
+
+    /** Nature d'un défaut. */
+    public enum Code {
+        // ---- Structure : le schéma est refusé par le serveur ----
+        TOO_LARGE(Severity.ERROR),
+        BAD_NAME(Severity.ERROR),
+        UNKNOWN_FAMILY(Severity.ERROR),
+        OUT_OF_SHEET(Severity.ERROR),
+        UNKNOWN_KIND(Severity.ERROR),
+        BAD_REF(Severity.ERROR),
+        DUPLICATE_REF(Severity.ERROR),
+        BAD_VALUE(Severity.ERROR),
+        // ---- Électrique : enregistrable, mais pas simulable tel quel ----
+        UNCONNECTED_PIN(Severity.WARNING),
+        NO_GROUND(Severity.ERROR),
+        FLOATING_NODE(Severity.ERROR),
+        SOURCE_LOOP(Severity.ERROR),
+        SHORTED_PORTS(Severity.ERROR),
+        NOT_CONVERGED(Severity.ERROR),
+        NUMERICAL(Severity.ERROR),
+        // ---- Banc d'invention ----
+        BENCH_PINS(Severity.ERROR);
+
+        private final Severity severity;
+
+        Code(Severity severity) {
+            this.severity = severity;
+        }
+
+        public Severity severity() {
+            return severity;
+        }
+    }
+}

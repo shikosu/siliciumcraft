@@ -39,11 +39,15 @@ eu.teovidal.siliciumcraft
 │   ├── analog/                   Circuit, Node, Component (sealed), Resistor, Capacitor,
 │   │                             Diode, Mosfet, Bjt, MnaSolver, TransientSolver
 │   ├── logic/                    Netlist, Gate, Signal, EventSimulator, TimingAnalyzer
-│   ├── invention/                InventionBench, InventionReport, TruthTables
+│   ├── invention/                InventionBench, InventionReport, TruthTable, LogicFamily
+│   ├── sheet/                    géométrie d'une feuille (grille, fils, connexions, historique),
+│   │                             commune aux deux éditeurs
+│   ├── schematic/                SchematicDesign, ComponentCatalog, CircuitExtractor,
+│   │                             DesignValidator, ErcChecker, PreviewSession (décision D31)
 │   ├── cpu/                      Rv32iCore, Decoder, Memory, MmioBus, Assembler
 │   └── grid/                     GridSolver (réseau d'énergie du monde)
-├── design/                       modèles de données des designs + Codecs
-│   ├── SchematicDesign           circuit analogique (composants, fils, positions)
+├── design/                       Codecs des designs
+│   ├── SchematicCodecs           pour SchematicDesign, qui est dans sim/schematic
 │   ├── LogicDesign               circuit logique (portes, bus, sous-circuits)
 │   └── DesignRef                 identifiant + empreinte (pour masques, cartes)
 ├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
