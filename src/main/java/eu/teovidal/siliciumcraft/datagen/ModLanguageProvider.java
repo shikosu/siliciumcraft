@@ -55,6 +55,14 @@ class ModLanguageProvider extends LanguageProvider {
 
         text(ModItems.COPPER_WIRE.get().getDescriptionId(), "Copper Wire", "Fil de cuivre");
         text(ModItems.RESISTOR.get().getDescriptionId(), "Resistor", "Résistance");
+        text(ModItems.CAPACITOR.get().getDescriptionId(), "Capacitor", "Condensateur");
+        text(ModItems.INDUCTOR.get().getDescriptionId(), "Inductor", "Bobine");
+        text(ModItems.SWITCH.get().getDescriptionId(), "Switch", "Interrupteur");
+        text(ModItems.DIODE.get().getDescriptionId(), "Diode", "Diode");
+        text(ModItems.NPN.get().getDescriptionId(), "NPN transistor", "Transistor NPN");
+        text(ModItems.PNP.get().getDescriptionId(), "PNP transistor", "Transistor PNP");
+        text(ModItems.NMOS.get().getDescriptionId(), "N-channel MOSFET", "MOSFET canal N");
+        text(ModItems.PMOS.get().getDescriptionId(), "P-channel MOSFET", "MOSFET canal P");
         text(ModItems.BATTERY.get().getDescriptionId(), "Battery", "Pile");
         text(ModItems.MULTIMETER.get().getDescriptionId(), "Multimeter", "Multimètre");
 
@@ -172,6 +180,8 @@ class ModLanguageProvider extends LanguageProvider {
                     "Les valeurs des composants sont trop éloignées pour être calculées");
             case BENCH_PINS -> text(key, "The bench needs VCC, ground, 1 to 4 inputs and exactly one output",
                     "Le banc exige VCC, la masse, 1 à 4 entrées et exactement une sortie");
+            case MISSING_PARTS -> text(key, "Missing components in your inventory",
+                    "Composants absents de votre inventaire");
             case WIDTH_MISMATCH -> text(key, "Bus widths do not match", "Largeurs de bus différentes");
             case BAD_CIRCUIT -> text(key, "The circuit cannot be compiled", "Le circuit ne peut pas être compilé");
             case GATE_NOT_OWNED -> text(key, "You have not invented this gate", "Vous n'avez pas inventé cette porte");

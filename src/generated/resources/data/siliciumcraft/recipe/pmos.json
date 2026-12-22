@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "P": {
+      "item": "minecraft:clay_ball"
+    },
+    "Q": {
+      "tag": "c:gems/quartz"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "PGP",
+    " Q ",
+    "WWW"
+  ],
+  "result": {
+    "count": 4,
+    "id": "siliciumcraft:pmos"
+  }
+}

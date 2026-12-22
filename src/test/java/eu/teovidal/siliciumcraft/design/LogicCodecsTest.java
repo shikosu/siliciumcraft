@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.network.SaveDesignResultPayload;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
@@ -38,7 +40,7 @@ import net.minecraft.network.VarInt;
 class LogicCodecsTest {
 
     private static final GateModel NAND = new GateModel(new UUID(1, 2), "Ma NAND", GateType.NAND, 2,
-            GateSpecs.combinational(12_000, 3.0e-12, 1.0e-7, 50));
+            GateSpecs.combinational(12_000, 3.0e-12, 1.0e-7, 50), new Bom(Map.of("nmos", 2, "pmos", 2)));
 
     private static final LogicDesign DESIGN = design(List.of(
             new LogicElement.Gate(NAND.id()), new LogicElement.Input(8), new LogicElement.Output(32),
@@ -78,6 +80,17 @@ class LogicCodecsTest {
         ByteBuf buffer = encoded(DESIGN);
         assertEquals(DESIGN, LogicCodecs.STREAM_CODEC.decode(buffer));
         assertEquals(0, buffer.readableBytes());
+    }
+
+    @Test
+    @DisplayName("Nomenclature : ancien plan lisible, et elle fait partie de l'identité de la porte")
+    void gateBom() {
+        GateModel bare = new GateModel(NAND.id(), NAND.name(), NAND.type(), 2, NAND.specs(), Bom.EMPTY);
+        LogicDesign old = new LogicDesign(DESIGN.sheet(), DESIGN.chips(), List.of(bare));
+        var json = LogicCodecs.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow();
+        assertTrue(!json.toString().contains("\"bom\""));
+        assertEquals(old, LogicCodecs.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+        assertTrue(!NAND.isSameGate(bare) && !bare.isSameGate(NAND), "porte forgée sans transistor");
     }
 
     @Test

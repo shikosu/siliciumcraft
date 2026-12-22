@@ -1,5 +1,8 @@
 package eu.teovidal.siliciumcraft.progression;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -10,6 +13,8 @@ import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
 import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -55,7 +60,16 @@ public final class InventionCodecs {
                             .forGetter(InventionReport.Accepted::noiseMarginLowV)
             ).apply(instance, InventionReport.Accepted::new)));
 
+    public static final Codec<Bom> BOM = CheckedCodecs.guarded(
+            Codec.unboundedMap(Codec.sizeLimitedString(SchematicLimits.MAX_ID_LENGTH), Codec.INT)
+                    .xmap(Bom::new, Bom::counts));
+
     // ---- Réseau ---------------------------------------------------------
+
+    public static final StreamCodec<ByteBuf, Bom> BOM_STREAM = CheckedCodecs.guarded(ByteBufCodecs
+            .<ByteBuf, String, Integer, Map<String, Integer>>map(HashMap::new,
+                    ByteBufCodecs.stringUtf8(SchematicLimits.MAX_ID_LENGTH), ByteBufCodecs.VAR_INT, Bom.MAX_KINDS)
+            .map(Bom::new, Bom::counts));
 
     private static final StreamCodec<ByteBuf, LogicFamily> FAMILY_STREAM = CheckedCodecs.guarded(
             StreamCodec.composite(

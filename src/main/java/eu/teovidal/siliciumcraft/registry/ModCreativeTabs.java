@@ -31,6 +31,14 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.MULTIMETER);
                         output.accept(ModItems.COPPER_WIRE);
                         output.accept(ModItems.RESISTOR);
+                        output.accept(ModItems.CAPACITOR);
+                        output.accept(ModItems.INDUCTOR);
+                        output.accept(ModItems.SWITCH);
+                        output.accept(ModItems.DIODE);
+                        output.accept(ModItems.NPN);
+                        output.accept(ModItems.PNP);
+                        output.accept(ModItems.NMOS);
+                        output.accept(ModItems.PMOS);
                         output.accept(ModItems.BATTERY);
                         output.accept(ModItems.ELECTRONIC_WORKBENCH);
                         output.accept(ModItems.TEST_BENCH);

@@ -21,6 +21,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -96,7 +97,8 @@ public final class LogicCodecs {
             NAME.fieldOf("name").forGetter(GateModel::name),
             CheckedCodecs.enumByName(GateType.class).fieldOf("gate").forGetter(GateModel::type),
             Codec.intRange(1, GateUnderTest.MAX_INPUTS).fieldOf("inputs").forGetter(GateModel::inputCount),
-            InventionCodecs.SPECS.fieldOf("specs").forGetter(GateModel::specs)
+            InventionCodecs.SPECS.fieldOf("specs").forGetter(GateModel::specs),
+            InventionCodecs.BOM.optionalFieldOf("bom", Bom.EMPTY).forGetter(GateModel::bom)
     ).apply(instance, GateModel::new));
 
     /** {@code guarded} : des mesures impossibles donnent une erreur de codec. */
@@ -161,6 +163,7 @@ public final class LogicCodecs {
             CheckedCodecs.enumStream(GateType.class), GateModel::type,
             ByteBufCodecs.VAR_INT, GateModel::inputCount,
             InventionCodecs.SPECS_STREAM, GateModel::specs,
+            InventionCodecs.BOM_STREAM, GateModel::bom,
             GateModel::new);
 
     public static final StreamCodec<ByteBuf, LogicDesign> STREAM_CODEC = StreamCodec.composite(

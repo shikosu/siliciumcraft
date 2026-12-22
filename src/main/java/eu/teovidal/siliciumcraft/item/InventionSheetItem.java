@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** Fiche d'invention : la datasheet d'une porte inventée. Un clic droit l'apprend. */
+/** Fiche d'invention : la datasheet d'une porte inventée. Un clic droit l'apprend, sans l'user. */
 public class InventionSheetItem extends Item {
 
     public static final String LEARNED_KEY = "message.siliciumcraft.invention.learned";
@@ -66,7 +66,6 @@ public class InventionSheetItem extends Item {
             } else {
                 player.setData(ModAttachments.INVENTIONS, known.with(invention));
                 player.displayClientMessage(Component.translatable(LEARNED_KEY), true);
-                stack.consume(1, player); // choix provisoire : apprendre use la fiche
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

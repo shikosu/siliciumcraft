@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
@@ -22,7 +23,7 @@ import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
 class ChipLibraryTest {
 
     private static final GateModel NOT = new GateModel(new UUID(0, 1), "NOT", GateType.NOT, 1,
-            GateSpecs.combinational(10_000, 0, 0, 50));
+            GateSpecs.combinational(10_000, 0, 0, 50), Bom.EMPTY);
 
     private static LogicPart part(String ref, LogicElement element, int x, int y) {
         return new LogicPart(element, x, y, Orientation.R0, ref);
@@ -110,7 +111,7 @@ class ChipLibraryTest {
         assertEquals(Code.UNKNOWN_KIND, refusal(empty, design(holding("M", "absente"))));
 
         GateModel forged = new GateModel(NOT.id(), "NOT", NOT.type(), 1,
-                GateSpecs.combinational(1, 0, 0, 50));
+                GateSpecs.combinational(1, 0, 0, 50), Bom.EMPTY);
         assertEquals(Code.BAD_VALUE, refusal(design(holding("top")),
                 new LogicDesign(inverter("INV", 20), List.of(), List.of(forged))));
 

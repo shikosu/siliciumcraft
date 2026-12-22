@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.design;
 
+import static eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits.MAX_DETAIL_LENGTH;
 import static eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits.MAX_ID_LENGTH;
 import static eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits.MAX_NAME_LENGTH;
 import static eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits.MAX_PARTS;
@@ -46,7 +47,6 @@ public final class SchematicCodecs {
     public static final int MAX_ISSUES = 64;
 
     /** Précision d'un défaut (« R1.2 », « 130 > 128 »). */
-    private static final int MAX_DETAIL_LENGTH = 128;
 
     // ---- Disque ---------------------------------------------------------
 

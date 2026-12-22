@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.logic.Signal;
@@ -36,7 +37,7 @@ class LogicSheetTest {
     private static final List<GateModel> MODELS = List.of(NOT, AND, OR, XOR, FLIP_FLOP);
 
     private static GateModel model(int id, GateType type, int inputs, GateSpecs specs) {
-        return new GateModel(new UUID(0, id), type.name(), type, inputs, specs);
+        return new GateModel(new UUID(0, id), type.name(), type, inputs, specs, Bom.EMPTY);
     }
 
     /**
@@ -296,7 +297,7 @@ class LogicSheetTest {
     @Test
     @DisplayName("Nom d'une porte : tout ce que le banc accepte, « A/B » compris")
     void gateModelNameCanContainSlash() {
-        GateModel model = new GateModel(NOT.id(), "A/B #1", GateType.NOT, 1, SPECS);
+        GateModel model = new GateModel(NOT.id(), "A/B #1", GateType.NOT, 1, SPECS, Bom.EMPTY);
         LogicDesign design = new LogicDesign(new LogicSheet("ok", List.of(), List.of()), List.of(),
                 List.of(model));
         assertEquals(List.of(), LogicValidator.validate(design));

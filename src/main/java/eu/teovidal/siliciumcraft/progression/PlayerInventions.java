@@ -9,6 +9,7 @@ import com.mojang.serialization.Codec;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
+import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -49,11 +50,23 @@ public record PlayerInventions(List<Invention> list) {
         return list.stream().anyMatch(invention -> invention.id().equals(id));
     }
 
-    /** @return l'invention de même nom et de mêmes mesures, s'il y en a une */
-    public Optional<Invention> findSame(String name, InventionReport.Accepted result) {
-        return list.stream()
+    /**
+     * @return l'invention de même nom, mêmes mesures et même nomenclature, s'il y en a une ; à
+     *         défaut, celle qui n'a pas encore de nomenclature
+     */
+    public Optional<Invention> findSame(String name, InventionReport.Accepted result, Bom bom) {
+        List<Invention> alike = list.stream()
                 .filter(invention -> invention.name().equals(name) && invention.result().equals(result))
-                .findFirst();
+                .toList();
+        return alike.stream().filter(invention -> invention.bom().equals(bom)).findFirst()
+                .or(() -> alike.stream().filter(invention -> invention.bom().isEmpty()).findFirst());
+    }
+
+    /** @return la liste où l'invention de même identifiant est remplacée par celle-ci */
+    public PlayerInventions replacing(Invention changed) {
+        return new PlayerInventions(list.stream()
+                .map(invention -> invention.id().equals(changed.id()) ? changed : invention)
+                .toList());
     }
 
     /**
