@@ -5,7 +5,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
+import javax.annotation.Nullable;
+
 import eu.teovidal.siliciumcraft.client.canvas.SiValue;
+import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
@@ -29,6 +32,8 @@ public class InventionReportScreen extends Screen {
     private static final int PADDING = 10;
     private static final double PS = 1.0e-12;
 
+    @Nullable
+    private final Screen parent;
     private final String designName;
     private final List<ErcIssue> issues;
     private final Optional<InventionReport> report;
@@ -42,9 +47,11 @@ public class InventionReportScreen extends Screen {
     private record Line(FormattedCharSequence label, String value) {
     }
 
-    public InventionReportScreen(String designName, List<ErcIssue> issues,
+    /** @param parent écran à retrouver à la fermeture ; {@code null} pour revenir au jeu */
+    public InventionReportScreen(@Nullable Screen parent, String designName, List<ErcIssue> issues,
                                  Optional<InventionReport> report) {
         super(Component.translatable("screen.siliciumcraft.report.title"));
+        this.parent = parent;
         this.designName = designName;
         this.issues = List.copyOf(issues);
         this.report = report;
@@ -106,8 +113,7 @@ public class InventionReportScreen extends Screen {
         accepted = true;
         verdict = Component.translatable("screen.siliciumcraft.report.accepted");
         GateSpecs specs = result.specs();
-        row("gate", Component.translatable("screen.siliciumcraft.gate."
-                + result.type().name().toLowerCase(Locale.ROOT)).getString());
+        row("gate", Component.translatable(InventionSheetItem.gateKey(result.type())).getString());
         row("family", result.family().name() + ", "
                 + quantity(result.family().supplyV(), "V"));
         row("inputs", Integer.toString(result.inputCount()));
@@ -161,6 +167,11 @@ public class InventionReportScreen extends Screen {
             }
             y += ROW;
         }
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(parent);
     }
 
     @Override

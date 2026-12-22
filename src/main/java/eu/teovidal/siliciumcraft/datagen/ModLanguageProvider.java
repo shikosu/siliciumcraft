@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.datagen;
 
+import java.util.List;
 import java.util.Locale;
 
 import eu.teovidal.siliciumcraft.ServerConfig;
@@ -60,6 +61,13 @@ class ModLanguageProvider extends LanguageProvider {
         text(ServerConfig.CABLE_OVERHEAT_KEY, "Cables melt when overloaded", "Les câbles fondent en surintensité");
 
         addInventionTexts();
+        addScreenTexts(ScreenTexts.EDITOR);
+        addScreenTexts(ScreenTexts.SCOPE);
+        addScreenTexts(ScreenTexts.REPORT);
+    }
+
+    private void addScreenTexts(List<ScreenTexts.Text> texts) {
+        texts.forEach(entry -> text(ScreenTexts.PREFIX + entry.key(), entry.english(), entry.french()));
     }
 
     /** Phase 2 : plan, établi, banc et fiche d'invention. */

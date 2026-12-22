@@ -34,9 +34,9 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 ## Phase 2 — Éditeur électronique et invention
 
 - [x] Modèle `SchematicDesign` + Codec
-- [ ] Écran d'édition : grille, placement, fils, zoom et déplacement
-- [ ] Aperçu de simulation côté client (fil dédié), sondes
-- [ ] Oscilloscope
+- [x] Écran d'édition : grille, placement, fils, zoom et déplacement
+- [x] Aperçu de simulation côté client (fil dédié), sondes
+- [x] Oscilloscope
 - [x] Banc de test (`InventionBench`) et fiche d'invention
 - [x] Inventions stockées par joueur
 
