@@ -25,16 +25,16 @@ class DiodeTest {
     private static final double IS_1N4148_A = 2.52e-9;
     private static final double N_1N4148 = 1.752;
 
-    private static final double SLOPE_V = N_1N4148 * Diode.THERMAL_VOLTAGE_V;
+    private static final double SLOPE_V = N_1N4148 * Junction.THERMAL_VOLTAGE_V;
 
     private static void assertRelative(double expected, double actual, double relTolerance,
                                        String quantity) {
         assertEquals(expected, actual, Math.abs(expected) * relTolerance, quantity);
     }
 
-    /** Courant de Shockley attendu pour une tension donnée. */
+    /** Courant attendu : loi de Shockley, plus la fuite G_min de 1 nS (décision D16). */
     private static double shockleyA(double junctionV) {
-        return IS_1N4148_A * Math.expm1(junctionV / SLOPE_V);
+        return IS_1N4148_A * Math.expm1(junctionV / SLOPE_V) + 1.0e-9 * junctionV;
     }
 
     /** Source, résistance et diode en série ; la cathode est à la masse. */
@@ -76,13 +76,28 @@ class DiodeTest {
     }
 
     @Test
-    @DisplayName("Diode en inverse : elle ne laisse passer que -I_S")
-    void reverseBiasOnlyLeaksSaturationCurrent() {
+    @DisplayName("Diode en inverse : elle ne laisse passer que quelques nanoampères")
+    void reverseBiasOnlyLeaksNanoamps() {
         SeriesDiode series = SeriesDiode.of(-5.0, 1_000.0);
         Solution solution = MnaSolver.solveDc(series.circuit());
 
         assertRelative(-5.0, solution.voltage(series.anode()), 1.0e-5, "V_D ≈ -5 V");
-        assertRelative(-IS_1N4148_A, -solution.current(series.source()), 1.0e-6, "I_D = -I_S");
+        // Fuite = I_S + G_min × 5 V = 2,52 nA + 5 nA = 7,52 nA.
+        assertRelative(-7.52e-9, -solution.current(series.source()), 1.0e-4, "I_D");
+    }
+
+    @Test
+    @DisplayName("Deux diodes en série bloquées : le nœud du milieu n'est pas flottant (G_min)")
+    void blockedSeriesDiodesShareTheVoltage() {
+        Circuit circuit = new Circuit();
+        Node in = circuit.addNode();
+        Node middle = circuit.addNode();
+        circuit.add(new VoltageSource(in, Node.GROUND, -5.0));
+        circuit.add(new Diode(in, middle, IS_1N4148_A, N_1N4148));
+        circuit.add(new Diode(middle, Node.GROUND, IS_1N4148_A, N_1N4148));
+
+        // Deux diodes identiques : par symétrie, chacune prend la moitié de la tension.
+        assertRelative(-2.5, MnaSolver.solveDc(circuit).voltage(middle), 1.0e-6, "V(milieu)");
     }
 
     @Test

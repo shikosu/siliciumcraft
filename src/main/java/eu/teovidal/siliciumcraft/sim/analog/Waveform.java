@@ -1,0 +1,122 @@
+package eu.teovidal.siliciumcraft.sim.analog;
+
+/**
+ * Forme d'onde d'une source de tension : donne sa valeur à chaque instant.
+ *
+ * <p>En régime continu, le solveur prend la valeur à t = 0, comme SPICE.
+ */
+public sealed interface Waveform {
+
+    /**
+     * @param timeS instant en secondes (≥ 0)
+     * @return la tension à cet instant, en volts
+     */
+    double voltsAt(double timeS);
+
+    /**
+     * Tension constante.
+     *
+     * @param volts tension en volts
+     */
+    record Constant(double volts) implements Waveform {
+
+        public Constant {
+            requireFinite(volts, "tension");
+        }
+
+        @Override
+        public double voltsAt(double timeS) {
+            return volts;
+        }
+    }
+
+    /**
+     * Sinusoïde {@code offset + amplitude · sin(2π·f·t)}, équivalent de SINE() en SPICE.
+     *
+     * @param offsetV     valeur moyenne, en volts
+     * @param amplitudeV  amplitude (valeur crête), en volts
+     * @param frequencyHz fréquence en hertz (strictement positive)
+     */
+    record Sine(double offsetV, double amplitudeV, double frequencyHz) implements Waveform {
+
+        public Sine {
+            requireFinite(offsetV, "valeur moyenne");
+            requireFinite(amplitudeV, "amplitude");
+            requirePositive(frequencyHz, "fréquence");
+        }
+
+        @Override
+        public double voltsAt(double timeS) {
+            return offsetV + amplitudeV * Math.sin(2.0 * Math.PI * frequencyHz * timeS);
+        }
+    }
+
+    /**
+     * Impulsions périodiques à fronts linéaires, équivalent de PULSE() en SPICE.
+     * <pre>
+     *   haut        ____________
+     *              /            \
+     *   bas  _____/              \_______
+     *        retard ↑montée largeur ↑descente
+     * </pre>
+     *
+     * @param lowV    niveau bas, en volts
+     * @param highV   niveau haut, en volts
+     * @param delayS  attente avant le premier front, en secondes (≥ 0)
+     * @param riseS   durée du front montant, en secondes (&gt; 0)
+     * @param fallS   durée du front descendant, en secondes (&gt; 0)
+     * @param widthS  durée du palier haut, en secondes (&gt; 0)
+     * @param periodS période, en secondes (au moins montée + palier + descente)
+     */
+    record Pulse(double lowV, double highV, double delayS, double riseS, double fallS,
+                 double widthS, double periodS) implements Waveform {
+
+        public Pulse {
+            requireFinite(lowV, "niveau bas");
+            requireFinite(highV, "niveau haut");
+            if (!(delayS >= 0.0) || Double.isInfinite(delayS)) {
+                throw new IllegalArgumentException("Retard invalide (fini et ≥ 0 requis) : " + delayS);
+            }
+            requirePositive(riseS, "durée du front montant");
+            requirePositive(fallS, "durée du front descendant");
+            requirePositive(widthS, "largeur");
+            requirePositive(periodS, "période");
+            if (periodS < riseS + widthS + fallS) {
+                throw new IllegalArgumentException(
+                        "Période trop courte pour contenir l'impulsion : " + periodS + " s");
+            }
+        }
+
+        @Override
+        public double voltsAt(double timeS) {
+            if (timeS < delayS) {
+                return lowV;
+            }
+            double phaseS = (timeS - delayS) % periodS;
+            if (phaseS < riseS) {
+                return lowV + (highV - lowV) * phaseS / riseS;
+            }
+            if (phaseS < riseS + widthS) {
+                return highV;
+            }
+            double fallElapsedS = phaseS - riseS - widthS;
+            if (fallElapsedS < fallS) {
+                return highV - (highV - lowV) * fallElapsedS / fallS;
+            }
+            return lowV;
+        }
+    }
+
+    private static void requireFinite(double value, String quantity) {
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException("Source invalide, " + quantity + " non finie : " + value);
+        }
+    }
+
+    private static void requirePositive(double value, String quantity) {
+        if (!(value > 0.0) || Double.isInfinite(value)) {
+            throw new IllegalArgumentException(
+                    "Source invalide, " + quantity + " finie et > 0 requise : " + value);
+        }
+    }
+}

@@ -17,9 +17,9 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 - [x] Sources de tension et de courant, test du pont de Wheatstone
 - [x] Transitoire Euler implicite : condensateur, bobine, test de la charge RC
 - [x] Newton-Raphson + diode Shockley, limitation de jonction, test vs LTspice
-- [ ] MOSFET niveau 1, test de l'inverseur CMOS (transfert et t_pd)
-- [ ] BJT Ebers-Moll simplifié
-- [ ] Mesure de performance : temps par pas pour 10, 50, 100 nœuds
+- [x] MOSFET niveau 1, test de l'inverseur CMOS (transfert et t_pd)
+- [x] BJT Ebers-Moll simplifié
+- [x] Mesure de performance : temps par pas pour 10, 50, 100 nœuds
 
 **Terminé quand** : tous les tests du plan de validation (`04-SIMULATION-ANALOGIQUE.md` §9) passent.
 

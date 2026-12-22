@@ -20,15 +20,26 @@ import java.util.List;
  * {@link Circuit} d'origine n'est jamais modifié, on peut donc en lancer
  * plusieurs simulations indépendantes.
  *
+ * <p>Si Newton-Raphson ne converge pas sur un pas (front trop raide pour Δt), le pas est
+ * coupé en deux moitiés, elles-mêmes recoupées si besoin, comme prévu par
+ * {@code docs/04-SIMULATION-ANALOGIQUE.md} §5. L'appelant ne voit que le pas demandé.
+ *
  * <p>Pour l'instant G est reconstruite et refactorisée à chaque pas. Pour un
  * circuit linéaire à pas fixe, elle est constante : factoriser une seule fois
  * est l'optimisation prévue par {@code docs/04-SIMULATION-ANALOGIQUE.md} §6.
  */
 public final class TransientSolver {
 
+    /**
+     * Nombre maximal de divisions par 2 d'un pas qui ne converge pas (sans unité). À 6, un
+     * pas est découpé au plus en 64, donc le coût d'un appel à {@link #step()} reste borné.
+     */
+    private static final int MAX_STEP_HALVINGS = 6;
+
     private final int nodeCount;
     private final List<VoltageSource> sources;
-    private final List<Component> components;
+    /** Composants dans leur état courant ; la liste est remplacée en bloc à chaque avance. */
+    private List<Component> components;
     private final double timeStepS;
     private long stepCount;
 
@@ -44,7 +55,7 @@ public final class TransientSolver {
         }
         this.nodeCount = circuit.nodeCount();
         this.sources = circuit.voltageSources();
-        this.components = new ArrayList<>(circuit.components());
+        this.components = List.copyOf(circuit.components());
         this.timeStepS = timeStepS;
     }
 
@@ -53,17 +64,45 @@ public final class TransientSolver {
      *
      * @return la solution à l'instant {@link #timeS()} (après l'avance)
      * @throws SingularMatrixException si le système n'a pas de solution unique
-     * @throws NonConvergenceException si Newton-Raphson ne converge pas ; l'instant et
-     *                                 l'état des composants à mémoire sont alors inchangés
+     * @throws NonConvergenceException si Newton-Raphson ne converge pas, même avec un pas
+     *                                 réduit ; l'état du solveur est alors inchangé
      */
     public Solution step() {
-        Solution solution = MnaSolver.solve(nodeCount, components, sources, timeStepS);
-        for (int i = 0; i < components.size(); i++) {
-            if (components.get(i) instanceof ReactiveComponent reactive) {
-                components.set(i, reactive.advance(solution, timeStepS));
+        List<Component> stateBefore = components;
+        try {
+            Solution solution = advance(timeS(), timeStepS, MAX_STEP_HALVINGS);
+            stepCount++;
+            return solution;
+        } catch (RuntimeException failure) {
+            components = stateBefore; // une première moitié de pas avait pu aboutir
+            throw failure;
+        }
+    }
+
+    /**
+     * Avance de {@code durationS} à partir de {@code startS}, en coupant l'intervalle en deux
+     * si Newton-Raphson ne converge pas.
+     */
+    private Solution advance(double startS, double durationS, int halvingsLeft) {
+        List<Component> next = new ArrayList<>(components);
+        Solution solution;
+        try {
+            // Euler implicite : tout est évalué à la fin du pas, y compris les sources variables.
+            solution = MnaSolver.solve(nodeCount, next, sources, durationS, startS + durationS);
+        } catch (NonConvergenceException tooSteep) {
+            if (halvingsLeft == 0) {
+                throw tooSteep;
+            }
+            double halfS = durationS / 2.0;
+            advance(startS, halfS, halvingsLeft - 1);
+            return advance(startS + halfS, halfS, halvingsLeft - 1);
+        }
+        for (int i = 0; i < next.size(); i++) {
+            if (next.get(i) instanceof ReactiveComponent reactive) {
+                next.set(i, reactive.advance(solution, durationS));
             }
         }
-        stepCount++;
+        components = next;
         return solution;
     }
 

@@ -14,6 +14,8 @@ import java.util.Objects;
  *   G_d  = (I_S / (n·V_T)) · exp(V_k / (n·V_T))       pente au point V_k
  *   I_eq = I_D(V_k) − G_d · V_k                       ordonnée à l'origine
  * </pre>
+ * Le calcul de l'exponentielle et sa limitation sont dans {@link Junction}, qui ajoute aussi
+ * une très faible conductance de fuite G_min.
  *
  * @param anode               anode (le courant direct entre ici)
  * @param cathode             cathode (le courant direct sort ici)
@@ -26,15 +28,6 @@ import java.util.Objects;
 public record Diode(Node anode, Node cathode, double saturationCurrentA,
                     double emissionCoefficient, double operatingPointV)
         implements NonlinearComponent {
-
-    /** Tension thermique V_T = k·T/q à 300 K, en volts (docs/04 §5). */
-    static final double THERMAL_VOLTAGE_V = 25.85e-3;
-
-    /**
-     * Hausse de tension acceptée sans limitation, en multiples de n·V_T (sans
-     * unité). Au-delà, la tangente est trop loin de l'exponentielle pour être fiable.
-     */
-    private static final double MAX_FREE_RISE = 2.0;
 
     public Diode {
         Objects.requireNonNull(anode, "anode");
@@ -60,10 +53,9 @@ public record Diode(Node anode, Node cathode, double saturationCurrentA,
 
     @Override
     public void stamp(MnaSystem system) {
-        double slopeV = slopeV();
-        double conductanceS = saturationCurrentA / slopeV * Math.exp(operatingPointV / slopeV);
-        // expm1(x) = exp(x) − 1, calculé sans perte de précision quand x est proche de 0.
-        double currentA = saturationCurrentA * Math.expm1(operatingPointV / slopeV);
+        Junction junction = junction();
+        double conductanceS = junction.conductanceS(operatingPointV);
+        double currentA = junction.currentA(operatingPointV);
 
         system.stampConductance(anode, cathode, conductanceS);
         // I_eq circule dans le même sens que I_D : de l'anode vers la cathode.
@@ -73,7 +65,7 @@ public record Diode(Node anode, Node cathode, double saturationCurrentA,
     @Override
     public Diode linearize(Solution solution) {
         return new Diode(anode, cathode, saturationCurrentA, emissionCoefficient,
-                limitRise(junctionVoltage(solution)));
+                junction().limitRiseV(operatingPointV, junctionVoltage(solution)));
     }
 
     @Override
@@ -81,38 +73,12 @@ public record Diode(Node anode, Node cathode, double saturationCurrentA,
         return Math.abs(junctionVoltage(solution) - operatingPointV);
     }
 
-    /**
-     * Limitation de jonction. Une tangente presque plate (diode bloquée) peut
-     * annoncer plusieurs volts aux bornes de la diode ; exp(5 V / 45 mV) vaut alors
-     * ~1e48. On avance donc seulement jusqu'à la tension où la <b>vraie</b>
-     * exponentielle fournit le courant prévu par la tangente :
-     * <pre>
-     *   exp(δ / nV_T) = 1 + Δ / nV_T    ⇒    δ = nV_T · ln(1 + Δ / nV_T)
-     * </pre>
-     * avec Δ la hausse demandée et δ la hausse accordée. Une baisse n'est jamais
-     * limitée : l'exponentielle y décroît, elle ne peut pas diverger.
-     *
-     * @param targetV tension de jonction demandée par la solution, en volts
-     * @return tension à utiliser pour la prochaine tangente, en volts
-     */
-    private double limitRise(double targetV) {
-        double slopeV = slopeV();
-        // En inverse, on mesure la hausse depuis 0 V : l'exponentielle est négligeable en dessous.
-        double startV = Math.max(operatingPointV, 0.0);
-        double riseV = targetV - startV;
-        if (riseV <= MAX_FREE_RISE * slopeV) {
-            return targetV;
-        }
-        return startV + slopeV * Math.log1p(riseV / slopeV); // log1p(x) = ln(1 + x)
-    }
-
     /** @return V(anode) − V(cathode) dans la solution, en volts */
     private double junctionVoltage(Solution solution) {
         return solution.voltage(anode) - solution.voltage(cathode);
     }
 
-    /** @return n·V_T en volts : hausse de tension qui multiplie le courant par e */
-    private double slopeV() {
-        return emissionCoefficient * THERMAL_VOLTAGE_V;
+    private Junction junction() {
+        return new Junction(saturationCurrentA, emissionCoefficient * Junction.THERMAL_VOLTAGE_V);
     }
 }

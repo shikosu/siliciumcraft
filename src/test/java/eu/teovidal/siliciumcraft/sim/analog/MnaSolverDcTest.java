@@ -151,6 +151,21 @@ class MnaSolverDcTest {
     }
 
     @Test
+    @DisplayName("Résistances de 1 TΩ à côté d'une source : très grandes, mais pas un circuit ouvert")
+    void hugeResistancesAreNotAnOpenCircuit() {
+        final double HUGE_OHM = 1.0e12;
+
+        Circuit circuit = new Circuit();
+        Node n1 = circuit.addNode();
+        Node n2 = circuit.addNode();
+        circuit.add(new VoltageSource(n1, Node.GROUND, 5.0));
+        circuit.add(new Resistor(n1, n2, HUGE_OHM));
+        circuit.add(new Resistor(n2, Node.GROUND, HUGE_OHM));
+
+        assertRelative(2.5, MnaSolver.solveDc(circuit).voltage(n2), "V2 = 5 V / 2");
+    }
+
+    @Test
     @DisplayName("Source de courant : le courant circule de « from » vers « to » dans la source")
     void currentSourceConvention() {
         final double SOURCE_A = 1.0e-3;

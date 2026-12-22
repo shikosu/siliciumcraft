@@ -10,7 +10,7 @@ import java.util.Map;
  * le système {@code G·x = b} puis le résout par décomposition LU avec pivot
  * partiel, écrite à la main (aucune dépendance externe).
  *
- * <p>Les composants non linéaires (diode) sont traités par la méthode de
+ * <p>Les composants non linéaires (diode, transistors) sont traités par la méthode de
  * Newton-Raphson, qui répète cette résolution. {@link #solveDc} traite le régime
  * continu ; le transitoire est dans {@link TransientSolver}, qui réutilise
  * {@link #solve}. Voir {@code docs/04-SIMULATION-ANALOGIQUE.md}.
@@ -18,14 +18,20 @@ import java.util.Map;
 public final class MnaSolver {
 
     /**
-     * Un pivot est jugé nul s'il vaut moins de ce seuil <b>relatif</b> (sans unité)
-     * multiplié par le plus grand coefficient de G. Une comparaison exacte avec 0
-     * ne suffit pas : à cause des arrondis, un sous-réseau flottant laisse un pivot
-     * résiduel de l'ordre de 1e-19 et non 0 exactement. En contrepartie, des
-     * résistances au-delà de ~1e11 Ω (conductance ~1e-11 S) ne sont pas distinguables
-     * d'un circuit ouvert.
+     * Un pivot est jugé nul s'il vaut moins de cette fraction (sans unité) des termes
+     * soustraits pour l'obtenir (décision D26). Une comparaison exacte avec 0 ne suffit
+     * pas : un {@code double} a ~16 chiffres significatifs, donc soustraire deux valeurs
+     * égales de l'ordre de 1e-3 laisse un résidu d'environ 1e-19, qui n'est que du bruit.
      */
-    static final double PIVOT_TOLERANCE_REL = 1.0e-12;
+    static final double PIVOT_NOISE_REL = 1.0e-12;
+
+    /**
+     * On garde le pivot diagonal s'il atteint cette fraction (sans unité) du plus grand
+     * candidat (décision D26 ; SPICE suit le même principe avec 1e-3). Dans une chaîne d'étages amplificateurs, le plus
+     * grand candidat est le g_m de l'étage <i>suivant</i> : le choisir à chaque fois mélange
+     * les étages et finit par noyer un circuit valide dans les erreurs d'arrondi.
+     */
+    static final double DIAGONAL_PREFERENCE_REL = 1.0e-9;
 
     /** Pas de temps passé à l'assemblage en régime continu : 0 s signifie « pas de dynamique ». */
     static final double DC_TIME_STEP_S = 0.0;
@@ -54,7 +60,7 @@ public final class MnaSolver {
     public static Solution solveDc(Circuit circuit) {
         // Copie de travail : solve() y met à jour les points de fonctionnement.
         List<Component> components = new ArrayList<>(circuit.components());
-        return solve(circuit.nodeCount(), components, circuit.voltageSources(), DC_TIME_STEP_S);
+        return solve(circuit.nodeCount(), components, circuit.voltageSources(), DC_TIME_STEP_S, 0.0);
     }
 
     /**
@@ -71,14 +77,15 @@ public final class MnaSolver {
      *                   linéarisée, qui sert de point de départ à l'appel suivant
      * @param sources    les sources de tension de {@code components}, dans le même ordre
      * @param timeStepS  pas de temps, ou {@link #DC_TIME_STEP_S} en régime continu
+     * @param timeS      instant à calculer, en secondes (valeur des sources variables)
      * @return la solution du circuit
      * @throws NonConvergenceException après {@link #MAX_NEWTON_ITERATIONS} itérations
      */
     static Solution solve(int nodeCount, List<Component> components,
-                          List<VoltageSource> sources, double timeStepS) {
+                          List<VoltageSource> sources, double timeStepS, double timeS) {
         double errorV = Double.NaN;
         for (int iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration++) {
-            Solution solution = solveLinearized(nodeCount, components, sources, timeStepS);
+            Solution solution = solveLinearized(nodeCount, components, sources, timeStepS, timeS);
             errorV = linearizeAround(solution, components);
             if (errorV < NEWTON_TOLERANCE_V) {
                 return solution;
@@ -106,8 +113,9 @@ public final class MnaSolver {
 
     /** Assemble puis résout une fois le système linéaire {@code G·x = b}. */
     private static Solution solveLinearized(int nodeCount, List<Component> components,
-                                            List<VoltageSource> sources, double timeStepS) {
-        MnaSystem system = new MnaSystem(nodeCount, sources.size(), timeStepS);
+                                            List<VoltageSource> sources, double timeStepS,
+                                            double timeS) {
+        MnaSystem system = new MnaSystem(nodeCount, sources, timeStepS, timeS);
 
         // Assemblage : chaque composant écrit son tampon, dans l'ordre de la liste.
         for (Component component : components) {
@@ -116,16 +124,15 @@ public final class MnaSolver {
 
         double[] x = solveLinear(system.matrix(), system.rhs());
 
-        // Relecture de x = [ V1 … Vn | i_1 … i_m ].
-        int nodeUnknowns = system.nodeUnknowns();
+        // Relecture de x : tensions des nœuds (masse comprise), puis courants des sources.
         Map<Node, Double> voltages = new HashMap<>();
-        voltages.put(Node.GROUND, 0.0);
-        for (int index = 1; index < nodeCount; index++) {
-            voltages.put(new Node(index), x[index - 1]);
+        for (int index = 0; index < nodeCount; index++) {
+            Node node = new Node(index);
+            voltages.put(node, system.nodeVoltage(x, node));
         }
         Map<VoltageSource, Double> currents = new HashMap<>();
         for (int j = 0; j < sources.size(); j++) {
-            currents.put(sources.get(j), x[nodeUnknowns + j]);
+            currents.put(sources.get(j), system.sourceCurrent(x, j));
         }
         return new Solution(voltages, currents);
     }
@@ -135,10 +142,10 @@ public final class MnaSolver {
      *
      * <p>Étapes :
      * <ol>
-     *   <li>Pour chaque colonne k : choisir comme <b>pivot</b> la ligne la plus
-     *       grande en valeur absolue (pivot partiel, pour limiter l'amplification
-     *       des erreurs d'arrondi) ;</li>
-     *   <li>si ce pivot est quasi nul : matrice singulière, on lève l'exception ;</li>
+     *   <li>Pour chaque colonne k : choisir le <b>pivot</b>. On garde la diagonale si elle
+     *       est assez grande ; sinon on prend la plus grande valeur absolue (pivot
+     *       partiel, pour limiter l'amplification des erreurs d'arrondi) ;</li>
+     *   <li>si ce pivot n'est qu'un résidu d'arrondi : matrice singulière, exception ;</li>
      *   <li>échanger la ligne du pivot avec la ligne k ;</li>
      *   <li>éliminer : pour chaque ligne i sous le pivot, calculer le multiplicateur
      *       {@code l = a[i][k] / a[k][k]}, le ranger dans {@code a[i][k]} (c'est le
@@ -155,7 +162,6 @@ public final class MnaSolver {
      */
     private static double[] solveLinear(double[][] a, double[] b) {
         int n = b.length;
-        double threshold = PIVOT_TOLERANCE_REL * maxAbs(a);
 
         // perm[i] = indice de la ligne d'origine, maintenant en position i
         // (mémorise les échanges de lignes, appliqués ensuite à b).
@@ -166,7 +172,8 @@ public final class MnaSolver {
 
         // ---- Factorisation : P·A = L·U --------------------------------------
         for (int k = 0; k < n; k++) {
-            // (1) pivot partiel : la plus grande valeur absolue de la colonne k, lignes k..n-1
+            // (1) pivot partiel : la plus grande valeur absolue de la colonne k, lignes k..n-1,
+            //     sauf si la diagonale convient déjà (voir DIAGONAL_PREFERENCE_REL)
             int pivotRow = k;
             double pivotAbs = Math.abs(a[k][k]);
             for (int i = k + 1; i < n; i++) {
@@ -176,9 +183,14 @@ public final class MnaSolver {
                     pivotRow = i;
                 }
             }
+            if (Math.abs(a[k][k]) >= DIAGONAL_PREFERENCE_REL * pivotAbs) {
+                pivotRow = k;
+                pivotAbs = Math.abs(a[k][k]);
+            }
 
             // (2) matrice singulière ? La forme « !(x > seuil) » traite aussi NaN comme nul :
             //     on ne renvoie jamais de NaN, on lève l'exception.
+            double threshold = PIVOT_NOISE_REL * subtractedMagnitude(a, pivotRow, k);
             if (!(pivotAbs > threshold)) {
                 throw new SingularMatrixException(k, pivotAbs, threshold);
             }
@@ -228,14 +240,16 @@ public final class MnaSolver {
         return x;
     }
 
-    /** @return le plus grand coefficient de la matrice en valeur absolue (0 si elle est vide) */
-    private static double maxAbs(double[][] a) {
-        double max = 0.0;
-        for (double[] row : a) {
-            for (double value : row) {
-                max = Math.max(max, Math.abs(value));
-            }
+    /**
+     * Ordre de grandeur des termes soustraits pour obtenir {@code a[row][k]}. L'élimination
+     * a calculé {@code a[row][k] = valeur d'origine − Σ l[row][j]·u[j][k]} pour j &lt; k ; les
+     * facteurs l et u sont encore rangés dans la matrice, il suffit de les relire.
+     */
+    private static double subtractedMagnitude(double[][] a, int row, int k) {
+        double magnitude = 0.0;
+        for (int j = 0; j < k; j++) {
+            magnitude += Math.abs(a[row][j] * a[j][k]);
         }
-        return max;
+        return magnitude;
     }
 }
