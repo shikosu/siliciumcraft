@@ -14,8 +14,10 @@ import eu.teovidal.siliciumcraft.sim.analog.Inductor;
 import eu.teovidal.siliciumcraft.sim.analog.MnaSolver;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.Solution;
+import eu.teovidal.siliciumcraft.sim.analog.Stress;
 import eu.teovidal.siliciumcraft.sim.analog.TransientSolver;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 
@@ -78,14 +80,17 @@ final class TestFixture {
     private final GateUnderTest gate;
     private final LogicFamily family;
     private final List<Component> staticParts = new ArrayList<>();
+    /** Limites des {@link #staticParts}, dans le même ordre. */
+    private final List<Ratings> staticRatings = new ArrayList<>();
     private final List<Capacitor> capacitors = new ArrayList<>();
     private int totalSteps;
 
     TestFixture(GateUnderTest gate, LogicFamily family) {
         this.gate = gate;
         this.family = family;
-        for (Component component : gate.circuit().components()) {
-            switch (component) {
+        List<Component> components = gate.circuit().components();
+        for (int i = 0; i < components.size(); i++) {
+            switch (components.get(i)) {
                 case Capacitor capacitor -> capacitors.add(capacitor);
                 case Mosfet mosfet -> {
                     staticParts.add(mosfet);
@@ -100,6 +105,9 @@ final class TestFixture {
                 case VoltageSource source -> throw unsupported("une source de tension");
                 case CurrentSource source -> throw unsupported("une source de courant");
                 case Inductor inductor -> throw unsupported("une bobine");
+            }
+            if (staticRatings.size() < staticParts.size()) {
+                staticRatings.add(gate.ratings().get(i));
             }
         }
         // Charge normalisée : la sortie pilote une entrée de la même porte.
@@ -155,6 +163,20 @@ final class TestFixture {
         Circuit circuit = new Circuit();
         Wiring wiring = wire(circuit, row, levels, load);
         return new Measurement(MnaSolver.solveDc(circuit), wiring, gate.output());
+    }
+
+    /** Refuse un circuit dont un composant grillerait si cet état durait. */
+    void requireSurvival(Measurement steady) {
+        for (int i = 0; i < staticParts.size(); i++) {
+            Stress stress = staticParts.get(i).stress(steady.solution());
+            if (staticRatings.get(i).isDestroyedBy(stress)) {
+                Ratings.Excess excess = staticRatings.get(i).worst(stress);
+                String unit = excess.quantity().unit();
+                throw new RejectedException(InventionReport.Reason.COMPONENT_BURNT, String.format(
+                        "Un composant grille : %.3g %s, pour %.3g %s au plus.",
+                        excess.value(), unit, excess.limit(), unit));
+            }
+        }
     }
 
     /** Mesure aux niveaux nominaux, sans charge. */

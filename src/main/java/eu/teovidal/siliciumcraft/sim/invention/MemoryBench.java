@@ -184,6 +184,7 @@ final class MemoryBench {
     InventionReport run() {
         List<Phase> phases = play(fixture.nominalLevels(), OutputLoad.NONE, always -> true);
         for (Phase phase : phases) {
+            fixture.requireSurvival(phase.end());
             if (!family.isLow(phase.outputV()) && !family.isHigh(phase.outputV())) {
                 throw new RejectedException(Reason.INVALID_LEVEL, String.format(
                         "Pendant la séquence, la sortie vaut %.2f V. En %s, il faut moins de %.2f V ou"
@@ -222,7 +223,7 @@ final class MemoryBench {
                     OutputLoad.NONE, fixture.leakageS()).end().outputV();
             if (!(high ? family.isHigh(heldV) : family.isLow(heldV))) {
                 throw new RejectedException(Reason.UNKNOWN_FUNCTION, "La mémoire s'efface toute seule :"
-                        + " son état n'est qu'une charge dans un condensateur. Reboucle la sortie pour"
+                        + " son état n'est qu'une charge dans un condensateur. Rebouclez la sortie pour"
                         + " qu'il s'entretienne.");
             }
         }

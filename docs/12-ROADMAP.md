@@ -42,8 +42,8 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 
 ## Phase 3 — Éditeur logique (MVP)
 
-- [ ] Modèle `LogicDesign` + Codec, sous-circuits
-- [ ] Écran d'édition logique, bus
+- [x] Modèle `LogicDesign` + Codec, sous-circuits
+- [x] Écran d'édition logique, bus
 - [x] `EventSimulator` (0, 1, X, Z)
 - [x] `TimingAnalyzer` : chemin critique, f_max
 - [x] Détection des boucles combinatoires et de la récursion

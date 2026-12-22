@@ -33,4 +33,11 @@ public record Resistor(Node a, Node b, double ohms) implements Component {
     public void stamp(MnaSystem system) {
         system.stampConductance(a, b, 1.0 / ohms);
     }
+
+    @Override
+    public Stress stress(Solution solution) {
+        double voltageV = Math.abs(solution.voltage(a) - solution.voltage(b));
+        double currentA = voltageV / ohms;
+        return new Stress(voltageV * currentA, currentA, voltageV, 0.0);
+    }
 }

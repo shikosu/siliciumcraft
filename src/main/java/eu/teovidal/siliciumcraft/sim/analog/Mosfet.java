@@ -99,4 +99,15 @@ public record Mosfet(Node gate, Node drain, Node source, MosfetModel model,
         double maxStepV = FREE_STEP_V + Math.abs(fromV);
         return fromV + Math.clamp(targetV - fromV, -maxStepV, maxStepV);
     }
+
+    /** P = |V_DS|·I_D. La grille est isolée par un oxyde très fin : |V_GS| a sa propre limite. */
+    @Override
+    public Stress stress(Solution solution) {
+        double sign = model.channel().sign();
+        double vgs = sign * (solution.voltage(gate) - solution.voltage(source));
+        double vds = sign * (solution.voltage(drain) - solution.voltage(source));
+        double currentA = vds >= 0.0 ? model.tangentAt(vgs, vds).drainCurrentA()
+                : model.tangentAt(vgs - vds, -vds).drainCurrentA(); // drain et source échangés
+        return new Stress(Math.abs(vds) * currentA, currentA, Math.abs(vds), Math.abs(vgs));
+    }
 }

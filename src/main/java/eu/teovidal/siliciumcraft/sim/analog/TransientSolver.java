@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -118,6 +119,11 @@ public final class TransientSolver {
         }
         components = next;
         return solution;
+    }
+
+    /** @return les composants dans leur état courant, dans l'ordre du circuit */
+    public List<Component> components() {
+        return Collections.unmodifiableList(components);
     }
 
     /** @return l'instant atteint, en secondes (0 avant le premier pas) */

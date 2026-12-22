@@ -25,4 +25,10 @@ public sealed interface Component
      * @param system système en cours d'assemblage
      */
     void stamp(MnaSystem system);
+
+    /**
+     * Ce que le composant subit dans cette solution. Un composant à mémoire doit être dans son état
+     * à la fin du pas qui a donné la solution.
+     */
+    Stress stress(Solution solution);
 }

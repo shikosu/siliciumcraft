@@ -28,4 +28,9 @@ public record CurrentSource(Node from, Node to, double amps) implements Componen
     public void stamp(MnaSystem system) {
         system.stampCurrentSource(from, to, amps);
     }
+
+    @Override
+    public Stress stress(Solution solution) {
+        return Stress.NONE;
+    }
 }

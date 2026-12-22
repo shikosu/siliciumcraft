@@ -58,4 +58,10 @@ public record Capacitor(Node a, Node b, double farads, double voltageV)
     public Capacitor advance(Solution solution, double timeStepS) {
         return new Capacitor(a, b, farads, solution.voltage(a) - solution.voltage(b));
     }
+
+    /** Un condensateur idéal ne chauffe pas : seule sa tension compte. */
+    @Override
+    public Stress stress(Solution solution) {
+        return new Stress(0.0, 0.0, Math.abs(solution.voltage(a) - solution.voltage(b)), 0.0);
+    }
 }

@@ -31,7 +31,7 @@ La conception complète est dans `docs/`. En cas de doute sur un comportement, l
 | Décisions et questions ouvertes | `docs/13-DECISIONS.md` |
 | Glossaire | `docs/GLOSSAIRE.md` |
 
-**Phase actuelle : phase 3** (éditeur logique, jusqu'au MVP). Les phases 0 à 2 sont terminées (voir `docs/12-ROADMAP.md`).
+**Phase actuelle : phase 4** (PCB dans le monde). Les phases 0 à 3 sont codées ; la partie de démonstration du MVP reste à jouer (voir `docs/12-ROADMAP.md`).
 
 ## Stack technique
 

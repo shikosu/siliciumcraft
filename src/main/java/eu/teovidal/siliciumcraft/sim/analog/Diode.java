@@ -81,4 +81,12 @@ public record Diode(Node anode, Node cathode, double saturationCurrentA,
     private Junction junction() {
         return new Junction(saturationCurrentA, emissionCoefficient * Junction.THERMAL_VOLTAGE_V);
     }
+
+    /** En direct, la diode chauffe ; en inverse, elle bloque la tension jusqu'au claquage. */
+    @Override
+    public Stress stress(Solution solution) {
+        double voltageV = junctionVoltage(solution);
+        double currentA = junction().currentA(voltageV);
+        return new Stress(voltageV * currentA, Math.abs(currentA), Math.max(0.0, -voltageV), 0.0);
+    }
 }

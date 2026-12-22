@@ -245,6 +245,28 @@ public final class SchematicEditor implements SheetEditing {
         return false;
     }
 
+    /**
+     * Retire un composant grillé, et les sondes qui ne touchent plus rien. Le reste de la sélection
+     * est conservé. Annulable, comme un effacement.
+     *
+     * @return {@code false} si ce composant n'est plus sur le schéma
+     */
+    public boolean burn(Part part) {
+        int index = design().parts().indexOf(part);
+        if (index < 0) {
+            return false;
+        }
+        List<Part> parts = new ArrayList<>(design().parts());
+        parts.remove(index);
+        SchematicDesign rest = design().withParts(parts);
+        boolean done = commit(rest.withProbes(
+                rest.probes().stream().filter(probe -> touches(rest, probe)).toList()));
+        // Les composants suivants ont reculé d'un rang.
+        selection.set(selection.parts().stream().filter(i -> i != index)
+                .map(i -> i > index ? i - 1 : i).toList(), selection.wires());
+        return done;
+    }
+
     /** Supprime la sélection, et les sondes qui ne touchent plus rien. */
     @Override
     public boolean delete() {

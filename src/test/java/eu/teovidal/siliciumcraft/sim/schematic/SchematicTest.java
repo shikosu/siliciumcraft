@@ -12,6 +12,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.invention.InventionBench;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
 import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
@@ -149,6 +150,28 @@ class SchematicTest {
         double stoppedS = session.latest().timeS();
         Thread.sleep(100);
         assertEquals(stoppedS, session.latest().timeS(), "le temps simulé n'avance plus");
+    }
+
+    /*
+     * 1 Ω sous 5 V : 25 W, cent fois la limite. L'aperçu à 1 ms/div tourne 100 fois au ralenti : sans
+     * la chaleur du temps réel, il faudrait attendre 28 s ; avec elle, un peu plus d'une seconde.
+     */
+    @Test
+    @DisplayName("Aperçu : une résistance de 1 Ω sous 5 V grille, et l'aperçu dit laquelle")
+    void previewBurnsOverloadedResistor() throws InterruptedException {
+        SchematicDesign design = design(List.of(part("dc_source", "V1", 0, 0),
+                part("resistor", "R1", 2, -2, Map.of("ohms", 1.0)), part("ground", "GND", 4, -2),
+                part("ground", "GND", 0, 2)), List.of());
+        try (PreviewSession session = new PreviewSession()) {
+            session.start(1, CircuitExtractor.forPreview(design), List.of(), TimeBase.DEFAULT);
+            PreviewSnapshot photo = await(session, snapshot -> snapshot.burn().isPresent());
+
+            PreviewSnapshot.Burn burn = photo.burn().orElseThrow();
+            assertEquals("R1", burn.part().ref());
+            assertEquals(Ratings.Quantity.POWER, burn.excess().quantity());
+            assertEquals(25.0, burn.excess().value(), 0.01);
+            assertTrue(photo.heat().get(burn.part()) >= Ratings.DESTRUCTION);
+        }
     }
 
     @Test

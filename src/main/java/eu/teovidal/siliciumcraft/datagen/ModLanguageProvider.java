@@ -204,6 +204,8 @@ class ModLanguageProvider extends LanguageProvider {
                     "La sortie ne peut pas piloter une seule entrée de la même porte");
             case TOO_SLOW -> text(key, "The output does not settle in time",
                     "La sortie ne se stabilise pas à temps");
+            case COMPONENT_BURNT -> text(key, "A component exceeds its ratings and burns",
+                    "Un composant dépasse ses limites et grille");
         }
     }
 

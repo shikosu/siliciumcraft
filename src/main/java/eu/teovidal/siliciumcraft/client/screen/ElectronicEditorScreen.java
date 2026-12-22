@@ -10,10 +10,10 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
 
-
 import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
 import eu.teovidal.siliciumcraft.client.canvas.SiValue;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
@@ -61,6 +61,13 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private static final int NEGATIVE_VOLTS = 0xC060FF;
     private static final int MIDDLE_VOLTS = 0xC9CDB4;
 
+    /** Un composant sain est gris clair ; il rougit en chauffant. */
+    private static final int WARM = 0xFFC24A;
+    private static final int RED_HOT = 0xFF3B1F;
+
+    /** Au-delà de ce multiple de la limite, la valeur exacte n'a plus de sens (sans unité). */
+    private static final double ABSURD_RATIO = 1.0e3;
+
     private record ValueField(ParamSpec param, EditBox box, String initial) {
     }
 
@@ -79,6 +86,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private List<ErcIssue> issues = List.of();
 
     private String placeKind = "";
+    /** Composants en train de brûler : déjà retirés du schéma, encore visibles un instant. */
+    private final List<BurnEffect> burning = new ArrayList<>();
 
     // ---- Widgets --------------------------------------------------------------------
     private Button familyButton;
@@ -224,6 +233,36 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         } else {
             session.start(revision, CircuitExtractor.forPreview(design), design.probes(), timeBase);
         }
+    }
+
+    /** Vingt fois par seconde : retire le composant que l'aperçu vient de voir griller. */
+    @Override
+    public void tick() {
+        burning.removeIf(BurnEffect::isOver);
+        if (drag != Drag.NONE) {
+            return; // on ne change pas le schéma sous un glissé : ce sera au relâchement
+        }
+        snapshot().flatMap(PreviewSnapshot::burn).filter(burn -> editor.burn(burn.part()))
+                .ifPresent(burn -> {
+                    burning.add(new BurnEffect(burn.part(), burn.excess().quantity().isBreakdown()));
+                    burning.getLast().playSound();
+                    say(burnText(burn), ERROR);
+                    refresh();
+                });
+    }
+
+    /** « R1 a grillé : 2,5 W pour 250 mW au plus. » */
+    private static Component burnText(PreviewSnapshot.Burn burn) {
+        var excess = burn.excess();
+        String unit = excess.quantity().unit();
+        // Une source idéale sur une diode donne des puissances absurdes : on borne ce qu'on écrit.
+        boolean absurd = excess.value() > ABSURD_RATIO * excess.limit();
+        String value = (absurd ? "> " : "") + EngineeringFormat.format(
+                absurd ? ABSURD_RATIO * excess.limit() : excess.value(), unit, InventionReportScreen.locale());
+        return Component.translatable(excess.quantity().isBreakdown()
+                        ? "screen.siliciumcraft.editor.broke_down" : "screen.siliciumcraft.editor.burnt",
+                burn.part().ref(), value,
+                EngineeringFormat.format(excess.limit(), unit, InventionReportScreen.locale()));
     }
 
     private Optional<PreviewSnapshot> snapshot() {
@@ -456,6 +495,11 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                 : blend(MIDDLE_VOLTS, HIGH_VOLTS, ratio * 2 - 1));
     }
 
+    private static int heatColor(double heat) {
+        return 0xFF000000 | (heat < 1 ? blend(SYMBOL & 0xFFFFFF, WARM, heat)
+                : blend(WARM, RED_HOT, Math.min(1, heat - 1)));
+    }
+
     private static int blend(int from, int to, double t) {
         int color = 0;
         for (int shift = 0; shift <= 16; shift += 8) {
@@ -536,8 +580,12 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
             for (int i = 0; i < sheet.parts().size(); i++) {
                 Part part = sheet.parts().get(i);
                 boolean chosen = chosenParts.contains(i);
+                double heat = values.map(p -> p.heat().getOrDefault(part, 0.0)).orElse(0.0);
                 painter.symbol(part, view.screenX(part.x()), view.screenY(part.y()), step,
-                        chosen ? SELECTION : SYMBOL);
+                        heat > 0 ? heatColor(heat) : chosen ? SELECTION : SYMBOL);
+                if (heat > 1) { // au-delà de sa limite permanente
+                    BurnEffect.drawSmoke(painter, view.screenX(part.x()), view.screenY(part.y()), step);
+                }
                 label(painter, part, chosen ? SELECTION : LABEL);
             }
             ends.forEach((point, count) -> {
@@ -545,6 +593,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                         ? netVolts(values, map.netAt(point).getAsInt()) : Double.NaN;
                 drawEnd(painter, point, count, Double.isNaN(v) ? WIRE : voltageColor(v, volts));
             });
+            burning.forEach(effect -> effect.draw(painter, view));
             drawProbes(painter, sheet);
             drawPreview(painter, mouseX, mouseY, cursor, over);
             for (ErcIssue issue : found) {
@@ -694,9 +743,34 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                 }
                 graphics.drawString(font, text, x, propertyWidgets.get(i).getY() - 9, TEXT, false);
             }
+            drawRatings(graphics, kind.ratings(), x);
             return;
         }
         drawHelp(graphics, y, "screen.siliciumcraft.editor.help_text");
+    }
+
+    /** Limites du composant, en bas du panneau : au-delà, il grille. */
+    private void drawRatings(GuiGraphics graphics, Ratings ratings, int x) {
+        List<String> lines = new ArrayList<>();
+        addRating(lines, "P", ratings.powerW(), "W");
+        addRating(lines, "I", ratings.currentA(), "A");
+        addRating(lines, "U", ratings.voltageV(), "V");
+        addRating(lines, shownPart.kind().endsWith("mos") ? "|V_GS|" : "V_EB", ratings.controlV(), "V");
+        if (lines.isEmpty()) {
+            return;
+        }
+        int y = height - STATUS - 4 - 9 * lines.size();
+        graphics.drawString(font, Component.translatable("screen.siliciumcraft.editor.ratings"), x, y - 10,
+                SELECTION, false);
+        for (int i = 0; i < lines.size(); i++) {
+            graphics.drawString(font, lines.get(i), x, y + 9 * i, DIM_TEXT, false);
+        }
+    }
+
+    private static void addRating(List<String> lines, String symbol, double limit, String unit) {
+        if (Double.isFinite(limit)) {
+            lines.add(symbol + " ≤ " + EngineeringFormat.format(limit, unit, InventionReportScreen.locale()));
+        }
     }
 
     private void drawScopeHeader(GuiGraphics graphics, Optional<PreviewSnapshot> photo) {

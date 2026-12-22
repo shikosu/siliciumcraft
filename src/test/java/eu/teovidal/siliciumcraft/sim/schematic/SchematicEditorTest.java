@@ -205,6 +205,25 @@ class SchematicEditorTest {
     }
 
     @Test
+    @DisplayName("Composant grillé : retiré seul, sélection conservée, annulable")
+    void burntPartIsRemoved() {
+        SchematicEditor editor = new SchematicEditor(SchematicDesign.EMPTY);
+        editor.place("resistor", new GridPoint(0, 0), Orientation.R0);
+        editor.place("diode", new GridPoint(10, 0), Orientation.R0);
+        editor.place("capacitor", new GridPoint(20, 0), Orientation.R0);
+        SchematicDesign before = editor.design();
+        Part resistor = before.parts().get(0);
+        editor.selectPart(2);
+
+        assertTrue(editor.burn(resistor));
+        assertEquals(before.parts().subList(1, 3), editor.design().parts());
+        assertEquals("capacitor", editor.design().parts().get(editor.singlePart().getAsInt()).kind());
+        assertFalse(editor.burn(resistor), "déjà parti");
+        editor.undo();
+        assertEquals(before, editor.design());
+    }
+
+    @Test
     @DisplayName("La limite de composants est respectée")
     void respectsLimits() {
         SchematicEditor editor = empty();

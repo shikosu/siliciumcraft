@@ -2,9 +2,11 @@ package eu.teovidal.siliciumcraft.sim.schematic;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -13,6 +15,7 @@ import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.analog.Solution;
+import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
 import eu.teovidal.siliciumcraft.sim.analog.TransientSolver;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -31,6 +34,10 @@ public final class PreviewSession implements AutoCloseable {
     /** Période de publication, en millisecondes : environ 50 images par seconde. */
     private static final long PUBLISH_PERIOD_MS = 20;
     private static final double NS_PER_S = 1.0e9;
+    /** Fenêtre de mesure de la charge thermique, en divisions : un demi-écran d'oscilloscope. */
+    private static final int HEAT_WINDOW_DIVISIONS = TimeBase.DIVISIONS / 2;
+    /** Échauffement à partir duquel un composant est signalé, en fraction de sa limite. */
+    private static final double WARM = 0.5;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "SiliciumCraft preview");
@@ -40,7 +47,8 @@ public final class PreviewSession implements AutoCloseable {
     private Future<?> running;
     /** {@code volatile} : le fil de l'écran voit toujours la dernière photo publiée. */
     private volatile PreviewSnapshot latest =
-            new PreviewSnapshot(0, 0.0, 0.0, new double[0], List.of(), Optional.empty());
+            new PreviewSnapshot(0, 0.0, 0.0, new double[0], List.of(), Map.of(),
+                    Optional.empty(), Optional.empty());
 
     /**
      * Remplace la simulation en cours par une nouvelle, qui repart de t = 0.
@@ -79,11 +87,13 @@ public final class PreviewSession implements AutoCloseable {
         private final ExtractedCircuit circuit;
         private final List<Channel> channels = new ArrayList<>();
         private final TimeBase timeBase;
+        private final StressMonitor stress;
 
         Run(int revision, ExtractedCircuit circuit, List<GridPoint> probes, TimeBase timeBase) {
             this.revision = revision;
             this.circuit = circuit;
             this.timeBase = timeBase;
+            this.stress = new StressMonitor(circuit.ratings());
             for (GridPoint probe : probes) {
                 channels.add(new Channel(circuit.ammeterAt(probe).orElse(null),
                         circuit.nodeAt(probe).orElse(null)));
@@ -99,6 +109,8 @@ public final class PreviewSession implements AutoCloseable {
             TransientSolver solver = new TransientSolver(circuit.circuit(), timeStepS);
             double targetSpeed = Math.min(1.0, timeBase.divisionS() / MIN_DIVISION_REAL_S);
             Solution solution = null;
+            int windowSteps = HEAT_WINDOW_DIVISIONS * TimeBase.STEPS_PER_DIVISION;
+            int stepsInWindow = 0;
             long publishedNs = System.nanoTime();
             double publishedS = 0.0;
             try {
@@ -111,7 +123,13 @@ public final class PreviewSession implements AutoCloseable {
                         for (Channel channel : channels) {
                             channel.record(solution);
                         }
+                        stress.record(solver.components(), solution, timeStepS);
+                        if (++stepsInWindow == windowSteps) {
+                            stress.endWindow();
+                            stepsInWindow = 0;
+                        }
                     } while (solver.timeS() < goalS && System.nanoTime() < deadlineNs
+                            && stress.destroyed().isEmpty()
                             && !Thread.currentThread().isInterrupted());
 
                     long waitMs = (deadlineNs - System.nanoTime()) / 1_000_000;
@@ -119,8 +137,14 @@ public final class PreviewSession implements AutoCloseable {
                         Thread.sleep(waitMs);
                     }
                     long nowNs = System.nanoTime();
-                    double speed = (solver.timeS() - publishedS) / ((nowNs - publishedNs) / NS_PER_S);
-                    publish(solver.timeS(), speed, solution, Optional.empty());
+                    double elapsedS = (nowNs - publishedNs) / NS_PER_S;
+                    double simulatedS = solver.timeS() - publishedS;
+                    // La simulation est au ralenti, pas la chaleur.
+                    stress.hold(Math.max(0.0, elapsedS - simulatedS));
+                    publish(solver.timeS(), simulatedS / elapsedS, solution, Optional.empty());
+                    if (stress.destroyed().isPresent()) {
+                        return; // l'éditeur retire le composant et relance la simulation
+                    }
                     publishedNs = nowNs;
                     publishedS = solver.timeS();
                 }
@@ -143,8 +167,24 @@ public final class PreviewSession implements AutoCloseable {
             }
             if (!Thread.currentThread().isInterrupted()) {
                 latest = new PreviewSnapshot(revision, timeS, speed, netVolts,
-                        channels.stream().map(Channel::trace).toList(), issue);
+                        channels.stream().map(Channel::trace).toList(), warmParts(), burn(), issue);
             }
+        }
+
+        private Map<Part, Double> warmParts() {
+            Map<Part, Double> warm = new HashMap<>();
+            for (int i = 0; i < circuit.origins().size(); i++) {
+                if (stress.heat(i) >= WARM) {
+                    warm.merge(circuit.origins().get(i), stress.heat(i), Math::max);
+                }
+            }
+            return Map.copyOf(warm);
+        }
+
+        private Optional<PreviewSnapshot.Burn> burn() {
+            OptionalInt destroyed = stress.destroyed();
+            return destroyed.isEmpty() ? Optional.empty() : Optional.of(new PreviewSnapshot.Burn(
+                    circuit.origins().get(destroyed.getAsInt()), stress.worst(destroyed.getAsInt())));
         }
     }
 

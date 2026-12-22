@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.invention;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -7,6 +8,7 @@ import java.util.Set;
 
 import eu.teovidal.siliciumcraft.sim.analog.Circuit;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 
 /**
  * Circuit du joueur posé sur le banc de test, avec le rôle de ses broches. La masse est
@@ -16,8 +18,10 @@ import eu.teovidal.siliciumcraft.sim.analog.Node;
  * @param inputs  broches d'entrée, dans l'ordre (1 à 4)
  * @param output  broche de sortie
  * @param supply  broche VCC
+ * @param ratings limites de chaque composant du circuit, dans le même ordre
  */
-public record GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Node supply) {
+public record GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Node supply,
+                            List<Ratings> ratings) {
 
     /** Nombre maximal d'entrées d'une porte (docs/05). */
     public static final int MAX_INPUTS = 4;
@@ -27,6 +31,10 @@ public record GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Nod
         Objects.requireNonNull(output, "output");
         Objects.requireNonNull(supply, "supply");
         inputs = List.copyOf(inputs);
+        ratings = List.copyOf(ratings);
+        if (ratings.size() != circuit.components().size()) {
+            throw new IllegalArgumentException("Il faut des limites pour chaque composant");
+        }
         if (inputs.isEmpty() || inputs.size() > MAX_INPUTS) {
             throw new IllegalArgumentException(
                     "Une porte a de 1 à " + MAX_INPUTS + " entrées, pas " + inputs.size());
@@ -38,5 +46,11 @@ public record GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Nod
             throw new IllegalArgumentException(
                     "Deux broches sont reliées entre elles, ou une broche est reliée à la masse");
         }
+    }
+
+    /** Circuit dont les composants sont indestructibles. */
+    public GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Node supply) {
+        this(circuit, inputs, output, supply,
+                Collections.nCopies(circuit.components().size(), Ratings.NONE));
     }
 }

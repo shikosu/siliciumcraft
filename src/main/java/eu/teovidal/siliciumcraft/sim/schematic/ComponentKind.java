@@ -6,6 +6,7 @@ import java.util.function.Function;
 
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.Stroke;
 
@@ -20,10 +21,11 @@ import eu.teovidal.siliciumcraft.sim.sheet.Stroke;
  * @param params    paramètres réglables
  * @param symbol    dessin, qui peut dépendre des paramètres (interrupteur ouvert ou fermé)
  * @param model     modèle électrique
+ * @param ratings   limites au-delà desquelles il grille ; {@link Ratings#NONE} s'il est indestructible
  */
 public record ComponentKind(String id, String refPrefix, Role role, List<Pin> pins,
                             List<ParamSpec> params, Function<Part, List<Stroke>> symbol,
-                            SimModel model) {
+                            SimModel model, Ratings ratings) {
 
     public ComponentKind {
         pins = List.copyOf(pins);

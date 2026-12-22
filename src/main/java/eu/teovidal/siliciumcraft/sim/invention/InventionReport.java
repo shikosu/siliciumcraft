@@ -49,6 +49,8 @@ public sealed interface InventionReport {
         /** La sortie ne peut même pas piloter une entrée de la même porte. */
         NO_FAN_OUT,
         /** La sortie ne se stabilise pas à temps après un changement d'entrée. */
-        TOO_SLOW
+        TOO_SLOW,
+        /** Un composant dépasse ses limites et grille pendant l'essai. */
+        COMPONENT_BURNT
     }
 }

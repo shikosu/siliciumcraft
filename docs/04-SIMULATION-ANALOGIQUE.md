@@ -172,6 +172,16 @@ Un tick dure 50 ms, et tout le serveur le partage. Avec un budget de 1 ms par ca
 - **ERC** (contrôle des règles électriques) : nœud flottant, source de tension en court-circuit, broche non connectée.
 - **Mise en garde** : composant hors de ses limites (puissance, V_max) → il grille en simulation, et donc aussi dans le monde.
 
+### Quand un composant grille
+
+La chaleur suit la même équation qu'un circuit RC (`Ratings`, `StressMonitor`) :
+
+```
+charge = max(P / P_max, (I / I_max)²)        dx/dt = (charge − x) / τ
+```
+
+x = 1 est la limite permanente, x = 2 la destruction. Sous une charge constante c > 2, la mort arrive à t = τ·ln(c / (c − 2)) : 3,1 s pour une résistance de 1/4 W qui dissipe 2,5 W (c = 10, τ = 14 s). Une tension trop élevée claque le composant immédiatement.
+
 ## 9. Plan de validation (phase 0)
 
 | Test | Circuit | Grandeur vérifiée | Tolérance |

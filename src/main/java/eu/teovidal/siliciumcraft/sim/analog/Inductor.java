@@ -60,4 +60,10 @@ public record Inductor(Node a, Node b, double henrys, double currentA)
         double voltageV = solution.voltage(a) - solution.voltage(b);
         return new Inductor(a, b, henrys, currentA + timeStepS / henrys * voltageV);
     }
+
+    /** Une bobine idéale ne dissipe rien : c'est son courant maximal qui dit quand le fil chauffe. */
+    @Override
+    public Stress stress(Solution solution) {
+        return new Stress(0.0, Math.abs(currentA), 0.0, 0.0);
+    }
 }

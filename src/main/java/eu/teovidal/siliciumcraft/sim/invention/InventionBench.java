@@ -66,7 +66,7 @@ public final class InventionBench {
             return rejected.report();
         } catch (SingularMatrixException noSolution) {
             return new InventionReport.Rejected(Reason.NO_SOLUTION, switch (noSolution.kind()) {
-                case FLOATING_NODES -> "Une partie du circuit n'est reliée à rien : cherche une"
+                case FLOATING_NODES -> "Une partie du circuit n'est reliée à rien : cherchez une"
                         + " broche en l'air.";
                 case VOLTAGE_SOURCE_LOOP -> "Court-circuit : une broche est reliée directement à"
                         + " une autre ou à la masse.";
@@ -107,8 +107,8 @@ public final class InventionBench {
 
     static RejectedException noNoiseMargin(double lowV, double highV) {
         return new RejectedException(Reason.NO_NOISE_MARGIN, String.format("Marge de bruit insuffisante :"
-                + " NM_L = %.2f V, NM_H = %.2f V. Une porte doit régénérer ses niveaux : essaie d'ajouter"
-                + " deux inverseurs en sortie.", lowV, highV));
+                + " NM_L = %.2f V, NM_H = %.2f V. Une porte doit régénérer ses niveaux : ajoutez par"
+                + " exemple deux inverseurs en sortie.", lowV, highV));
     }
 
     /** @return la durée en picosecondes, au moins 1 */
@@ -144,7 +144,9 @@ public final class InventionBench {
     }
 
     private double nominalOutput(int row, Pull pull) {
-        return fixture.measure(row, fixture.nominalLevels(), new OutputLoad(pull, 0.0)).outputV();
+        Measurement steady = fixture.measure(row, fixture.nominalLevels(), new OutputLoad(pull, 0.0));
+        fixture.requireSurvival(steady);
+        return steady.outputV();
     }
 
     /** Vérifie que toute la table tient encore avec d'autres niveaux d'entrée. */

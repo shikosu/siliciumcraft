@@ -9,6 +9,7 @@ import java.util.OptionalInt;
 import eu.teovidal.siliciumcraft.sim.analog.Circuit;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
@@ -23,13 +24,15 @@ import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
  * @param nets      équipotentielles du dessin
  * @param nodeOfNet nœud de chaque équipotentielle ; absent si aucun composant n'y est relié
  * @param origins   composant du schéma à l'origine de chaque composant du circuit, dans le même ordre
+ * @param ratings   limites de chaque composant du circuit, dans le même ordre
  */
 public record ExtractedCircuit(Circuit circuit, NetMap nets, Map<Integer, Node> nodeOfNet,
-                               List<Part> origins) {
+                               List<Part> origins, List<Ratings> ratings) {
 
     public ExtractedCircuit {
         nodeOfNet = Map.copyOf(nodeOfNet);
         origins = List.copyOf(origins);
+        ratings = List.copyOf(ratings);
     }
 
     /** @return le nœud électrique visible en ce point de la feuille */

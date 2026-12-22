@@ -15,6 +15,7 @@ import eu.teovidal.siliciumcraft.sim.analog.Circuit;
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.analog.Waveform;
 import eu.teovidal.siliciumcraft.sim.invention.GateUnderTest;
@@ -49,6 +50,7 @@ public final class CircuitExtractor {
     private final Circuit circuit = new Circuit();
     private final Map<Integer, Node> nodeOfNet = new HashMap<>();
     private final List<Part> origins = new ArrayList<>();
+    private final List<Ratings> ratings = new ArrayList<>();
 
     private CircuitExtractor(SchematicDesign design, boolean bench) {
         this.family = LogicFamily.byName(design.family()).orElse(LogicFamily.CMOS_5V);
@@ -80,7 +82,7 @@ public final class CircuitExtractor {
         extractor.addPortSources();
         extractor.addInputCapacitances();
         return new ExtractedCircuit(extractor.circuit, extractor.nets, extractor.nodeOfNet,
-                extractor.origins);
+                extractor.origins, extractor.ratings);
     }
 
     /**
@@ -139,14 +141,16 @@ public final class CircuitExtractor {
             };
             if (present) {
                 List<Node> pins = kind.pins().stream().map(pin -> nodeOf(part, pin)).toList();
-                kind.model().build(part, pins).forEach(component -> add(component, part));
+                kind.model().build(part, pins)
+                        .forEach(component -> add(component, part, kind.ratings()));
             }
         });
     }
 
-    private void add(Component component, Part origin) {
+    private void add(Component component, Part origin, Ratings limits) {
         circuit.add(component);
         origins.add(origin);
+        ratings.add(limits);
     }
 
     /** Une source par nom de broche, même si la broche est posée plusieurs fois. */
@@ -158,7 +162,7 @@ public final class CircuitExtractor {
                 Waveform waveform = kind.role() == Role.SUPPLY
                         ? new Waveform.Constant(family.supplyV()) : inputWaveform(part);
                 add(new VoltageSource(nodeOf(part, kind.pins().getFirst()), Node.GROUND, waveform),
-                        part);
+                        part, Ratings.NONE);
             }
         });
     }
@@ -184,7 +188,7 @@ public final class CircuitExtractor {
             };
             if (!input.isGround()) {
                 add(new Capacitor(input, Node.GROUND, InventionBench.INPUT_CAPACITANCE_F),
-                        origins.get(i));
+                        origins.get(i), Ratings.NONE);
             }
         }
     }
@@ -227,6 +231,6 @@ public final class CircuitExtractor {
         }
         int inputCount = inputs.size();
         return new GateUnderTest(circuit, nodes.subList(0, inputCount), nodes.get(inputCount),
-                nodes.get(inputCount + 1));
+                nodes.get(inputCount + 1), ratings);
     }
 }

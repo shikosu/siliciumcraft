@@ -94,4 +94,27 @@ public record Bjt(Node base, Node collector, Node emitter, BjtModel model,
         Junction junction = new Junction(model.saturationCurrentA(), Junction.THERMAL_VOLTAGE_V);
         return sign * junction.limitRiseV(sign * fromV, sign * targetV);
     }
+
+    /**
+     * P = V_BE·I_BE + V_BC·I_BC + V_CE·I_transport, somme sur les trois branches du modèle. En
+     * inverse, la jonction base-émetteur claque à quelques volts : c'est la tension de commande.
+     */
+    @Override
+    public Stress stress(Solution solution) {
+        double sign = model.polarity().sign();
+        double vbe = sign * (solution.voltage(base) - solution.voltage(emitter));
+        double vbc = sign * (solution.voltage(base) - solution.voltage(collector));
+        double emitterDiodeA = diode(model.forwardGain()).currentA(vbe);
+        double collectorDiodeA = diode(model.reverseGain()).currentA(vbc);
+        double transportA = diode(1.0).currentA(vbe) - diode(1.0).currentA(vbc)
+                - Junction.GMIN_S * (vbe - vbc);
+        double vce = vbe - vbc;
+        return new Stress(vbe * emitterDiodeA + vbc * collectorDiodeA + vce * transportA,
+                Math.abs(transportA - collectorDiodeA), Math.abs(vce), Math.max(0.0, -vbe));
+    }
+
+    /** Jonction dont le courant est {@code gain} fois plus petit que le courant commandé. */
+    private Junction diode(double gain) {
+        return new Junction(model.saturationCurrentA() / gain, Junction.THERMAL_VOLTAGE_V);
+    }
 }

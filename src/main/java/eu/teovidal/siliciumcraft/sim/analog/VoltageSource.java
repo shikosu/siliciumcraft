@@ -31,4 +31,9 @@ public record VoltageSource(Node plus, Node minus, Waveform waveform) implements
     public void stamp(MnaSystem system) {
         system.stampVoltageSource(plus, minus, waveform.voltsAt(system.timeS()));
     }
+
+    @Override
+    public Stress stress(Solution solution) {
+        return Stress.NONE;
+    }
 }

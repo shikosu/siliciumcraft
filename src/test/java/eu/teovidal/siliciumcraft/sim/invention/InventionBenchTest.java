@@ -17,8 +17,10 @@ import org.junit.jupiter.api.Test;
 import eu.teovidal.siliciumcraft.sim.analog.Bjt;
 import eu.teovidal.siliciumcraft.sim.analog.BjtModel;
 import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
+import eu.teovidal.siliciumcraft.sim.analog.Diode;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport.Accepted;
@@ -246,6 +248,28 @@ class InventionBenchTest {
             assertEquals(expectedPs, report.specs().propagationDelayPs(), expectedPs * 0.03,
                     "t_pd avec " + loadOhm + " Ω");
         }
+    }
+
+    /*
+     * ET à diodes dont le tirage ne fait que 10 Ω : une entrée à 0 fait passer (5 − 0,8) V / 10 Ω
+     * = 0,42 A, soit 1,8 W dans une résistance de 0,25 W.
+     */
+    @Test
+    @DisplayName("Un composant qui grille pendant l'essai fait refuser la porte")
+    void rejectsBurningComponents() {
+        Board board = new Board(2);
+        Node out = board.circuit.addNode();
+        board.circuit.add(new Resistor(board.vcc, out, 10.0));
+        board.inputs.forEach(input -> board.circuit.add(new Diode(out, input, 2.52e-9, 1.752)));
+        Ratings quarterWatt = new Ratings(0.25, 1.0e9, 250.0, 1.0e9, 14.0);
+        Ratings smallDiode = new Ratings(0.5, 0.3, 100.0, 1.0e9, 5.0);
+
+        InventionReport report = InventionBench.test(new GateUnderTest(board.circuit, board.inputs, out,
+                board.vcc, List.of(quarterWatt, smallDiode, smallDiode)), LogicFamily.TTL_5V);
+
+        assertRejected(Reason.COMPONENT_BURNT, report);
+        assertTrue(report.toString().contains("1,7") || report.toString().contains("1,8")
+                || report.toString().contains("1.7") || report.toString().contains("1.8"), report.toString());
     }
 
     // ---- Circuits instables ------------------------------------------------
