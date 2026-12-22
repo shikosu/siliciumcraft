@@ -1,0 +1,114 @@
+package eu.teovidal.siliciumcraft.sim.logicsheet;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+
+/**
+ * Vérifie qu'un plan logique est bien formé et qu'il se compile. Comme
+ * {@link eu.teovidal.siliciumcraft.sim.schematic.DesignValidator}, c'est la seule autorité du
+ * serveur. Il reste à vérifier, hors de {@code sim}, que le joueur possède les portes utilisées.
+ */
+public final class LogicValidator {
+
+    private static final GridPoint ORIGIN = new GridPoint(0, 0);
+    private static final Pattern REF =
+            Pattern.compile("[A-Za-z0-9_]{1," + LogicLimits.MAX_REF_LENGTH + "}");
+
+    private LogicValidator() {
+    }
+
+    /** @return les défauts, tous de gravité erreur ; vide si le plan est accepté */
+    public static List<ErcIssue> validate(LogicDesign design) {
+        if (design.chips().size() > LogicLimits.MAX_CHIPS
+                || design.gateModels().size() > LogicLimits.MAX_GATE_MODELS) {
+            return List.of(new ErcIssue(Code.TOO_LARGE, ORIGIN, ""));
+        }
+        List<ErcIssue> issues = new ArrayList<>();
+        checkSheet(design.sheet(), true, issues);
+        Set<String> names = new HashSet<>();
+        for (LogicSheet chip : design.chips()) {
+            checkSheet(chip, false, issues);
+            if (chip.name().isBlank() || !names.add(chip.name())) {
+                issues.add(new ErcIssue(Code.BAD_NAME, ORIGIN, chip.name()));
+            }
+        }
+        for (GateModel model : design.gateModels()) {
+            if (!isValidName(model.name()) || model.inputCount() < model.type().minInputs()
+                    || model.inputCount() > model.type().maxInputs()) {
+                issues.add(new ErcIssue(Code.BAD_VALUE, ORIGIN, model.type().name()));
+            }
+        }
+        if (issues.isEmpty()) {
+            try {
+                SheetCompiler.compile(design);
+            } catch (ErcException failure) {
+                issues.add(failure.issue());
+            }
+        }
+        return issues;
+    }
+
+    private static void checkSheet(LogicSheet sheet, boolean top, List<ErcIssue> issues) {
+        if (sheet.parts().size() > LogicLimits.MAX_PARTS
+                || sheet.wires().size() > LogicLimits.MAX_WIRES) {
+            issues.add(new ErcIssue(Code.TOO_LARGE, ORIGIN, sheet.name()));
+            return;
+        }
+        if (!isValidName(sheet.name())) {
+            issues.add(new ErcIssue(Code.BAD_NAME, ORIGIN, ""));
+        }
+        for (WireSegment wire : sheet.wires()) {
+            checkPosition(wire.start(), issues);
+            checkPosition(wire.end(), issues);
+        }
+        Set<String> refs = new HashSet<>();
+        for (LogicPart part : sheet.parts()) {
+            checkPosition(part.origin(), issues);
+            if (!REF.matcher(part.ref()).matches()) {
+                issues.add(new ErcIssue(Code.BAD_REF, part.origin(), ""));
+            } else if (!refs.add(part.ref())) {
+                issues.add(new ErcIssue(Code.DUPLICATE_REF, part.origin(), part.ref()));
+            }
+            boolean valid = switch (part.element()) {
+                case LogicElement.Input input -> isValidWidth(input.width());
+                case LogicElement.Output output -> isValidWidth(output.width());
+                case LogicElement.Constant constant -> isValidWidth(constant.width());
+                case LogicElement.Splitter splitter ->
+                        splitter.width() >= 2 && isValidWidth(splitter.width());
+                // Dans un sous-circuit, une horloge serait une source cachée : elle doit être un port.
+                case LogicElement.Clock clock -> top && clock.halfPeriodPs() > 0
+                        && clock.halfPeriodPs() <= LogicSession.MAX_HALF_PERIOD_PS;
+                case LogicElement.Gate gate -> true;
+                case LogicElement.Chip chip -> true;
+            };
+            if (!valid) {
+                issues.add(new ErcIssue(Code.BAD_VALUE, part.origin(), part.ref()));
+            }
+        }
+    }
+
+    private static boolean isValidWidth(int width) {
+        return width >= 1 && width <= LogicLimits.MAX_WIDTH;
+    }
+
+    private static boolean isValidName(String name) {
+        return name.length() <= LogicLimits.MAX_NAME_LENGTH && !name.contains("/")
+                && !name.contains("#") && name.chars().noneMatch(c -> c < ' ' || c == '§');
+    }
+
+    private static void checkPosition(GridPoint point, List<ErcIssue> issues) {
+        int max = LogicLimits.MAX_COORDINATE;
+        if (Math.abs((long) point.x()) > max || Math.abs((long) point.y()) > max) {
+            issues.add(new ErcIssue(Code.OUT_OF_SHEET, point, ""));
+        }
+    }
+}

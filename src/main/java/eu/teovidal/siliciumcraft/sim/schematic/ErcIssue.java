@@ -40,7 +40,10 @@ public record ErcIssue(Code code, GridPoint at, String detail) {
         NOT_CONVERGED(Severity.ERROR),
         NUMERICAL(Severity.ERROR),
         // ---- Banc d'invention ----
-        BENCH_PINS(Severity.ERROR);
+        BENCH_PINS(Severity.ERROR),
+        // ---- Schéma logique ----
+        WIDTH_MISMATCH(Severity.ERROR),
+        BAD_CIRCUIT(Severity.ERROR);
 
         private final Severity severity;
 
