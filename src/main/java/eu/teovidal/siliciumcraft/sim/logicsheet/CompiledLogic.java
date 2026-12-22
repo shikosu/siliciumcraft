@@ -31,6 +31,11 @@ public record CompiledLogic(Netlist netlist, NetMap nets, List<List<Wire>> wires
         return net.isPresent() ? wires.get(net.getAsInt()) : List.of();
     }
 
+    /** @return le nom du port d'une horloge de l'éditeur ; « # » est interdit dans un repère */
+    public static String clockPortName(String ref) {
+        return "#" + ref;
+    }
+
     /** @return le nom du port 1 bit d'une entrée ou d'une sortie : « A », ou « A[3] » pour un bus */
     public static String portName(String ref, int width, int bit) {
         return width == 1 ? ref : ref + "[" + bit + "]";

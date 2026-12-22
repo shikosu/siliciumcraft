@@ -232,7 +232,7 @@ public final class SheetCompiler {
                 }
             }
             case LogicElement.Clock clock -> {
-                String port = INTERNAL + part.ref();
+                String port = CompiledLogic.clockPortName(part.ref());
                 claim(part, pins.getFirst(), 0, circuit.addInput(port));
                 clocks.put(port, clock.halfPeriodPs());
             }

@@ -173,7 +173,9 @@ class ModLanguageProvider extends LanguageProvider {
                     "Boucle de sources de tension (court-circuit)");
             case SHORTED_PORTS -> text(key, "Two ports are wired together, or a port is grounded",
                     "Deux broches sont reliées entre elles, ou une broche est à la masse");
-            case NOT_CONVERGED -> text(key, "The simulation does not converge", "La simulation ne converge pas");
+            case NOT_CONVERGED -> text(key,
+                    "The simulation does not converge: is a series resistor missing?",
+                    "La simulation ne converge pas : manque-t-il une résistance en série ?");
             case NUMERICAL -> text(key, "Component values are too far apart to be computed",
                     "Les valeurs des composants sont trop éloignées pour être calculées");
             case BENCH_PINS -> text(key, "The bench needs VCC, ground, 1 to 4 inputs and exactly one output",
@@ -182,6 +184,9 @@ class ModLanguageProvider extends LanguageProvider {
                     "Composants absents de votre inventaire");
             case WIDTH_MISMATCH -> text(key, "Bus widths do not match", "Largeurs de bus différentes");
             case BAD_CIRCUIT -> text(key, "The circuit cannot be compiled", "Le circuit ne peut pas être compilé");
+            case FAN_OUT -> text(key, "An output drives too many inputs", "Une sortie pilote trop d'entrées");
+            case NO_BOM -> text(key, "Old gate: test it again on the bench to list its components",
+                    "Porte ancienne : repassez-la au banc pour connaître ses composants");
             case GATE_NOT_OWNED -> text(key, "You have not invented this gate", "Vous n'avez pas inventé cette porte");
         }
     }

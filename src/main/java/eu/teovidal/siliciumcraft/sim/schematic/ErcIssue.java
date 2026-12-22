@@ -46,6 +46,10 @@ public record ErcIssue(Code code, GridPoint at, String detail) {
         // ---- Schéma logique ----
         WIDTH_MISMATCH(Severity.ERROR),
         BAD_CIRCUIT(Severity.ERROR),
+        /** Une sortie pilote plus d'entrées que sa sortance. */
+        FAN_OUT(Severity.ERROR),
+        /** Porte inventée avant les nomenclatures : on ne sait pas quels composants souder. */
+        NO_BOM(Severity.ERROR),
         /** Porte que le joueur n'a ni inventée ni reçue avec ce plan. */
         GATE_NOT_OWNED(Severity.ERROR);
 
