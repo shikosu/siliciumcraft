@@ -1,0 +1,75 @@
+# 06 — Éditeur logique et moteur événementiel
+
+L'éditeur logique est un éditeur de schéma numérique, à la Logisim ou Digital. On n'y place que des **portes déjà inventées**, des fils, des **bus de N bits** et des ports. Tout circuit enregistré devient une **puce réutilisable** dans un autre circuit.
+
+## Éléments de l'éditeur
+
+| Élément | Rôle |
+| --- | --- |
+| Porte inventée | Instance d'une fiche d'invention (avec son t_pd, sa puissance, sa sortance) |
+| Fil | 1 bit |
+| Bus | N bits (1 à 32), avec des éclateurs et des regroupeurs |
+| Port | Entrée ou sortie du circuit, assigné plus tard à une broche du bloc |
+| Constante | 0 ou 1 |
+| Horloge | Générateur de test, utilisé dans l'éditeur seulement |
+| Sous-circuit | Un autre design du joueur, vu comme une boîte à broches |
+
+## Simulation événementielle
+
+On ne recalcule une porte que lorsqu'une de ses entrées change.
+
+```
+file de priorité (triée par date) :
+    [t=0 ns  : A ← 1]
+    [t=0 ns  : B ← 1]
+
+traiter l'événement le plus ancien :
+    pour chaque porte connectée au signal modifié :
+        nouvelle_sortie ← évaluer(porte)
+        si nouvelle_sortie ≠ sortie_actuelle :
+            ajouter [t + t_pd(porte) : sortie ← nouvelle_sortie]
+```
+
+- **Valeurs** : `0`, `1`, `X` (indéterminé, par ex. au démarrage ou en conflit), `Z` (haute impédance, pour les bus 3 états).
+- **Conflits** : deux sorties actives sur le même fil donnent `X` et un avertissement (court-circuit). Dans le monde, cela crée un échauffement.
+- **Boucles combinatoires** : détectées à la compilation (recherche de cycle dans le graphe des portes, hors bascules déclarées) et signalées.
+
+## Hiérarchie
+
+- Un sous-circuit garde ses broches et son nom dans l'éditeur.
+- À la **compilation**, la hiérarchie est aplatie en une seule netlist de portes.
+- La récursion (un circuit qui se contient lui-même) est interdite et détectée.
+
+## Analyse temporelle statique
+
+À la compilation, le mod cherche le **chemin critique** : le chemin combinatoire le plus lent entre deux éléments mémoire (ou entre une entrée et une sortie).
+
+```
+f_max = 1 / (t_clk→q + t_critique + t_setup)
+```
+
+Exemple illustratif avec des portes à 10 ns : un additionneur à propagation de retenue sur 32 bits traverse environ 2 portes par bit, soit ~64 portes, donc ~640 ns. On obtient f_max ≈ 1,5 MHz. Avec une anticipation de retenue (carry-lookahead), on gagne un ordre de grandeur. **Le joueur a intérêt à optimiser, comme en conception réelle.**
+
+L'éditeur affiche le chemin critique en surbrillance.
+
+## Puissance
+
+```
+P_totale = Σ P_statique  +  α · C · V² · f       (dynamique, en CMOS)
+```
+
+En première version, on peut simplifier : la puissance dynamique d'une porte = énergie par commutation (mesurée au banc) × nombre de commutations par seconde (compté par le moteur).
+
+## Sorties d'un design logique
+
+| Sortie | Ère | Description |
+| --- | --- | --- |
+| Carte à puces discrètes | 3–4 | Chaque porte ou sous-circuit devient une puce soudée sur un PCB. La taille de la carte croît avec le nombre de puces. |
+| Circuit intégré sur mesure | 4–5 | Le design entier devient un masque de photolithographie. Le nombre de transistors fixe la surface, qui fixe le rendement (`07-FABRICATION.md`). |
+
+## Implémentation (pistes)
+
+- `sim.logic.Netlist` : portes, signaux, connexions (après aplatissement).
+- `sim.logic.EventSimulator` : file de priorité (`PriorityQueue<Event>`), temps en picosecondes (`long`) pour éviter les erreurs d'arrondi.
+- `sim.logic.TimingAnalyzer` : tri topologique, puis plus long chemin dans le graphe orienté acyclique (DAG).
+- Dans le monde, une carte logique avance de 50 ms simulées par tick, plafonnées à un nombre d'événements par tick. Au-delà, la carte « rame » : elle ralentit au lieu de faire ralentir le serveur.

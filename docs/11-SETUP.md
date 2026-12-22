@@ -1,0 +1,70 @@
+# 11 — Environnement de développement
+
+On part du **MDK officiel NeoForge 1.21.1 avec ModDevGradle**, le **JDK 21** et **IntelliJ IDEA**. Venant du C#, la marche vers Java est courte. Le vrai apprentissage, ce sont les API de NeoForge.
+
+## Outils
+
+| Outil | Rôle |
+| --- | --- |
+| JDK 21 | Version requise par Minecraft 1.21.1 et NeoForge ([doc NeoForge 1.21.1](https://docs.neoforged.net/docs/1.21.1/gettingstarted/)) |
+| [MDK 1.21.1 ModDevGradle](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle) | Modèle de projet : bouton « Use this template » sur GitHub |
+| IntelliJ IDEA Community + plugin Minecraft Development | IDE, lancement client et serveur |
+| Parchment | Noms lisibles pour les paramètres des méthodes de Minecraft |
+| Blockbench | Modèles 3D et textures |
+| JUnit 5 | Tests du cœur de simulation |
+| LTspice | Valeurs de référence des tests analogiques |
+| Git + GitHub | Versionnage dès le premier jour |
+
+## Installation pas à pas
+
+1. Installer un **JDK 21** (Temurin ou Microsoft OpenJDK), puis vérifier avec `java -version`.
+2. Sur GitHub, ouvrir le MDK 1.21.1 ModDevGradle → **Use this template** → créer le dépôt `siliciumcraft`.
+3. Cloner le dépôt et l'ouvrir dans IntelliJ (**Open**, pas Import). Attendre la fin de la synchronisation Gradle.
+4. Dans `gradle.properties`, renseigner `mod_id=siliciumcraft`, `mod_name=SiliciumCraft`, `mod_group_id=eu.teovidal.siliciumcraft`, et vérifier la version de NeoForge (21.1.x).
+5. Renommer le paquetage `com.example.examplemod` et la classe principale en conséquence.
+6. Lancer `./gradlew runClient` : le mod doit apparaître dans la liste des mods.
+7. Ajouter JUnit 5 dans `build.gradle` (s'il n'y est pas) :
+
+   ```groovy
+   dependencies {
+       testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+       testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+   }
+   test {
+       useJUnitPlatform()
+   }
+   ```
+
+8. Copier `CLAUDE.md`, `README.md` et `docs/` à la racine du dépôt, puis faire le premier commit.
+
+## Java pour un développeur C#
+
+| C# | Java | Remarque |
+| --- | --- | --- |
+| `record Point(int X, int Y)` | `record Point(int x, int y)` | Quasi identique |
+| `List<T>` | `List<T>` / `ArrayList<T>` | Génériques **effacés** à l'exécution en Java |
+| `Func<T,R>` / lambda | `Function<T,R>` / lambda | Interfaces fonctionnelles |
+| `properties { get; set; }` | getters/setters explicites | Pas de propriétés en Java |
+| `struct` | — | Pas de type valeur : tout objet est une référence |
+| `?.`, `??` | `Optional`, tests de `null` | |
+| `switch` à motifs | `switch` à motifs (Java 21) | Avec `sealed interface`, le compilateur vérifie l'exhaustivité |
+| Namespaces | Paquetages = dossiers | Le chemin du fichier doit suivre le paquetage |
+
+## Concepts NeoForge à apprendre, dans l'ordre
+
+1. **Registres** (`DeferredRegister`) : déclarer blocs, items, onglet créatif.
+2. **BlockEntity + ticker** : un bloc qui stocke des données et exécute du code à chaque tick. C'est le cœur des cartes et des machines.
+3. **Codec et StreamCodec** : sérialiser les données (sauvegarde et réseau).
+4. **Data components** : remplacent le NBT des items depuis la 1.20.5. Une carte fabriquée y embarque son design.
+5. **Menus et screens** (`AbstractContainerMenu`, `Screen`) : interfaces des machines, puis éditeurs.
+6. **Paquets réseau** (`CustomPacketPayload`, `RegisterPayloadHandlersEvent`).
+7. **Capabilities** (`RegisterCapabilitiesEvent`, `Capabilities.EnergyStorage.BLOCK`) : énergie FE.
+8. **Data generation** : recettes, modèles et traductions générés par du code.
+
+## Premiers pas
+
+- [ ] Installer JDK 21 et IntelliJ IDEA, créer le dépôt depuis le MDK
+- [ ] Fixer le mod ID et le paquetage Java
+- [ ] `runClient` : voir le mod dans la liste
+- [ ] Premier item (fil de cuivre) et premier bloc (lampe)
+- [ ] Paquetage `sim` sans aucun import `net.minecraft`, premier test JUnit (diviseur de tension, `04-SIMULATION-ANALOGIQUE.md` §3)

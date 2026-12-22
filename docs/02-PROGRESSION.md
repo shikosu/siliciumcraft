@@ -1,0 +1,57 @@
+# 02 — Progression par ères
+
+La progression suit l'histoire réelle de l'électronique en six ères. Chacune apporte ses composants, sa tension d'alimentation et ses machines. **L'ère 3 est le pivot** : la première porte inventée avec des transistors ouvre l'éditeur logique.
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ Ère 0 · Électricité de base                                 │
+│ Dynamo, fil de cuivre, interrupteur, lampe, multimètre      │
+└──────────────────────────────┬──────────────────────────────┘
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Ère 1 · Relais électromécaniques                            │
+│ Électroaimant, relais, logique câblée, horloges lentes      │
+└──────────────────────────────┬──────────────────────────────┘
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Ère 2 · Tubes à vide                                        │
+│ Diode et triode à vide, amplification, redressement         │
+└──────────────────────────────┬──────────────────────────────┘
+                               ▼
+╔═════════════════════════════════════════════════════════════╗
+║ Ère 3 · Transistors discrets              ★ PIVOT           ║
+║ Silicium dopé, BJT, MOSFET → portes inventées               ║
+║ → débloque l'ÉDITEUR LOGIQUE                                ║
+╚══════════════════════════════╤══════════════════════════════╝
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Ère 4 · Circuits intégrés                                   │
+│ Wafers, photolithographie, puces logiques et mémoires       │
+└──────────────────────────────┬──────────────────────────────┘
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│ Ère 5 · Processeurs                                         │
+│ CPU RV32I de référence, châssis, terminal, certification    │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## Détail par ère
+
+| Ère | Composants (éditeur électronique) | Tension typique | Machines clés | Débloque |
+| --- | --- | --- | --- | --- |
+| 0 · Électricité | Pile, dynamo, fil, interrupteur, lampe, résistance, voltmètre, ampèremètre | 6–12 V | Dynamo à manivelle, tréfileuse (fil de cuivre) | Éditeur électronique (version basique) |
+| 1 · Relais | Bobine, relais NO/NC, condensateur, buzzer | 6–12 V | Bobineuse | Logique à relais, horloge |
+| 2 · Tubes | Diode et triode à vide, transformateur, redresseur | 100–250 V | Souffleur de verre, pompe à vide | Amplification, alimentation secteur |
+| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre | 5 V | Four à diffusion (dopage simple), banc de test | **Invention des portes**, éditeur logique, PCB |
+| 4 · CI | Régulateur, AOP, quartz, puces fabriquées par le joueur | 5 V / 3,3 V | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
+| 5 · CPU | CPU, ROM, RAM, carte d'E/S | 3,3 V | Châssis, terminal, banc de certification | Ordinateur programmable |
+
+## Principes d'équilibrage
+
+- **Chaque ère rend la précédente obsolète en partie, pas en totalité.** Le relais reste utile pour commuter de fortes puissances, et les tubes pour les hautes tensions.
+- **Le coût monte avec la densité**, pas avec la quantité de grind : une puce CMOS coûte cher à fabriquer la première fois, mais son coût marginal est faible.
+- **Pas de saut d'ère par craft** : on passe à l'ère suivante en inventant ou en fabriquant quelque chose de nouveau, jamais en achetant un « livre ».
+
+## Décision liée
+
+- Les relais et les tubes ne donnent pas de portes dans l'éditeur logique avant l'ère 3 (décision D21, `13-DECISIONS.md`).

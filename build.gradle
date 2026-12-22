@@ -137,6 +137,22 @@ dependencies {
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
+
+    // Tests unitaires du cœur de simulation (paquetage sim, sans Minecraft).
+    // testImplementation : visible à la compilation et à l'exécution des tests seulement.
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    // Le lanceur de JUnit Platform, requis à l'exécution par Gradle 9 (version alignée par junit-jupiter).
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Gradle doit utiliser JUnit 5 (« JUnit Platform ») pour découvrir et lancer les tests.
+test {
+    useJUnitPlatform()
+    // Affiche chaque test (réussi, ignoré, échoué) dans la console de « ./gradlew test ».
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

@@ -1,0 +1,180 @@
+# 04 — Éditeur électronique et solveur MNA
+
+L'éditeur électronique est un mini-LTspice en jeu : on place des composants sur une grille de schéma, on câble, et le solveur calcule toutes les tensions et tous les courants. La méthode est l'**analyse nodale modifiée (MNA)**, celle de SPICE.
+
+## 1. Principe
+
+On numérote les nœuds (la masse est le nœud 0, exclu des inconnues). Le circuit devient un système linéaire :
+
+```
+G · x = b
+```
+
+- `x` = [tensions des n nœuds | courants des m sources de tension]
+- `G` = matrice (n+m)×(n+m)
+- `b` = sources de courant connues et tensions des sources
+
+Chaque composant ajoute son **tampon** (*stamp*) dans G et b, sans se soucier du reste du circuit. C'est ce qui rend la méthode modulaire.
+
+## 2. Les tampons de base
+
+### Résistance R entre les nœuds i et j (g = 1/R)
+
+```
+        i      j
+  i  [ +g     -g ]
+  j  [ -g     +g ]
+```
+
+Si un des nœuds est la masse, on n'écrit que la ligne et la colonne de l'autre.
+
+### Source de courant I de i vers j
+
+```
+b[i] -= I ;  b[j] += I
+```
+
+### Source de tension V entre + (i) et − (j), courant inconnu k
+
+On ajoute une ligne et une colonne k :
+
+```
+        i    j    k
+  i  [            +1 ]
+  j  [            -1 ]
+  k  [ +1   -1     0 ]      b[k] = V
+```
+
+## 3. Exemple chiffré : diviseur de tension
+
+```
+   (1)───/\/\/\───(2)
+    │    R1=1kΩ    │
+   (+)            /\/\  R2 = 2 kΩ
+  V=5V            │
+   (−)             │
+    └──────(0)─────┘
+```
+
+Inconnues : x = [V1, V2, i_V].
+
+```
+ [  1/R1    -1/R1         1 ] [ V1  ]   [ 0 ]
+ [ -1/R1   1/R1+1/R2      0 ] [ V2  ] = [ 0 ]
+ [   1        0           0 ] [ i_V ]   [ 5 ]
+```
+
+Solution : V1 = 5 V, **V2 = 5 × 2k / 3k ≈ 3,333 V**, i_V = −1,667 mA. Le signe négatif vient de la convention : i_V est compté comme entrant par la borne + de la source. C'est le **premier test JUnit** de la phase 0.
+
+## 4. Régime transitoire : modèles compagnons
+
+En **Euler implicite** (stable, simple) de pas Δt :
+
+### Condensateur C
+
+```
+i_C = C·dv/dt  ≈  C·(v(t) − v(t−Δt)) / Δt
+
+⇒  G_eq = C / Δt   en parallèle avec   I_eq = (C / Δt) · v(t−Δt)
+```
+
+### Bobine L
+
+```
+v_L = L·di/dt  ⇒  G_eq = Δt / L   en parallèle avec   I_eq = i_L(t−Δt)
+```
+
+À chaque pas, on met à jour I_eq avec la solution précédente, puis on résout à nouveau. Plus tard, on pourra passer à la méthode des trapèzes (plus précise, mais elle peut osciller numériquement).
+
+## 5. Composants non linéaires : Newton-Raphson
+
+### Diode (Shockley)
+
+```
+I_D = I_S · (exp(V_D / (n·V_T)) − 1)          V_T ≈ 25,85 mV à 300 K
+```
+
+Linéarisation autour du point courant V_k :
+
+```
+G_d  = (I_S / (n·V_T)) · exp(V_k / (n·V_T))
+I_eq = I_D(V_k) − G_d · V_k
+```
+
+La diode devient une conductance G_d en parallèle avec une source I_eq. On résout, on obtient un nouveau V_k, et on recommence.
+
+### Algorithme
+
+```
+pour chaque pas de temps :
+    x ← solution du pas précédent (point de départ)
+    répéter (max 50 fois) :
+        construire G, b (linéaires + compagnons + non linéaires linéarisés en x)
+        x_new ← résoudre G · x_new = b
+        limiter la variation des tensions de jonction (évite exp() → ∞)
+        si max |x_new − x| < 1 µV : convergé, sortir
+        x ← x_new
+    si non convergé : réduire Δt et réessayer, ou signaler « non convergé »
+```
+
+### MOSFET niveau 1 (Shichman-Hodges)
+
+| Régime | Condition | I_D |
+| --- | --- | --- |
+| Bloqué | V_GS < V_th | 0 |
+| Linéaire | V_DS < V_GS − V_th | K·[(V_GS − V_th)·V_DS − V_DS²/2] |
+| Saturé | V_DS ≥ V_GS − V_th | (K/2)·(V_GS − V_th)²·(1 + λ·V_DS) |
+
+On le linéarise avec g_m = ∂I_D/∂V_GS et g_ds = ∂I_D/∂V_DS, ce qui donne une source de courant commandée et une conductance.
+
+### BJT : Ebers-Moll simplifié
+
+Deux diodes (base-émetteur, base-collecteur) et deux sources de courant commandées, avec β_F et β_R. Assez pour les portes RTL et TTL, et pour un amplificateur à émetteur commun.
+
+## 6. Coût de calcul : la contrainte principale
+
+Une constante de temps RC de 1 kΩ × 1 µF vaut 1 ms : il faut Δt ≤ 100 µs, soit environ **500 pas par tick** de 50 ms. Pour n = 100 nœuds, une LU dense coûte ~n³/3 ≈ 3·10⁵ opérations. Avec 3 itérations de Newton par pas, cela fait de l'ordre de **5·10⁸ opérations par tick et par carte**. C'est beaucoup trop.
+
+Les parades, à combiner :
+
+1. **Circuit linéaire + pas fixe** : G est constante, donc on factorise une fois et chaque pas ne coûte qu'une substitution, en O(n²).
+2. **Matrice creuse** : un circuit réel a peu de connexions par nœud, et une LU creuse est bien moins chère.
+3. **Pas adaptatif** : grand Δt quand rien ne bouge, petit Δt sur les fronts.
+4. **Séparation des rôles** : la simulation fine tourne dans l'éditeur (oscilloscope). Dans le monde, une carte analogique reste petite (alimentation, ampli, oscillateur lent), et le gros du calcul passe par le moteur logique (`06-SIMULATION-LOGIQUE.md`).
+5. **Fil séparé** : la simulation d'aperçu côté client tourne hors du fil de rendu.
+
+## 7. Composants par ère
+
+| Ère | Composants |
+| --- | --- |
+| 0 · Électricité | Pile, dynamo, fil, interrupteur, lampe, résistance, voltmètre, ampèremètre |
+| 1 · Relais | Bobine, relais (contact NO/NC), condensateur, buzzer |
+| 2 · Tubes | Diode et triode à vide, transformateur, redresseur |
+| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre |
+| 4 · CI | Régulateur, AOP, quartz, puces logiques fabriquées par le joueur |
+
+## 8. Outils de l'éditeur
+
+- **Sondes** : tension d'un nœud, courant d'une branche.
+- **Oscilloscope** : 2 à 4 voies, base de temps réglable.
+- **ERC** (contrôle des règles électriques) : nœud flottant, source de tension en court-circuit, broche non connectée.
+- **Mise en garde** : composant hors de ses limites (puissance, V_max) → il grille en simulation, et donc aussi dans le monde.
+
+## 9. Plan de validation (phase 0)
+
+| Test | Circuit | Grandeur vérifiée | Tolérance |
+| --- | --- | --- | --- |
+| DC-1 | Diviseur 5 V, 1 kΩ / 2 kΩ | V2 = 3,333 V | 0,1 % |
+| DC-2 | Pont de Wheatstone | Tension différentielle | 0,1 % |
+| TR-1 | RC 1 kΩ / 1 µF, échelon 5 V | v_C(τ) = 63,2 % | 1 % |
+| NL-1 | 5 V, 1 kΩ, diode 1N4148 | V_D et I_D | 1 % vs LTspice |
+| NL-2 | Inverseur CMOS 5 V | Caractéristique V_out(V_in), seuil | 1 % vs LTspice |
+| TR-2 | Inverseur CMOS chargé | t_pd | 5 % vs LTspice |
+
+Les fichiers `.asc` LTspice de référence vont dans `src/test/resources/ltspice/`.
+
+## Références
+
+- **Falstad CircuitJS** ([github.com/pfalstad/circuitjs1](https://github.com/pfalstad/circuitjs1)) : simulateur MNA temps réel en Java (GWT). Référence de lecture pour les modèles compagnons et le pas adaptatif. **Licence GPL** : s'en inspirer, ne pas copier.
+- **EJML** ([ejml.org](https://ejml.org)) : algèbre linéaire Java (LU dense et creuse).
+- **LTspice** : référence de validation pour tous les tests.

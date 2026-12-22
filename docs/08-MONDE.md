@@ -1,0 +1,58 @@
+# 08 — Interaction avec le monde
+
+Une carte fabriquée s'utilise de deux façons : posée comme un **bloc à broches**, ou insérée dans un **châssis**. Dans les deux cas, c'est le serveur qui exécute sa simulation pendant le tick du bloc.
+
+## Bloc à broches
+
+```
+                 ┌──────── Face NORD : bus 8 bits (D0..D7) ────────┐
+                 │                                                 │
+ Face OUEST :    │                 ┌─────────────┐                 │   Face EST :
+ VCC, GND ───────┤                 │  CARTE PCB  │                 ├─── sortie redstone (Y)
+                 │                 └─────────────┘                 │
+                 │                                                 │
+                 └──────── Face SUD : entrée redstone (A) ─────────┘
+```
+
+- Dans l'éditeur, chaque port du design est assigné à une **face** (6 faces) et à un **rang** sur cette face.
+- **Câble simple** : 1 signal. **Câble de bus** : 8, 16 ou 32 conducteurs pour relier deux cartes.
+- Les broches **VCC/GND** se branchent sur le réseau d'énergie (`03-ENERGIE.md`). Sans alimentation correcte, la carte ne fonctionne pas, ou de façon erratique si la tension est trop basse.
+- **Chunk déchargé** : la simulation se met en pause et son état (tensions des condensateurs, registres, mémoire) est sauvegardé avec la BlockEntity.
+
+## Compatibilité redstone
+
+| Sens | Conversion |
+| --- | --- |
+| Redstone → broche | Niveau L (0–15) → tension V = (L / 15) × VCC |
+| Broche logique → redstone | 1 → niveau 15, 0 → niveau 0 |
+| Broche analogique → redstone | Niveau = arrondi de 15 × V / VCC (la redstone sert de CAN 4 bits) |
+
+Une carte peut ainsi remplacer un montage redstone entier, et un capteur vanilla (comparateur, capteur de lumière, détecteur) devient une entrée analogique.
+
+## Châssis
+
+Le châssis est un bloc-machine à N emplacements, reliés par un **fond de panier** :
+
+```
+┌───────────────────────── CHÂSSIS ─────────────────────────┐
+│  [ALIM]   [CPU]    [RAM]    [ROM]    [E/S]    [ vide ]    │
+│    │        │        │        │        │                  │
+│  ══╪════════╪════════╪════════╪════════╪═══  bus d'adresses │
+│  ══╪════════╪════════╪════════╪════════╪═══  bus de données │
+│  ══╪════════╪════════╪════════╪════════╪═══  horloge, reset │
+│  ══╧════════╧════════╧════════╧════════╧═══  VCC, GND       │
+└───────────────────────────────────────────────────────────┘
+```
+
+C'est le format naturel de l'ordinateur RV32I en fin de jeu. Le joueur améliore sa machine carte par carte, comme un vrai rack. Le châssis expose vers l'extérieur les broches de sa carte E/S.
+
+## Interaction avec les autres mods
+
+- **Énergie** : par le pont FE (`03-ENERGIE.md`).
+- **Contrôle de machines** : hors du périmètre actuel (question ouverte). Une carte E/S pourrait plus tard exposer une capability pour piloter Create ou CC:Tweaked.
+
+## Implémentation (pistes)
+
+- `PcbBlock` + `PcbBlockEntity` : contient le design (data component copié de l'item) et l'état de simulation.
+- `BlockEntityTicker` côté serveur seulement : lire les entrées (redstone, bus), faire avancer la simulation, écrire les sorties, puis `level.updateNeighborsAt(...)` seulement si une sortie a changé.
+- Méthodes redstone du bloc : `isSignalSource`, `getSignal`, `getDirectSignal`. L'état des sorties est mis en cache dans la BlockEntity pour éviter de simuler pendant les requêtes de voisinage.

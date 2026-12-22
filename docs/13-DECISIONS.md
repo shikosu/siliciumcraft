@@ -1,0 +1,49 @@
+# 13 — Journal des décisions et questions ouvertes
+
+Chaque décision importante est notée ici, datée, avec sa raison. Une décision ne se change qu'en ajoutant une nouvelle entrée qui la remplace (on garde l'historique).
+
+## Décisions
+
+| # | Date | Décision | Raison |
+| --- | --- | --- | --- |
+| D01 | 2026-12-18 | Minecraft 1.21.1 + NeoForge | Standard des modpacks tech en 1.21.1, API d'énergie et capabilities intégrées |
+| D02 | 2026-12-18 | Simulation hybride : énergie analogique, calcul numérique séparé | Réalisme là où il compte, coût de calcul maîtrisé |
+| D03 | 2026-12-18 | Deux éditeurs : électronique (discret) et logique | Le passage analogique → numérique devient un moment de jeu |
+| D04 | 2026-12-18 | Éditeur électronique en DC + transitoire (MNA) | Assez réaliste pour RC, oscillateurs, portes à transistors ; coût raisonnable |
+| D05 | 2026-12-18 | Portes débloquées en les construisant avec des transistors | Cœur du concept d'« invention » |
+| D06 | 2026-12-18 | Progression survie en ères historiques complètes (relais → tubes → transistors → CI → CPU) | Fil conducteur réaliste et pédagogique |
+| D07 | 2026-12-18 | Fabrication des puces de niveau intermédiaire (6 étapes) | Équilibre entre réalisme et grind |
+| D08 | 2026-12-18 | Énergie en V/A/W propre + pont FE | Réalisme (chute de tension, Joule) et compatibilité avec les modpacks |
+| D09 | 2026-12-18 | Cartes : bloc à broches + châssis + redstone vanilla | Flexibilité et intégration au jeu de base |
+| D10 | 2026-12-18 | CPU de référence RV32I + CPU du joueur certifiable | Jeu d'instructions réel, outillage existant (GCC, riscv-tests) |
+| D11 | 2026-12-18 | Le paquetage `sim` est indépendant de Minecraft | Testable en JUnit, développable dès la phase 0 |
+| D12 | 2026-12-18 | Développement : 5 à 10 h par semaine, MVP = phase 3 | Ambition réaliste |
+| D13 | 2026-12-18 | Dépendance de test : JUnit 5.10.2 (`junit-jupiter`, `junit-platform-launcher`), portée `test` uniquement | Tests du cœur `sim` ; absente du jar final ; prévue par `11-SETUP.md` |
+| D14 | 2026-12-18 | Base MDK nettoyée : mod ID `siliciumcraft`, paquetage `eu.teovidal.siliciumcraft`, bloc / item / onglet et `Config` d'exemple supprimés | Partir d'une base propre ; une configuration sera recréée quand un besoin réel apparaîtra (budgets de simulation, par exemple) |
+| D15 | 2026-12-18 | Solveur DC : LU dense écrite à la main avec pivot partiel ; matrice jugée singulière si un pivot est < 1e-12 × max\|G\| (`SingularMatrixException`, non vérifiée) ; courant d'une source de tension compté entrant par la borne + | Aucune dépendance ajoutée (règle 6 de `CLAUDE.md`) et algorithme maîtrisé. Seuil relatif car les arrondis laissent un pivot résiduel ~1e-19 sur un sous-réseau flottant. Limite connue : une résistance > ~1e11 Ω est vue comme un circuit ouvert |
+| D16 | 2026-12-22 | Fuite G_min = 1e-9 S en parallèle de chaque jonction | Sans elle, un nœud situé entre deux jonctions bloquées est flottant et la matrice devient singulière. 1e-9 S plutôt que les 1e-12 S de SPICE, trop proches du seuil de pivot de D15 ; coût : 5 nA de fuite sous 5 V |
+| D17 | 2026-12-22 | Convergence de Newton jugée sur les tensions de jonction (écart < 1 µV), et non sur toutes les inconnues | Une source idéale fige les tensions de nœuds dès la 1re itération : le critère de `04` §5 s'arrêterait trop tôt, avec un courant faux |
+| D18 | 2026-12-22 | (Q01) Le mod ID `siliciumcraft` est définitif ; le nom affiché reste modifiable | L'identifiant est inscrit dans les mondes sauvegardés |
+| D19 | 2026-12-22 | (Q02) PCB générés depuis le schéma, sans éditeur de routage | Un troisième éditeur coûterait trop avant le MVP |
+| D20 | 2026-12-22 | (Q03) Échelle de temps : temps réel par défaut, facteur de ralenti réglable par carte | Rend visibles les circuits rapides et allège le calcul |
+| D21 | 2026-12-22 | (Q04) Relais et tubes ne donnent pas de portes dans l'éditeur logique avant l'ère 3 | Garde l'ère 3 comme pivot (cohérent avec D05) |
+| D22 | 2026-12-22 | (Q06) Destruction par surintensité : option de configuration serveur, activée par défaut | Réalisme par défaut, sans l'imposer |
+| D23 | 2026-12-22 | (Q07) Inventions stockées par joueur ; la fiche d'invention est un item échangeable | Chacun invente, le commerce reste possible |
+| D24 | 2026-12-22 | (Q11) Pont FE : 1 FE = 1 J (1 FE/t = 20 W), rendement 95 % | Unités SI ; le rendement évite les boucles d'énergie infinie |
+
+## Questions ouvertes
+
+| # | Question | Options | Lié à |
+| --- | --- | --- | --- |
+| Q05 | **CPU à jeu d'instructions libre** en plus de RV32I ? | Oui (lent) · Non | `09-CPU-RV32I.md` |
+| Q08 | **Licence** et plateformes de publication | MIT · LGPL · GPL ; Modrinth, CurseForge | `README.md` |
+| Q09 | **Graphismes** : seul ou avec un collaborateur ? | — | — |
+| Q10 | **Compatibilité** : JEI ou EMI ; interaction avec Create, CC:Tweaked ? | — | `08-MONDE.md` |
+
+## Modèle d'entrée
+
+```markdown
+| D13 | AAAA-MM-JJ | <décision> | <raison> |
+```
+
+Quand une question est tranchée : on la retire du tableau des questions et on ajoute la décision correspondante.

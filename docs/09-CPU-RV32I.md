@@ -1,0 +1,107 @@
+# 09 — Processeur : RV32I de référence et CPU du joueur
+
+Le mod fournit un **CPU RV32I fabricable, émulé en Java**. Le joueur peut aussi concevoir son propre CPU dans l'éditeur logique. S'il est compatible RV32I et passe la suite de tests, il est **certifié** : il tourne alors à la vitesse de l'émulateur, avec les performances issues de son propre design.
+
+## Pourquoi RV32I
+
+- Jeu d'instructions ouvert et documenté ([spécification RISC-V](https://github.com/riscv/riscv-isa-manual)).
+- **40 instructions**, **32 registres de 32 bits** (x0 câblé à 0), **6 formats** d'encodage.
+- Assez petit pour être conçu porte par porte.
+- GCC et LLVM savent compiler du C pour lui : `-march=rv32i -mabi=ilp32`.
+
+## Les 40 instructions
+
+| Groupe | Instructions |
+| --- | --- |
+| Immédiats hauts (U) | LUI, AUIPC |
+| Sauts (J, I) | JAL, JALR |
+| Branchements (B) | BEQ, BNE, BLT, BGE, BLTU, BGEU |
+| Chargements (I) | LB, LH, LW, LBU, LHU |
+| Stockages (S) | SB, SH, SW |
+| Arithmétique immédiate (I) | ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI |
+| Arithmétique registres (R) | ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND |
+| Système | FENCE, ECALL, EBREAK |
+
+## Formats d'encodage
+
+```
+ 31        25 24   20 19   15 14  12 11        7 6      0
+┌────────────┬───────┬───────┬──────┬───────────┬────────┐
+│   funct7   │  rs2  │  rs1  │funct3│    rd     │ opcode │  R
+├────────────┴───────┼───────┼──────┼───────────┼────────┤
+│     imm[11:0]      │  rs1  │funct3│    rd     │ opcode │  I
+├────────────┬───────┼───────┼──────┼───────────┼────────┤
+│ imm[11:5]  │  rs2  │  rs1  │funct3│ imm[4:0]  │ opcode │  S
+├────────────┼───────┼───────┼──────┼───────────┼────────┤
+│imm[12|10:5]│  rs2  │  rs1  │funct3│imm[4:1|11]│ opcode │  B
+├────────────┴───────┴───────┴──────┼───────────┼────────┤
+│            imm[31:12]             │    rd     │ opcode │  U
+├───────────────────────────────────┼───────────┼────────┤
+│       imm[20|10:1|11|19:12]       │    rd     │ opcode │  J
+└───────────────────────────────────┴───────────┴────────┘
+```
+
+## CPU de référence (émulé)
+
+### Boucle
+
+```
+tant qu'il reste du budget sur ce tick :
+    instr ← mémoire[pc]          (fetch)
+    décoder opcode, rd, rs1, rs2, imm   (decode)
+    exécuter, écrire rd (sauf x0), mettre à jour pc   (execute)
+```
+
+### Budget par tick
+
+```
+instructions par tick = f_clk / (CPI × 20)
+```
+
+Exemple : f_clk = 1 MHz, CPI = 1 → 50 000 instructions par tick. Un **plafond global par serveur** est réparti entre tous les CPU actifs.
+
+### Carte mémoire (proposition)
+
+| Plage | Contenu |
+| --- | --- |
+| `0x0000_0000` – `0x0FFF_FFFF` | ROM (puce ROM : programme, taille selon le tier) |
+| `0x1000_0000` – `0x1FFF_FFFF` | RAM (puce RAM : taille selon le tier) |
+| `0xF000_0000` | GPIO : état des broches de sortie (écriture) |
+| `0xF000_0004` | GPIO : état des broches d'entrée (lecture) |
+| `0xF000_0010` | Terminal : registre d'émission (TX, un octet) |
+| `0xF000_0014` | Terminal : registre de réception (RX) + drapeau « donnée prête » |
+| `0xF000_0020` | Timer : compteur de cycles (64 bits sur deux mots) |
+
+Un accès hors des plages mappées déclenche une exception (le CPU s'arrête, et le terminal affiche `pc` et la cause).
+
+### Programmation
+
+- **Assembleur en jeu** dans le terminal : syntaxe GNU simplifiée, étiquettes, pseudo-instructions courantes (`li`, `mv`, `j`, `ret`, `nop`).
+- **Import d'un binaire** compilé hors du jeu (`riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32`), gravé sur une puce ROM via un graveur de ROM.
+
+## CPU conçu par le joueur : la certification
+
+Simuler un CPU entier porte par porte est beaucoup trop lent pour tourner en continu dans le monde.
+
+1. Le joueur place son CPU (design logique) sur un **banc de certification**.
+2. Le banc fait tourner la suite **rv32ui** des [riscv-tests officiels](https://github.com/riscv-software-src/riscv-tests) en simulation porte par porte, en **comparant pas à pas** avec l'émulateur de référence : `pc` et registres après chaque instruction.
+3. Si tout passe, le CPU est **certifié**. Il tourne alors sur l'émulateur rapide, avec :
+   - son propre **f_max** (analyse temporelle, `06-SIMULATION-LOGIQUE.md`) ;
+   - son propre **CPI** moyen, mesuré pendant les tests (monocycle : 1 ; multicycle : 3–5 ; pipeline : ~1,2 avec les aléas).
+4. Si un test échoue, le banc affiche l'instruction fautive, la valeur attendue et la valeur obtenue : c'est un outil de **débogage matériel**.
+
+### Interface imposée au CPU du joueur
+
+Pour que le banc puisse le piloter, le design doit exposer :
+
+| Port | Largeur | Sens |
+| --- | --- | --- |
+| `clk`, `reset` | 1 | Entrée |
+| `imem_addr` / `imem_data` | 32 / 32 | Sortie / entrée |
+| `dmem_addr`, `dmem_wdata`, `dmem_we`, `dmem_be` | 32, 32, 1, 4 | Sorties |
+| `dmem_rdata` | 32 | Entrée |
+| `debug_pc`, `debug_retire` | 32, 1 | Sorties (pour la comparaison pas à pas) |
+
+## CPU à jeu d'instructions libre (question ouverte)
+
+Un CPU au jeu d'instructions maison (façon IM-1) resterait possible, mais il ne tournerait qu'en simulation porte par porte, donc lentement. À décider plus tard.

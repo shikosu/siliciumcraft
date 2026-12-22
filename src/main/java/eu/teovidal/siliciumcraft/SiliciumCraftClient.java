@@ -1,0 +1,29 @@
+package eu.teovidal.siliciumcraft;
+
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+
+/**
+ * Point d'entrée <b>client seulement</b> : cette classe n'est jamais chargée sur
+ * un serveur dédié. C'est donc ici (et dans le paquetage {@code client/}) que
+ * pourra vivre tout code qui touche à l'écran, au rendu ou aux touches.
+ *
+ * <p>Le serveur ne doit jamais référencer cette classe (règle d'architecture :
+ * le serveur fait autorité, le client n'est qu'un affichage).
+ */
+@Mod(value = SiliciumCraft.MODID, dist = Dist.CLIENT)
+@EventBusSubscriber(modid = SiliciumCraft.MODID, value = Dist.CLIENT)
+public class SiliciumCraftClient {
+
+    /**
+     * Abonnement automatique grâce à {@code @EventBusSubscriber} : toute méthode
+     * {@code static} annotée {@code @SubscribeEvent} est branchée sur le bus.
+     */
+    @SubscribeEvent
+    static void onClientSetup(FMLClientSetupEvent event) {
+        SiliciumCraft.LOGGER.info("SiliciumCraft : initialisation client");
+    }
+}

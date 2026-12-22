@@ -1,0 +1,86 @@
+# 10 — Architecture logicielle
+
+Le mod se découpe en trois couches. **Règle d'or : les moteurs de simulation ne dépendent pas de Minecraft.** On peut donc les développer et les tester dès la phase 0, sans lancer le jeu.
+
+## Couches
+
+```
+┌──────────────────────── CLIENT (joueur) ─────────────────────────┐
+│  Éditeur électronique   Éditeur logique    Rendu et aperçu       │
+│  schéma, sondes,        portes, bus,       simulation locale     │
+│  oscilloscope           sous-circuits      d'aperçu              │
+└───────────────────────────────┬──────────────────────────────────┘
+                                │  paquets réseau : designs envoyés, états renvoyés
+                                ▼
+┌──────────────────── SERVEUR MINECRAFT · NeoForge ────────────────┐
+│  Blocs et BlockEntities   Réseau d'énergie     Progression        │
+│  cartes, châssis,         volts, ampères,      inventions, ères,  │
+│  machines                 pont FE              recettes           │
+└───────────────────────────────┬──────────────────────────────────┘
+                                │  appels directs (le serveur fait autorité)
+                                ▼
+╔═══════════ CŒUR PUR JAVA · sans import Minecraft · JUnit ═════════╗
+║  Solveur MNA            Moteur logique        Émulateur RV32I      ║
+║  DC, transitoire,       événementiel,         assembleur, MMIO,    ║
+║  Newton                 délais, f_max         certification        ║
+╚═══════════════════════════════════════════════════════════════════╝
+```
+
+Le client utilise le même cœur, mais **uniquement pour l'aperçu** dans les éditeurs.
+
+## Arborescence des paquetages (proposition)
+
+```
+eu.teovidal.siliciumcraft
+├── SiliciumCraft.java            classe @Mod, point d'entrée
+├── registry/                     ModBlocks, ModItems, ModBlockEntities, ModMenus,
+│                                 ModDataComponents, ModCreativeTabs
+├── sim/                          ⚠ AUCUN import net.minecraft / net.neoforged
+│   ├── analog/                   Circuit, Node, Component (sealed), Resistor, Capacitor,
+│   │                             Diode, Mosfet, Bjt, MnaSolver, TransientSolver
+│   ├── logic/                    Netlist, Gate, Signal, EventSimulator, TimingAnalyzer
+│   ├── invention/                InventionBench, InventionReport, TruthTables
+│   ├── cpu/                      Rv32iCore, Decoder, Memory, MmioBus, Assembler
+│   └── grid/                     GridSolver (réseau d'énergie du monde)
+├── design/                       modèles de données des designs + Codecs
+│   ├── SchematicDesign           circuit analogique (composants, fils, positions)
+│   ├── LogicDesign               circuit logique (portes, bus, sous-circuits)
+│   └── DesignRef                 identifiant + empreinte (pour masques, cartes)
+├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
+├── energy/                       GridNetwork, pont FE (IEnergyStorage)
+├── progression/                  inventions par joueur (data attachments), ères
+├── network/                      payloads (CustomPacketPayload) + handlers
+├── menu/                         AbstractContainerMenu des machines
+├── client/                       ⚠ chargé côté client seulement
+│   ├── screen/                   écrans des machines, ElectronicEditorScreen, LogicEditorScreen
+│   └── render/                   BlockEntityRenderers
+└── datagen/                      recettes, modèles, traductions, loot tables
+```
+
+## Flux d'un design
+
+```
+ 1. Le joueur édite         2. Il valide           3. Le serveur vérifie      4. Stockage
+ (client, aperçu local) ──► payload SaveDesign ──► (taille, composants  ──► data component
+                                                    possédés, inventions)    de l'item « plan »
+                                                                                   │
+ 7. La carte tourne ◄── 6. Elle est posée ◄── 5. Fabrication (PCB / puce) ◄────────┘
+ (BlockEntityTicker,       (BlockEntity copie
+  serveur)                  le design)
+```
+
+## Fils d'exécution
+
+| Où | Quoi | Fil |
+| --- | --- | --- |
+| Serveur | Cartes dans le monde (logique, petites cartes analogiques) | Fil serveur, budget par tick |
+| Serveur | Banc d'invention, banc de certification (calcul long) | Pool de fils dédié ; résultat rapatrié sur le fil serveur |
+| Client | Aperçu de simulation dans l'éditeur | Fil dédié ; l'écran lit le dernier instantané |
+
+Règle : **on ne touche jamais au monde (`Level`) depuis un autre fil que le fil serveur.**
+
+## Sécurité multijoueur
+
+- Le serveur ne fait jamais confiance au client : un design reçu est revalidé (taille max, composants réellement débloqués, pas de récursion).
+- Tailles plafonnées : nombre de composants, nombre de nœuds, profondeur de hiérarchie, taille d'un programme ROM.
+- Toute simulation a un budget borné (itérations, événements, instructions).
