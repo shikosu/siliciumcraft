@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "R": {
+      "item": "siliciumcraft:resistor"
+    },
+    "T": {
+      "item": "minecraft:crafting_table"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "WRW",
+    "PTP",
+    "P P"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:electronic_workbench"
+  }
+}

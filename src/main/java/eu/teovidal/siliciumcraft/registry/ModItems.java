@@ -1,7 +1,9 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
+import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
@@ -37,6 +39,18 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.FE_TO_GRID_CONVERTER);
     public static final DeferredItem<BlockItem> GRID_TO_FE_CONVERTER =
             ITEMS.registerSimpleBlockItem(ModBlocks.GRID_TO_FE_CONVERTER);
+
+    /** Plan électronique : un schéma par plan, d'où l'empilage à 1. */
+    public static final DeferredItem<SchematicPlanItem> SCHEMATIC_PLAN =
+            ITEMS.registerItem("schematic_plan", SchematicPlanItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<InventionSheetItem> INVENTION_SHEET =
+            ITEMS.registerItem("invention_sheet", InventionSheetItem::new, new Item.Properties());
+
+    public static final DeferredItem<BlockItem> ELECTRONIC_WORKBENCH =
+            ITEMS.registerSimpleBlockItem(ModBlocks.ELECTRONIC_WORKBENCH);
+    public static final DeferredItem<BlockItem> TEST_BENCH =
+            ITEMS.registerSimpleBlockItem(ModBlocks.TEST_BENCH);
 
     private ModItems() {
         // Classe utilitaire : pas d'instance.

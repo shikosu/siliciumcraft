@@ -1,11 +1,24 @@
 package eu.teovidal.siliciumcraft.datagen;
 
+import java.util.Locale;
+
 import eu.teovidal.siliciumcraft.ServerConfig;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
+import eu.teovidal.siliciumcraft.block.TestBenchBlock;
+import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
+import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
+import eu.teovidal.siliciumcraft.progression.BenchService;
 import eu.teovidal.siliciumcraft.registry.ModCreativeTabs;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
+import eu.teovidal.siliciumcraft.sim.logic.GateType;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.schematic.ParamSpec;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 
@@ -45,6 +58,171 @@ class ModLanguageProvider extends LanguageProvider {
         text(MultimeterItem.READING_KEY, "U = %s  |  I = %s  |  P = %s", "U = %s  |  I = %s  |  P = %s");
         text(FeToGridConverterBlock.SETPOINT_KEY, "Voltage setpoint: %s V", "Consigne de tension : %s V");
         text(ServerConfig.CABLE_OVERHEAT_KEY, "Cables melt when overloaded", "Les câbles fondent en surintensité");
+
+        addInventionTexts();
+    }
+
+    /** Phase 2 : plan, établi, banc et fiche d'invention. */
+    private void addInventionTexts() {
+        text(ModItems.ELECTRONIC_WORKBENCH.get().getDescriptionId(), "Electronics Workbench", "Établi électronique");
+        text(ModItems.TEST_BENCH.get().getDescriptionId(), "Test Bench", "Banc de test");
+        text(ModItems.SCHEMATIC_PLAN.get().getDescriptionId(), "Schematic", "Plan électronique");
+        text(ModItems.INVENTION_SHEET.get().getDescriptionId(), "Invention Sheet", "Fiche d'invention");
+
+        text(ElectronicWorkbenchBlock.HELP_KEY, "Hold a schematic to open the editor",
+                "Tenez un plan électronique en main pour ouvrir l'éditeur");
+        text(TestBenchBlock.HELP_KEY, "Hold a schematic to test it",
+                "Tenez un plan électronique en main pour le tester");
+        text(BenchService.STARTED_KEY, "Test running...", "Essai en cours…");
+        text(BenchService.BUSY_KEY, "Your previous test is still running", "Votre essai précédent n'est pas fini");
+        text(BenchService.QUEUE_FULL_KEY, "Too many tests are waiting, try again later",
+                "Trop d'essais en attente, réessayez plus tard");
+        text(BenchService.FAILED_KEY, "The test bench failed (see the server log)",
+                "Le banc a échoué (voir le journal du serveur)");
+        text(BenchService.INVENTED_KEY, "New invention!", "Nouvelle invention !");
+        text(BenchService.INVENTORY_FULL_KEY, "You cannot remember more inventions",
+                "Vous ne pouvez pas retenir d'inventions supplémentaires");
+        text(InventionSheetItem.LEARNED_KEY, "Invention learned", "Invention apprise");
+        text(InventionSheetItem.KNOWN_KEY, "You already know this invention", "Vous connaissez déjà cette invention");
+
+        text(SchematicPlanItem.PARTS_KEY, "Components: %s", "Composants : %s");
+        text(InventionSheetItem.GATE_KEY, "Gate: %s, %s input(s)", "Porte : %s, %s entrée(s)");
+        text(InventionSheetItem.FAMILY_KEY, "Family: %s, %s", "Famille : %s, %s");
+        text(InventionSheetItem.DELAY_KEY, "Propagation delay t_pd: %s", "Temps de propagation t_pd : %s");
+        text(InventionSheetItem.POWER_KEY, "Static power: %s", "Puissance statique : %s");
+        text(InventionSheetItem.FAN_OUT_KEY, "Fan-out: %s", "Sortance : %s");
+        text(InventionSheetItem.MARGINS_KEY, "Noise margins: NM_H %s, NM_L %s",
+                "Marges de bruit : NM_H %s, NM_L %s");
+        text(InventionSheetItem.INVENTOR_KEY, "Inventor: %s", "Inventeur : %s");
+        text(InventionSheetItem.NUMBER_LOCALE_KEY, "en-US", "fr-FR");
+
+        for (GateType type : GateType.values()) {
+            addGate(type);
+        }
+        for (ErcIssue.Code code : ErcIssue.Code.values()) {
+            addIssue(code);
+        }
+        for (InventionReport.Reason reason : InventionReport.Reason.values()) {
+            addReason(reason);
+        }
+        ComponentCatalog.all().forEach(this::addPart);
+        ComponentCatalog.all().stream().flatMap(kind -> kind.params().stream())
+                .map(ParamSpec::key).distinct().forEach(this::addParam);
+    }
+
+    private void addGate(GateType type) {
+        String key = InventionSheetItem.gateKey(type);
+        switch (type) {
+            case BUFFER -> text(key, "Buffer", "Buffer");
+            case NOT -> text(key, "NOT", "NON");
+            case NAND -> text(key, "NAND", "NON-ET");
+            case NOR -> text(key, "NOR", "NON-OU");
+            case AND -> text(key, "AND", "ET");
+            case OR -> text(key, "OR", "OU");
+            case XOR -> text(key, "XOR", "OU exclusif");
+            case XNOR -> text(key, "XNOR", "NON-OU exclusif");
+            case TRI_STATE -> text(key, "Tri-state buffer", "Tampon 3 états");
+            case SR_LATCH -> text(key, "SR latch", "Verrou SR");
+            case D_LATCH -> text(key, "D latch", "Verrou D");
+            case D_FLIP_FLOP -> text(key, "D flip-flop", "Bascule D");
+        }
+    }
+
+    /** Un {@code switch} sans défaut : un nouveau code sans phrase est une erreur de compilation. */
+    private void addIssue(ErcIssue.Code code) {
+        String key = "erc.siliciumcraft." + code.name().toLowerCase(Locale.ROOT);
+        switch (code) {
+            case TOO_LARGE -> text(key, "The schematic is too large", "Le schéma est trop grand");
+            case BAD_NAME -> text(key, "Invalid name", "Nom invalide");
+            case UNKNOWN_FAMILY -> text(key, "Unknown logic family", "Famille logique inconnue");
+            case OUT_OF_SHEET -> text(key, "Outside of the sheet", "En dehors de la feuille");
+            case UNKNOWN_KIND -> text(key, "Unknown component type", "Type de composant inconnu");
+            case BAD_REF -> text(key, "Invalid reference designator", "Repère invalide");
+            case DUPLICATE_REF -> text(key, "Reference used twice", "Repère utilisé deux fois");
+            case BAD_VALUE -> text(key, "Invalid component value", "Valeur de composant invalide");
+            case UNCONNECTED_PIN -> text(key, "Unconnected pin", "Broche non connectée");
+            case NO_GROUND -> text(key, "No ground symbol", "Aucune masse");
+            case FLOATING_NODE -> text(key, "Floating node", "Nœud flottant");
+            case SOURCE_LOOP -> text(key, "Loop of voltage sources (short circuit)",
+                    "Boucle de sources de tension (court-circuit)");
+            case SHORTED_PORTS -> text(key, "Two ports are wired together, or a port is grounded",
+                    "Deux broches sont reliées entre elles, ou une broche est à la masse");
+            case NOT_CONVERGED -> text(key, "The simulation does not converge", "La simulation ne converge pas");
+            case NUMERICAL -> text(key, "Component values are too far apart to be computed",
+                    "Les valeurs des composants sont trop éloignées pour être calculées");
+            case BENCH_PINS -> text(key, "The bench needs VCC, ground, 1 to 4 inputs and exactly one output",
+                    "Le banc exige VCC, la masse, 1 à 4 entrées et exactement une sortie");
+        }
+    }
+
+    private void addReason(InventionReport.Reason reason) {
+        String key = "bench.siliciumcraft." + reason.name().toLowerCase(Locale.ROOT);
+        switch (reason) {
+            case UNSUPPORTED_COMPONENT -> text(key, "The bench cannot test one of these components",
+                    "Le banc ne sait pas tester l'un de ces composants");
+            case NO_SOLUTION -> text(key, "No solution: floating part or short circuit",
+                    "Pas de solution : partie en l'air ou court-circuit");
+            case NOT_CONVERGED -> text(key, "The simulation does not converge: the circuit may be unstable",
+                    "La simulation ne converge pas : le circuit est peut-être instable");
+            case INVALID_LEVEL -> text(key, "An output level is neither a valid 0 nor a valid 1",
+                    "Une sortie n'est ni un 0 ni un 1 valable pour la famille");
+            case UNKNOWN_FUNCTION -> text(key, "No known gate has this truth table",
+                    "Aucune porte connue n'a cette table de vérité");
+            case NO_NOISE_MARGIN -> text(key, "Not enough noise margin", "Marge de bruit insuffisante");
+            case NO_FAN_OUT -> text(key, "The output cannot even drive one input of the same gate",
+                    "La sortie ne peut pas piloter une seule entrée de la même porte");
+            case TOO_SLOW -> text(key, "The output does not settle in time",
+                    "La sortie ne se stabilise pas à temps");
+        }
+    }
+
+    private void addPart(ComponentKind kind) {
+        String key = "part.siliciumcraft." + kind.id();
+        switch (kind.id()) {
+            case "ground" -> text(key, "Ground", "Masse");
+            case "supply" -> text(key, "Supply (VCC)", "Alimentation (VCC)");
+            case "input" -> text(key, "Input", "Entrée");
+            case "output" -> text(key, "Output", "Sortie");
+            case "resistor" -> text(key, "Resistor", "Résistance");
+            case "capacitor" -> text(key, "Capacitor", "Condensateur");
+            case "inductor" -> text(key, "Inductor", "Bobine");
+            case "switch" -> text(key, "Switch", "Interrupteur");
+            case "diode" -> text(key, "Diode", "Diode");
+            case "nmos" -> text(key, "N-channel MOSFET", "MOSFET canal N");
+            case "pmos" -> text(key, "P-channel MOSFET", "MOSFET canal P");
+            case "npn" -> text(key, "NPN transistor", "Transistor NPN");
+            case "pnp" -> text(key, "PNP transistor", "Transistor PNP");
+            case "dc_source" -> text(key, "DC source", "Source continue");
+            case "sine_source" -> text(key, "Sine source", "Source sinusoïdale");
+            case "pulse_source" -> text(key, "Pulse source", "Source impulsionnelle");
+            case "current_source" -> text(key, "Current source", "Source de courant");
+            case "ammeter" -> text(key, "Ammeter", "Ampèremètre");
+            default -> throw new IllegalStateException("Composant sans traduction : " + kind.id());
+        }
+    }
+
+    private void addParam(String param) {
+        String key = "param.siliciumcraft." + param;
+        switch (param) {
+            case "closed" -> text(key, "Closed", "Fermé");
+            case "level" -> text(key, "Level", "Niveau");
+            case "period" -> text(key, "Period", "Période");
+            case "ohms" -> text(key, "Resistance", "Résistance");
+            case "farads" -> text(key, "Capacitance", "Capacité");
+            case "henrys" -> text(key, "Inductance", "Inductance");
+            case "volts" -> text(key, "Voltage", "Tension");
+            case "amps" -> text(key, "Current", "Courant");
+            case "offset" -> text(key, "Offset", "Tension continue");
+            case "amplitude" -> text(key, "Amplitude", "Amplitude");
+            case "frequency" -> text(key, "Frequency", "Fréquence");
+            case "low" -> text(key, "Low level", "Niveau bas");
+            case "high" -> text(key, "High level", "Niveau haut");
+            case "delay" -> text(key, "Delay", "Retard");
+            case "rise" -> text(key, "Rise time", "Temps de montée");
+            case "fall" -> text(key, "Fall time", "Temps de descente");
+            case "width" -> text(key, "Pulse width", "Largeur d'impulsion");
+            default -> throw new IllegalStateException("Paramètre sans traduction : " + param);
+        }
     }
 
     private void text(String key, String englishText, String frenchText) {

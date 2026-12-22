@@ -32,6 +32,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.COPPER_WIRE);
                         output.accept(ModItems.RESISTOR);
                         output.accept(ModItems.BATTERY);
+                        output.accept(ModItems.ELECTRONIC_WORKBENCH);
+                        output.accept(ModItems.TEST_BENCH);
+                        output.accept(ModItems.SCHEMATIC_PLAN);
+                        output.accept(ModItems.INVENTION_SHEET);
                     })
                     .build());
 
