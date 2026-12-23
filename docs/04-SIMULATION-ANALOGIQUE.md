@@ -266,7 +266,10 @@ charge = max(P / P_max, (I / I_max)²)        dx/dt = (charge − x) / τ
 
 x = 1 est la limite permanente, x = 2 la destruction. Sous une charge constante c > 2, la mort arrive à t = τ·ln(c / (c − 2)) : 3,1 s pour une résistance de 1/4 W qui dissipe 2,5 W (c = 10, τ = 14 s). Une tension trop élevée claque le composant immédiatement.
 
-Une simulation qui ne suit pas le temps réel ralentit le circuit, **pas la chaleur** : l'aperçu comme les cartes prolongent la charge moyenne mesurée pendant le temps qui n'a pas été calculé.
+Quand la simulation ne suit pas le temps réel :
+
+- **dans l'aperçu**, la chaleur garde le temps réel : la charge moyenne mesurée est prolongée pendant le temps qui n'a pas été calculé. Sans cela, à 1 µs/div, rien ne chaufferait jamais ;
+- **sur une carte posée**, la chaleur ralentit avec le circuit. Une carte 100 fois trop lente met donc 100 fois plus de temps à griller un composant surchargé. Prolonger la charge détruirait des composants sains : l'appel de courant d'un condensateur dure 1 ms, mais plusieurs secondes réelles sur une telle carte (D82).
 
 ## 9. Plan de validation (phase 0)
 

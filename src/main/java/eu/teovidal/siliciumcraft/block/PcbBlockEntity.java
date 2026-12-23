@@ -120,11 +120,7 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     @Override
     protected void afterStep(Board computed) {
         if (computed instanceof AnalogBoard analog) {
-            double before = warmth;
             warmth = analog.warmth().orElse(NO_TUBE);
-            if (warmth >= HOT && before < HOT) {
-                Milestone.TUBES_WARM.reachedAt(level, worldPosition);
-            }
             play(analog.takeSounds());
         }
         List<Part> burnt = computed.takeBurnt();
@@ -136,6 +132,9 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     @Override
     protected void onRunning() {
         Milestone.BOARD_RUNNING.reachedAt(level, worldPosition);
+        if (warmth >= HOT) {
+            Milestone.TUBES_WARM.reachedAt(level, worldPosition);
+        }
     }
 
     @Override

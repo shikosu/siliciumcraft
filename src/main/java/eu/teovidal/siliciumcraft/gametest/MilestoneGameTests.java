@@ -28,7 +28,11 @@ public final class MilestoneGameTests {
 
     private static final BlockPos BLOCK = new BlockPos(5, 1, 3);
 
-    // Les tests voisins sont à moins de 32 blocs : ceux qui vérifient qu'un progrès manque sont seuls dans leur lot.
+    /**
+     * Les cartes des tests voisins, même terminés, tournent encore à moins de 32 blocs. Un test qui vérifie
+     * qu'un progrès manque se place au-dessus d'elles, hors de portée, et seul dans son lot.
+     */
+    private static final BlockPos ALONE = BLOCK.above(40);
 
     private MilestoneGameTests() {
     }
@@ -81,15 +85,15 @@ public final class MilestoneGameTests {
     /** Une carte qui démarre, puis dont un composant grille : seul le joueur proche l'a vue. */
     @GameTest(template = GridTestKit.EMPTY, batch = "witnesses", timeoutTicks = 400)
     public static void onlyWitnessesAreRewarded(GameTestHelper helper) {
-        ServerPlayer near = playerAt(helper, BLOCK.above(3).getCenter());
-        ServerPlayer far = playerAt(helper, BLOCK.above(40).getCenter());
+        ServerPlayer near = playerAt(helper, ALONE.above(3).getCenter());
+        ServerPlayer far = playerAt(helper, ALONE.above(40).getCenter());
         near.setNoGravity(true);
         far.setNoGravity(true);
-        BoardTestKit.place(helper, BLOCK, Direction.EAST, BoardTestKit.overloaded());
+        BoardTestKit.place(helper, ALONE, Direction.EAST, BoardTestKit.overloaded());
         helper.startSequence()
                 .thenIdle(20)
                 .thenExecute(() -> helper.assertTrue(!hasDone(near, "board_running"), "carte sans courant"))
-                .thenExecute(() -> BoardTestKit.power(helper, BLOCK))
+                .thenExecute(() -> BoardTestKit.power(helper, ALONE))
                 .thenWaitUntil(() -> helper.assertTrue(hasDone(near, "board_running"), "carte en service"))
                 .thenWaitUntil(() -> helper.assertTrue(hasDone(near, "part_burnt"), "composant grillé"))
                 .thenExecute(() -> {
@@ -104,11 +108,11 @@ public final class MilestoneGameTests {
     /** Un programme tourne, mais sur le processeur tout fait. */
     @GameTest(template = GridTestKit.EMPTY, batch = "reference_cpu", timeoutTicks = 400)
     public static void referenceCpuIsNotYourOwn(GameTestHelper helper) {
-        ServerPlayer player = playerAt(helper, BLOCK.above(3).getCenter());
+        ServerPlayer player = playerAt(helper, ALONE.above(3).getCenter());
         player.setNoGravity(true);
-        ChassisBlockEntity chassis = ComputerTestKit.place(helper, BLOCK);
+        ChassisBlockEntity chassis = ComputerTestKit.place(helper, ALONE);
         ComputerTestKit.fill(helper, chassis, ComputerTestKit.addi(1, 0, 1), ComputerTestKit.loop(0));
-        BoardTestKit.power(helper, BLOCK);
+        BoardTestKit.power(helper, ALONE);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(hasDone(player, "computer"), "programme lancé"))
                 .thenExecute(() -> {

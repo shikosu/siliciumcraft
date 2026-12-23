@@ -87,7 +87,7 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D79 | 2026-12-23 | **Régulateur 7805 et AOP LM321** : macromodèles validés sous LTspice, fabriqués avec un plan de puce tout fait, débloqué par une porte à BJT. Remplace D46 (2) et une partie de D51 | Ce sont des puces : les faire sortir de la chaîne du silicium est plus juste qu'une recette d'établi. Le joueur ne les dessine pas, l'éditeur logique ne connaît pas l'analogique |
 | D80 | 2026-12-23 | **Un contrôle de plan s'arrête à 64 défauts** | Un plan de 27 Ko fait exprès occupait le serveur 14 s |
 | D81 | 2026-12-23 | **Arbre de progrès** qui guide sans rien donner ni bloquer ; les étapes d'un bloc comptent pour les joueurs à moins de 32 blocs | Six ères et une vingtaine de machines ne se devinent pas. Un livre-guide aurait demandé une dépendance |
-| D82 | 2026-12-23 | **Les entrées d'une carte consomment** : leur puissance est prise au réseau par la carte. Une carte trop lente chauffe quand même en temps réel | Une bobine pilotée par la redstone avait une énergie gratuite ; une surcharge ne grillait jamais sur une carte ralentie |
+| D82 | 2026-12-23 | **Les entrées d'une carte consomment** : leur puissance est prise au réseau par la carte. Sur une carte trop lente, **la chaleur ralentit avec le circuit** | Une bobine pilotée par la redstone avait une énergie gratuite. Chauffer en temps réel a été essayé puis retiré : un simple appel de courant de condensateur grillait une résistance saine |
 | D83 | 2026-12-23 | **Les machines à puces demandent un transistor** (NPN ou NMOS) au lieu de redstone | `02` interdit les sauts d'ère par craft, et elles se fabriquaient avec du fer et du cuivre dès la première heure |
 
 ## Questions ouvertes

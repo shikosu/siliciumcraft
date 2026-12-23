@@ -75,7 +75,8 @@ public final class OwnCpuGameTests {
         return new LogicDesign(saved.sheet(), saved.chips(), gates, saved.silicon());
     }
 
-    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = TRIAL_TICKS)
+    /** Seul dans son lot : un banc voisin donnerait le même progrès. */
+    @GameTest(template = GridTestKit.EMPTY, batch = "own_cpu", timeoutTicks = TRIAL_TICKS)
     public static void drawnCpuRunsAProgram(GameTestHelper helper) {
         ServerPlayer player = MilestoneGameTests.playerAt(helper, MACHINE.above(3).getCenter());
         player.setNoGravity(true);

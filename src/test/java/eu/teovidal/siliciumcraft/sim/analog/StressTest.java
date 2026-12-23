@@ -131,6 +131,26 @@ class StressTest {
     }
 
     @Test
+    @DisplayName("Un composant retiré ne grille pas une seconde fois")
+    void disconnectedPartStaysCold() {
+        Circuit circuit = new Circuit();
+        Node a = circuit.addNode();
+        circuit.add(new Resistor(a, Node.GROUND, 1.0));
+        StressMonitor monitor = new StressMonitor(List.of(QUARTER_WATT), 1.0e-3);
+        for (int step = 0; step < 5; step++) { // 2,5 ms : deux fenêtres pleines, une entamée
+            monitor.record(circuit.components(), solutionAt(5.0), 0.5e-3);
+        }
+        monitor.hold(10.0);
+        assertTrue(monitor.destroyed().isPresent());
+        monitor.disconnect(0);
+        for (int step = 0; step < 100; step++) {
+            monitor.record(circuit.components(), solutionAt(5.0), 0.5e-3);
+            monitor.hold(10.0);
+        }
+        assertFalse(monitor.destroyed().isPresent());
+    }
+
+    @Test
     @DisplayName("Aperçu au ralenti : une surcharge durable chauffe en temps réel, une pointe unique non")
     void holdsOnlyPersistentLoads() {
         Circuit circuit = new Circuit();

@@ -237,6 +237,7 @@ public class CertificationBenchBlockEntity extends GridDeviceBlockEntity impleme
         if (known.isPresent()) {
             verdict = new CertificationReport.Certified(known.get());
             testsDone = CertificationRun.TEST_COUNT;
+            Milestone.CPU_CERTIFIED.reachedAt(level, worldPosition); // il était peut-être loin la première fois
             setChanged();
             return;
         }
