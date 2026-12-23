@@ -59,6 +59,8 @@ final class ComputerTexts {
             new Text(STATUS + "blank_tape", "This tape holds no program", "Cette bande n'a pas de programme"),
             new Text(STATUS + "empty_card", "Mount four chips on the ROM card first",
                     "Montez d'abord quatre puces sur la carte ROM"),
+            new Text(STATUS + "program_missing", "This program is no longer on the server: save it again",
+                    "Ce programme n'est plus sur le serveur : réenregistrez-le"),
             new Text(STATUS + "program_too_large", "The program does not fit in this card",
                     "Le programme ne tient pas dans cette carte"),
 

@@ -158,14 +158,16 @@ public final class TerminalPayloadHandlers {
             return Optional.empty();
         }
         BlobRef ref = tape.get(ModDataComponents.SOURCE);
-        byte[] text = ref == null ? new byte[0] : store.read(ref).orElse(new byte[0]);
+        Optional<byte[]> stored = ref == null ? Optional.empty() : store.read(ref);
+        boolean missing = ref != null && stored.isEmpty();
+        byte[] text = stored.orElse(new byte[0]);
         // Un renvoi forgé (commande /give) peut désigner un fichier qui n'est pas un texte.
         if (text.length > Assembler.MAX_SOURCE_BYTES) {
             return Optional.empty();
         }
         BlobRef named = ref != null ? ref : tape.get(ModDataComponents.PROGRAM);
         return Optional.of(new SourceTextPayload(payload.pos(), payload.hand(),
-                named == null ? "" : named.name(), text));
+                named == null ? "" : named.name(), text, missing));
     }
 
     /**
@@ -179,7 +181,7 @@ public final class TerminalPayloadHandlers {
         TerminalSession session = session(player);
         long now = now(player);
         if (payload.data().length == 0 || payload.data().length > ChunkAssembler.CHUNK_BYTES
-                || !session.uploadBytes.tryTake(now, Math.max(MIN_CHUNK_COST, payload.data().length))) {
+                || !session.uploadBytes.tryTake(session.uploadTimeMs(), Math.max(MIN_CHUNK_COST, payload.data().length))) {
             return Optional.empty();
         }
         if (watched(player, payload.pos()).isEmpty()) {
@@ -223,7 +225,7 @@ public final class TerminalPayloadHandlers {
             return reply(payload, UploadResultPayload.Status.NO_TAPE);
         }
         return upload.source() ? assemble(player, payload.pos(), upload, store)
-                : Optional.of(writeProgram(payload.pos(), upload, store));
+                : Optional.of(writeProgram(player, payload.pos(), upload, store));
     }
 
     private static Optional<UploadResultPayload> reply(UploadChunkPayload payload,
@@ -244,7 +246,7 @@ public final class TerminalPayloadHandlers {
         } catch (CharacterCodingException notText) {
             return Optional.of(UploadResultPayload.of(pos, UploadResultPayload.Status.INVALID));
         }
-        Optional<BlobRef> source = store.put(file, upload.name());
+        Optional<BlobRef> source = store.put(player.getUUID(), file, upload.name());
         if (source.isEmpty()) {
             return Optional.of(UploadResultPayload.of(pos, UploadResultPayload.Status.STORE_FULL));
         }
@@ -277,7 +279,7 @@ public final class TerminalPayloadHandlers {
         if (tape != upload.tape() || !source.equals(tape.get(ModDataComponents.SOURCE))) {
             return UploadResultPayload.of(pos, UploadResultPayload.Status.NO_TAPE);
         }
-        Optional<BlobRef> program = store.put(image, upload.name());
+        Optional<BlobRef> program = store.put(player.getUUID(), image, upload.name());
         if (program.isEmpty()) {
             return UploadResultPayload.of(pos, UploadResultPayload.Status.STORE_FULL);
         }
@@ -286,7 +288,8 @@ public final class TerminalPayloadHandlers {
     }
 
     /** Lit un programme compilé : le serveur l'analyse lui-même. */
-    private static UploadResultPayload writeProgram(BlockPos pos, TerminalSession.Upload upload, BlobStore store) {
+    private static UploadResultPayload writeProgram(ServerPlayer player, BlockPos pos,
+                                                  TerminalSession.Upload upload, BlobStore store) {
         byte[] image;
         try {
             image = ProgramFile.read(upload.chunks().data()).image();
@@ -297,7 +300,7 @@ public final class TerminalPayloadHandlers {
         if (image.length > MAX_PROGRAM_BYTES) {
             return new UploadResultPayload(pos, UploadResultPayload.Status.INVALID, 0, 0, "too_large");
         }
-        Optional<BlobRef> program = store.put(image, upload.name());
+        Optional<BlobRef> program = store.put(player.getUUID(), image, upload.name());
         if (program.isEmpty()) {
             return UploadResultPayload.of(pos, UploadResultPayload.Status.STORE_FULL);
         }

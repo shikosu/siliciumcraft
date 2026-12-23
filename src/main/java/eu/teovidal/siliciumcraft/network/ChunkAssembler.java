@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.network;
 
 import java.util.Optional;
 
+import eu.teovidal.siliciumcraft.design.BlobStore;
+
 /**
  * Recolle un fichier envoyé par morceaux. La taille annoncée est vérifiée avant toute allocation, les
  * morceaux doivent se suivre, et un envoi qui n'avance plus expire.
@@ -14,6 +16,17 @@ public final class ChunkAssembler {
     public static final int CHUNK_BYTES = 16 * 1024;
     /** Sans nouveau morceau pendant 10 s, l'envoi est abandonné. */
     public static final int TIMEOUT_TICKS = 200;
+    /** Débit admis : un morceau tous les 50 ms, soit un par tick d'un client à pleine vitesse. */
+    private static final double BYTES_PER_MS = CHUNK_BYTES / 50.0;
+
+    /**
+     * @return la limite de débit des morceaux d'un joueur. Son temps est en <b>millisecondes réelles</b>, pas en
+     *         ticks : un serveur lent ou un à-coup du réseau livre les morceaux groupés. La réserve vaut le plus
+     *         gros fichier entier ; la mémoire reste bornée par l'envoi unique et la taille annoncée.
+     */
+    static TokenBucket uploadBucket() {
+        return new TokenBucket(BlobStore.MAX_BLOB_BYTES, BYTES_PER_MS);
+    }
 
     private final byte[] data;
     private int received;

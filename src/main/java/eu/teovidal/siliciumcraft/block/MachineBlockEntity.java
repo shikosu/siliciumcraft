@@ -20,6 +20,8 @@ import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
+import eu.teovidal.siliciumcraft.design.BlobRef;
+import eu.teovidal.siliciumcraft.design.BlobStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -274,6 +276,11 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
             die = Die.read(stack);
         }
         return die;
+    }
+
+    @Override
+    public boolean isStored(BlobRef file) {
+        return BlobStore.get(((ServerLevel) level).getServer()).contains(file);
     }
 
     @Override

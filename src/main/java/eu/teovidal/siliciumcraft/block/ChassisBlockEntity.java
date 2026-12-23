@@ -241,7 +241,7 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
             BlockPos neighbor = worldPosition.relative(side);
             // isLoaded : la liaison série ne fait charger aucun chunk.
             if (level.isLoaded(neighbor) && level.getBlockEntity(neighbor) instanceof SerialDevice device) {
-                device.receive(sent.clone());
+                device.receive(worldPosition, sent.clone());
             }
         }
     }

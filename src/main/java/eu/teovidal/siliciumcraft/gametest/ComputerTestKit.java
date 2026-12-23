@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
 import eu.teovidal.siliciumcraft.design.BlobRef;
@@ -29,6 +30,9 @@ final class ComputerTestKit {
 
     /** Portes du processeur de test : 10 ns, 20 ns, 50 pJ. */
     static final MacroSpec CPU = MacroSpec.cpu(10_000, 20_000, 50_000_000);
+
+    /** Joueur fictif à qui appartiennent les programmes des tests. */
+    private static final UUID AUTHOR = new UUID(0, 1);
 
     private ComputerTestKit() {
         // Classe utilitaire : pas d'instance.
@@ -72,7 +76,7 @@ final class ComputerTestKit {
     }
 
     static BlobRef store(GameTestHelper helper, byte[] program, String name) {
-        return BlobStore.get(helper.getLevel().getServer()).put(program, name).orElseThrow();
+        return BlobStore.get(helper.getLevel().getServer()).put(AUTHOR, program, name).orElseThrow();
     }
 
     /** Pose un châssis dont la face droite regarde vers le nord, sans cartes. */

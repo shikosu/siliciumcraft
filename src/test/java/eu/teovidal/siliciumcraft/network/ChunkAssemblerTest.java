@@ -65,6 +65,19 @@ class ChunkAssemblerTest {
     }
 
     @Test
+    @DisplayName("Envois : un fichier entier en rafale, puis un morceau par 50 ms réelles")
+    void uploadBudget() {
+        TokenBucket bucket = ChunkAssembler.uploadBucket();
+        long now = 1_700_000_000_000L;
+        for (int i = 0; i < MAX / ChunkAssembler.CHUNK_BYTES; i++) {
+            assertTrue(bucket.tryTake(now, ChunkAssembler.CHUNK_BYTES), "morceau " + i);
+        }
+        assertFalse(bucket.tryTake(now, ChunkAssembler.CHUNK_BYTES));
+        assertFalse(bucket.tryTake(now + 49, ChunkAssembler.CHUNK_BYTES));
+        assertTrue(bucket.tryTake(now + 50, ChunkAssembler.CHUNK_BYTES));
+    }
+
+    @Test
     @DisplayName("Le seau laisse passer une rafale puis le débit prévu")
     void bucket() {
         TokenBucket bucket = new TokenBucket(10, 2);

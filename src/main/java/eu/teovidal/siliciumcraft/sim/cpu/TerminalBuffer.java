@@ -10,7 +10,11 @@ import java.util.Arrays;
  * la même chose. Pour qu'un client arrivé en cours de route reste d'accord, {@link #save} emporte aussi
  * l'analyseur de séquences : un envoi peut couper une séquence n'importe où.
  *
- * <p>Caractères : ASCII imprimable et Latin-1. Contrôles : BEL, BS, TAB, LF, CR. <b>LF revient aussi en
+ * <p>Les octets sont lus comme de l'<b>UTF-8</b>, comme par xterm. Une case tient un caractère du plan de base,
+ * même dessiné large. Une suite invalide, trop longue ou hors du plan de base donne U+FFFD ; U+0080 à U+009F
+ * sont ignorés. Un envoi peut couper un caractère : le décodeur est sauvegardé avec le reste.
+ *
+ * <p>Contrôles : BEL, BS, TAB, LF, CR. <b>LF revient aussi en
  * début de ligne</b> : un programme n'écrit que {@code \n}. Séquences : {@code ESC[l;cH} (ou {@code f}),
  * {@code ESC[nA} à {@code D}, {@code ESC[J}, {@code ESC[K}, {@code ESC[m} avec 0, 1, 7, 22, 27, 30 à 37 et
  * 39. Le reste est lu et ignoré, sans rien mettre en mémoire.
@@ -33,9 +37,15 @@ public final class TerminalBuffer {
     /** Au-delà, la séquence est lue jusqu'au bout puis ignorée. */
     private static final int MAX_SEQUENCE_LENGTH = 32;
 
-    private static final int FORMAT = 1;
-    /** Taille de {@link #save} : version, cases, curseur et attribut, analyseur. */
-    public static final int SAVED_BYTES = 1 + 2 * CELLS + 4 + 3 + 2 * MAX_PARAMS + 1;
+    private static final int FORMAT = 2;
+    /** Taille de {@link #save} : version, cases, curseur et attribut, analyseur, décodeur UTF-8. */
+    public static final int SAVED_BYTES = 1 + 3 * CELLS + 4 + 3 + 2 * MAX_PARAMS + 1 + 7;
+
+    /** Affiché à la place de ce qui n'est pas lisible. */
+    private static final char REPLACEMENT = '\uFFFD';
+    /** Bornes d'un octet de suite UTF-8. */
+    private static final int TRAIL_MIN = 0x80;
+    private static final int TRAIL_MAX = 0xBF;
 
     private static final int BEL = 0x07;
     private static final int BS = 0x08;
@@ -49,7 +59,7 @@ public final class TerminalBuffer {
     /** Où en est la lecture d'une séquence d'échappement. */
     private enum State { GROUND, ESCAPE, ESCAPE_INTERMEDIATE, CSI }
 
-    private final byte[] chars = new byte[CELLS];
+    private final char[] chars = new char[CELLS];
     private final byte[] attributes = new byte[CELLS];
     private int row;
     private int column;
@@ -63,6 +73,13 @@ public final class TerminalBuffer {
     private int length;
     private boolean ignored;
 
+    /** Octets de suite encore attendus par le décodeur UTF-8 ; 0 entre deux caractères. */
+    private int expected;
+    private int codePoint;
+    /** Bornes du prochain octet de suite : elles excluent les formes trop longues et les surrogates. */
+    private int lower = TRAIL_MIN;
+    private int upper = TRAIL_MAX;
+
     /** Nombre de BEL reçus depuis la création ; ni sauvegardé ni transmis. */
     private int bells;
 
@@ -72,11 +89,57 @@ public final class TerminalBuffer {
 
     public void write(byte[] bytes) {
         for (byte value : bytes) {
-            write(value & 0xFF);
+            decode(value & 0xFF);
         }
     }
 
-    private void write(int value) {
+    /** Décodeur UTF-8 au fil de l'eau, celui de la norme « Encoding » du WHATWG. */
+    private void decode(int value) {
+        if (expected > 0) {
+            if (value >= lower && value <= upper) {
+                codePoint = codePoint << 6 | value & 0x3F;
+                lower = TRAIL_MIN;
+                upper = TRAIL_MAX;
+                if (--expected == 0) {
+                    read(codePoint <= Character.MAX_VALUE ? codePoint : REPLACEMENT);
+                }
+                return;
+            }
+            // Suite interrompue : un seul U+FFFD, puis cet octet est lu pour lui-même.
+            resetDecoder();
+            read(REPLACEMENT);
+        }
+        if (value < 0x80) {
+            read(value);
+        } else if (value >= 0xC2 && value <= 0xDF) {
+            start(1, value & 0x1F);
+        } else if (value >= 0xE0 && value <= 0xEF) {
+            start(2, value & 0x0F);
+            lower = value == 0xE0 ? 0xA0 : TRAIL_MIN;
+            upper = value == 0xED ? 0x9F : TRAIL_MAX;
+        } else if (value >= 0xF0 && value <= 0xF4) {
+            start(3, value & 0x07);
+            lower = value == 0xF0 ? 0x90 : TRAIL_MIN;
+            upper = value == 0xF4 ? 0x8F : TRAIL_MAX;
+        } else { // octet de suite isolé, C0, C1, F5 à FF
+            read(REPLACEMENT);
+        }
+    }
+
+    private void start(int trailing, int bits) {
+        expected = trailing;
+        codePoint = bits;
+    }
+
+    private void resetDecoder() {
+        expected = 0;
+        codePoint = 0;
+        lower = TRAIL_MIN;
+        upper = TRAIL_MAX;
+    }
+
+    /** Un caractère décodé. */
+    private void read(int value) {
         switch (state) {
             case GROUND -> {
                 if (value < 0x20) {
@@ -201,7 +264,7 @@ public final class TerminalBuffer {
     }
 
     private void clear(int from, int to) {
-        Arrays.fill(chars, from, to, (byte) ' ');
+        Arrays.fill(chars, from, to, ' ');
         Arrays.fill(attributes, from, to, (byte) DEFAULT_COLOR);
     }
 
@@ -253,7 +316,7 @@ public final class TerminalBuffer {
         if (wrapPending) {
             newLine();
         }
-        chars[row * COLUMNS + column] = (byte) value;
+        chars[row * COLUMNS + column] = (char) value;
         attributes[row * COLUMNS + column] = (byte) attribute;
         if (column < COLUMNS - 1) {
             column++;
@@ -263,7 +326,7 @@ public final class TerminalBuffer {
     }
 
     public char charAt(int atRow, int atColumn) {
-        return (char) (chars[atRow * COLUMNS + atColumn] & 0xFF);
+        return chars[atRow * COLUMNS + atColumn];
     }
 
     public int attributeAt(int atRow, int atColumn) {
@@ -294,13 +357,18 @@ public final class TerminalBuffer {
     /** @return tout l'état, sur {@link #SAVED_BYTES} octets */
     public byte[] save() {
         ByteBuffer data = ByteBuffer.allocate(SAVED_BYTES);
-        data.put((byte) FORMAT).put(chars).put(attributes);
+        data.put((byte) FORMAT);
+        for (char value : chars) {
+            data.putChar(value);
+        }
+        data.put(attributes);
         data.put((byte) row).put((byte) column).put((byte) (wrapPending ? 1 : 0)).put((byte) attribute);
         data.put((byte) state.ordinal()).put((byte) paramCount).put((byte) length);
         for (int param : params) {
             data.putShort((short) param);
         }
         data.put((byte) (ignored ? 1 : 0));
+        data.put((byte) expected).putInt(codePoint).put((byte) lower).put((byte) upper);
         return data.array();
     }
 
@@ -311,7 +379,10 @@ public final class TerminalBuffer {
             return buffer;
         }
         ByteBuffer data = ByteBuffer.wrap(saved, 1, SAVED_BYTES - 1);
-        data.get(buffer.chars).get(buffer.attributes);
+        for (int i = 0; i < CELLS; i++) {
+            buffer.chars[i] = data.getChar();
+        }
+        data.get(buffer.attributes);
         buffer.row = Math.clamp(data.get(), 0, ROWS - 1);
         buffer.column = Math.clamp(data.get(), 0, COLUMNS - 1);
         buffer.wrapPending = data.get() != 0;
@@ -323,6 +394,10 @@ public final class TerminalBuffer {
             buffer.params[i] = Math.clamp(data.getShort(), 0, MAX_PARAM_VALUE);
         }
         buffer.ignored = data.get() != 0;
+        buffer.expected = Math.clamp(data.get(), 0, 3);
+        buffer.codePoint = data.getInt() & 0x1F_FFFF;
+        buffer.lower = Math.clamp(data.get() & 0xFF, TRAIL_MIN, TRAIL_MAX);
+        buffer.upper = Math.clamp(data.get() & 0xFF, TRAIL_MIN, TRAIL_MAX);
         return buffer;
     }
 }

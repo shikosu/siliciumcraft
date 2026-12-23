@@ -32,6 +32,9 @@ public final class RomProcesses {
         if (program == null) {
             return Attempt.stopped(MachineStatus.BLANK_TAPE);
         }
+        if (!machine.isStored(program)) {
+            return Attempt.stopped(MachineStatus.PROGRAM_MISSING);
+        }
         int capacity = CardStacks.content(card).map(ComputerAssembler::memoryBytes).orElse(0);
         if (capacity == 0) {
             return Attempt.stopped(MachineStatus.EMPTY_CARD);
