@@ -58,20 +58,23 @@ public class TerminalBlockEntity extends BlockEntity implements SerialDevice {
     // ---- Ordinateur accolé ------------------------------------------------------------
 
     /**
-     * @return le premier ordinateur qui touche une face autre que l'avant, dans l'ordre fixe des
+     * @return la position du premier ordinateur qui touche une face autre que l'avant, dans l'ordre fixe des
      *         directions ; vide s'il n'y en a pas
      */
-    public Optional<SerialHost> host() {
+    private Optional<BlockPos> hostPosition() {
         Direction front = getBlockState().getValue(TerminalBlock.FACING);
         for (Direction side : Direction.values()) {
-            if (side != front) {
-                Optional<SerialHost> host = lookup.apply(worldPosition.relative(side));
-                if (host.isPresent()) {
-                    return host;
-                }
+            BlockPos neighbor = worldPosition.relative(side);
+            if (side != front && lookup.apply(neighbor).isPresent()) {
+                return Optional.of(neighbor);
             }
         }
         return Optional.empty();
+    }
+
+    /** @return l'ordinateur que ce terminal affiche et commande */
+    public Optional<SerialHost> host() {
+        return hostPosition().flatMap(lookup);
     }
 
     private Optional<SerialHost> hostAt(BlockPos pos) {
@@ -86,9 +89,9 @@ public class TerminalBlockEntity extends BlockEntity implements SerialDevice {
 
     /** Appelée sur le fil du serveur par l'ordinateur accolé. */
     @Override
-    public void receive(byte[] bytes) {
-        if (host().isEmpty()) {
-            return; // l'ordinateur ne touche que l'avant
+    public void receive(BlockPos computer, byte[] bytes) {
+        if (!hostPosition().equals(Optional.of(computer))) {
+            return; // un ordinateur devant l'écran, ou un autre que celui qu'on commande
         }
         screen.write(bytes);
         setChanged();

@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.client.screen;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -14,9 +15,10 @@ import java.util.Optional;
 import org.lwjgl.glfw.GLFW;
 
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
+import eu.teovidal.siliciumcraft.client.ProgramDraft;
 import eu.teovidal.siliciumcraft.client.ProgramFolder;
+import eu.teovidal.siliciumcraft.client.UploadFiles;
 import eu.teovidal.siliciumcraft.client.UploadSender;
-import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.network.ComputerControlPayload;
 import eu.teovidal.siliciumcraft.network.ComputerStatusPayload;
@@ -31,7 +33,6 @@ import eu.teovidal.siliciumcraft.sim.cpu.Computer;
 import eu.teovidal.siliciumcraft.sim.cpu.Monitor;
 import eu.teovidal.siliciumcraft.sim.cpu.TerminalBuffer;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.Assembler;
-import eu.teovidal.siliciumcraft.sim.cpu.asm.ProgramFile;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.ProgramFileException;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -63,8 +64,10 @@ public class TerminalScreen extends Screen {
     /** Trois lignes d'état et une rangée de boutons. */
     private static final int BOTTOM_HEIGHT = 56;
     private static final int LINE = 10;
-    private static final int REGISTER_COLUMN = 15 * MonoText.CELL_WIDTH;
-    private static final int REGISTER_PANEL = 2 * REGISTER_COLUMN + 6;
+    /** Nom sur 4 cases, une espace, 8 chiffres, et une case entre les colonnes. */
+    private static final int REGISTER_COLUMN = 14 * MonoText.CELL_WIDTH;
+    /** Assez étroit pour tenir à côté de l'écran texte dans une fenêtre de 854 × 480. */
+    private static final int REGISTER_PANEL = 2 * REGISTER_COLUMN - 2;
     private static final int MARGIN = 4;
     private static final int GAP = 2;
 
@@ -88,8 +91,8 @@ public class TerminalScreen extends Screen {
             "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "s2", "s3", "s4", "s5", "s6",
             "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6");
 
-    /** Le choix du joueur, gardé d'une ouverture à l'autre. */
-    private static boolean showRegisters;
+    /** Le choix du joueur, gardé d'une ouverture à l'autre ; {@code null} tant qu'il n'a rien demandé. */
+    private static Boolean registersChoice;
 
     private final BlockPos pos;
     private TerminalBuffer screen = new TerminalBuffer();
@@ -140,8 +143,17 @@ public class TerminalScreen extends Screen {
         if (minecraft.screen != this) {
             return;
         }
-        minecraft.setScreen(new ProgramEditorScreen(this, source.hand(), source.name(),
-                new String(source.utf8(), StandardCharsets.UTF_8)));
+        String text = new String(source.utf8(), StandardCharsets.UTF_8);
+        if (source.missing()) {
+            show(Component.translatable("screen.siliciumcraft.program.missing"), ERROR);
+        }
+        Optional<ProgramDraft> draft = ProgramFolder.readDraft();
+        if (draft.isPresent() && !draft.get().text().equals(text)) {
+            minecraft.setScreen(new ProgramDraftScreen(this, source.hand(), source.name(), text, draft.get()));
+        } else {
+            ProgramFolder.deleteDraft();
+            minecraft.setScreen(new ProgramEditorScreen(this, source.hand(), source.name(), text));
+        }
     }
 
     public void uploadResult(UploadResultPayload result) {
@@ -220,24 +232,30 @@ public class TerminalScreen extends Screen {
         if (data.isEmpty()) {
             return;
         }
+        byte[] sent = data.get();
         if (!source) {
-            // Le serveur relira le fichier ; le refuser ici évite un envoi inutile.
+            // Le serveur relira ce qu'il reçoit ; refuser ici évite un envoi inutile.
             try {
-                ProgramFile.read(data.get());
+                sent = UploadFiles.binary(sent);
             } catch (ProgramFileException refused) {
                 show(Component.translatable("screen.siliciumcraft.program_file."
                         + refused.reason().name().toLowerCase(Locale.ROOT)), ERROR);
                 return;
             }
         }
-        send(hand.get(), file.getFileName().toString(), source, data.get());
+        send(hand.get(), file.getFileName().toString(), source, sent);
     }
 
     /** @return le contenu ; vide, avec un message, s'il est illisible, vide ou trop gros */
     Optional<byte[]> read(Path file, boolean source) {
-        int max = source ? Assembler.MAX_SOURCE_BYTES : BlobStore.MAX_BLOB_BYTES;
         try {
-            // La taille d'abord : un fichier énorme n'est pas chargé en mémoire.
+            // Le début et la taille d'abord : un fichier énorme n'est pas chargé en mémoire.
+            int max = Assembler.MAX_SOURCE_BYTES;
+            if (!source && Files.isRegularFile(file)) {
+                try (InputStream start = Files.newInputStream(file)) {
+                    max = UploadFiles.maxFileBytes(start.readNBytes(4));
+                }
+            }
             if (!Files.isRegularFile(file) || Files.size(file) == 0 || Files.size(file) > max) {
                 show(Component.translatable("screen.siliciumcraft.import.bad_size", max / 1024), ERROR);
                 return Optional.empty();
@@ -325,15 +343,25 @@ public class TerminalScreen extends Screen {
         sequence.chars().forEach(this::queue);
     }
 
-    /** @return {@code true} pour un caractère Latin-1 affichable */
-    private static boolean typable(char c) {
-        return c >= 0x20 && c < 0x7F || c >= 0xA0 && c <= 0xFF;
+    /** @return {@code true} pour un caractère affichable du plan de base */
+    private static boolean typable(int c) {
+        return c >= 0x20 && c < 0x7F || c >= 0xA0 && c <= Character.MAX_VALUE && !Character.isSurrogate((char) c);
+    }
+
+    /** Envoie un caractère en UTF-8, entier ou pas du tout. */
+    private void type(int character) {
+        byte[] utf8 = Character.toString(character).getBytes(StandardCharsets.UTF_8);
+        if (keys.size() + utf8.length <= MAX_QUEUED_KEYS) {
+            for (byte value : utf8) {
+                keys.add(value);
+            }
+        }
     }
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
         if (typable(codePoint)) {
-            queue(codePoint);
+            type(codePoint);
         }
         return true;
     }
@@ -351,8 +379,8 @@ public class TerminalScreen extends Screen {
             return true;
         }
         if (Screen.isPaste(keyCode)) {
-            minecraft.keyboardHandler.getClipboard().replace("\r\n", "\n").chars()
-                    .filter(c -> c == '\n' || c == '\t' || typable((char) c)).forEach(this::queue);
+            minecraft.keyboardHandler.getClipboard().replace("\r\n", "\n").codePoints()
+                    .filter(c -> c == '\n' || c == '\t' || typable(c)).forEach(this::type);
             return true;
         }
         // AltGr arrive comme Ctrl+Alt : ce n'est pas un caractère de contrôle.
@@ -407,10 +435,12 @@ public class TerminalScreen extends Screen {
                 if (index < controls.length) {
                     PacketDistributor.sendToServer(new ComputerControlPayload(pos, controls[index]));
                 } else if (index == controls.length) {
-                    showRegisters = !showRegisters;
+                    registersChoice = !registersShown();
                 } else if (index == controls.length + 1) {
-                    tapeHand().ifPresent(hand ->
-                            PacketDistributor.sendToServer(new RequestSourcePayload(pos, hand)));
+                    tapeHand().ifPresent(hand -> {
+                        show(Component.empty(), DIM_TEXT);
+                        PacketDistributor.sendToServer(new RequestSourcePayload(pos, hand));
+                    });
                 } else {
                     minecraft.setScreen(new ProgramImportScreen(this));
                 }
@@ -438,23 +468,43 @@ public class TerminalScreen extends Screen {
      * Place de l'écran texte. Un point de la police y couvre un nombre <b>entier</b> de pixels réels, quelle
      * que soit l'échelle de l'interface : les lettres restent nettes et les colonnes alignées.
      */
-    private record Layout(float x, float y, float scale, boolean registersBeside) {
+    private record Layout(float x, float y, float scale) {
+    }
+
+    /** @return la largeur laissée à l'écran texte, registres affichés à côté ou non */
+    private int textWidth(boolean registers) {
+        return registers ? width - 3 * MARGIN - REGISTER_PANEL : width - 2 * MARGIN;
+    }
+
+    /** @return pixels réels par point de police ; entier dès qu'il y en a au moins un */
+    private double pixelsPerDot(boolean registers) {
+        double gui = minecraft.getWindow().getGuiScale();
+        double fit = Math.min(textWidth(registers) * gui / TERM_WIDTH,
+                (height - TITLE_HEIGHT - BOTTOM_HEIGHT) * gui / TERM_HEIGHT);
+        return fit >= 1 ? Math.floor(fit) : fit;
+    }
+
+    /**
+     * Tant que le joueur n'a rien demandé, le panneau n'est déplié que s'il ne coûte rien : écran texte à côté
+     * aussi grand et net que sans lui.
+     */
+    private boolean registersShown() {
+        if (registersChoice != null) {
+            return registersChoice;
+        }
+        double beside = pixelsPerDot(true);
+        return beside >= 1 && beside >= pixelsPerDot(false);
     }
 
     private Layout layout() {
         double gui = minecraft.getWindow().getGuiScale();
-        int availableHeight = height - TITLE_HEIGHT - BOTTOM_HEIGHT;
-        int beside = width - 3 * MARGIN - REGISTER_PANEL;
-        boolean registers = showRegisters && beside * gui >= TERM_WIDTH && availableHeight * gui >= TERM_HEIGHT;
-        int availableWidth = registers ? beside : width - 2 * MARGIN;
-        double fit = Math.min(availableWidth * gui / TERM_WIDTH, availableHeight * gui / TERM_HEIGHT);
-        double pixels = fit >= 1 ? Math.floor(fit) : fit;
-        float scale = (float) (pixels / gui);
-        double x = (registers ? MARGIN + (beside - TERM_WIDTH * scale) / 2.0 : (width - TERM_WIDTH * scale) / 2.0);
-        double y = TITLE_HEIGHT + (availableHeight - TERM_HEIGHT * scale) / 2.0;
+        boolean registers = registersShown();
+        float scale = (float) (pixelsPerDot(registers) / gui);
+        double x = (registers ? MARGIN : width / 2.0 - textWidth(false) / 2.0)
+                + (textWidth(registers) - TERM_WIDTH * scale) / 2.0;
+        double y = TITLE_HEIGHT + (height - TITLE_HEIGHT - BOTTOM_HEIGHT - TERM_HEIGHT * scale) / 2.0;
         // Sur un pixel réel entier.
-        return new Layout((float) (Math.round(x * gui) / gui), (float) (Math.round(y * gui) / gui), scale,
-                registers);
+        return new Layout((float) (Math.round(x * gui) / gui), (float) (Math.round(y * gui) / gui), scale);
     }
 
     @Override
@@ -475,8 +525,8 @@ public class TerminalScreen extends Screen {
         Layout layout = layout();
         drawTerminal(graphics, layout);
         drawStatus(graphics);
-        if (showRegisters) {
-            drawRegisters(graphics, layout.registersBeside());
+        if (registersShown()) {
+            drawRegisters(graphics);
         }
     }
 
@@ -550,26 +600,22 @@ public class TerminalScreen extends Screen {
         return String.format(Locale.ROOT, "%08X", value);
     }
 
-    /** À côté de l'écran texte s'il y a la place, sinon par-dessus son coin droit. */
-    private void drawRegisters(GuiGraphics graphics, boolean beside) {
+    /** Toujours à côté de l'écran texte, qui rétrécit s'il le faut. */
+    private void drawRegisters(GuiGraphics graphics) {
         int x = width - REGISTER_PANEL - MARGIN;
         int rows = REGISTER_NAMES.size() / 2;
         int rowHeight = Math.min(MonoText.CELL_HEIGHT, (height - TITLE_HEIGHT - BOTTOM_HEIGHT - 4) / rows);
         int y = TITLE_HEIGHT + 2;
         Optional<Monitor> monitor = status == null ? Optional.empty() : status.monitor();
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 100);
-        graphics.fill(x - 2, y - 2, x + REGISTER_PANEL, y + rows * rowHeight + 1,
-                beside ? BACKGROUND : 0xF0181C22);
+        graphics.fill(x - 2, y - 2, x + REGISTER_PANEL + 2, y + rows * rowHeight + 1, BACKGROUND);
         graphics.drawManaged(() -> {
             for (int i = 0; i < REGISTER_NAMES.size(); i++) {
-                int left = x + 2 + i / rows * REGISTER_COLUMN;
+                int left = x + i / rows * REGISTER_COLUMN;
                 int top = y + i % rows * rowHeight;
                 MonoText.draw(graphics, font, REGISTER_NAMES.get(i), left, top, DIM_TEXT);
                 String value = monitor.isPresent() ? hex(monitor.get().registers().get(i)) : "--------";
                 MonoText.draw(graphics, font, value, left + 5 * MonoText.CELL_WIDTH, top, TEXT);
             }
         });
-        graphics.pose().popPose();
     }
 }

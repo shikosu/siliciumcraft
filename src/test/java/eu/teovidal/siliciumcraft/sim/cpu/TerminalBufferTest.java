@@ -15,13 +15,13 @@ class TerminalBufferTest {
 
     private static final String ESC = "\u001B[";
     /** Un peu de tout : couleurs, déplacements, effacements, retour à la ligne, séquences douteuses. */
-    private static final String SCRIPT = "Bonjour é à ÿ\n" + ESC + "1;31mrouge" + ESC + "0m\tfin\r>"
+    private static final String SCRIPT = "Bonjour é à ÿ € ┌─┐\n" + ESC + "1;31mrouge" + ESC + "0m\tfin\r>"
             + ESC + "5;10Hici" + ESC + "K" + ESC + "2A^" + ESC + "3B_" + ESC + "4C>" + ESC + "2D<" + ESC + "7m!"
             + ESC + "?25l\u001B(B\u001B" + "7" + ESC + "99;99H" + "0123456789" + ESC + "H\b\u0007x" + ESC
             + "123456789012345678901234567890123456789mz" + ESC + "1;2;3;4;5;6;7;8;9;10mw" + ESC + "2J*";
 
     private static byte[] bytes(String text) {
-        return text.getBytes(StandardCharsets.ISO_8859_1);
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 
     private static TerminalBuffer typed(String text) {
@@ -35,7 +35,7 @@ class TerminalBufferTest {
     }
 
     @Test
-    @DisplayName("Texte Latin-1, CR, LF, retour arrière, tabulation et BEL")
+    @DisplayName("Texte accentué, CR, LF, retour arrière, tabulation et BEL")
     void controls() {
         TerminalBuffer buffer = typed("abc\rX\nfi\bn\té\u0007\u0085\u007F");
         assertEquals("Xbc", buffer.line(0));
@@ -44,6 +44,56 @@ class TerminalBufferTest {
         assertEquals(1, buffer.bells());
         // La tabulation s'arrête à la dernière colonne.
         assertCursor(typed("\t".repeat(30)), 0, 79);
+    }
+
+    private static TerminalBuffer received(int... bytes) {
+        TerminalBuffer buffer = new TerminalBuffer();
+        byte[] data = new byte[bytes.length];
+        for (int i = 0; i < bytes.length; i++) {
+            data[i] = (byte) bytes[i];
+        }
+        buffer.write(data);
+        return buffer;
+    }
+
+    @Test
+    @DisplayName("UTF-8 : accents, euro et cadres, une case par caractère")
+    void utf8() {
+        TerminalBuffer buffer = typed("répond €\n┌─┐\n漢字|\u0085\u009B2J.");
+        assertEquals("répond €", buffer.line(0));
+        assertEquals("┌─┐", buffer.line(1));
+        // Un caractère large ne prend qu'une case ; les contrôles U+0080 à U+009F sont ignorés.
+        assertEquals("漢字|2J.", buffer.line(2));
+    }
+
+    @Test
+    @DisplayName("Un caractère coupé entre deux envois, et même sauvegardé entre les deux")
+    void utf8Cut() {
+        byte[] text = bytes("é€┌");
+        for (int cut = 0; cut <= text.length; cut++) {
+            TerminalBuffer first = new TerminalBuffer();
+            first.write(Arrays.copyOfRange(text, 0, cut));
+            TerminalBuffer second = TerminalBuffer.load(first.save());
+            second.write(Arrays.copyOfRange(text, cut, text.length));
+            assertEquals("é€┌", second.line(0), "coupure à " + cut);
+        }
+    }
+
+    @Test
+    @DisplayName("Suites invalides, trop longues ou hors du plan de base : U+FFFD, et la suite reste lisible")
+    void utf8Invalid() {
+        assertEquals("\uFFFDA", received(0xC3, 'A').line(0));
+        assertEquals("\uFFFDA", received(0xE2, 0x82, 'A').line(0));
+        assertEquals("\uFFFDA", received(0xA9, 'A').line(0));
+        assertEquals("\uFFFDA", received(0xFF, 'A').line(0));
+        // Formes trop longues de « / » : jamais lues comme lui.
+        assertEquals("\uFFFD\uFFFDA", received(0xC0, 0xAF, 'A').line(0));
+        assertEquals("\uFFFD\uFFFD\uFFFDA", received(0xE0, 0x80, 0xAF, 'A').line(0));
+        // Un surrogate encodé, puis un émoji : quatre octets, un seul remplacement.
+        assertEquals("\uFFFD\uFFFD\uFFFDA", received(0xED, 0xA0, 0x80, 'A').line(0));
+        assertEquals("\uFFFDA", received(0xF0, 0x9F, 0x98, 0x80, 'A').line(0));
+        // Une séquence d'échappement interrompt un caractère sans se perdre.
+        assertEquals("\uFFFDB", received(0xC3, 0x1B, '[', '1', 'm', 'B').line(0));
     }
 
     @Test

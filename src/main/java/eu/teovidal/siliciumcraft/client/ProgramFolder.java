@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
@@ -21,6 +22,39 @@ public final class ProgramFolder {
 
     public static Path path() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve(SiliciumCraft.MODID).resolve("programs");
+    }
+
+    /** Hors du dossier listé par l'import. */
+    private static Path drafts() {
+        return path().resolveSibling("drafts");
+    }
+
+    public static Optional<ProgramDraft> readDraft() {
+        try {
+            return ProgramDraft.read(drafts());
+        } catch (IOException failure) {
+            SiliciumCraft.LOGGER.warn("Brouillon illisible", failure);
+            return Optional.empty();
+        }
+    }
+
+    /** @return {@code false} si le disque refuse */
+    public static boolean writeDraft(ProgramDraft draft) {
+        try {
+            draft.write(drafts());
+            return true;
+        } catch (IOException failure) {
+            SiliciumCraft.LOGGER.warn("Brouillon non écrit", failure);
+            return false;
+        }
+    }
+
+    public static void deleteDraft() {
+        try {
+            ProgramDraft.delete(drafts());
+        } catch (IOException failure) {
+            SiliciumCraft.LOGGER.warn("Brouillon non effacé", failure);
+        }
     }
 
     /** @return les fichiers du dossier, créé s'il manque, par ordre alphabétique */

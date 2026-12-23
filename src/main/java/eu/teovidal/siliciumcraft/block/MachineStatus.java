@@ -36,5 +36,7 @@ public enum MachineStatus {
     /** La carte ROM n'a pas ses quatre puces. */
     EMPTY_CARD,
     /** Le programme ne tient pas dans la mémoire de la carte. */
-    PROGRAM_TOO_LARGE
+    PROGRAM_TOO_LARGE,
+    /** Graveur de ROM : le programme de la bande n'est plus sur le serveur. */
+    PROGRAM_MISSING
 }

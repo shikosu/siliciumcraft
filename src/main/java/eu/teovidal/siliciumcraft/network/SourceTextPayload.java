@@ -11,8 +11,13 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 
-/** Serveur vers client : texte source de la bande (vide si elle n'en a pas), pour ouvrir l'éditeur. */
-public record SourceTextPayload(BlockPos pos, InteractionHand hand, String name, byte[] utf8)
+/**
+ * Serveur vers client : texte source de la bande (vide si elle n'en a pas), pour ouvrir l'éditeur.
+ *
+ * @param missing la bande désigne un texte que le serveur n'a plus
+ */
+public record SourceTextPayload(BlockPos pos, InteractionHand hand, String name, byte[] utf8,
+                                boolean missing)
         implements CustomPacketPayload {
 
     public static final Type<SourceTextPayload> TYPE = new Type<>(
@@ -24,6 +29,7 @@ public record SourceTextPayload(BlockPos pos, InteractionHand hand, String name,
                     hand -> hand == InteractionHand.OFF_HAND), SourceTextPayload::hand,
             ByteBufCodecs.stringUtf8(BlobRef.MAX_NAME_LENGTH), SourceTextPayload::name,
             ByteBufCodecs.byteArray(Assembler.MAX_SOURCE_BYTES), SourceTextPayload::utf8,
+            ByteBufCodecs.BOOL, SourceTextPayload::missing,
             SourceTextPayload::new);
 
     @Override

@@ -7,6 +7,7 @@ import java.util.Locale;
 
 import org.lwjgl.glfw.GLFW;
 
+import eu.teovidal.siliciumcraft.client.ProgramDraft;
 import eu.teovidal.siliciumcraft.client.ProgramFolder;
 import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.network.UploadResultPayload;
@@ -42,6 +43,8 @@ public class ProgramEditorScreen extends TerminalChildScreen {
     private static final int WHEEL_LINES = 3;
     /** Constante de temps du défilement, en millisecondes. */
     private static final double SCROLL_MS = 45.0;
+    /** Un brouillon toutes les 3 s au plus tant que le texte change. */
+    private static final int DRAFT_TICKS = 60;
 
     private static final int BACKGROUND = 0xFF15181D;
     private static final int GUTTER_FILL = 0xFF1E222A;
@@ -57,7 +60,6 @@ public class ProgramEditorScreen extends TerminalChildScreen {
 
     private final InteractionHand hand;
     private final SourceBuffer buffer = new SourceBuffer();
-    private final String initialName;
 
     private List<String> lines = List.of("");
     private int longest;
@@ -69,6 +71,10 @@ public class ProgramEditorScreen extends TerminalChildScreen {
     private String sentText;
     private int knownResults;
     private boolean confirmDiscard;
+    /** Ce que cet éditeur a écrit dans le brouillon ; {@code null} s'il n'y a rien écrit. */
+    private ProgramDraft drafted;
+    private String draftName;
+    private int draftTicks;
 
     private EditBox nameBox;
     private Button saveButton;
@@ -83,20 +89,55 @@ public class ProgramEditorScreen extends TerminalChildScreen {
     ProgramEditorScreen(TerminalScreen terminal, InteractionHand hand, String name, String text) {
         super(Component.translatable("screen.siliciumcraft.program.title"), terminal);
         this.hand = hand;
-        initialName = name;
         buffer.setText(text);
         savedText = buffer.text();
         savedName = name;
+        draftName = name;
         knownResults = terminal.results();
-        terminal.show(Component.empty(), DIM_TEXT);
         changed();
         preview = Assembler.assemble(buffer.text());
         quietTicks = PREVIEW_TICKS;
     }
 
+    /** Remplace le texte de la bande par celui du brouillon, qui reste à enregistrer. */
+    void resume(ProgramDraft draft) {
+        buffer.setText(draft.text());
+        draftName = draft.name();
+        drafted = draft;
+        changed();
+        preview = Assembler.assemble(buffer.text());
+        quietTicks = PREVIEW_TICKS;
+    }
+
+    /** Garde sur le disque ce qui n'est pas sur la bande, et l'oublie une fois que ça y est. */
+    private void keepDraft() {
+        if (!unsaved()) {
+            if (drafted != null) {
+                ProgramFolder.deleteDraft();
+                drafted = null;
+            }
+            return;
+        }
+        ProgramDraft draft = new ProgramDraft(nameBox == null ? draftName : nameBox.getValue(), buffer.text());
+        if (draft.equals(drafted)) {
+            return;
+        }
+        if (ProgramFolder.writeDraft(draft)) {
+            drafted = draft;
+        } else {
+            terminal().show(Component.translatable("screen.siliciumcraft.draft.failed"), ERROR);
+        }
+    }
+
+    /** Appelée par le jeu dès que l'écran disparaît, quelle qu'en soit la raison, déconnexion comprise. */
+    @Override
+    public void removed() {
+        keepDraft();
+    }
+
     @Override
     protected void init() {
-        String name = nameBox == null ? initialName : nameBox.getValue();
+        String name = nameBox == null ? draftName : nameBox.getValue();
         nameBox = new EditBox(font, 4, 4, 110, 16, Component.translatable("screen.siliciumcraft.program.name"));
         nameBox.setMaxLength(BlobRef.MAX_NAME_LENGTH);
         nameBox.setValue(name);
@@ -110,7 +151,8 @@ public class ProgramEditorScreen extends TerminalChildScreen {
     }
 
     private boolean unsaved() {
-        return !buffer.text().equals(savedText) || nameBox != null && !nameBox.getValue().equals(savedName);
+        String name = nameBox == null ? draftName : nameBox.getValue();
+        return !buffer.text().equals(savedText) || !name.equals(savedName);
     }
 
     private void save() {
@@ -154,7 +196,12 @@ public class ProgramEditorScreen extends TerminalChildScreen {
                     .isPresent();
             if (kept && sentText != null) {
                 savedText = sentText;
+                keepDraft(); // efface le brouillon si rien n'a changé depuis l'envoi
             }
+        }
+        if (++draftTicks >= DRAFT_TICKS) {
+            draftTicks = 0;
+            keepDraft();
         }
     }
 

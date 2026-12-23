@@ -144,7 +144,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int color = status == MachineStatus.REFUSED || status == MachineStatus.MISMATCH
                 || status == MachineStatus.BAD_PLAN || status == MachineStatus.UNKNOWN_STACK
                 || status == MachineStatus.WRONG_TIER || status == MachineStatus.EMPTY_CARD
-                || status == MachineStatus.PROGRAM_TOO_LARGE ? ERROR_TEXT : TEXT;
+                || status == MachineStatus.PROGRAM_TOO_LARGE
+                || status == MachineStatus.PROGRAM_MISSING ? ERROR_TEXT : TEXT;
         List<FormattedCharSequence> lines = font.split(statusText(status), imageWidth - 2 * MARGIN);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
             graphics.drawString(font, lines.get(i), MARGIN + 2, STATUS_Y + i * LINE_HEIGHT, color, false);

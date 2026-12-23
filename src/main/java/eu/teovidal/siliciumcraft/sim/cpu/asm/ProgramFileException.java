@@ -34,7 +34,7 @@ public final class ProgramFileException extends Exception {
 
     private final Reason reason;
 
-    ProgramFileException(Reason reason) {
+    public ProgramFileException(Reason reason) {
         super(reason.name());
         this.reason = reason;
     }

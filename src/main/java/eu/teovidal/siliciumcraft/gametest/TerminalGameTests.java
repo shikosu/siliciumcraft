@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.mojang.authlib.GameProfile;
 
@@ -26,6 +27,7 @@ import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.network.ComputerControlPayload;
 import eu.teovidal.siliciumcraft.network.ComputerStatusPayload;
 import eu.teovidal.siliciumcraft.network.RequestSourcePayload;
+import eu.teovidal.siliciumcraft.network.SourceTextPayload;
 import eu.teovidal.siliciumcraft.network.TerminalInputPayload;
 import eu.teovidal.siliciumcraft.network.TerminalOutputPayload;
 import eu.teovidal.siliciumcraft.network.TerminalPayloadHandlers;
@@ -217,10 +219,10 @@ public final class TerminalGameTests {
         // Utiliser le bloc ouvre l'écran : le premier paquet le dit.
         helper.useBlock(TERMINAL, alice);
         helper.assertTrue(of(drain(alice), TerminalSnapshotPayload.class).getFirst().open(), "pas d'ouverture");
-        setup.terminal.receive("Salut \u001B[3".getBytes(StandardCharsets.ISO_8859_1));
+        setup.terminal.receive(setup.pos.south(), "Salut \u001B[3".getBytes(StandardCharsets.ISO_8859_1));
         // Bob arrive au milieu d'une séquence, avant que le tick ait envoyé quoi que ce soit.
         helper.assertTrue(watch(bob, setup.pos), "Bob refusé");
-        setup.terminal.receive("1mrouge".getBytes(StandardCharsets.ISO_8859_1));
+        setup.terminal.receive(setup.pos.south(), "1mrouge".getBytes(StandardCharsets.ISO_8859_1));
         helper.assertTrue(type(alice, setup.pos, "A") && type(bob, setup.pos, "B"), "les deux tapent");
         helper.assertValueEqual(setup.host.typed.toString(), "AB", "touches");
         helper.assertTrue(TerminalPayloadHandlers.control(bob,
@@ -246,7 +248,7 @@ public final class TerminalGameTests {
                     TerminalPayloadHandlers.watch(bob, new WatchTerminalPayload(setup.pos, false));
                     drain(bob);
                     // Plus d'octets d'un coup que ne tient un paquet : l'écran entier repart.
-                    setup.terminal.receive("x".repeat(5_000).getBytes(StandardCharsets.ISO_8859_1));
+                    setup.terminal.receive(setup.pos.south(), "x".repeat(5_000).getBytes(StandardCharsets.ISO_8859_1));
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {
@@ -292,7 +294,7 @@ public final class TerminalGameTests {
     @GameTest(template = GridTestKit.EMPTY)
     public static void terminalIgnoresHostAtItsFrontAndSavesItsScreen(GameTestHelper helper) {
         Setup setup = place(helper);
-        setup.terminal.receive("garde-moi \u001B[1".getBytes(StandardCharsets.ISO_8859_1));
+        setup.terminal.receive(setup.pos.south(), "garde-moi \u001B[1".getBytes(StandardCharsets.ISO_8859_1));
         byte[] screen = setup.terminal.screen().save();
         CompoundTag tag = setup.terminal.saveCustomOnly(helper.getLevel().registryAccess());
         TerminalBlockEntity copy = new TerminalBlockEntity(setup.pos, setup.terminal.getBlockState());
@@ -302,9 +304,38 @@ public final class TerminalGameTests {
         setup.terminal.setHostLookup(at -> at.equals(setup.pos.north()) ? Optional.of(setup.host)
                 : Optional.empty());
         helper.assertTrue(setup.terminal.host().isEmpty(), "ordinateur accolé à l'écran");
-        setup.terminal.receive("non".getBytes(StandardCharsets.ISO_8859_1));
+        setup.terminal.receive(setup.pos.north(), "non".getBytes(StandardCharsets.ISO_8859_1));
         helper.assertTrue(Arrays.equals(setup.terminal.screen().save(), screen), "reçu par l'avant");
         helper.succeed();
+    }
+
+    /** Seul l'ordinateur que {@code host()} désigne écrit : jamais celui de devant, ni un second. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void terminalOnlyListensToItsHost(GameTestHelper helper) {
+        BlockPos at = new BlockPos(3, 2, 3);
+        helper.setBlock(at, ModBlocks.TERMINAL.get().defaultBlockState()
+                .setValue(TerminalBlock.FACING, Direction.NORTH));
+        TerminalBlockEntity terminal = helper.getBlockEntity(at);
+        BlockPos pos = helper.absolutePos(at);
+        ChassisBlockEntity front = ComputerTestKit.place(helper, at.north());
+        ChassisBlockEntity behind = ComputerTestKit.place(helper, at.south());
+        send(terminal, front, "devant");
+        helper.assertValueEqual(terminal.screen().line(0), "", "châssis de devant");
+        send(terminal, behind, "derrière");
+        helper.assertValueEqual(terminal.screen().line(0), "derrière", "châssis de derrière");
+
+        // Deux ordinateurs valables : le premier dans l'ordre des directions, ici celui du dessous.
+        ChassisBlockEntity below = ComputerTestKit.place(helper, at.below());
+        helper.assertTrue(terminal.host().orElse(null) == below, "hôte : " + terminal.host());
+        send(terminal, behind, " non");
+        send(terminal, below, "+dessous");
+        helper.assertValueEqual(terminal.screen().line(0), "derrière+dessous", "deux châssis");
+        helper.assertTrue(pos.below().equals(below.getBlockPos()), "position");
+        helper.succeed();
+    }
+
+    private static void send(TerminalBlockEntity terminal, ChassisBlockEntity from, String text) {
+        terminal.receive(from.getBlockPos(), text.getBytes(StandardCharsets.UTF_8));
     }
 
     // ---- Envois ----------------------------------------------------------------------
@@ -334,7 +365,7 @@ public final class TerminalGameTests {
 
     private static BlobStore smallStore(long quota) {
         try {
-            return new BlobStore(Files.createTempDirectory("blobs"), quota);
+            return new BlobStore(Files.createTempDirectory("blobs"), quota, quota, System::currentTimeMillis);
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
@@ -515,6 +546,54 @@ public final class TerminalGameTests {
                 == UploadResultPayload.Status.REFUSED, "pas de limite");
         remove(helper, player);
         helper.succeed();
+    }
+
+    /** Un fichier entier livré d'un coup, horloge arrêtée : rien n'est perdu après un à-coup du réseau. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void uploadsSurviveABurst(GameTestHelper helper) {
+        Setup setup = place(helper);
+        ServerPlayer player = player(helper, setup.pos);
+        holdTape(player);
+        watch(player, setup.pos);
+        AtomicLong clock = new AtomicLong(1_000_000);
+        player.getData(ModAttachments.TERMINAL_SESSION).setUploadClock(clock::get);
+        BlobStore store = smallStore(100);
+        byte[] file = new byte[BlobStore.MAX_BLOB_BYTES];
+
+        // Le dernier morceau répond : le fichier est arrivé en entier (et il est trop gros pour une ROM).
+        UploadResultPayload reply = send(player, setup.pos, store, false, file).orElseThrow();
+        helper.assertTrue(reply.reason().equals("too_large"), "réponse : " + reply);
+        // La réserve est vide : le premier morceau d'un second fichier est ignoré, puis passe 50 ms plus tard.
+        byte[] small = new byte[16 * 1024];
+        helper.assertTrue(chunk(player, setup.pos, store, false, small, 0).isEmpty(), "réserve infinie");
+        clock.addAndGet(50);
+        helper.assertTrue(chunk(player, setup.pos, store, false, small, 0).isPresent(), "réserve non remplie");
+        remove(helper, player);
+        helper.succeed();
+    }
+
+    /** Un programme effacé du serveur : l'éditeur le dit et le graveur de ROM ne grave rien. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 100)
+    public static void lostProgramsAreReported(GameTestHelper helper) {
+        Setup setup = place(helper);
+        ServerPlayer player = player(helper, setup.pos);
+        ItemStack tape = holdTape(player);
+        watch(player, setup.pos);
+        BlobRef gone = new BlobRef("0".repeat(64), 16, "perdu");
+        tape.set(ModDataComponents.SOURCE, gone);
+        tape.set(ModDataComponents.PROGRAM, gone);
+        SourceTextPayload reply = TerminalPayloadHandlers.requestSource(player,
+                new RequestSourcePayload(setup.pos, InteractionHand.MAIN_HAND),
+                BlobStore.get(helper.getLevel().getServer())).orElseThrow();
+        helper.assertTrue(reply.missing() && reply.utf8().length == 0, "texte disparu non signalé");
+        remove(helper, player);
+        MachineBlockEntity burner = MachineGameTests.place(helper, ModBlocks.ROM_BURNER.get(), 24);
+        SiliconGameTests.fill(burner,
+                ComputerTestKit.memoryCard(helper, ModItems.ROM_CARD.toStack(), MacroKind.ROM), tape.copy());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(burner.status(), MachineStatus.PROGRAM_MISSING, "état"))
+                .thenExecute(() -> helper.assertTrue(MachineGameTests.output(burner).isEmpty(), "gravé"))
+                .thenSucceed();
     }
 
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)

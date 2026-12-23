@@ -1,8 +1,11 @@
 package eu.teovidal.siliciumcraft.network;
 
+import java.util.function.LongSupplier;
+
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
+import net.minecraft.Util;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
@@ -27,12 +30,22 @@ public final class TerminalSession {
     final TokenBucket watches = new TokenBucket(6, 0.1);
     final TokenBucket sources = new TokenBucket(4, 0.05);
     final TokenBucket uploads = new TokenBucket(4, 0.05);
-    final TokenBucket uploadBytes = new TokenBucket(8 * ChunkAssembler.CHUNK_BYTES, ChunkAssembler.CHUNK_BYTES);
+    final TokenBucket uploadBytes = ChunkAssembler.uploadBucket();
+    private LongSupplier uploadClockMs = Util::getMillis;
 
     @Nullable
     private TerminalBlockEntity watched;
     @Nullable
     private Upload upload;
+
+    long uploadTimeMs() {
+        return uploadClockMs.getAsLong();
+    }
+
+    /** Réservé aux tests : remplace l'horloge de la limite de débit des envois. */
+    public void setUploadClock(LongSupplier clockMs) {
+        uploadClockMs = clockMs;
+    }
 
     /** Un joueur ne regarde qu'un terminal à la fois. */
     public void watch(TerminalBlockEntity terminal) {
