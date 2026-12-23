@@ -386,6 +386,7 @@
   "screen.siliciumcraft.scope.value": "CH%s %s",
   "siliciumcraft.configuration.boardEventsPerTick": "Board computing budget per tick (events)",
   "siliciumcraft.configuration.cableOverheat": "Cables melt when overloaded",
+  "siliciumcraft.configuration.computerInstructionsPerTick": "Computer budget per tick (instructions)",
   "siliciumcraft.number_locale": "en-US",
   "tooltip.siliciumcraft.chip.pins": "Pins: %s",
   "tooltip.siliciumcraft.chip.transistors": "Transistors: %s",

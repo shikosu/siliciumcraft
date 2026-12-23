@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.board;
 
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.sim.cpu.ComputerState;
 import eu.teovidal.siliciumcraft.sim.logic.SimulatorState;
 
 /** État d'une carte en service : ce qu'elle garde en mémoire quand son chunk est déchargé. */
@@ -42,5 +43,9 @@ public sealed interface BoardState {
             values = List.copyOf(values);
             heats = List.copyOf(heats);
         }
+    }
+
+    /** Mémoire d'un ordinateur. */
+    record Computer(ComputerState computer) implements BoardState {
     }
 }

@@ -46,6 +46,7 @@ public final class BoardStateTag {
                 }
                 yield tag;
             }
+            case BoardState.Computer computer -> ComputerStateTag.write(computer.computer());
             case BoardState.Analog analog -> {
                 CompoundTag tag = new CompoundTag();
                 tag.put(ANALOG, doubles(analog.values()));
@@ -86,6 +87,9 @@ public final class BoardStateTag {
         if (tag.contains(ANALOG)) {
             return new BoardState.Analog(doubles(tag.getList(ANALOG, Tag.TAG_DOUBLE)),
                     doubles(tag.getList(HEATS, Tag.TAG_DOUBLE)));
+        }
+        if (ComputerStateTag.isComputer(tag)) {
+            return new BoardState.Computer(ComputerStateTag.read(tag));
         }
         long[] delaysPs = tag.getLongArray(DELAYS_PS);
         int[] sources = tag.getIntArray(CHANGED);

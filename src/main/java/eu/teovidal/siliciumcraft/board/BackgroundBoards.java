@@ -15,8 +15,9 @@ import eu.teovidal.siliciumcraft.sim.board.BoardScheduler;
 import eu.teovidal.siliciumcraft.sim.board.BoardStep;
 
 /**
- * Fait avancer les cartes analogiques sur un fil à part. Un seul pas de calcul difficile peut durer
- * plus longtemps qu'un tick : sur le fil du serveur, il figerait tout le monde.
+ * Fait avancer un groupe de cartes sur un fil à part : les cartes analogiques, dont un seul pas de calcul
+ * peut durer plus longtemps qu'un tick, et les ordinateurs, dont les programmes prendraient au jeu une
+ * bonne part de son temps.
  *
  * <pre>
  *   tick n   : lire les entrées ──► lancer le calcul
@@ -25,21 +26,24 @@ import eu.teovidal.siliciumcraft.sim.board.BoardStep;
  *
  * Pendant un calcul, le fil du serveur ne touche pas aux cartes en vol.
  */
-final class AnalogWorker {
-
-    /** La moitié d'un tick, en microsecondes, pour toutes les cartes analogiques réunies. */
-    private static final int BUDGET_US = 25_000;
+final class BackgroundBoards {
 
     /** Une carte et le bloc qui la porte. */
     record Job(BoardHostBlockEntity host, Board board) {
     }
 
+    private final String threadName;
     private final BoardScheduler scheduler = new BoardScheduler();
     @Nullable
     private ExecutorService executor;
     private List<Job> flying = List.of();
     @Nullable
     private CompletableFuture<BoardStep[]> pending;
+
+    /** @param name nom du groupe, qui sera celui du fil */
+    BackgroundBoards(String name) {
+        threadName = SiliciumCraft.MODID + "-" + name;
+    }
 
     /**
      * Publie le calcul précédent s'il est fini.
@@ -63,14 +67,18 @@ final class AnalogWorker {
         return true;
     }
 
-    /** Lance le calcul d'un tick. À n'appeler que si {@link #collect} a rendu vrai. */
-    void launch(List<Job> jobs) {
+    /**
+     * Lance le calcul d'un tick. À n'appeler que si {@link #collect} a rendu vrai.
+     *
+     * @param budget travail partagé par tout le groupe, dans l'unité de ses cartes
+     */
+    void launch(List<Job> jobs, int budget) {
         if (jobs.isEmpty()) {
             return;
         }
         if (executor == null) {
             executor = Executors.newSingleThreadExecutor(runnable -> {
-                Thread thread = new Thread(runnable, SiliciumCraft.MODID + "-analog-boards");
+                Thread thread = new Thread(runnable, threadName);
                 thread.setDaemon(true);
                 return thread;
             });
@@ -79,9 +87,9 @@ final class AnalogWorker {
         flying = List.copyOf(jobs);
         List<Board> boards = new ArrayList<>();
         jobs.forEach(job -> boards.add(job.board()));
-        pending = CompletableFuture.supplyAsync(() -> scheduler.tick(boards, BUDGET_US), executor)
+        pending = CompletableFuture.supplyAsync(() -> scheduler.tick(boards, budget), executor)
                 .exceptionally(bug -> { // une erreur de calcul ne doit pas arrêter le serveur
-                    SiliciumCraft.LOGGER.error("Échec du calcul des cartes analogiques", bug);
+                    SiliciumCraft.LOGGER.error("Échec du calcul sur le fil {}", threadName, bug);
                     return new BoardStep[0];
                 });
     }

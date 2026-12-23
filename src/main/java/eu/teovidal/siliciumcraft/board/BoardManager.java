@@ -13,6 +13,8 @@ import eu.teovidal.siliciumcraft.sim.board.AnalogBoard;
 import eu.teovidal.siliciumcraft.sim.board.Board;
 import eu.teovidal.siliciumcraft.sim.board.BoardScheduler;
 import eu.teovidal.siliciumcraft.sim.board.BoardStep;
+import eu.teovidal.siliciumcraft.sim.board.ComputerBoard;
+import eu.teovidal.siliciumcraft.sim.board.LogicBoard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -26,16 +28,20 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *
  * <p>Un tick se fait en trois temps : toutes les cartes lisent leurs entrées, toutes avancent, toutes
  * publient leurs sorties. Le résultat ne dépend donc pas de l'ordre, et deux cartes en boucle ne
- * changent qu'une fois par tick. Les cartes logiques font les trois temps ici ; les cartes analogiques
- * publient au tick suivant (voir {@link AnalogWorker}).
+ * changent qu'une fois par tick. Les cartes logiques font les trois temps ici ; les autres
+ * publient au tick suivant (voir {@link BackgroundBoards}).
  */
 public final class BoardManager {
+
+    /** La moitié d'un tick, en microsecondes, pour toutes les cartes analogiques réunies. */
+    private static final int ANALOG_BUDGET_US = 25_000;
 
     private final Map<BlockPos, BoardHostBlockEntity> members = new LinkedHashMap<>();
     private final SignalNetworks signals = new SignalNetworks(members);
     /** Seuls ceux du monde principal servent. */
     private final BoardScheduler scheduler = new BoardScheduler();
-    private final AnalogWorker analog = new AnalogWorker();
+    private final BackgroundBoards analog = new BackgroundBoards("analog-boards");
+    private final BackgroundBoards computers = new BackgroundBoards("computers");
 
     public static BoardManager get(ServerLevel level) {
         return level.getData(ModAttachments.BOARD_MANAGER);
@@ -70,13 +76,16 @@ public final class BoardManager {
     }
 
     public static void onServerStopping(ServerStoppingEvent event) {
-        get(event.getServer().overworld()).analog.stop();
+        BoardManager main = get(event.getServer().overworld());
+        main.analog.stop();
+        main.computers.stop();
     }
 
     private void tick(MinecraftServer server) {
         // Copie : publier un signal peut casser un bloc, donc retirer une carte de ces ensembles.
         List<BoardHostBlockEntity> all = new ArrayList<>();
         boolean analogIdle = analog.collect();
+        boolean computersIdle = computers.collect();
         for (ServerLevel level : server.getAllLevels()) {
             BoardManager manager = get(level);
             manager.signals.update(level);
@@ -87,24 +96,30 @@ public final class BoardManager {
         }
         List<BoardHostBlockEntity> running = new ArrayList<>();
         List<Board> boards = new ArrayList<>();
-        List<AnalogWorker.Job> analogJobs = new ArrayList<>();
+        List<BackgroundBoards.Job> analogJobs = new ArrayList<>();
+        List<BackgroundBoards.Job> computerJobs = new ArrayList<>();
         for (BoardHostBlockEntity host : all) {
             if (!host.isWorkable() || host.isStalled()) {
                 continue;
             }
             Board board = host.board().orElseThrow(); // une carte pas encore compilée est en pause
             host.countTick();
-            if (board instanceof AnalogBoard) {
-                analogJobs.add(new AnalogWorker.Job(host, board));
-            } else {
-                running.add(host);
-                boards.add(board);
+            switch (board) {
+                case AnalogBoard ignored -> analogJobs.add(new BackgroundBoards.Job(host, board));
+                case ComputerBoard ignored -> computerJobs.add(new BackgroundBoards.Job(host, board));
+                case LogicBoard ignored -> {
+                    running.add(host);
+                    boards.add(board);
+                }
             }
         }
 
         running.forEach(BoardHostBlockEntity::readInputs);
         if (analogIdle) {
-            analog.launch(analogJobs);
+            analog.launch(analogJobs, ANALOG_BUDGET_US);
+        }
+        if (computersIdle) {
+            computers.launch(computerJobs, ServerConfig.COMPUTER_INSTRUCTIONS_PER_TICK.get());
         }
         BoardStep[] steps = scheduler.tick(boards, ServerConfig.BOARD_EVENTS_PER_TICK.get());
         for (int i = 0; i < steps.length; i++) {

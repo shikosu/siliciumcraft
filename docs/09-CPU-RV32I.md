@@ -66,11 +66,17 @@ Exemple : f_clk = 1 MHz, CPI = 1 → 50 000 instructions par tick. Un **plafond 
 | --- | --- |
 | `0x0000_0000` – `0x0FFF_FFFF` | ROM (puce ROM : programme, taille selon le tier) |
 | `0x1000_0000` – `0x1FFF_FFFF` | RAM (puce RAM : taille selon le tier) |
-| `0xF000_0000` | GPIO : état des broches de sortie (écriture) |
-| `0xF000_0004` | GPIO : état des broches d'entrée (lecture) |
-| `0xF000_0010` | Terminal : registre d'émission (TX, un octet) |
-| `0xF000_0014` | Terminal : registre de réception (RX) + drapeau « donnée prête » |
-| `0xF000_0020` | Timer : compteur de cycles (64 bits sur deux mots) |
+| `0xF000_0000` | GPIO, OUT : niveau des broches de sortie |
+| `0xF000_0004` | GPIO, IN : niveau des broches (lecture seule) |
+| `0xF000_0008` | GPIO, DIR : un bit à 1 met la broche en sortie ; tout est en entrée au démarrage |
+| `0xF000_000C` | GPIO, REDSTONE : en lecture, niveau reçu ; en écriture, niveau émis (0 à 15) |
+| `0xF000_0010` | Terminal, TX : écrire un octet l'envoie |
+| `0xF000_0014` | Terminal, RX : bits 0 à 7, octet reçu ; bit 8, donnée prête ; une écriture passe à l'octet suivant |
+| `0xF000_0018` | Terminal, état : bit 0, place dans TX ; bit 1, donnée prête dans RX |
+| `0xF000_0020`, `0xF000_0024` | Compteur de cycles (64 bits, poids faible d'abord) |
+| `0xF000_0028` | Fréquence de l'horloge, en hertz |
+
+Il y a un port GPIO par face du châssis. L'adresse ci-dessus est celle de la face droite ; les autres sont à `0xF000_0040` (gauche), `0xF000_0050` (avant), `0xF000_0060` (dessus) et `0xF000_0070` (dessous), avec les mêmes quatre registres. La face arrière reçoit l'alimentation. Une broche en l'air se lit 0.
 
 Un accès hors des plages mappées déclenche une exception (le CPU s'arrête, et le terminal affiche `pc` et la cause).
 

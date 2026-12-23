@@ -77,6 +77,8 @@ class ModLanguageProvider extends LanguageProvider {
         text(FeToGridConverterBlock.SETPOINT_KEY, "Voltage setpoint: %s V", "Consigne de tension : %s V");
         text(ServerConfig.BOARD_EVENTS_KEY, "Board computing budget per tick (events)",
                 "Calcul des cartes par tick (événements)");
+        text(ServerConfig.COMPUTER_INSTRUCTIONS_KEY, "Computer budget per tick (instructions)",
+                "Calcul des ordinateurs par tick (instructions)");
         text(ServerConfig.CABLE_OVERHEAT_KEY, "Cables melt when overloaded", "Les câbles fondent en surintensité");
 
         addInventionTexts();

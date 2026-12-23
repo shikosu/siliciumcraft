@@ -74,7 +74,7 @@ eu.teovidal.siliciumcraft
                                                     possédés, inventions)    de l'item « plan »
                                                                                    │
  7. La carte tourne ◄── 6. Elle est posée ◄── 5. Fabrication (PCB / puce) ◄────────┘
- (BlockEntityTicker,       (BlockEntity copie
+ (BoardManager,            (BlockEntity copie
   serveur)                  le design)
 ```
 
@@ -83,7 +83,8 @@ eu.teovidal.siliciumcraft
 | Où | Quoi | Fil |
 | --- | --- | --- |
 | Serveur | Cartes logiques dans le monde | Fil serveur, budget d'événements par tick |
-| Serveur | Cartes analogiques dans le monde | Fil dédié (`AnalogWorker`), 25 ms par tick ; résultat publié au tick suivant (D40) |
+| Serveur | Cartes analogiques dans le monde | Fil dédié (`BackgroundBoards`), 25 ms par tick ; résultat publié au tick suivant (D40) |
+| Serveur | Ordinateurs dans le monde | Fil dédié (`BackgroundBoards`), 4 millions d'instructions par tick, réglable (D59) |
 | Serveur | Compilation d'un plan en carte | Fil dédié (`BoardCompiler`) |
 | Serveur | Banc d'invention, banc de certification (calcul long) | Pool de fils dédié ; résultat rapatrié sur le fil serveur |
 | Client | Aperçu de simulation dans l'éditeur | Fil dédié ; l'écran lit le dernier instantané |

@@ -9,7 +9,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.Part;
  * avancer, puis lit ses sorties. Les sorties d'un tick ne sont donc vues par une autre carte qu'au
  * tick suivant.
  */
-public sealed interface Board permits LogicBoard, AnalogBoard {
+public sealed interface Board permits LogicBoard, AnalogBoard, ComputerBoard {
 
     /** Durée d'un tick du jeu, en secondes puis en picosecondes. */
     double TICK_S = 0.05;
@@ -46,7 +46,7 @@ public sealed interface Board permits LogicBoard, AnalogBoard {
      * Fait avancer la carte d'un tick.
      *
      * @param budget travail maximal, au moins 1 : en événements pour une carte logique, en microsecondes
-     *               de calcul pour une carte analogique
+     *               de calcul pour une carte analogique, en instructions pour un ordinateur
      */
     BoardStep tick(int budget);
 

@@ -1,0 +1,225 @@
+package eu.teovidal.siliciumcraft.sim.cpu;
+
+import eu.teovidal.siliciumcraft.sim.cpu.CpuTrap.Cause;
+import java.util.Arrays;
+import java.util.Optional;
+
+/**
+ * Processeur, mémoires et périphériques réunis, au rythme de l'horloge. Tout est compté en entiers : avec
+ * les mêmes entrées, un programme donne toujours exactement le même résultat.
+ *
+ * <p>Attente active : un programme qui scrute une entrée tourne en rond sans rien changer. Quand le
+ * processeur revient au même endroit avec les mêmes registres, sans avoir rien écrit ni lu l'horloge, la
+ * suite du tick ne peut que se répéter : on saute un nombre entier de tours. Scruter ne coûte presque rien.
+ */
+public final class Computer {
+
+    /** Demandes du joueur, depuis le terminal. */
+    public enum Control { RESET, RUN, PAUSE, STEP }
+
+    private static final int NO_LIMIT = Integer.MAX_VALUE;
+    /** Codes d'opération possibles, sur 7 bits. */
+    private static final int OPCODES = 1 << 7;
+
+    private final ComputerSpec spec;
+    private final long periodPs;
+    /** Coût d'une instruction, rangé par code d'opération puis selon qu'elle a sauté ou non. */
+    private final int[] costsQ8 = new int[2 * OPCODES];
+    private final Rv32Core core = new Rv32Core();
+    private final Ram ram;
+    private final Peripherals devices;
+    private final SystemBus bus;
+
+    private CpuTrap stop;
+    private boolean paused;
+    private int steps;
+    private long creditQ8;
+    private long remainder;
+
+    /** Point de repère pour détecter une boucle, repris de plus en plus rarement (algorithme de Brent). */
+    private final int[] markRegisters = new int[Rv32Core.REGISTER_COUNT];
+    private int markPc;
+    private int markActivity;
+    private long markCredit;
+    private int jumps;
+    private int nextMark;
+
+    public Computer(ComputerSpec spec) {
+        this(spec, new Ram(spec.ramBytes()));
+    }
+
+    /** @throws IllegalArgumentException si l'état ne convient pas à ce matériel */
+    public Computer(ComputerSpec spec, ComputerState state) {
+        this(spec, new Ram(spec.ramBytes(), state.ram()));
+        core.restore(state.pc(), state.registers().stream().mapToInt(Integer::intValue).toArray());
+        stop = state.stop().map(cause -> new CpuTrap(cause, state.stopValue())).orElse(null);
+        paused = state.paused();
+        creditQ8 = state.creditQ8();
+        remainder = state.remainder();
+        devices.restore(state.devices(), state.cyclesQ8());
+    }
+
+    private Computer(ComputerSpec spec, Ram ram) {
+        this.spec = spec;
+        this.ram = ram;
+        periodPs = spec.periodPs();
+        for (int opcode = 0; opcode < OPCODES; opcode++) {
+            costsQ8[2 * opcode] = spec.cpu().cycles().of(InstrClass.of(opcode, false));
+            costsQ8[2 * opcode + 1] = spec.cpu().cycles().of(InstrClass.of(opcode, true));
+        }
+        devices = new Peripherals((int) Math.min(Integer.MAX_VALUE, Math.round(frequencyHz())));
+        bus = new SystemBus(spec, ram, devices);
+    }
+
+    /** @return la fréquence de l'horloge, en hertz */
+    public double frequencyHz() {
+        return 1.0e12 / periodPs;
+    }
+
+    public ComputerSpec spec() {
+        return spec;
+    }
+
+    public Peripherals devices() {
+        return devices;
+    }
+
+    /** Coupure de courant : la mémoire vive est perdue. */
+    public void powerCycle() {
+        ram.clear();
+        paused = false;
+        control(Control.RESET);
+    }
+
+    public void control(Control control) {
+        switch (control) {
+            case RESET -> { // comme la broche RESET d'un vrai processeur : la mémoire vive n'est pas effacée
+                core.reset(MemoryMap.ROM);
+                devices.reset();
+                stop = null;
+                steps = 0;
+                creditQ8 = 0;
+                remainder = 0;
+            }
+            case RUN -> paused = false;
+            case PAUSE -> paused = true;
+            case STEP -> {
+                paused = true;
+                steps = Math.min(steps + 1, Short.MAX_VALUE);
+            }
+        }
+    }
+
+    /** Ce qui s'est passé pendant {@link #run}. */
+    public record Run(long simulatedPs, int instructions, long cyclesQ8, boolean late) {
+    }
+
+    /**
+     * Avance d'une durée.
+     *
+     * @param durationPs durée demandée, en picosecondes
+     * @param budget     nombre maximal d'instructions réellement calculées
+     */
+    public Run run(long durationPs, int budget) {
+        if (stop != null) {
+            return new Run(durationPs, 0, 0, false);
+        }
+        long startQ8 = devices.cyclesQ8();
+        if (paused) {
+            int executed = 0;
+            while (steps > 0 && stop == null && executed < budget) {
+                steps--;
+                creditQ8 = CycleCosts.ONE;
+                executed += execute(1);
+            }
+            creditQ8 = 0;
+            return new Run(durationPs, executed, devices.cyclesQ8() - startQ8, false);
+        }
+        long units = remainder + durationPs * CycleCosts.ONE;
+        creditQ8 += units / periodPs;
+        remainder = units % periodPs;
+        int executed = execute(budget);
+        boolean late = stop == null && creditQ8 > 0;
+        long missedPs = 0;
+        if (late) { // le retard n'est pas rattrapé : le programme ralentit
+            missedPs = Math.min(durationPs, creditQ8 / CycleCosts.ONE * periodPs);
+            creditQ8 = 0;
+            remainder = 0;
+        }
+        return new Run(durationPs - missedPs, executed, devices.cyclesQ8() - startQ8, late);
+    }
+
+    /** @return le nombre d'instructions calculées */
+    private int execute(int budget) {
+        int executed = 0;
+        jumps = 0;
+        nextMark = 1;
+        while (creditQ8 > 0 && executed < budget) {
+            int pc = core.pc();
+            try {
+                core.step(bus);
+            } catch (CpuTrap trap) {
+                stop = trap;
+                creditQ8 = 0;
+                break;
+            }
+            executed++;
+            boolean jumped = core.pc() != pc + 4;
+            int cost = costsQ8[2 * Rv32Encoding.opcode(bus.lastFetched()) + (jumped ? 1 : 0)];
+            creditQ8 -= cost;
+            devices.addCycles(cost);
+            if (jumped && Integer.compareUnsigned(core.pc(), pc) <= 0 && nextMark != NO_LIMIT) {
+                skipIdleLoop();
+            }
+        }
+        return executed;
+    }
+
+    /** Appelée à chaque saut vers l'arrière. */
+    private void skipIdleLoop() {
+        if (jumps > 0 && bus.activity() == markActivity && core.pc() == markPc
+                && core.hasRegisters(markRegisters)) {
+            long turnQ8 = markCredit - creditQ8;
+            long skipped = Math.max(0, creditQ8 - 1) / turnQ8 * turnQ8; // le dernier tour est vraiment calculé
+            creditQ8 -= skipped;
+            devices.addCycles(skipped);
+            nextMark = NO_LIMIT;
+            return;
+        }
+        if (++jumps == nextMark) {
+            core.copyRegisters(markRegisters);
+            markPc = core.pc();
+            markActivity = bus.activity();
+            markCredit = creditQ8;
+            nextMark *= 2; // déborde après 2^30 sauts : le budget est épuisé bien avant
+        }
+    }
+
+    // ---- Lecture ------------------------------------------------------------------------
+
+    public int pc() {
+        return core.pc();
+    }
+
+    public int register(int index) {
+        return core.register(index);
+    }
+
+    public Optional<Cause> stop() {
+        return Optional.ofNullable(stop).map(CpuTrap::reason);
+    }
+
+    /** @return l'adresse ou l'instruction fautive ; 0 si le programme tourne */
+    public int stopValue() {
+        return stop == null ? 0 : stop.value();
+    }
+
+    public boolean paused() {
+        return paused;
+    }
+
+    public ComputerState save() {
+        return new ComputerState(core.pc(), Arrays.stream(core.registers()).boxed().toList(), stop(),
+                stopValue(), paused, devices.cyclesQ8(), creditQ8, remainder, ram.pages(), devices.save());
+    }
+}

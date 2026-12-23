@@ -35,6 +35,18 @@ public final class ServerConfig {
             .translation(BOARD_EVENTS_KEY)
             .defineInRange("boardEventsPerTick", 20_000, 1_000, 1_000_000);
 
+    public static final String COMPUTER_INSTRUCTIONS_KEY = "siliciumcraft.configuration.computerInstructionsPerTick";
+
+    /**
+     * Une instruction émulée coûte de 6 à 7 ns (mesuré) : 4 millions font environ 27 ms par tick, sur un fil
+     * à part. C'est 80 millions d'instructions par seconde pour tout le serveur.
+     */
+    public static final ModConfigSpec.IntValue COMPUTER_INSTRUCTIONS_PER_TICK = BUILDER
+            .comment("Calcul partagé par tous les ordinateurs à chaque tick, en instructions.",
+                    "Au-delà, les programmes ralentissent au lieu de ralentir le serveur.")
+            .translation(COMPUTER_INSTRUCTIONS_KEY)
+            .defineInRange("computerInstructionsPerTick", 4_000_000, 10_000, 8_000_000);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private ServerConfig() {

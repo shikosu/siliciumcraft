@@ -386,6 +386,7 @@
   "screen.siliciumcraft.scope.value": "CH%s %s",
   "siliciumcraft.configuration.boardEventsPerTick": "Calcul des cartes par tick (événements)",
   "siliciumcraft.configuration.cableOverheat": "Les câbles fondent en surintensité",
+  "siliciumcraft.configuration.computerInstructionsPerTick": "Calcul des ordinateurs par tick (instructions)",
   "siliciumcraft.number_locale": "fr-FR",
   "tooltip.siliciumcraft.chip.pins": "Broches : %s",
   "tooltip.siliciumcraft.chip.transistors": "Transistors : %s",

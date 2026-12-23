@@ -44,6 +44,15 @@ public final class Rv32Core {
         return registers.clone();
     }
 
+    /** Copie les 32 registres dans un tableau existant, sans rien allouer. */
+    void copyRegisters(int[] target) {
+        System.arraycopy(registers, 0, target, 0, REGISTER_COUNT);
+    }
+
+    boolean hasRegisters(int[] expected) {
+        return Arrays.equals(registers, expected);
+    }
+
     /** Reprend un état sauvegardé. x0 reste nul quoi que contienne {@code saved}. */
     public void restore(int savedPc, int[] saved) {
         if (saved.length != REGISTER_COUNT) {
