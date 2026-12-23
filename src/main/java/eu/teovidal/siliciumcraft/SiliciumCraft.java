@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
 
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
 import eu.teovidal.siliciumcraft.board.BoardManager;
+import eu.teovidal.siliciumcraft.certification.CertificationService;
 import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
 import eu.teovidal.siliciumcraft.datagen.ModDataGenerators;
 import eu.teovidal.siliciumcraft.energy.GridManager;
@@ -28,6 +29,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
  * Point d'entrée du mod, exécuté côté client <b>et</b> côté serveur.
@@ -83,6 +85,7 @@ public class SiliciumCraft {
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerStopping);
         NeoForge.EVENT_BUS.addListener(CleanRoomManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> CertificationService.SERVER.stop());
     }
 
     /** Initialisation commune, déclenchée une fois que tous les registres sont remplis. */

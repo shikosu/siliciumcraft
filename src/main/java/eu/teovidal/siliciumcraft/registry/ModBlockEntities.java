@@ -5,6 +5,7 @@ import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
+import eu.teovidal.siliciumcraft.block.CertificationBenchBlockEntity;
 import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlockEntity;
 import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlockEntity;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlockEntity;
@@ -64,6 +65,9 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChassisBlockEntity>>
             CHASSIS = register(ModBlocks.CHASSIS, ChassisBlockEntity::new);
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CertificationBenchBlockEntity>>
+            CERTIFICATION_BENCH = register(ModBlocks.CERTIFICATION_BENCH, CertificationBenchBlockEntity::new);
+
     /** Un seul type pour toutes les machines de fabrication. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineBlockEntity>>
             MACHINE = BLOCK_ENTITIES.register("machine", () -> BlockEntityType.Builder.of(
@@ -104,6 +108,8 @@ public final class ModBlockEntities {
                 GridToFeConverterBlockEntity::energyStorage);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CHASSIS.get(),
                 (chassis, side) -> chassis.items());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CERTIFICATION_BENCH.get(),
+                CertificationBenchBlockEntity::automation);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MACHINE.get(),
                 (machine, side) -> machine.automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, COMBUSTION_GENERATOR.get(),

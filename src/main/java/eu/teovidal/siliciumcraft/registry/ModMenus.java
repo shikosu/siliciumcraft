@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.menu.CertificationBenchMenu;
 import eu.teovidal.siliciumcraft.menu.ChassisMenu;
 import eu.teovidal.siliciumcraft.menu.CombustionGeneratorMenu;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
@@ -26,6 +27,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<ChassisMenu>> CHASSIS =
             MENUS.register("chassis", () -> IMenuTypeExtension.create(ChassisMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<CertificationBenchMenu>> CERTIFICATION_BENCH =
+            MENUS.register("certification_bench", () -> IMenuTypeExtension.create(CertificationBenchMenu::new));
 
     private ModMenus() {
         // Classe utilitaire : pas d'instance.

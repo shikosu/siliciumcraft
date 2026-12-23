@@ -26,4 +26,8 @@ public sealed interface CertificationReport {
     record Failed(String test, int index, int pc, int word, Field field, int expected, int actual)
             implements CertificationReport {
     }
+
+    /** Le banc lui-même a échoué (défaut du mod, mémoire épuisée) : le plan n'a pas été jugé. */
+    record Crashed() implements CertificationReport {
+    }
 }

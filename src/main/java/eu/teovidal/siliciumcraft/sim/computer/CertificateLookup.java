@@ -12,7 +12,7 @@ import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
 @FunctionalInterface
 public interface CertificateLookup {
 
-    /** Aucune puce certifiée : en attendant le banc de certification. */
+    /** Aucune puce certifiée. */
     CertificateLookup NONE = chip -> Optional.empty();
 
     /** @return les performances mesurées de cette puce ; vide si elle n'est pas certifiée */

@@ -77,7 +77,8 @@ public final class CertificationRun {
             "bgeu", "blt", "bltu", "bne", "fence", "jal", "jalr", "lb", "lbu", "ld_st", "lh", "lhu", "lui", "lw",
             "or", "ori", "sb", "sh", "sll", "slli", "slt", "slti", "sltiu", "sltu", "sra", "srai", "srl", "srli",
             "st_ld", "sub", "sw", "xor", "xori");
-    static final int TEST_COUNT = SUITE.size() + 1;
+    /** Nombre de programmes joués : la suite, puis le programme aléatoire. */
+    public static final int TEST_COUNT = SUITE.size() + 1;
 
     private static final int ROM = 0;
     private static final int RAM = 1;
@@ -205,7 +206,8 @@ public final class CertificationRun {
         return rig.periodPs;
     }
 
-    static String testName(int test) {
+    /** @return le nom du test de ce rang, de 0 à {@link #TEST_COUNT} - 1 */
+    public static String testName(int test) {
         return test < SUITE.size() ? SUITE.get(test) : RANDOM_TEST;
     }
 

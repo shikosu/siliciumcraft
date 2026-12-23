@@ -59,6 +59,20 @@ abstract class ComputerRecipes extends RecipeProvider {
                 .unlockedBy("has_chip", has(ModItems.CHIP))
                 .save(output);
 
+        // Le banc se monte avec la première puce sortie du testeur.
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.CERTIFICATION_BENCH)
+                .pattern("BGB")
+                .pattern("CUC")
+                .pattern("IPI")
+                .define('B', ModItems.SIGNAL_CABLE)
+                .define('G', Tags.Items.GLASS_PANES) // l'écran de l'oscilloscope
+                .define('C', ModItems.COPPER_CABLE)
+                .define('U', ModItems.CHIP)
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('P', ModItems.COPPER_CLAD)
+                .unlockedBy("has_chip", has(ModItems.CHIP))
+                .save(output);
+
         ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, ModItems.MACRO_PLAN)
                 // « strict » : sans aucune donnée en plus. Un plan déjà dessiné serait perdu.
                 .requires(DataComponentIngredient.of(true, ModItems.LOGIC_PLAN.toStack()))

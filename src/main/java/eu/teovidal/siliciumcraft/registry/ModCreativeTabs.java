@@ -99,6 +99,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ROM_CARD);
                         output.accept(ModItems.IO_CARD);
                         output.accept(ModItems.ROM_BURNER);
+                        output.accept(ModItems.CERTIFICATION_BENCH);
                         output.accept(ModItems.PROGRAM_TAPE);
                         output.accept(ModItems.MACRO_PLAN);
                         // Plans déjà écrits, pour le mode créatif : un processeur aux portes de 10 ns.
