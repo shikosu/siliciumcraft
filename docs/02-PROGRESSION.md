@@ -39,9 +39,9 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 
 | Ère | Composants (éditeur électronique) | Tension typique | Machines clés | Débloque |
 | --- | --- | --- | --- | --- |
-| 0 · Électricité | Pile, dynamo, fil, interrupteur, lampe, résistance, voltmètre, ampèremètre | 6–12 V | Dynamo à manivelle, tréfileuse (fil de cuivre) | Éditeur électronique (version basique) |
-| 1 · Relais | Bobine, relais NO/NC, condensateur, buzzer | 6–12 V | Bobineuse | Logique à relais, horloge |
-| 2 · Tubes | Diode et triode à vide, transformateur, redresseur | 100–250 V | Souffleur de verre, pompe à vide | Amplification, alimentation secteur |
+| 0 · Électricité | Résistance, interrupteur, source (pile), voltmètre, ampèremètre. Dans le monde : dynamo, câble, lampe | 12 V | Dynamo à manivelle, tréfileuse (fil de cuivre) | Éditeur électronique (version basique) |
+| 1 · Relais | Bobine, relais inverseur, condensateur, buzzer | 12 V | Bobineuse | Automatismes : temporisation, mémoire, oscillateur, contacteur de puissance |
+| 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension | 250 V, fabriqués sur la carte à partir du 12 V | Pompe à vide | Amplification, redressement |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre | 5 V | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
 | 4 · CI | Quartz et puces (éditeur logique) ; régulateur et AOP : à venir (D51) | 5 V | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
 | 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |

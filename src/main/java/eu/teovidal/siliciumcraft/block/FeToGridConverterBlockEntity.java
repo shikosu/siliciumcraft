@@ -18,9 +18,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * Convertisseur FE → réseau posé : une source de tension réglable, alimentée par un tampon FE.
  *
- * <p>Puissance maximale : par le théorème du transfert maximal, une source (E, R_int) ne
- * peut pas donner plus de P_max = E² / (4·R_int). On choisit donc R_int = U² / (4·P_max)
- * pour que la limite soit la même à toutes les consignes.
+ * <p>Puissance maximale : un {@link PowerLimiter} règle R_int. La tension chute de 5 % à pleine
+ * puissance, puis R_int augmente en surcharge pour que E·I reste égal à P_max.
  *
  * <p>Énergie prélevée : la source fournit E·I, pertes internes comprises, donc le tampon
  * paie E·I·Δt / rendement. Le réseau ne peut jamais recevoir plus que ce qui est payé.

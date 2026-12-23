@@ -184,9 +184,9 @@ Un tick dure 50 ms, et tout le serveur le partage. Avec un budget de 1 ms par ca
 
 | Ère | Composants |
 | --- | --- |
-| 0 · Électricité | Pile, dynamo, fil, interrupteur, lampe, résistance, voltmètre, ampèremètre |
-| 1 · Relais | Bobine, relais (contact NO/NC), condensateur, buzzer |
-| 2 · Tubes | Diode et triode à vide, transformateur, redresseur |
+| 0 · Électricité | Sources, interrupteur, résistance, voltmètre, ampèremètre (dynamo, câble et lampe sont des blocs du monde) |
+| 1 · Relais | Bobine, relais inverseur (COM, NC, NO), condensateur, buzzer |
+| 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre |
 | 4 · CI | Régulateur et AOP, à venir (D51). Le quartz et les puces sont dans l'éditeur **logique** |
 

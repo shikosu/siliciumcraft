@@ -54,8 +54,8 @@ Chaque type de câble a un courant max I_max. Au-delà, l'effet Joule (P = R·I�
 
 | Ère | Tensions | Remarque |
 | --- | --- | --- |
-| 0–1 | 6–12 V | Piles, dynamo, relais |
-| 2 | 100–250 V | Tubes : anode haute tension, filament basse tension |
+| 0–1 | 12 V | Dynamo ; une carte à relais reçoit la tension du réseau telle quelle |
+| 2 | 250 V, sur la carte seulement | Tubes : anode sous 250 V, filament sous 6,3 V. Le réseau reste en 12 V : la carte porte un vibreur et un transformateur élévateur, comme un autoradio des années 1950 |
 | 3–5 | 5 V | Logique ; il faut un régulateur. Une seule tension : toutes les portes inventées sont caractérisées à 5 V (D66) |
 
 Une **alimentation régulée** (régulateur linéaire, puis convertisseur à découpage) devient ainsi un objet à concevoir dans l'éditeur électronique.

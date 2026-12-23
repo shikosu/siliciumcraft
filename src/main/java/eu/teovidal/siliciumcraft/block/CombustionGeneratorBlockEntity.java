@@ -27,8 +27,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 /**
  * Générateur posé : source de Thévenin (E réglable, R_int en série) tant qu'il brûle.
  *
- * <p>R_int = E² / (4·P_max) : par le transfert maximal, la charge ne reçoit jamais plus de P_max à
- * aucune consigne.
+ * <p>R_int est tenue par un {@link PowerLimiter} : 5 % de chute à pleine puissance, puis elle augmente en
+ * surcharge pour que E·I reste égal à P_max, à toutes les consignes.
  *
  * <p>Combustible : la source fournit E·I, pertes internes comprises, et un tick de combustion de four
  * paie 40 J. Sans charge, il consomme le ralenti (5 % de la puissance maximale, soit 40 W).
