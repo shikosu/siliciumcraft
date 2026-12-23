@@ -71,7 +71,7 @@ Le châssis a **6 emplacements libres**, et accepte au plus une carte de chaque 
 
 - **Énergie** : par le pont FE (`03-ENERGIE.md`).
 - **JEI** (facultatif, D85) : une page par machine, avec les quantités, la durée, la tension et la puissance ; le montage des cartes ; une page d'aide pour les plans, la fiche d'invention, la bande et le wafer. Un clic sur la barre de progression d'une machine ouvre ses recettes.
-- **Contrôle de machines** : hors du périmètre actuel (question ouverte). Une carte E/S pourrait plus tard exposer une capability pour piloter Create ou CC:Tweaked.
+- **Objets** : les entonnoirs, tapis et tuyaux des autres mods passent par la capability standard. Il n'y a pas de commande par Create ou CC:Tweaked (D89) ; les machines industrielles s'automatisent avec les cartes du joueur (`14-INDUSTRIE.md`).
 
 ## Implémentation (pistes)
 

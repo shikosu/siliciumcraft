@@ -92,6 +92,10 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D84 | 2026-12-23 | **Un entonnoir ne donne qu'un emplacement à chaque matière** d'une machine | Un entonnoir de fil prenait toutes les places, et la machine attendait pour toujours la matière suivante |
 | D85 | 2026-12-23 | **JEI** (licence MIT) comme livre de recettes, en dépendance **facultative** : on compile avec son API seule, et le mod se lance sans lui. Les fiches des machines se calculent : le vrai procédé tourne dans une machine fictive, et on note ce qu'il consomme et ce qu'il rend. Font exception la gravure, le perçage, la soudure et le test d'une puce du joueur, qui dépendent de son plan. Le bouton « + » range les ingrédients, mais jamais un plan ni des masques | Les recettes de machine sont du code Java : JEI ne peut pas les deviner, et une copie écrite à la main finirait par mentir. JEI ne sait pas quel plan choisir, et graver le mauvais gâcherait des matières |
 | D86 | 2026-12-23 | **Tutoriels animés en 3D**, à la manière de Create : un par bloc au moins, écrits avec **Ponder** 1.0.92 et sa bibliothèque Flywheel 1.0.7 (licence MIT toutes les deux). Elles sont **embarquées dans notre jar** (1,7 Mo) : le joueur n'installe rien, et si Create est là aussi, NeoForge ne charge que la version la plus récente. On ouvre un tutoriel en gardant la touche de Ponder enfoncée sur un item (Z sur un clavier AZERTY), ou par le bouton « ? » d'une machine. La génération des données échoue si un bloc n'a pas de tutoriel. Revient sur une partie de D81 | Une vingtaine de machines ne s'expliquent pas par des infobulles. Ponder est l'outil que les joueurs de mods connaissent déjà ; récrire un moteur de scènes 3D aurait coûté bien plus pour un résultat moins bon |
+| D87 | 2026-12-23 | **Industrie** en second niveau : l'atelier ne change pas ; des machines de 1 à 3 cases produisent par lots et panneaux, reliées par des convoyeurs et des bras du mod ; pas de défauts sur les cartes. Ordre : cartes, puis composants, puis semi-conducteurs. Voir `14-INDUSTRIE.md` | Choix de Téo. Rien de ce qui est déjà construit ne casse, et la série a un intérêt que la vitesse seule n'aurait pas |
+| D88 | 2026-12-23 | **Commande des machines industrielles** : sélecteur Manuel / Distance ; en Distance, elles obéissent à un connecteur de 8 conducteurs (circuits du joueur) ou à un poste de supervision par câble réseau. Z et X valent 0 | Choix de Téo : l'usine se pilote avec les cartes et le processeur que le joueur a conçus. Un fil débranché ne doit jamais lancer une machine |
+| D89 | 2026-12-23 | **Autres mods : objets seulement**, par la capability standard de NeoForge ; pas de commande par Create ni CC:Tweaked. Ferme Q10 | Choix de Téo : aucune dépendance, rien à tenir à jour |
+| D90 | 2026-12-23 | **Un moteur entraîne une ligne de convoyeurs** (32 segments au plus) ; il tourne sans ordre tant qu'aucun câble de signal ne le touche | Une prise et un connecteur par segment auraient alourdi le réseau électrique et le câblage pour rien |
 
 ## Questions ouvertes
 
@@ -100,7 +104,6 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | Q05 | **CPU à jeu d'instructions libre** en plus de RV32I ? | Oui (lent) · Non | `09-CPU-RV32I.md` |
 | Q08 | **Licence** et plateformes de publication | MIT · LGPL · GPL ; Modrinth, CurseForge | `README.md` |
 | Q09 | **Graphismes** : seul ou avec un collaborateur ? | — | — |
-| Q10 | **Compatibilité** : interaction avec Create, CC:Tweaked ? | — | `08-MONDE.md` |
 
 ## Modèle d'entrée
 

@@ -88,3 +88,14 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 - [x] Tutoriels animés en 3D, un par bloc au moins (D86)
 
 Ce sont les ères les plus simples à simuler, mais les moins critiques pour valider le concept.
+
+## Phase 8 — Industrie
+
+Conception et ordre des livraisons : `14-INDUSTRIE.md`.
+
+- [ ] Livraison 1 : convoyeur, moteur, aiguillage, capteur, bras robotisé, connecteur de signal
+- [ ] Livraison 2 : montage des cartes et poste de supervision
+- [ ] Livraison 3 : composants traversants, soudure à la vague
+- [ ] Livraison 4 : circuits nus en continu
+- [ ] Livraison 5 : composants en masse
+- [ ] Livraison 6 : semi-conducteurs par lots
