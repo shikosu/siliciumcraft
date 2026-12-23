@@ -28,13 +28,18 @@ public class CableBlockEntity extends GridBlockEntity {
         super(ModBlockEntities.COPPER_CABLE.get(), pos, state);
     }
 
-    /** @return caractéristiques du câble (un seul type pour l'instant) */
+    /** @return caractéristiques du câble posé, portées par son bloc */
     public CableSpec spec() {
-        return CableSpec.COPPER_1_5_MM2;
+        return ((CableBlock) getBlockState().getBlock()).spec();
     }
 
     public double heatJ() {
         return heatJ;
+    }
+
+    /** @return chaleur rapportée à la limite de ce câble (1 : il fond) */
+    public double heatFraction() {
+        return heatJ / spec().heatLimitJ();
     }
 
     /** Reçoit le résultat du solveur : tension, courant traversant et puissance dissipée. */

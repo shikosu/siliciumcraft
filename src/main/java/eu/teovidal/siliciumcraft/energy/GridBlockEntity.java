@@ -25,6 +25,7 @@ public abstract class GridBlockEntity extends BlockEntity {
 
     private double voltageV;
     private double currentA;
+    private long solveCount;
 
     protected GridBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -43,10 +44,16 @@ public abstract class GridBlockEntity extends BlockEntity {
         return currentA;
     }
 
+    /** @return nombre de résultats de calcul reçus depuis le chargement (tests et diagnostic) */
+    public final long solveCount() {
+        return solveCount;
+    }
+
     /** Enregistre le résultat du solveur. */
     protected final void setMeasurement(double newVoltageV, double newCurrentA) {
         this.voltageV = newVoltageV;
         this.currentA = newCurrentA;
+        solveCount++;
     }
 
     /**

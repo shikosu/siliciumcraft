@@ -51,6 +51,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.COIL_WINDER);
                         output.accept(ModItems.VACUUM_PUMP);
                         output.accept(ModItems.CONTACTOR);
+                        output.accept(ModItems.WIRE_DRAWER);
+                        output.accept(ModItems.POWER_CABLE);
+                        output.accept(ModItems.CIRCUIT_BREAKER);
+                        output.accept(ModItems.LEAD_BATTERY);
                         output.accept(ModItems.RELAY);
                         output.accept(ModItems.TRANSFORMER);
                         output.accept(ModItems.TUBE_GRID);

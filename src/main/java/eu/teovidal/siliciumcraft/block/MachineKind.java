@@ -10,6 +10,7 @@ import eu.teovidal.siliciumcraft.fabrication.MachineProcess;
 import eu.teovidal.siliciumcraft.fabrication.RomProcesses;
 import eu.teovidal.siliciumcraft.fabrication.SiliconProcesses;
 import eu.teovidal.siliciumcraft.fabrication.TubeProcesses;
+import eu.teovidal.siliciumcraft.fabrication.WireProcesses;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModTags;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
@@ -73,7 +74,12 @@ public enum MachineKind implements StringRepresentable {
     /** Noyau en fer + fil de cuivre (+ or pour les contacts) → bobines, relais ou transformateur. */
     COIL_WINDER("coil_winder", 12.0, 36.0, 200, 1, 3, 1, TubeProcesses::wind),
     /** Fiole (+ grille) + électrodes et filament → tube à vide, diode ou triode. */
-    VACUUM_PUMP("vacuum_pump", 12.0, 36.0, 200, 2, 3, 1, TubeProcesses::seal);
+    VACUUM_PUMP("vacuum_pump", 12.0, 36.0, 200, 2, 3, 1, TubeProcesses::seal),
+
+    // ---- Électricité ----
+
+    /** Lingot de cuivre → fils ; lingots et papier → câble de puissance. */
+    WIRE_DRAWER("wire_drawer", 12.0, 36.0, 100, 2, 0, 1, WireProcesses::draw);
 
     /** Emplacement de la pièce travaillée (plaque, wafer…), commun à toutes les machines. */
     public static final int BOARD_SLOT = 0;
@@ -204,6 +210,7 @@ public enum MachineKind implements StringRepresentable {
                 default -> stack.is(Tags.Items.NUGGETS_IRON) || stack.is(ItemTags.COALS)
                         || stack.is(ModItems.COPPER_WIRE.get());
             };
+            case WIRE_DRAWER -> first ? stack.is(Tags.Items.INGOTS_COPPER) : stack.is(Items.PAPER);
         };
     }
 

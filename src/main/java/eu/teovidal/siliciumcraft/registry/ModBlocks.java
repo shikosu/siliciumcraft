@@ -7,6 +7,7 @@ import eu.teovidal.siliciumcraft.block.ChassisBlock;
 import eu.teovidal.siliciumcraft.block.BusCableBlock;
 import eu.teovidal.siliciumcraft.block.CableBlock;
 import eu.teovidal.siliciumcraft.block.CertificationBenchBlock;
+import eu.teovidal.siliciumcraft.block.CircuitBreakerBlock;
 import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlock;
 import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlock;
 import eu.teovidal.siliciumcraft.block.ContactorBlock;
@@ -15,10 +16,12 @@ import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlock;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlock;
 import eu.teovidal.siliciumcraft.block.LampBlock;
+import eu.teovidal.siliciumcraft.block.LeadAccumulatorBlock;
 import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.MachineBlock;
 import eu.teovidal.siliciumcraft.block.MachineKind;
 import eu.teovidal.siliciumcraft.block.PcbBlock;
+import eu.teovidal.siliciumcraft.block.PowerCableBlock;
 import eu.teovidal.siliciumcraft.block.TerminalBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import net.minecraft.world.level.block.Block;
@@ -55,6 +58,17 @@ public final class ModBlocks {
             BLOCKS.registerBlock("copper_cable", CableBlock::new, BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_ORANGE).strength(0.3F).sound(SoundType.COPPER)
                     .forceSolidOn().noOcclusion());
+
+    public static final DeferredBlock<PowerCableBlock> POWER_CABLE =
+            BLOCKS.registerBlock("power_cable", PowerCableBlock::new, BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK).strength(0.3F).sound(SoundType.COPPER)
+                    .forceSolidOn().noOcclusion());
+
+    public static final DeferredBlock<LeadAccumulatorBlock> LEAD_BATTERY =
+            BLOCKS.registerBlock("lead_battery", LeadAccumulatorBlock::new, machine());
+
+    public static final DeferredBlock<CircuitBreakerBlock> CIRCUIT_BREAKER =
+            BLOCKS.registerBlock("circuit_breaker", CircuitBreakerBlock::new, machine());
 
     public static final DeferredBlock<LampBlock> LAMP =
             BLOCKS.registerBlock("lamp", LampBlock::new, BlockBehaviour.Properties.of()
@@ -121,6 +135,8 @@ public final class ModBlocks {
     public static final DeferredBlock<MachineBlock> VACUUM_PUMP = fabricationMachine(MachineKind.VACUUM_PUMP);
     public static final DeferredBlock<ContactorBlock> CONTACTOR =
             BLOCKS.registerBlock("contactor", ContactorBlock::new, machine());
+
+    public static final DeferredBlock<MachineBlock> WIRE_DRAWER = fabricationMachine(MachineKind.WIRE_DRAWER);
 
     // Câbles de signaux : 1, 8, 16 ou 32 conducteurs.
     public static final DeferredBlock<BusCableBlock> SIGNAL_CABLE = busCable("signal_cable", 1);

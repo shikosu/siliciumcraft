@@ -30,11 +30,11 @@ public final class OverheatGameTests {
     /** Lot à part : les tests d'un même lot tournent en même temps, et l'option est globale. */
     private static final String NO_OVERHEAT_BATCH = "no_overheat";
 
-    /** Chaleur imposée, juste sous la limite de 724 J. */
-    private static final double PRELOAD_J = 720.0;
+    /** Chaleur imposée, juste sous la limite de 465,7 J. */
+    private static final double PRELOAD_J = 464.0;
 
-    /** Câbles de la ligne, de x = 2 à x = 8. */
-    private static final int CABLE_COUNT = 7;
+    /** Câbles de la ligne, de x = 2 à x = 7. */
+    private static final int CABLE_COUNT = 6;
 
     @GameTest(template = GridTestKit.EMPTY)
     public static void hotCableMeltsAlone(GameTestHelper helper) {
@@ -73,15 +73,13 @@ public final class OverheatGameTests {
                 .thenSucceed();
     }
 
-    /** Source 48 V, 7 câbles préchauffés et 10 lampes en bout de ligne : environ 22 A. */
+    /** Deux sources face à face, 24 V contre 12 V, et 6 câbles préchauffés : environ 40 A. */
     private static List<BlockPos> buildOverloadedLine(GameTestHelper helper) {
         BlockPos source = new BlockPos(1, 1, 3);
+        BlockPos opposite = new BlockPos(2 + CABLE_COUNT, 1, 3);
         helper.setBlock(source, machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), Direction.EAST));
+        helper.setBlock(opposite, machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), Direction.WEST));
         cableLine(helper, 2, 1 + CABLE_COUNT, 1, 3);
-        for (int x = 4; x <= 8; x++) {
-            helper.setBlock(new BlockPos(x, 1, 2), ModBlocks.LAMP.get());
-            helper.setBlock(new BlockPos(x, 1, 4), ModBlocks.LAMP.get());
-        }
         List<BlockPos> cables = new ArrayList<>();
         CompoundTag hot = new CompoundTag();
         hot.putDouble("heat_j", PRELOAD_J);
@@ -90,9 +88,9 @@ public final class OverheatGameTests {
             cables.add(pos);
             GridTestKit.load(helper, helper.getBlockEntity(pos), hot);
         }
-        helper.useBlock(source); // 24 V
-        helper.useBlock(source); // 48 V
+        helper.useBlock(source); // 24 V ; l'autre reste à 12 V
         GridTestKit.fill(energy(helper, source));
+        GridTestKit.fill(energy(helper, opposite));
         return cables;
     }
 

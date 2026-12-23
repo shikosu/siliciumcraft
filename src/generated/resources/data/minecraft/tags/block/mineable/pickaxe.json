@@ -2,6 +2,9 @@
   "values": [
     "siliciumcraft:hand_crank_dynamo",
     "siliciumcraft:copper_cable",
+    "siliciumcraft:power_cable",
+    "siliciumcraft:lead_battery",
+    "siliciumcraft:circuit_breaker",
     "siliciumcraft:lamp",
     "siliciumcraft:fe_to_grid_converter",
     "siliciumcraft:grid_to_fe_converter",
@@ -31,6 +34,7 @@
     "siliciumcraft:coil_winder",
     "siliciumcraft:vacuum_pump",
     "siliciumcraft:contactor",
+    "siliciumcraft:wire_drawer",
     "siliciumcraft:signal_cable",
     "siliciumcraft:bus_cable_8",
     "siliciumcraft:bus_cable_16",

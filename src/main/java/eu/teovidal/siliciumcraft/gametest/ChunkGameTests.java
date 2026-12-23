@@ -149,7 +149,7 @@ public final class ChunkGameTests {
                     // Ce qui est relu correspond à ce que valait le câble en partant (à quelques
                     // ticks de refroidissement près), et non à zéro ni à la valeur initiale.
                     double atUnloadJ = ((CableBlockEntity) before[1]).heatJ();
-                    helper.assertTrue(atUnloadJ > 0.0 && heatJ >= atUnloadJ - 5.0 && heatJ < INITIAL_HEAT_J,
+                    helper.assertTrue(atUnloadJ > 0.0 && heatJ >= 0.95 * atUnloadJ && heatJ < INITIAL_HEAT_J,
                             "Chaleur relue : " + heatJ + ", au déchargement : " + atUnloadJ);
                     helper.assertValueEqual(storedFe(level, source), 777, "FE relus");
                     level.setChunkForced(chunk.x, chunk.z, false);

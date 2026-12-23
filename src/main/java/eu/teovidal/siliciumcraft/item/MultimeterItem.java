@@ -3,8 +3,12 @@ package eu.teovidal.siliciumcraft.item;
 import java.util.Locale;
 
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
+import eu.teovidal.siliciumcraft.block.CircuitBreakerBlock;
+import eu.teovidal.siliciumcraft.block.CircuitBreakerBlockEntity;
+import eu.teovidal.siliciumcraft.block.LeadAccumulatorBlockEntity;
 import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.energy.GridBlockEntity;
+import eu.teovidal.siliciumcraft.sim.grid.LeadAccumulator;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -25,6 +29,13 @@ public class MultimeterItem extends Item {
 
     /** Clé de traduction de l'affichage : trois arguments, U, I et P. */
     public static final String READING_KEY = "message.siliciumcraft.multimeter";
+
+    /** Accumulateur : U, I, P, puis la charge en % et le mode. */
+    public static final String ACCUMULATOR_KEY = "message.siliciumcraft.multimeter.accumulator";
+    public static final String ACCUMULATOR_MODE_KEY = "message.siliciumcraft.multimeter.accumulator.";
+    /** Disjoncteur : U, I, P, puis le calibre et la position. */
+    public static final String BREAKER_KEY = "message.siliciumcraft.multimeter.breaker";
+    public static final String BREAKER_STATE_KEY = "message.siliciumcraft.multimeter.breaker.";
 
     /** Sur un câble de bus, il sert de sonde logique ; un argument, la valeur. */
     public static final String BUS_KEY = "message.siliciumcraft.multimeter.bus";
@@ -57,11 +68,29 @@ public class MultimeterItem extends Item {
             Locale locale = Locale.forLanguageTag(player.clientInformation().language().replace('_', '-'));
             double voltageV = node.voltageV();
             double currentA = Math.abs(node.currentA());
-            player.displayClientMessage(Component.translatable(READING_KEY,
-                    EngineeringFormat.format(voltageV, "V", locale),
-                    EngineeringFormat.format(currentA, "A", locale),
-                    EngineeringFormat.format(Math.abs(voltageV) * currentA, "W", locale)), true);
+            String voltage = EngineeringFormat.format(voltageV, "V", locale);
+            String current = EngineeringFormat.format(currentA, "A", locale);
+            String power = EngineeringFormat.format(Math.abs(voltageV) * currentA, "W", locale);
+            player.displayClientMessage(reading(node, voltage, current, power), true);
         }
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+    }
+
+    /** La ligne affichée ; l'accumulateur et le disjoncteur ajoutent leur état. */
+    private static Component reading(GridBlockEntity node, String voltage, String current, String power) {
+        if (node instanceof LeadAccumulatorBlockEntity battery) {
+            LeadAccumulator accumulator = battery.accumulator();
+            return Component.translatable(ACCUMULATOR_KEY, voltage, current, power,
+                    (int) Math.floor(100.0 * accumulator.soc()),
+                    Component.translatable(ACCUMULATOR_MODE_KEY
+                            + accumulator.mode().name().toLowerCase(Locale.ROOT)));
+        }
+        if (node instanceof CircuitBreakerBlockEntity breaker) {
+            String state = breaker.isTripped() ? "tripped"
+                    : breaker.getBlockState().getValue(CircuitBreakerBlock.CLOSED) ? "closed" : "open";
+            return Component.translatable(BREAKER_KEY, voltage, current, power, breaker.ratingA(),
+                    Component.translatable(BREAKER_STATE_KEY + state));
+        }
+        return Component.translatable(READING_KEY, voltage, current, power);
     }
 }

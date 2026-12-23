@@ -8,6 +8,7 @@ import java.util.Set;
 
 import eu.teovidal.siliciumcraft.ServerConfig;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
+import eu.teovidal.siliciumcraft.block.CircuitBreakerBlockEntity;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -124,12 +125,15 @@ public final class GridManager {
     /** @param overheat option du serveur ; désactivée, les câbles ne font que refroidir */
     private void updateCableHeat(ServerLevel level, boolean overheat) {
         List<CableBlockEntity> melting = new ArrayList<>();
+        List<CircuitBreakerBlockEntity> tripping = new ArrayList<>();
         for (GridNetwork network : index.networks()) {
-            CableBlockEntity cable = network.updateHeat(TICK_S, overheat);
+            CableBlockEntity cable = network.updateHeat(TICK_S, overheat, tripping);
             if (cable != null) {
                 melting.add(cable);
             }
         }
+        // Après le parcours : ouvrir un disjoncteur change la topologie, reconstruite au tick suivant.
+        tripping.forEach(CircuitBreakerBlockEntity::trip);
         for (CableBlockEntity cable : melting) {
             // Hors de la zone simulée, rien ne se casse : retirer le bloc préviendrait ses
             // voisins, ce qui peut recharger un chunk en cours de déchargement.
