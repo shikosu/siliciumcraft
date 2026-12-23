@@ -67,6 +67,32 @@ Le châssis a **6 emplacements libres**, et accepte au plus une carte de chaque 
 
 - La puce processeur est celle de référence, ou un processeur du joueur **certifié** (`09-CPU-RV32I.md`). Sans certificat, le châssis le signale et ne démarre pas.
 
+## Sons des machines
+
+Une machine s'entend quand elle travaille, et seulement là (décision D119). Le serveur n'envoie rien : le client regarde quels blocs sont allumés autour du joueur.
+
+| Son | Machines |
+| --- | --- |
+| Ventilateur | filtre de salle blanche, châssis |
+| Rouleaux | convoyeur, aiguillage |
+| Broche | perceuses, dépaneleuse |
+| Scie | scie à wafers |
+| Arc | four à arc |
+| Four | presse, four à diffusion, tireuse, four à refusion, machine à vague |
+| Bouillonnement | station et ligne de gravure |
+| Fer à souder | station de soudure |
+| Tête de pose | sérigraphe, placeuse, inséreuse, lignes de composants, testeurs, graveur de ROM |
+| Lithographie | aligneur par contact, photorépéteur, scanner à excimère, cellule de lithographie |
+| Bobineuse | bobineuse, tréfileuse, embobineuse |
+| Pompe à vide | pompe à vide, station et îlot de procédés |
+| Servomoteurs | bras robotisé, chargeur de lots |
+| Roulement | chariot de plafond ; le son suit le chariot |
+
+- **Voix** : quatre fois par seconde, on garde les machines les plus proches, 2 au plus par son et 10 en tout. Relever 401 machines prend 24 µs (mesuré en 2026-12).
+- **Fondus** de 8 ticks : un son coupé net claque.
+- **Portée** : 8 blocs pour un convoyeur, jusqu'à 16 pour le four à arc.
+- Le volume se règle avec « Blocs » dans les options du jeu, et chaque son a son sous-titre.
+
 ## Interaction avec les autres mods
 
 - **Énergie** : par le pont FE (`03-ENERGIE.md`).

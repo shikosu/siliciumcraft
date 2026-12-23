@@ -73,12 +73,14 @@ eu.teovidal.siliciumcraft
 │                                 est la seule classe, hors tests, qui connaisse FTB Quests (D116)
 ├── network/                      payloads (CustomPacketPayload) + handlers
 ├── menu/                         AbstractContainerMenu des machines
+├── sound/                        quel bloc fait quel bruit (MachineSound), combien de voix (VoiceBudget)
 ├── client/                       ⚠ chargé côté client seulement
 │   ├── screen/                   écrans des machines, ElectronicEditorScreen, LogicEditorScreen
 │   ├── render/                   BlockEntityRenderers : pièces des convoyeurs, segments du bras, panneaux et
 │   │                             outils des machines de ligne, chariot et ses sangles
 │   ├── tutorial/                 tutoriels Ponder (D86) : les scènes, écrites avec Director ; les décors,
 │   │                             décrits par Stage ; element/ dessine courant, mesures et schémas
+│   ├── sound/                    boucles des machines autour du joueur (D119)
 │   └── jei/                      greffon JEI ; aucune autre classe ne doit importer ce paquetage (D85)
 └── datagen/                      recettes, modèles, traductions, loot tables
     └── quest/                    contenu du livre de quêtes, une classe par chapitre

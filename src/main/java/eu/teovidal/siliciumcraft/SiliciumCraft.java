@@ -25,6 +25,7 @@ import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModMenus;
 import eu.teovidal.siliciumcraft.registry.ModRecipes;
+import eu.teovidal.siliciumcraft.registry.ModSounds;
 import eu.teovidal.siliciumcraft.registry.ModTriggers;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
@@ -78,6 +79,7 @@ public class SiliciumCraft {
         ModMenus.register(modEventBus);
         ModRecipes.register(modEventBus);
         ModTriggers.register(modEventBus);
+        ModSounds.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
 
         modEventBus.addListener(this::commonSetup);

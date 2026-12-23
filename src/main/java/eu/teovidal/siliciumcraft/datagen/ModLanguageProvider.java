@@ -89,6 +89,7 @@ class ModLanguageProvider extends LanguageProvider {
         EnergyTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         IndustryTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         QuestTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
+        SoundTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         AssemblyTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         LotTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         addScreenTexts(ScreenTexts.MACHINE);
