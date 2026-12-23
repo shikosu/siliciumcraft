@@ -2,16 +2,11 @@ package eu.teovidal.siliciumcraft.sim.schematic;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.ToIntFunction;
 
-import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
-import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
-import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
-import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 
 /**
@@ -36,58 +31,6 @@ public record Bom(Map<String, Integer> counts) {
                 .anyMatch(count -> count < 1 || count > MAX_COUNT)) {
             throw new IllegalArgumentException("Nomenclature hors limites : " + counts);
         }
-    }
-
-    /**
-     * Nomenclature d'un plan logique : celles de ses portes, multipliées à travers la hiérarchie.
-     *
-     * @throws ErcException si une porte n'a pas de nomenclature, ou si une puce se contient elle-même
-     */
-    public static Bom of(LogicDesign design) {
-        return new Bom(countParts(design, design.sheet(), new HashMap<>()));
-    }
-
-    /** @param known puces déjà comptées ; {@code null} pour celles en cours de comptage */
-    private static Map<String, Integer> countParts(LogicDesign design, LogicSheet sheet,
-                                                   Map<String, Map<String, Integer>> known) {
-        Map<String, Integer> counts = new TreeMap<>();
-        for (LogicPart part : sheet.parts()) {
-            Map<String, Integer> inside = switch (part.element()) {
-                case LogicElement.Gate gate -> design.gateModel(gate.modelId())
-                        .orElseThrow(() -> refused(ErcIssue.Code.UNKNOWN_KIND, part)).bom().counts();
-                case LogicElement.Chip chip -> countChip(design, part, chip.sheetName(), known);
-                case LogicElement.Input input -> Map.of();
-                case LogicElement.Output output -> Map.of();
-                case LogicElement.Constant constant -> Map.of();
-                case LogicElement.Clock clock -> Map.of();
-                case LogicElement.Splitter splitter -> Map.of();
-            };
-            if (inside.isEmpty() && part.element() instanceof LogicElement.Gate) {
-                throw refused(ErcIssue.Code.NO_BOM, part);
-            }
-            inside.forEach((kind, count) -> counts.merge(kind, count,
-                    (a, b) -> Math.min(MAX_COUNT, a + b))); // 2 × 10⁷ tient dans un int
-        }
-        return counts;
-    }
-
-    private static Map<String, Integer> countChip(LogicDesign design, LogicPart part, String name,
-                                                  Map<String, Map<String, Integer>> known) {
-        if (known.containsKey(name)) {
-            if (known.get(name) == null) {
-                throw refused(ErcIssue.Code.BAD_CIRCUIT, part);
-            }
-            return known.get(name);
-        }
-        known.put(name, null);
-        LogicSheet chip = design.chip(name).orElseThrow(() -> refused(ErcIssue.Code.UNKNOWN_KIND, part));
-        Map<String, Integer> counts = countParts(design, chip, known);
-        known.put(name, counts);
-        return counts;
-    }
-
-    private static ErcException refused(ErcIssue.Code code, LogicPart part) {
-        return new ErcException(new ErcIssue(code, part.origin(), part.ref()));
     }
 
     /**

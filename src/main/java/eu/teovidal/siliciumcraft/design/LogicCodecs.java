@@ -8,6 +8,9 @@ import static eu.teovidal.siliciumcraft.sim.logicsheet.LogicLimits.MAX_REF_LENGT
 import static eu.teovidal.siliciumcraft.sim.logicsheet.LogicLimits.MAX_WIDTH;
 import static eu.teovidal.siliciumcraft.sim.logicsheet.LogicLimits.MAX_WIRES;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -107,7 +110,9 @@ public final class LogicCodecs {
                     SHEET.fieldOf("sheet").forGetter(LogicDesign::sheet),
                     SHEET.listOf(0, MAX_CHIPS).fieldOf("chips").forGetter(LogicDesign::chips),
                     GATE_MODEL.listOf(0, MAX_GATE_MODELS).fieldOf("gate_models")
-                            .forGetter(LogicDesign::gateModels)
+                            .forGetter(LogicDesign::gateModels),
+                    Codec.unboundedMap(NAME, SiliconCodecs.TIER).optionalFieldOf("silicon", Map.of())
+                            .forGetter(LogicDesign::silicon)
             ).apply(instance, LogicDesign::new)));
 
     // ---- Réseau ---------------------------------------------------------
@@ -170,6 +175,8 @@ public final class LogicCodecs {
             SHEET_STREAM, LogicDesign::sheet,
             SHEET_STREAM.apply(ByteBufCodecs.list(MAX_CHIPS)), LogicDesign::chips,
             GATE_MODEL_STREAM.apply(ByteBufCodecs.list(MAX_GATE_MODELS)), LogicDesign::gateModels,
+            ByteBufCodecs.map(HashMap::new, NAME_STREAM, SiliconCodecs.TIER_STREAM, MAX_CHIPS),
+            LogicDesign::silicon,
             LogicDesign::new);
 
     private LogicCodecs() {

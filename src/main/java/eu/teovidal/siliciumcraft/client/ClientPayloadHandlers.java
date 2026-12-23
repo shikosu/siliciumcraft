@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.client.screen.BoardScreen;
 import eu.teovidal.siliciumcraft.client.screen.ElectronicEditorScreen;
@@ -9,6 +10,7 @@ import eu.teovidal.siliciumcraft.client.screen.InventionReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.LogicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.PinoutScreen;
 import eu.teovidal.siliciumcraft.client.screen.SheetEditorScreen;
+import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.network.BoardStatusPayload;
 import eu.teovidal.siliciumcraft.network.OpenBoardPayload;
@@ -55,14 +57,18 @@ public final class ClientPayloadHandlers {
         ItemStack plan = player.getItemInHand(payload.hand());
         List<GateModel> gates = player.getData(ModAttachments.INVENTIONS).list().stream()
                 .map(Invention::gateModel).toList();
-        List<LogicDesign> importable = new ArrayList<>();
+        List<LogicEditorScreen.Importable> importable = new ArrayList<>();
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
             LogicDesign design = stack.get(ModDataComponents.LOGIC);
-            if (design != null && stack != plan && !design.sheet().name().isBlank()
-                    && !importable.contains(design)) {
-                importable.add(design);
+            if (design != null && stack != plan && !design.sheet().name().isBlank()) {
+                SiliconChip chip = stack.get(ModDataComponents.SILICON_CHIP);
+                LogicEditorScreen.Importable item = new LogicEditorScreen.Importable(design,
+                        Optional.ofNullable(chip).map(silicon -> silicon.key().tier()));
+                if (!importable.contains(item)) {
+                    importable.add(item);
+                }
             }
         }
         Minecraft.getInstance().setScreen(new LogicEditorScreen(

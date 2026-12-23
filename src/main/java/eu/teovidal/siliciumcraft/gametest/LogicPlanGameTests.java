@@ -141,7 +141,7 @@ public final class LogicPlanGameTests {
         List<LogicPart> parts = IntStream.range(0, 6)
                 .mapToObj(i -> new LogicPart(new LogicElement.Input(32), 0, 10 * i, Orientation.R0, "I" + i))
                 .toList();
-        return new LogicDesign(new LogicSheet("BUS", parts, List.of()), List.of(), List.of());
+        return new LogicDesign(new LogicSheet("BUS", parts, List.of()), List.of(), List.of(), Map.of());
     }
 
     /** A → NOT → Y. */
@@ -151,6 +151,6 @@ public final class LogicPlanGameTests {
                 new LogicPart(new LogicElement.Gate(model.id()), 10, 0, Orientation.R0, "U1"),
                 new LogicPart(new LogicElement.Output(1), 20, 0, Orientation.R0, "Y")),
                 List.of(new WireSegment(0, 0, 7, 0), new WireSegment(13, 0, 20, 0)));
-        return new LogicDesign(sheet, List.of(), List.of(model));
+        return new LogicDesign(sheet, List.of(), List.of(model), Map.of());
     }
 }

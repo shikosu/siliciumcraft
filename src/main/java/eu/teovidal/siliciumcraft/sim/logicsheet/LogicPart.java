@@ -22,4 +22,10 @@ public record LogicPart(LogicElement element, int x, int y, Orientation orientat
     public GridPoint origin() {
         return new GridPoint(x, y);
     }
+
+    /** @return une entrée d'un bit au même endroit si c'est une horloge ; sinon l'élément lui-même */
+    public LogicPart withClockAsInput() {
+        return element instanceof LogicElement.Clock
+                ? new LogicPart(new LogicElement.Input(1), x, y, orientation, ref) : this;
+    }
 }

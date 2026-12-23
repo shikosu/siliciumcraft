@@ -182,7 +182,7 @@ public final class BoardGameTests {
         BoardTestKit.power(helper, BOARD);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertValueEqual(
-                        pcb.design().orElseThrow().bom().counts().get("resistor"), 1, "résistances"))
+                        pcb.design().orElseThrow().parts().discrete().counts().get("resistor"), 1, "résistances"))
                 .thenWaitUntil(() -> helper.assertValueEqual(signalToTheRight(helper), 15, "sortie"))
                 .thenExecute(() -> {
                     List<ItemStack> drops = Block.getDrops(pcb.getBlockState(), helper.getLevel(),

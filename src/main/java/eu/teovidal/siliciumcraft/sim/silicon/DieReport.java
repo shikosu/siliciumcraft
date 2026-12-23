@@ -6,11 +6,11 @@ import java.util.stream.Stream;
 
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Fingerprint;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
-import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -46,8 +46,10 @@ public record DieReport(String fingerprint, int transistors, int pins) {
      *                      ({@code DIE_TOO_LARGE})
      */
     public static DieReport of(LogicDesign plan) {
-        Map<String, Integer> counts = Bom.of(plan).counts(); // refuse une porte sans nomenclature
-        Stream.concat(Stream.of(plan.sheet()), plan.chips().stream())
+        // Une puce posée sur ce plan est gravée à nouveau, avec le reste. Refuse une porte sans nomenclature.
+        Map<String, Integer> counts = PartsList.of(plan.withoutSilicon()).discrete().counts();
+        Stream.concat(Stream.of(plan.sheet()), plan.chipsInside(plan.sheet()).stream()
+                        .flatMap(name -> plan.chip(name).stream()))
                 .flatMap(sheet -> sheet.parts().stream()).map(LogicPart::element)
                 .filter(LogicElement.Gate.class::isInstance).map(LogicElement.Gate.class::cast)
                 .map(LogicElement.Gate::modelId).distinct().flatMap(id -> plan.gateModel(id).stream())

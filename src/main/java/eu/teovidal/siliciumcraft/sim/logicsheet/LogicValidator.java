@@ -35,6 +35,7 @@ public final class LogicValidator {
      */
     public static List<ErcIssue> validate(LogicDesign design) {
         if (design.chips().size() > LogicLimits.MAX_CHIPS
+                || design.silicon().size() > LogicLimits.MAX_CHIPS
                 || design.gateModels().size() > LogicLimits.MAX_GATE_MODELS) {
             return List.of(new ErcIssue(Code.TOO_LARGE, ORIGIN, ""));
         }
@@ -47,6 +48,8 @@ public final class LogicValidator {
                 issues.add(new ErcIssue(Code.BAD_NAME, ORIGIN, chip.name()));
             }
         }
+        design.silicon().keySet().stream().filter(name -> !names.contains(name)).forEach(name ->
+                issues.add(new ErcIssue(Code.UNKNOWN_KIND, ORIGIN, "")));
         for (GateModel model : design.gateModels()) {
             if (!isPrintable(model.name()) || model.inputCount() < model.type().minInputs()
                     || model.inputCount() > model.type().maxInputs()

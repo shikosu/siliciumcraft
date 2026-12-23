@@ -78,7 +78,7 @@ public final class BoardCompiler {
 
     private static Outcome compile(BoardDesign design) {
         try {
-            design.bom(); // une carte dont on ignore les composants ne peut pas être soudée
+            design.parts(); // une carte dont on ignore les composants ne peut pas être soudée
             return new Ready(CompiledBoard.compile(design));
         } catch (ErcException refused) {
             return new Refused(refused.issue());

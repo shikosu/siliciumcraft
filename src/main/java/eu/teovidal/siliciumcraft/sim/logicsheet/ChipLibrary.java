@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import eu.teovidal.siliciumcraft.sim.logic.NetlistCompiler;
@@ -13,6 +14,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 
 /**
  * Importe le circuit d'un plan dans un autre : la feuille principale importée devient une puce, et
@@ -34,17 +36,44 @@ public final class ChipLibrary {
     /** Nom d'une puce importée → nom qu'elle porte dans le résultat. */
     private final Map<String, String> renamed = new HashMap<>();
     private final Set<String> open = new HashSet<>();
+    /** Puces de silicium du résultat, et feuilles qu'on ne peut plus modifier. */
+    private final Map<String, Lithography> silicon;
+    private final Set<String> etched;
+    /** Gravure de la feuille importée ; {@code null} pour un plan en transistors. */
+    private final Lithography tier;
+    /** Les feuilles gravées du plan importé. */
+    private final Set<String> importedEtched;
 
-    private ChipLibrary(LogicDesign target, LogicDesign imported) {
+    private ChipLibrary(LogicDesign target, LogicDesign imported, Lithography tier) {
         this.imported = imported;
+        this.tier = tier;
+        this.silicon = new HashMap<>(target.silicon());
+        this.etched = target.etchedChips();
+        this.importedEtched = imported.etchedChips();
         target.chips().forEach(chip -> chips.put(chip.name(), chip));
     }
 
     /**
+     * Importe un plan : un sous-circuit en transistors, modifiable.
+     *
+     * @throws ErcException comme {@link #importSilicon}
+     */
+    public static Import importChip(LogicDesign target, LogicDesign imported) {
+        return importSheet(target, imported, null);
+    }
+
+    /**
+     * Importe une puce de silicium : elle et ce qu'elle contient ne sont plus modifiables. Son horloge
+     * devient une entrée, à relier à celle de la carte.
+     *
      * @throws ErcException si l'import est impossible : feuille sans nom, horloge, récursion, puce
      *                      introuvable, porte contradictoire ou plan trop grand
      */
-    public static Import importChip(LogicDesign target, LogicDesign imported) {
+    public static Import importSilicon(LogicDesign target, LogicDesign imported, Lithography tier) {
+        return importSheet(target, imported, Objects.requireNonNull(tier, "tier"));
+    }
+
+    private static Import importSheet(LogicDesign target, LogicDesign imported, Lithography tier) {
         LogicSheet main = imported.sheet();
         if (main.name().isBlank() || !LogicValidator.isValidName(main.name())) {
             throw failure(Code.BAD_NAME, main.name());
@@ -52,9 +81,11 @@ public final class ChipLibrary {
         if (imported.chips().size() > LogicLimits.MAX_CHIPS) {
             throw failure(Code.TOO_LARGE, main.name());
         }
-        ChipLibrary library = new ChipLibrary(target, imported);
+        ChipLibrary library = new ChipLibrary(target, imported, tier);
         imported.chips().forEach(chip -> library.resolve(chip.name()));
-        String name = library.place(library.rewrite(main));
+        LogicSheet inputsOnly = tier == null ? main
+                : main.withParts(main.parts().stream().map(LogicPart::withClockAsInput).toList());
+        String name = library.place(library.rewrite(inputsOnly), tier, tier != null);
         List<GateModel> models = mergeModels(target, imported);
         if (library.chips.size() > LogicLimits.MAX_CHIPS
                 || models.size() > LogicLimits.MAX_GATE_MODELS) {
@@ -62,8 +93,8 @@ public final class ChipLibrary {
         }
         Map<String, Integer> heights = new HashMap<>();
         library.chips.keySet().forEach(chip -> library.height(chip, heights));
-        return new Import(new LogicDesign(target.sheet(), List.copyOf(library.chips.values()), models),
-                name);
+        return new Import(new LogicDesign(target.sheet(), List.copyOf(library.chips.values()), models,
+                library.silicon), name);
     }
 
     private static List<GateModel> mergeModels(LogicDesign target, LogicDesign imported) {
@@ -91,7 +122,9 @@ public final class ChipLibrary {
         if (!open.add(chipName)) {
             throw failure(Code.BAD_CIRCUIT, chipName);
         }
-        String name = place(rewrite(chip));
+        // Dans une puce, tout est gravé d'un bloc : les marques de ce qu'elle contient ne comptent plus.
+        String name = tier != null ? place(rewrite(chip), null, true)
+                : place(rewrite(chip), imported.silicon().get(chipName), importedEtched.contains(chipName));
         open.remove(chipName);
         renamed.put(chipName, name);
         return name;
@@ -109,15 +142,28 @@ public final class ChipLibrary {
         }).toList());
     }
 
-    /** Range la feuille sous son nom, ou sous « nom_2 », « nom_3 »… s'il est pris par une autre. */
-    private String place(LogicSheet sheet) {
+    /**
+     * Range la feuille sous son nom, ou sous « nom_2 », « nom_3 »… s'il est pris par une autre. Un même
+     * dessin en transistors et en silicium donne deux feuilles : modifier la première ne doit pas changer
+     * la seconde.
+     */
+    private String place(LogicSheet sheet, Lithography chipTier, boolean isEtched) {
         for (int i = 1; ; i++) {
             String suffix = i == 1 ? "" : "_" + i;
             int kept = Math.min(sheet.name().length(), LogicLimits.MAX_NAME_LENGTH - suffix.length());
             String name = sheet.name().substring(0, kept) + suffix;
             LogicSheet candidate = sheet.withName(name);
             LogicSheet known = chips.putIfAbsent(name, candidate);
-            if (known == null || known.equals(candidate)) {
+            if (known == null) {
+                if (chipTier != null) {
+                    silicon.put(name, chipTier);
+                }
+                if (isEtched) {
+                    etched.add(name);
+                }
+                return name;
+            }
+            if (known.equals(candidate) && silicon.get(name) == chipTier && etched.contains(name) == isEtched) {
                 return name;
             }
         }

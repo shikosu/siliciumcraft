@@ -1,11 +1,17 @@
 package eu.teovidal.siliciumcraft.client.screen;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import javax.annotation.Nullable;
+
+import eu.teovidal.siliciumcraft.block.MachineKind;
 import eu.teovidal.siliciumcraft.block.MachineStatus;
+import eu.teovidal.siliciumcraft.fabrication.Plan;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /** Écran des machines de fabrication, entièrement dessiné par code. */
 public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
@@ -37,6 +44,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int LINE_HEIGHT = 10;
     private static final int PARTS_WIDTH = 92;
     private static final int PARTS_GAP = 2;
+
+    /** Plan posé, lu une fois ; {@code null} sans plan. */
+    @Nullable
+    private Plan plan;
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -69,7 +80,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, BAR_BACKGROUND);
         int filled = Math.round(Math.min(1.0F, menu.progress()) * (BAR_WIDTH - 2));
         graphics.fill(x + 1, y + 1, x + 1 + filled, y + BAR_HEIGHT - 1, BAR_FILL);
-        int lines = requiredKinds();
+        int lines = lines().size();
         if (lines > 0) {
             panel(graphics, leftPos + imageWidth + PARTS_GAP, topPos, PARTS_WIDTH,
                     (lines + 1) * LINE_HEIGHT + 2 * MARGIN);
@@ -82,12 +93,33 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         graphics.fill(x + 2, y + 2, x + width - 2, y + height - 2, PANEL);
     }
 
-    private int requiredKinds() {
-        int count = 0;
-        for (int i = 0; i < ModItems.components().size(); i++) {
-            count += menu.required(i) > 0 ? 1 : 0;
+    /** Une ligne de la liste des pièces à souder. */
+    private record Line(Component name, int owned, int required) {
+    }
+
+    /** Le serveur envoie les nombres ; les noms des puces se lisent dans le plan posé. */
+    private List<Line> lines() {
+        List<Line> lines = new ArrayList<>();
+        int kinds = ModItems.components().size();
+        for (int i = 0; i < kinds + MachineMenu.MAX_CHIP_LINES; i++) {
+            if (menu.required(i) > 0) {
+                lines.add(new Line(i < kinds ? Component.literal(ModItems.components().get(i).getId().getPath())
+                        : chipName(i - kinds), menu.owned(i), menu.required(i)));
+            }
         }
-        return count;
+        return lines;
+    }
+
+    private Component chipName(int index) {
+        ItemStack stack = menu.slots.get(MachineKind.SECOND_SLOT).getItem();
+        if (plan == null || !plan.isFrom(stack)) {
+            plan = Plan.read(stack);
+        }
+        if (plan == null || plan.parts() == null || index >= plan.parts().chips().size()) {
+            return ModItems.CHIP.get().getDescription(); // le plan n'est pas encore arrivé
+        }
+        PartsList.Chips chip = plan.parts().chips().get(index);
+        return Component.literal(chip.name() + " " + chip.key().tier().name());
     }
 
     /** Coordonnées relatives au coin de la fenêtre. */
@@ -101,19 +133,21 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
             graphics.drawString(font, lines.get(i), MARGIN + 2, STATUS_Y + i * LINE_HEIGHT, color, false);
         }
-        if (requiredKinds() == 0) {
+        List<Line> parts = lines();
+        if (parts.isEmpty()) {
             return;
         }
         int x = imageWidth + PARTS_GAP + MARGIN;
         int y = MARGIN;
         graphics.drawString(font, Component.translatable("screen.siliciumcraft.machine.parts"), x, y, TEXT, false);
-        for (int i = 0; i < ModItems.components().size(); i++) {
-            if (menu.required(i) > 0) {
-                y += LINE_HEIGHT;
-                graphics.drawString(font, ModItems.components().get(i).getId().getPath() + " "
-                                + menu.owned(i) + "/" + menu.required(i), x, y,
-                        menu.owned(i) < menu.required(i) ? ERROR_TEXT : TEXT, false);
-            }
+        for (Line part : parts) {
+            y += LINE_HEIGHT;
+            String count = part.owned() + "/" + part.required();
+            int countX = x + PARTS_WIDTH - 2 * MARGIN - font.width(count);
+            int lineColor = part.owned() < part.required() ? ERROR_TEXT : TEXT;
+            graphics.drawString(font, font.plainSubstrByWidth(part.name().getString(), countX - x - 2),
+                    x, y, lineColor, false);
+            graphics.drawString(font, count, countX, y, lineColor, false);
         }
     }
 

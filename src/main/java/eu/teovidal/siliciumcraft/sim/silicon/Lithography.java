@@ -3,6 +3,8 @@ package eu.teovidal.siliciumcraft.sim.silicon;
 import java.util.ArrayList;
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.sim.logic.GateScale;
+
 /**
  * Tiers de lithographie. Un tier plus fin grave des transistors plus petits, donc plus rapides et plus
  * économes, mais il demande plus de couches et souffre de poussières plus petites. Surfaces : valeurs de

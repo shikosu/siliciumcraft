@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -13,6 +14,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+
+import javax.annotation.Nullable;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -50,6 +53,7 @@ import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.SheetGeometry;
 import eu.teovidal.siliciumcraft.sim.sheet.Stroke;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -93,7 +97,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
      * titre si rien d'autre n'est donné.
      */
     private record Entry(Component label, LogicElement element, GateModel model, boolean newChip,
-                         LogicDesign source) {
+                         Importable source) {
         static Entry title(String key) {
             return new Entry(Component.translatable(key), null, null, false, null);
         }
@@ -101,6 +105,14 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         static Entry element(Component label, LogicElement element, GateModel model) {
             return new Entry(label, element, model, false, null);
         }
+    }
+
+    /**
+     * Plan ou puce transporté par le joueur.
+     *
+     * @param tier gravure si c'est une puce de silicium ; vide pour un plan
+     */
+    public record Importable(LogicDesign plan, Optional<Lithography> tier) {
     }
 
     /** Saisie du panneau de droite ; {@code apply} rend {@code false} si la saisie est refusée. */
@@ -111,7 +123,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private final LogicEditor editor;
     private final List<GateModel> available;
     /** Plans logiques transportés, à importer comme puces. */
-    private final List<LogicDesign> importable;
+    private final List<Importable> importable;
     /** Portes que le serveur accepte : inventées, ou présentes dans un plan transporté. */
     private final List<GateModel> permitted;
 
@@ -161,22 +173,22 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
      * @param design     le plan à modifier
      * @param pinout     son brochage, vide s'il n'en a pas
      * @param available  les portes inventées par le joueur
-     * @param importable les autres plans logiques qu'il transporte
+     * @param importable les autres plans logiques et les puces qu'il transporte
      * @param onSave     envoie le plan au serveur, qui répond par {@link #showSaveResult}
      */
     public LogicEditorScreen(LogicDesign design, Pinout pinout, List<GateModel> available,
-                             List<LogicDesign> importable, BiConsumer<LogicDesign, Pinout> onSave) {
+                             List<Importable> importable, BiConsumer<LogicDesign, Pinout> onSave) {
         this(new LogicEditor(design), design, pinout, available, importable, onSave);
     }
 
     private LogicEditorScreen(LogicEditor editor, LogicDesign design, Pinout pinout, List<GateModel> available,
-                              List<LogicDesign> importable, BiConsumer<LogicDesign, Pinout> onSave) {
+                              List<Importable> importable, BiConsumer<LogicDesign, Pinout> onSave) {
         super(Component.translatable("screen.siliciumcraft.logic.title"), editor, design, pinout, onSave);
         this.editor = editor;
         this.available = List.copyOf(available);
         this.importable = List.copyOf(importable);
         this.permitted = Stream.of(available.stream(), design.gateModels().stream(),
-                importable.stream().flatMap(plan -> plan.gateModels().stream()))
+                importable.stream().flatMap(item -> item.plan().gateModels().stream()))
                 .flatMap(Function.identity()).toList();
     }
 
@@ -186,9 +198,11 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     }
 
     /** Ajoute un plan transporté à la bibliothèque de puces, prêt à poser. Annulable. */
-    private void importPlan(LogicDesign plan) {
+    private void importPlan(Importable item) {
         try {
-            ChipLibrary.Import result = ChipLibrary.importChip(editor.design(), plan);
+            ChipLibrary.Import result = item.tier()
+                    .map(tier -> ChipLibrary.importSilicon(editor.design(), item.plan(), tier))
+                    .orElseGet(() -> ChipLibrary.importChip(editor.design(), item.plan()));
             LogicElement.Chip chip = new LogicElement.Chip(result.chipName());
             editor.replace(result.design());
             startPlacing(chip, null);
@@ -307,6 +321,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         if (getFocused() != nameBox && !nameBox.getValue().equals(editor.sheet().name())) {
             nameBox.setValue(editor.sheet().name());
         }
+        nameBox.setEditable(!editor.isReadOnly());
         updateHistoryButtons();
         upButton.active = !editor.isTop();
         rebuildProperties();
@@ -327,13 +342,13 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         partWarnings.clear();
         List<ErcIssue> found = new ArrayList<>();
         try {
-            logic = SheetCompiler.compilePreview(editor.view());
+            logic = SheetCompiler.compile(editor.view(), editor.scale(), true);
         } catch (ErcException failure) {
             found.add(failure.issue());
         }
         CompiledLogic complete = null;
         try {
-            complete = logic == null ? null : SheetCompiler.compile(editor.view());
+            complete = logic == null ? null : SheetCompiler.compile(editor.view(), editor.scale(), false);
         } catch (ErcException unfinished) {
             incomplete = true; // le détail nommerait des fils internes : la barre d'état suffit
         }
@@ -464,16 +479,48 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             entries.add(Entry.title("screen.siliciumcraft.logic.no_gates"));
         }
         entries.add(Entry.title("screen.siliciumcraft.logic.chips"));
-        editor.design().chips().forEach(chip -> entries.add(Entry.element(Component.literal(chip.name()),
-                new LogicElement.Chip(chip.name()), null)));
+        LogicDesign design = editor.design();
+        Set<String> etched = design.etchedChips();
+        for (LogicSheet chip : design.chips()) {
+            Lithography tier = design.silicon().get(chip.name());
+            if (tier != null || !etched.contains(chip.name())) { // l'intérieur d'une puce ne se pose pas seul
+                entries.add(Entry.element(Component.literal(chipLabel(chip.name(), tier)),
+                        new LogicElement.Chip(chip.name()), null));
+            }
+        }
         entries.add(new Entry(Component.translatable("screen.siliciumcraft.logic.new_chip"), null, null,
                 true, null));
         if (!importable.isEmpty()) {
             entries.add(Entry.title("screen.siliciumcraft.logic.imports"));
-            importable.forEach(plan -> entries.add(new Entry(Component.literal("+ " + plan.sheet().name()),
-                    null, null, false, plan)));
+            importable.forEach(item -> entries.add(new Entry(Component.literal("+ "
+                    + chipLabel(item.plan().sheet().name(), item.tier().orElse(null))),
+                    null, null, false, item)));
         }
         return entries;
+    }
+
+    /** @param tier {@code null} pour un sous-circuit en transistors */
+    private static String chipLabel(String name, @Nullable Lithography tier) {
+        return tier == null ? name : tier.name() + " " + name; // devant : un long nom est coupé
+    }
+
+    /** Dans une puce de silicium, on regarde sans modifier. */
+    @Override
+    protected void setTool(Tool next) {
+        boolean blocked = editor.isReadOnly() && next != Tool.SELECT;
+        super.setTool(blocked ? Tool.SELECT : next);
+        if (blocked) {
+            refused("");
+        }
+    }
+
+    @Override
+    protected void refused(String key) {
+        if (editor.isReadOnly()) {
+            say(Component.translatable("screen.siliciumcraft.logic.read_only"), WARNING);
+        } else {
+            super.refused(key);
+        }
     }
 
     private static Component typeName(LogicElement element) {
@@ -825,6 +872,9 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
 
     @Override
     protected Component statusWarning() {
+        if (editor.isReadOnly()) {
+            return Component.translatable("screen.siliciumcraft.logic.read_only");
+        }
         return incomplete && tool == Tool.SELECT
                 ? Component.translatable("screen.siliciumcraft.logic.incomplete") : null;
     }
@@ -834,10 +884,14 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         tip.add(entry.label());
         if (entry.model() != null) {
             tip.addAll(gateInfo(entry.model()));
-        } else if (entry.element() instanceof LogicElement.Chip) {
+        } else if (entry.element() instanceof LogicElement.Chip chip) {
+            if (editor.design().silicon().containsKey(chip.sheetName())) {
+                tip.add(Component.translatable("screen.siliciumcraft.logic.silicon_hint"));
+            }
             tip.add(Component.translatable("screen.siliciumcraft.logic.chip_hint"));
         } else if (entry.source() != null) {
-            tip.add(Component.translatable("screen.siliciumcraft.logic.import_tip"));
+            tip.add(Component.translatable(entry.source().tier().isPresent()
+                    ? "screen.siliciumcraft.logic.import_chip_tip" : "screen.siliciumcraft.logic.import_tip"));
         }
         return tip;
     }
@@ -1123,10 +1177,11 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         if (step >= 8) {
             String value = part.element() instanceof LogicElement.Clock clock ? InventionReportScreen
                     .quantity(2 * clock.halfPeriodPs() / PS_PER_SECOND, "s").replace(" ", "") : "";
-            if (part.element() instanceof LogicElement.Chip) {
+            if (part.element() instanceof LogicElement.Chip chip) {
                 // Sous la boîte : à côté, le repère tomberait sur les fils des sorties.
                 int scale = step < 12 ? 1 : (int) Math.max(1, Math.round(guiScale() * step / 24));
-                painter.text(part.ref(), view.screenX((box.minX() + box.maxX()) / 2),
+                painter.text(chipLabel(part.ref(), design.silicon().get(chip.sheetName())),
+                        view.screenX((box.minX() + box.maxX()) / 2),
                         view.screenY(box.maxY()) + font.lineHeight * scale / 2.0, scale,
                         chosen ? SELECTION : LABEL);
             } else if (part.element() instanceof LogicElement.Gate
@@ -1177,7 +1232,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private LogicDesign withPlacedModel() {
         LogicDesign design = editor.design();
         return placeModel == null ? design
-                : new LogicDesign(design.sheet(), design.chips(), List.of(placeModel));
+                : design.withGateModels(List.of(placeModel));
     }
 
     private void drawPalette(GuiGraphics graphics, CanvasPainter painter) {
@@ -1227,7 +1282,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private void drawIcon(CanvasPainter painter, Entry entry, int y) {
         double s = guiScale();
         LogicDesign design = entry.model() == null ? LogicDesign.EMPTY
-                : new LogicDesign(LogicDesign.EMPTY.sheet(), List.of(), List.of(entry.model()));
+                : LogicDesign.EMPTY.withGateModels(List.of(entry.model()));
         LogicElement element = entry.element() instanceof LogicElement.Splitter
                 ? new LogicElement.Splitter(3) : entry.element();
         LogicPart icon = new LogicPart(element, 0, 0, Orientation.R0, "");

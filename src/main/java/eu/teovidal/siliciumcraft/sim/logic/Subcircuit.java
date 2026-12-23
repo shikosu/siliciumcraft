@@ -11,12 +11,19 @@ import java.util.Objects;
  * @param name        nom de l'instance, unique dans le circuit parent (par ex. {@code fa0})
  * @param circuitName nom du circuit instancié (par ex. {@code full_adder})
  * @param connections nom du port du sous-circuit → fil du circuit parent
+ * @param scale       ce que gagnent ses portes à être gravées ; {@link GateScale#NONE} pour des transistors
+ *                    discrets
  */
-public record Subcircuit(String name, String circuitName, Map<String, Wire> connections) {
+public record Subcircuit(String name, String circuitName, Map<String, Wire> connections, GateScale scale) {
 
     public Subcircuit {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(circuitName, "circuitName");
+        Objects.requireNonNull(scale, "scale");
         connections = Map.copyOf(connections);
+    }
+
+    public Subcircuit(String name, String circuitName, Map<String, Wire> connections) {
+        this(name, circuitName, connections, GateScale.NONE);
     }
 }

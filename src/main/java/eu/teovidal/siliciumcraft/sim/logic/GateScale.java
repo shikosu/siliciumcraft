@@ -1,6 +1,4 @@
-package eu.teovidal.siliciumcraft.sim.silicon;
-
-import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
+package eu.teovidal.siliciumcraft.sim.logic;
 
 /**
  * Ce que devient une porte quand on la grave au lieu de souder ses transistors : les capacités sont

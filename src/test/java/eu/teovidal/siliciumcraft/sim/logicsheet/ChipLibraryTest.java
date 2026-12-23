@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +31,7 @@ class ChipLibraryTest {
     }
 
     private static LogicDesign design(LogicSheet main, LogicSheet... chips) {
-        return new LogicDesign(main, List.of(chips), List.of(NOT));
+        return new LogicDesign(main, List.of(chips), List.of(NOT), Map.of());
     }
 
     /** A → NOT → Y ; {@code outputX} change le dessin sans changer la fonction. */
@@ -113,7 +114,7 @@ class ChipLibraryTest {
         GateModel forged = new GateModel(NOT.id(), "NOT", NOT.type(), 1,
                 GateSpecs.combinational(1, 0, 0, 50), Bom.EMPTY);
         assertEquals(Code.BAD_VALUE, refusal(design(holding("top")),
-                new LogicDesign(inverter("INV", 20), List.of(), List.of(forged))));
+                new LogicDesign(inverter("INV", 20), List.of(), List.of(forged), Map.of())));
 
         LogicSheet[] full = new LogicSheet[LogicLimits.MAX_CHIPS];
         for (int i = 0; i < full.length; i++) {

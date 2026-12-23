@@ -29,6 +29,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
@@ -53,7 +54,7 @@ class LogicCodecsTest {
             parts.add(new LogicPart(elements.get(i), i, -i, Orientation.M90, "p" + i));
         }
         LogicSheet sheet = new LogicSheet("CPU", parts, List.of(new WireSegment(0, 0, 0, 5)));
-        return new LogicDesign(sheet, List.of(sheet.withName("Puce")), List.of(NAND));
+        return new LogicDesign(sheet, List.of(sheet.withName("Puce")), List.of(NAND), Map.of());
     }
 
     private static ByteBuf encoded(LogicDesign design) {
@@ -83,10 +84,22 @@ class LogicCodecsTest {
     }
 
     @Test
+    @DisplayName("Puces de silicium : aller-retour ; un plan sans puce s'écrit comme avant")
+    void silicon() {
+        LogicDesign design = new LogicDesign(DESIGN.sheet(), DESIGN.chips(), DESIGN.gateModels(),
+                Map.of("Puce", Lithography.T2));
+        Tag tag = LogicCodecs.CODEC.encodeStart(NbtOps.INSTANCE, design).getOrThrow();
+        assertEquals(design, LogicCodecs.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow());
+        assertEquals(design, LogicCodecs.STREAM_CODEC.decode(encoded(design)));
+        assertTrue(!LogicCodecs.CODEC.encodeStart(JsonOps.INSTANCE, DESIGN).getOrThrow().toString()
+                .contains("silicon"));
+    }
+
+    @Test
     @DisplayName("Nomenclature : ancien plan lisible, et elle fait partie de l'identité de la porte")
     void gateBom() {
         GateModel bare = new GateModel(NAND.id(), NAND.name(), NAND.type(), 2, NAND.specs(), Bom.EMPTY);
-        LogicDesign old = new LogicDesign(DESIGN.sheet(), DESIGN.chips(), List.of(bare));
+        LogicDesign old = new LogicDesign(DESIGN.sheet(), DESIGN.chips(), List.of(bare), Map.of());
         var json = LogicCodecs.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow();
         assertTrue(!json.toString().contains("\"bom\""));
         assertEquals(old, LogicCodecs.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
@@ -146,7 +159,7 @@ class LogicCodecsTest {
             chips.add(new LogicSheet(name + i, parts, wires));
         }
         LogicSheet top = chips.removeLast();
-        return new LogicDesign(top, chips, List.of(NAND));
+        return new LogicDesign(top, chips, List.of(NAND), Map.of());
     }
 
     @Test

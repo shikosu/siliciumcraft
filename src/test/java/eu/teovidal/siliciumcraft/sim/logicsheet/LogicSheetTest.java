@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -153,7 +154,7 @@ class LogicSheetTest {
         // Porte forgée sans retard : elle ferait tourner une boucle sans que le temps avance.
         GateModel instant = model(9, GateType.NOT, 1, GateSpecs.combinational(0, 0.0, 0.0, 1));
         assertEquals(Code.BAD_VALUE, onlyIssue(new LogicDesign(new LogicSheet("ok", List.of(), List.of()),
-                List.of(), List.of(instant))));
+                List.of(), List.of(instant), Map.of())));
     }
 
     @Test
@@ -161,12 +162,12 @@ class LogicSheetTest {
     void gateModelNameCanContainSlash() {
         GateModel model = new GateModel(NOT.id(), "A/B #1", GateType.NOT, 1, SPECS, Bom.EMPTY);
         LogicDesign design = new LogicDesign(new LogicSheet("ok", List.of(), List.of()), List.of(),
-                List.of(model));
+                List.of(model), Map.of());
         assertEquals(List.of(), LogicValidator.verify(design));
 
         // Pour une feuille, « / » reste réservé aux chemins.
         assertEquals(Code.BAD_NAME, onlyIssue(new LogicDesign(new LogicSheet("A/B", List.of(), List.of()),
-                List.of(), List.of())));
+                List.of(), List.of(), Map.of())));
     }
 
     @Test
@@ -176,7 +177,7 @@ class LogicSheetTest {
             for (int inputs = type.minInputs(); inputs <= type.maxInputs(); inputs++) {
                 GateModel model = model(9, type, inputs, SPECS);
                 LogicDesign design = new LogicDesign(new LogicSheet("", List.of(), List.of()),
-                        List.of(), List.of(model));
+                        List.of(), List.of(model), Map.of());
                 LogicPart part = new LogicPart(new LogicElement.Gate(model.id()), 0, 0,
                         Orientation.R0, "U1");
 

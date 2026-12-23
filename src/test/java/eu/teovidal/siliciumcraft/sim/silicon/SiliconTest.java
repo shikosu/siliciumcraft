@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Random;
 
 import eu.teovidal.siliciumcraft.sim.board.Fingerprint;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
+import eu.teovidal.siliciumcraft.sim.logic.GateScale;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
@@ -36,14 +38,15 @@ class SiliconTest {
         LogicPart part = new LogicPart(new LogicElement.Chip(name), 0, 0, Orientation.R0, "U1");
         List<LogicSheet> chips = new ArrayList<>(COUNTER.chips());
         chips.add(chip);
-        return new LogicDesign(new LogicSheet("carte", List.of(part), List.of()), chips, COUNTER.gateModels());
+        return new LogicDesign(new LogicSheet("carte", List.of(part), List.of()), chips, COUNTER.gateModels(),
+                Map.of());
     }
 
     @Test
     @DisplayName("Puce : transistors, broches, surface et boîtier")
     void dieReport() {
         DieReport die = DieReport.of(COUNTER);
-        assertEquals(Bom.of(COUNTER).counts().values().stream().mapToInt(Integer::intValue).sum(),
+        assertEquals(PartsList.of(COUNTER).total(),
                 die.transistors());
         assertTrue(die.fitsDip());
         double pads = die.pins() * 4.0e-4;
@@ -62,7 +65,7 @@ class SiliconTest {
                 Map.of("nmos", 2), Map.of("nmos", 1, "pmos", 1, "resistor", 1))) {
             LogicDesign design = new LogicDesign(COUNTER.sheet(), COUNTER.chips(), COUNTER.gateModels().stream()
                     .map(model -> new GateModel(model.id(), model.name(), model.type(), model.inputCount(),
-                            model.specs(), new Bom(parts))).toList());
+                            model.specs(), new Bom(parts))).toList(), Map.of());
             assertEquals(ErcIssue.Code.NOT_CMOS,
                     assertThrows(ErcException.class, () -> DieReport.of(design)).issue().code(), parts.toString());
         }

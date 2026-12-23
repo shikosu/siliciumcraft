@@ -20,8 +20,10 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  */
 public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports) implements CompiledBoard {
 
-    /** Portes d'une carte : au-delà, il faut passer à la puce de silicium. */
-    public static final int MAX_GATES = 4_096;
+    /** Portes en transistors discrets : au-delà, il faut passer à la puce de silicium. */
+    public static final int MAX_DISCRETE_GATES = 4_096;
+    /** Portes d'une carte, puces comprises : borne la mémoire et la sauvegarde. */
+    public static final int MAX_GATES = 32_768;
 
     public CompiledLogicBoard {
         ports = List.copyOf(ports);
@@ -50,6 +52,10 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports) impleme
         Netlist netlist = SheetCompiler.compile(design).netlist();
         if (netlist.gates().size() > MAX_GATES) {
             throw refused(Code.TOO_LARGE, netlist.gates().size() + " > " + MAX_GATES);
+        }
+        int discreteGates = PartsList.of(design).discreteGates();
+        if (discreteGates > MAX_DISCRETE_GATES) {
+            throw refused(Code.TOO_LARGE, discreteGates + " > " + MAX_DISCRETE_GATES);
         }
         for (DesignWarning warning : NetlistChecker.check(netlist)) {
             if (warning instanceof DesignWarning.FanOutExceeded excess) {

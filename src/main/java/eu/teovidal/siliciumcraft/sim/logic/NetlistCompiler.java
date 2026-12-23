@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Compile un {@link LogicCircuit} en {@link Netlist} : chaque sous-circuit est
@@ -22,6 +23,10 @@ import java.util.stream.Collectors;
  *
  * <p>Si un sous-circuit expose un même signal interne sur deux ports reliés à deux
  * fils du parent, ces deux fils sont <b>fusionnés</b> en un nœud (simple dérivation).
+ *
+ * <p>Les portes d'une puce de silicium prennent les caractéristiques de la gravure, sauf celles qui
+ * pilotent une broche : hors de la puce, elles chargent une piste de circuit imprimé, dont la capacité est
+ * celle d'un montage discret.
  */
 public final class NetlistCompiler {
 
@@ -45,6 +50,19 @@ public final class NetlistCompiler {
     private final List<Constant> constants = new ArrayList<>();
     private final List<Gate> gates = new ArrayList<>();
     private int elementCount;
+
+    /**
+     * Puce de silicium rencontrée.
+     *
+     * @param pins indices aplatis des fils reliés à ses broches
+     */
+    private record Die(GateScale scale, Set<Integer> pins) {
+    }
+
+    private final List<Die> dies = new ArrayList<>();
+    /** Pour chaque porte, l'indice de sa puce dans {@link #dies}, ou {@link #DISCRETE}. */
+    private final List<Integer> dieOfGate = new ArrayList<>();
+    private static final int DISCRETE = -1;
 
     /** Fusions de fils : indice d'un fil aplati → indice plus petit du même nœud. */
     private final Map<Integer, Integer> mergedInto = new HashMap<>();
@@ -72,7 +90,20 @@ public final class NetlistCompiler {
     public static Netlist compile(LogicCircuit top, Collection<LogicCircuit> library) {
         NetlistCompiler compiler = new NetlistCompiler(library);
         // Le circuit principal n'a pas de parent : aucun de ses ports n'est relié.
-        compiler.expand(top, "", Map.of());
+        compiler.expand(top, "", Map.of(), DISCRETE);
+        return compiler.buildNetlist(top);
+    }
+
+    /** Compile un circuit qui est lui-même une puce de silicium, ou l'intérieur d'une puce. */
+    public static Netlist compile(LogicCircuit top, Collection<LogicCircuit> library, GateScale scale) {
+        if (scale.equals(GateScale.NONE)) {
+            return compile(top, library);
+        }
+        NetlistCompiler compiler = new NetlistCompiler(library);
+        // Le circuit principal est recopié en premier : ses fils gardent leur indice.
+        compiler.dies.add(new Die(scale, Stream.concat(top.inputs().stream(), top.outputs().stream())
+                .map(port -> port.wire().index()).collect(Collectors.toSet())));
+        compiler.expand(top, "", Map.of(), 0);
         return compiler.buildNetlist(top);
     }
 
@@ -87,11 +118,21 @@ public final class NetlistCompiler {
      */
     private Netlist buildNetlist(LogicCircuit top) {
         List<Wire> nodes = wires.stream().map(this::node).toList();
+        List<Set<Integer>> pinNodes = dies.stream().map(die -> die.pins().stream()
+                .map(pin -> nodes.get(pin).index()).collect(Collectors.toSet())).toList();
+        List<Gate> nodeGates = new ArrayList<>(gates.size());
+        for (int g = 0; g < gates.size(); g++) {
+            Gate gate = gates.get(g);
+            Wire output = node(gate.output());
+            int die = dieOfGate.get(g);
+            GateSpecs specs = die == DISCRETE || pinNodes.get(die).contains(output.index())
+                    ? gate.specs() : dies.get(die).scale().apply(gate.specs());
+            nodeGates.add(new Gate(gate.name(), gate.type(), specs, output,
+                    gate.inputs().stream().map(this::node).toList()));
+        }
         return new Netlist(wires, onNodes(top.inputs()), onNodes(top.outputs()),
                 constants.stream().map(c -> new Constant(node(c.wire()), c.value())).toList(),
-                gates.stream().map(gate -> new Gate(gate.name(), gate.type(), gate.specs(),
-                        node(gate.output()), gate.inputs().stream().map(this::node).toList())).toList(),
-                nodes);
+                nodeGates, nodes);
     }
 
     private List<Port> onNodes(List<Port> ports) {
@@ -127,8 +168,9 @@ public final class NetlistCompiler {
      * @param circuit     circuit à recopier
      * @param prefix      chemin ajouté devant les noms, par ex. {@code "fa0/"}
      * @param connections nom de port → fil <b>aplati</b> du parent
+     * @param die         puce de silicium qui contient ce circuit, ou {@link #DISCRETE}
      */
-    private void expand(LogicCircuit circuit, String prefix, Map<String, Wire> connections) {
+    private void expand(LogicCircuit circuit, String prefix, Map<String, Wire> connections, int die) {
         checkHierarchy(circuit);
         openCircuits.addLast(circuit.name());
 
@@ -141,14 +183,21 @@ public final class NetlistCompiler {
             List<Wire> inputs = gate.inputs().stream().map(wire -> flatWires[wire.index()]).toList();
             gates.add(new Gate(prefix + gate.name(), gate.type(), gate.specs(),
                     flatWires[gate.output().index()], inputs));
+            dieOfGate.add(die);
         }
         for (Subcircuit subcircuit : circuit.subcircuits()) {
             LogicCircuit child = findChild(circuit, subcircuit);
             Map<String, Wire> childConnections = new HashMap<>();
             subcircuit.connections().forEach(
                     (portName, wire) -> childConnections.put(portName, flatWires[wire.index()]));
+            int childDie = die;
+            if (die == DISCRETE && !subcircuit.scale().equals(GateScale.NONE)) {
+                childDie = dies.size();
+                dies.add(new Die(subcircuit.scale(), childConnections.values().stream()
+                        .map(Wire::index).collect(Collectors.toSet())));
+            }
             expand(child, prefix + subcircuit.name() + LogicCircuit.HIERARCHY_SEPARATOR,
-                    childConnections);
+                    childConnections, childDie);
         }
 
         openCircuits.removeLast();

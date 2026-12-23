@@ -238,7 +238,7 @@ class LogicBoardTest {
     void bomFollowsHierarchy() {
         // Additionneur complet : 2 XOR (4), 2 ET (3), 1 OU (3) = 17 paires ; 4 fois = 68.
         // Compteur : 68 + 1 inverseur (1) + 4 ET (3) + 4 bascules (10) = 121 paires.
-        assertEquals(new Bom(Map.of("nmos", 121, "pmos", 121)), Bom.of(COUNTER));
+        assertEquals(new Bom(Map.of("nmos", 121, "pmos", 121)), PartsList.of(COUNTER).discrete());
     }
 
     @Test

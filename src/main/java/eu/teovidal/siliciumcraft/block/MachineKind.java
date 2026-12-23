@@ -153,7 +153,8 @@ public enum MachineKind implements StringRepresentable {
             case ETCHING_STATION -> first ? stack.is(ModItems.COPPER_CLAD.get()) : isPlan(stack);
             case CNC_DRILL -> stack.is(ModItems.ETCHED_BOARD.get());
             case SOLDERING_STATION -> slot >= inputSlots
-                    ? ModItems.components().stream().anyMatch(item -> stack.is(item.get()))
+                    ? stack.is(ModItems.CHIP.get())
+                            || ModItems.components().stream().anyMatch(item -> stack.is(item.get()))
                     : first ? stack.is(ModItems.DRILLED_BOARD.get()) : isPlan(stack);
             case DIFFUSION_FURNACE, ARC_FURNACE, CRYSTAL_PULLER, WAFER_SAW, CONTACT_ALIGNER, WAFER_STEPPER,
                  EXCIMER_SCANNER, PROCESS_STATION, CHIP_TESTER -> false;

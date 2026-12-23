@@ -109,7 +109,7 @@ final class BoardTestKit {
     }
 
     private static BoardDesign withAutomaticPinout(LogicSheet sheet, GateModel model) {
-        LogicDesign design = new LogicDesign(sheet, List.of(), List.of(model));
+        LogicDesign design = new LogicDesign(sheet, List.of(), List.of(model), Map.of());
         return new BoardDesign.Logic(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
     }
 

@@ -10,6 +10,7 @@ import java.util.HashSet;
 
 import eu.teovidal.siliciumcraft.sim.UnionFind;
 import eu.teovidal.siliciumcraft.sim.logic.Gate;
+import eu.teovidal.siliciumcraft.sim.logic.GateScale;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.logic.InvalidCircuitException;
@@ -22,6 +23,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
 
 /**
@@ -91,7 +93,7 @@ public final class SheetCompiler {
      *                      et le détail nomme le sous-circuit en cause s'il y en a un
      */
     public static CompiledLogic compile(LogicDesign design) {
-        return compile(design, false);
+        return compile(design, GateScale.NONE, false);
     }
 
     /**
@@ -99,10 +101,15 @@ public final class SheetCompiler {
      * personne ne pilote valant Z. Le serveur, lui, utilise toujours {@link #compile(LogicDesign)}.
      */
     public static CompiledLogic compilePreview(LogicDesign design) {
-        return compile(design, true);
+        return compile(design, GateScale.NONE, true);
     }
 
-    private static CompiledLogic compile(LogicDesign design, boolean preview) {
+    /**
+     * @param scale   gravure de la feuille principale, si c'est l'intérieur d'une puce ;
+     *                {@link GateScale#NONE} sinon
+     * @param preview vrai pour simuler aussi un circuit inachevé
+     */
+    public static CompiledLogic compile(LogicDesign design, GateScale scale, boolean preview) {
         List<LogicCircuit> library = new ArrayList<>();
         Budget budget = new Budget();
         for (LogicSheet chip : design.chips()) {
@@ -117,7 +124,7 @@ public final class SheetCompiler {
         SheetCompiler top = new SheetCompiler(design, design.sheet(), true, budget);
         LogicCircuit circuit = top.build(preview);
         try {
-            return new CompiledLogic(NetlistCompiler.compile(circuit, library), top.nets,
+            return new CompiledLogic(NetlistCompiler.compile(circuit, library, scale), top.nets,
                     top.wiresOfNets(), top.clocks);
         } catch (InvalidCircuitException invalid) { // récursion, taille…
             throw new ErcException(new ErcIssue(Code.BAD_CIRCUIT, new GridPoint(0, 0),
@@ -283,7 +290,9 @@ public final class SheetCompiler {
                                 wire(part, pin, bit));
                     }
                 }
-                circuit.addSubcircuit(new Subcircuit(part.ref(), chip.sheetName(), connections));
+                Lithography tier = design.silicon().get(chip.sheetName());
+                circuit.addSubcircuit(new Subcircuit(part.ref(), chip.sheetName(), connections,
+                        tier == null ? GateScale.NONE : tier.scale()));
             }
             case LogicElement.Input input -> { }
             case LogicElement.Clock clock -> { }

@@ -7,8 +7,8 @@ import javax.annotation.Nullable;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
-import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import net.minecraft.world.item.ItemStack;
@@ -21,11 +21,12 @@ import net.minecraft.world.item.ItemStack;
  * @param pinout      le brochage choisi, s'il y en a un
  * @param design      la carte décrite ; vide si ses ports ne tiennent pas sur une carte
  * @param fingerprint empreinte de la carte ; vide sans carte
- * @param bom         composants à souder ; {@code null} si on ne peut pas les compter
- * @param bomRefusal  pourquoi on ne peut pas les compter
+ * @param parts       pièces à souder ; {@code null} si on ne peut pas les compter
+ * @param partsRefusal pourquoi on ne peut pas les compter
  */
 public record Plan(Object drawing, @Nullable Pinout pinout, Optional<BoardDesign> design,
-                   String fingerprint, @Nullable Bom bom, @Nullable ErcIssue.Code bomRefusal) {
+                   String fingerprint, @Nullable PartsList parts,
+                   @Nullable ErcIssue.Code partsRefusal) {
 
     @Nullable
     private static Object drawingOf(ItemStack stack) {
@@ -46,16 +47,16 @@ public record Plan(Object drawing, @Nullable Pinout pinout, Optional<BoardDesign
             return null;
         }
         Optional<BoardDesign> design = BoardStacks.read(stack);
-        Bom bom = null;
-        ErcIssue.Code bomRefusal = null;
+        PartsList parts = null;
+        ErcIssue.Code partsRefusal = null;
         if (design.isPresent()) {
             try {
-                bom = design.get().bom();
+                parts = design.get().parts();
             } catch (ErcException refused) {
-                bomRefusal = refused.issue().code();
+                partsRefusal = refused.issue().code();
             }
         }
         return new Plan(drawing, stack.get(ModDataComponents.PINOUT), design,
-                design.map(BoardDesign::fingerprint).orElse(""), bom, bomRefusal);
+                design.map(BoardDesign::fingerprint).orElse(""), parts, partsRefusal);
     }
 }

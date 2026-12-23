@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -12,6 +13,7 @@ import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import eu.teovidal.siliciumcraft.sim.logic.GateScale;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.History;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -19,6 +21,7 @@ import eu.teovidal.siliciumcraft.sim.sheet.Selection;
 import eu.teovidal.siliciumcraft.sim.sheet.SheetEditing;
 import eu.teovidal.siliciumcraft.sim.sheet.SheetGeometry;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 
 /**
  * État d'édition d'un plan logique, sans affichage : le pendant de
@@ -26,7 +29,8 @@ import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
  * principale ou un sous-circuit ; l'historique porte sur le plan entier.
  *
  * <p>Une opération qui dépasserait {@link LogicLimits} est refusée et ne change rien. Les modèles de
- * porte que plus aucune feuille n'utilise sont retirés du plan.
+ * porte que plus aucune feuille n'utilise sont retirés du plan. On peut ouvrir une puce de silicium pour la
+ * regarder, pas la modifier.
  */
 public final class LogicEditor implements SheetEditing {
 
@@ -68,6 +72,17 @@ public final class LogicEditor implements SheetEditing {
         return path.isEmpty();
     }
 
+    /** @return vrai dans une puce de silicium : la feuille se regarde, sans plus */
+    public boolean isReadOnly() {
+        return !path.isEmpty() && design().etchedChips().contains(path.getLast());
+    }
+
+    /** @return ce que gagnent les portes de cette feuille, si elle est dans une puce de silicium */
+    public GateScale scale() {
+        return path.stream().map(design().silicon()::get).filter(Objects::nonNull).findFirst()
+                .map(Lithography::scale).orElse(GateScale.NONE);
+    }
+
     /** Entre dans un sous-circuit. */
     public boolean openChip(String name) {
         if (design().chip(name).isEmpty() || path.contains(name)) {
@@ -100,7 +115,7 @@ public final class LogicEditor implements SheetEditing {
         }
         List<LogicSheet> chips = new ArrayList<>(design().chips());
         chips.add(new LogicSheet(name, List.of(), List.of()));
-        return commit(new LogicDesign(design().sheet(), chips, design().gateModels()));
+        return commit(design().withChips(chips));
     }
 
     /** @return {@code false} si poser cette puce ici ferait qu'un circuit se contienne lui-même */
@@ -136,8 +151,7 @@ public final class LogicEditor implements SheetEditing {
         List<LogicSheet> chips = design().chips().stream()
                 .map(chip -> renamed(chip.name().equals(old) ? chip.withName(name) : chip, old, name))
                 .toList();
-        LogicDesign next = new LogicDesign(renamed(design().sheet(), old, name), chips,
-                design().gateModels());
+        LogicDesign next = design().withSheet(renamed(design().sheet(), old, name)).withChips(chips);
         path.set(path.size() - 1, name);
         if (!commit(next)) {
             path.set(path.size() - 1, old);
@@ -500,11 +514,11 @@ public final class LogicEditor implements SheetEditing {
     /** @return le plan où la feuille éditée est remplacée */
     private LogicDesign withSheet(LogicSheet sheet, List<GateModel> models) {
         if (path.isEmpty()) {
-            return new LogicDesign(sheet, design().chips(), models);
+            return design().withSheet(sheet).withGateModels(models);
         }
         String open = path.getLast();
-        return new LogicDesign(design().sheet(), design().chips().stream()
-                .map(chip -> chip.name().equals(open) ? sheet : chip).toList(), models);
+        return design().withGateModels(models).withChips(design().chips().stream()
+                .map(chip -> chip.name().equals(open) ? sheet : chip).toList());
     }
 
     /** Enregistre un nouvel état s'il respecte les tailles maximales. */
@@ -516,9 +530,9 @@ public final class LogicEditor implements SheetEditing {
                         used.add(gate.modelId());
                     }
                 });
-        LogicDesign pruned = new LogicDesign(next.sheet(), next.chips(),
+        LogicDesign pruned = next.withGateModels(
                 next.gateModels().stream().filter(model -> used.contains(model.id())).toList());
-        if (pruned.chips().size() > LogicLimits.MAX_CHIPS
+        if (changesSilicon(next) || pruned.chips().size() > LogicLimits.MAX_CHIPS
                 || pruned.gateModels().size() > LogicLimits.MAX_GATE_MODELS
                 || Stream.concat(Stream.of(pruned.sheet()), pruned.chips().stream())
                         .anyMatch(LogicEditor::tooLarge)) {
@@ -526,6 +540,11 @@ public final class LogicEditor implements SheetEditing {
         }
         history.push(pruned);
         return true;
+    }
+
+    /** Une puce gravée ne change plus : sinon elle ne correspondrait plus à l'item à souder. */
+    private boolean changesSilicon(LogicDesign next) {
+        return design().etchedChips().stream().anyMatch(name -> !design().chip(name).equals(next.chip(name)));
     }
 
     private static boolean tooLarge(LogicSheet sheet) {

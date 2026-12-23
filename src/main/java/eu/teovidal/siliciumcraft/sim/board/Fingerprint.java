@@ -23,6 +23,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 
 /**
  * Empreinte SHA-256 d'un plan et de son brochage. Une plaque gravée retient celle de son plan : si
@@ -60,13 +61,22 @@ public final class Fingerprint {
             for (GateModel model : models.values()) {
                 writeModel(out, model);
             }
+            if (!design.silicon().isEmpty()) { // sinon rien : les empreintes déjà gravées restent valables
+                out.writeUTF("silicon");
+                out.writeInt(design.silicon().size());
+                for (Map.Entry<String, Lithography> chip : new TreeMap<>(design.silicon()).entrySet()) {
+                    out.writeUTF(chip.getKey());
+                    out.writeUTF(chip.getValue().name());
+                }
+            }
             writePinout(out, pinout);
         });
     }
 
     /**
      * Empreinte d'une puce : ce qui est gravé dans le silicium. Le brochage de la carte n'y figure pas, ni
-     * les noms des sous-circuits : importer une puce dans un plan peut les renommer.
+     * les noms des sous-circuits : importer une puce dans un plan peut les renommer. Une horloge y est une
+     * simple entrée : le quartz est sur la carte, pas dans la puce.
      */
     public static String silicon(LogicDesign design) {
         return silicon(design, design.sheet(), new HashMap<>());
@@ -90,12 +100,16 @@ public final class Fingerprint {
         }
         return digest(out -> {
             out.writeUTF("silicon");
-            writeSheet(out, sheet, inside::get);
+            writeSheet(out, withoutClocks(sheet), inside::get);
             out.writeInt(models.size());
             for (GateModel model : models.values()) {
                 writeModel(out, model);
             }
         });
+    }
+
+    private static LogicSheet withoutClocks(LogicSheet sheet) {
+        return sheet.withParts(sheet.parts().stream().map(LogicPart::withClockAsInput).toList());
     }
 
     private static String siliconOf(LogicDesign design, String name, Map<String, String> known) {

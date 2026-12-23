@@ -3,7 +3,6 @@ package eu.teovidal.siliciumcraft.sim.board;
 import java.util.List;
 
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
-import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
@@ -22,7 +21,7 @@ public sealed interface BoardDesign {
      * @return les composants à souder
      * @throws ErcException si une porte du plan date d'avant les nomenclatures
      */
-    Bom bom();
+    PartsList parts();
 
     /** @return ce plan, sans ces composants */
     default BoardDesign without(List<Part> burnt) {
@@ -46,8 +45,8 @@ public sealed interface BoardDesign {
         }
 
         @Override
-        public Bom bom() {
-            return Bom.of(design);
+        public PartsList parts() {
+            return PartsList.of(design);
         }
 
         @Override
@@ -70,8 +69,8 @@ public sealed interface BoardDesign {
         }
 
         @Override
-        public Bom bom() {
-            return Bom.of(design);
+        public PartsList parts() {
+            return PartsList.of(design);
         }
 
         @Override

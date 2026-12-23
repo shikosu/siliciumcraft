@@ -55,7 +55,7 @@ public final class SheetDrawing {
     }
 
     public LogicDesign design(String name) {
-        return new LogicDesign(new LogicSheet(name, parts, wires), chips, MODELS);
+        return new LogicDesign(new LogicSheet(name, parts, wires), chips, MODELS, Map.of());
     }
 
     public LogicPart add(String ref, LogicElement element) {

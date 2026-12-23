@@ -16,7 +16,9 @@ import eu.teovidal.siliciumcraft.fabrication.Plan;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -240,6 +242,16 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
         return 0;
     }
 
+    /** @return les puces à souder d'après le plan posé */
+    public List<PartsList.Chips> requiredChips() {
+        return List.of();
+    }
+
+    /** @return ces puces, déjà soudées ou en attente dans les emplacements */
+    public int ownedChips(ChipKey key) {
+        return 0;
+    }
+
     @Override
     @Nullable
     public Plan plan() {
@@ -349,12 +361,27 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
                 };
             }
 
-            /** Quatre valeurs de 16 bits par type : besoin puis quantité détenue, poids faible d'abord. */
+            /** Quatre valeurs de 16 bits par ligne : besoin puis quantité détenue, poids faible d'abord. */
             private int componentData(int offset) {
-                String id = ModItems.components().get(offset / MachineMenu.VALUES_PER_COMPONENT).getId().getPath();
+                int line = offset / MachineMenu.VALUES_PER_COMPONENT;
                 int part = offset % MachineMenu.VALUES_PER_COMPONENT;
-                int value = part < 2 ? requiredComponents().getOrDefault(id, 0) : ownedComponents(id);
+                int value = lineValue(line, part < 2);
                 return part % 2 == 0 ? value & 0xFFFF : value >>> 16;
+            }
+
+            /** Les types de composants d'abord, puis les puces du plan. */
+            private int lineValue(int line, boolean required) {
+                int kinds = ModItems.components().size();
+                if (line < kinds) {
+                    String id = ModItems.components().get(line).getId().getPath();
+                    return required ? requiredComponents().getOrDefault(id, 0) : ownedComponents(id);
+                }
+                List<PartsList.Chips> chips = requiredChips();
+                if (line - kinds >= chips.size()) {
+                    return 0;
+                }
+                PartsList.Chips chip = chips.get(line - kinds);
+                return required ? chip.count() : ownedChips(chip.key());
             }
 
             @Override
