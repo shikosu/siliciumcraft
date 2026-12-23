@@ -141,7 +141,7 @@ public final class MachineGameTests {
     }
 
     /** Remplace la machine par la suivante ; ce qu'on voulait garder a été copié avant. */
-    private static MachineBlockEntity swap(GameTestHelper helper, Block block) {
+    static MachineBlockEntity swap(GameTestHelper helper, Block block) {
         helper.setBlock(MACHINE, Blocks.AIR);
         discardDrops(helper);
         helper.setBlock(MACHINE, GridTestKit.machine(block, Direction.EAST));

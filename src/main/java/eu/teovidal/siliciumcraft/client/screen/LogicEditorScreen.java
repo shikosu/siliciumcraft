@@ -91,6 +91,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             100_000_000L, 1_000_000_000L, 10_000_000_000L, 100_000_000_000L, 1_000_000_000_000L};
     private static final int DEFAULT_SPEED = 3;
     private static final long DEFAULT_HALF_PERIOD_PS = 500_000;
+    /** 1 kHz : une carte suit sans peine, à vitesse réelle. */
+    private static final long DEFAULT_QUARTZ_HALF_PERIOD_PS = 500_000_000;
 
     /**
      * Ligne de la palette : un élément à poser, un plan à importer, « nouvelle puce », ou un simple
@@ -469,7 +471,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private List<Entry> entries() {
         List<Entry> entries = new ArrayList<>();
         Stream.of(new LogicElement.Input(1), new LogicElement.Output(1), new LogicElement.Constant(1, 1),
-                        new LogicElement.Clock(DEFAULT_HALF_PERIOD_PS), new LogicElement.Splitter(4))
+                        new LogicElement.Clock(DEFAULT_HALF_PERIOD_PS),
+                        new LogicElement.Clock(DEFAULT_QUARTZ_HALF_PERIOD_PS, true), new LogicElement.Splitter(4))
                 .forEach(element -> entries.add(Entry.element(typeName(element), element, null)));
         entries.add(Entry.title("screen.siliciumcraft.logic.gates"));
         List<GateModel> models = models();
@@ -523,13 +526,17 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         }
     }
 
+    private static String frequency(LogicElement.Clock clock) {
+        return InventionReportScreen.quantity(PS_PER_SECOND / 2 / clock.halfPeriodPs(), "Hz");
+    }
+
     private static Component typeName(LogicElement element) {
         return Component.translatable("screen.siliciumcraft.logic." + switch (element) {
             case LogicElement.Gate gate -> "gates";
             case LogicElement.Input input -> "input";
             case LogicElement.Output output -> "output";
             case LogicElement.Constant constant -> "constant";
-            case LogicElement.Clock clock -> "clock";
+            case LogicElement.Clock clock -> clock.quartz() ? "quartz" : "clock";
             case LogicElement.Splitter splitter -> "splitter";
             case LogicElement.Chip chip -> "chip";
         });
@@ -788,6 +795,13 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                                     new LogicElement.Constant(constant.width(), (int) value.getAsLong()));
                         });
             }
+            case LogicElement.Clock clock when clock.quartz() -> field("screen.siliciumcraft.logic.frequency",
+                    frequency(clock), "screen.siliciumcraft.logic.bad_frequency", text -> {
+                        var hertz = SiValue.parse(text, "Hz");
+                        return hertz.isPresent() && hertz.getAsDouble() > 0
+                                && editor.setElement(index, new LogicElement.Clock(
+                                        Math.round(PS_PER_SECOND / 2 / hertz.getAsDouble()), true));
+                    });
             case LogicElement.Clock clock -> field("screen.siliciumcraft.logic.period",
                     InventionReportScreen.quantity(2 * clock.halfPeriodPs() / PS_PER_SECOND, "s"),
                     "screen.siliciumcraft.logic.bad_period", text -> {
@@ -1175,8 +1189,9 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
 
         SheetGeometry.Box box = LogicEditor.bounds(part, design);
         if (step >= 8) {
-            String value = part.element() instanceof LogicElement.Clock clock ? InventionReportScreen
-                    .quantity(2 * clock.halfPeriodPs() / PS_PER_SECOND, "s").replace(" ", "") : "";
+            String value = !(part.element() instanceof LogicElement.Clock clock) ? ""
+                    : (clock.quartz() ? frequency(clock) : InventionReportScreen
+                            .quantity(2 * clock.halfPeriodPs() / PS_PER_SECOND, "s")).replace(" ", "");
             if (part.element() instanceof LogicElement.Chip chip) {
                 // Sous la boîte : à côté, le repère tomberait sur les fils des sorties.
                 int scale = step < 12 ? 1 : (int) Math.max(1, Math.round(guiScale() * step / 24));

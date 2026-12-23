@@ -109,7 +109,7 @@ public final class Fingerprint {
     }
 
     private static LogicSheet withoutClocks(LogicSheet sheet) {
-        return sheet.withParts(sheet.parts().stream().map(LogicPart::withClockAsInput).toList());
+        return sheet.withClocksAsInputs();
     }
 
     private static String siliconOf(LogicDesign design, String name, Map<String, String> known) {
@@ -165,7 +165,8 @@ public final class Fingerprint {
                 case LogicElement.Output output -> out.writeUTF("output " + output.width());
                 case LogicElement.Constant constant ->
                         out.writeUTF("constant " + constant.width() + " " + constant.value());
-                case LogicElement.Clock clock -> out.writeUTF("clock"); // simple entrée sur la carte
+                case LogicElement.Clock clock -> out.writeUTF(clock.quartz()
+                        ? "quartz " + clock.halfPeriodPs() : "clock"); // sans quartz : simple entrée sur la carte
                 case LogicElement.Splitter splitter -> out.writeUTF("splitter " + splitter.width());
                 case LogicElement.Chip chip -> out.writeUTF("chip " + chipId.apply(chip.sheetName()));
             }

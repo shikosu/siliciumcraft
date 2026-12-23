@@ -45,7 +45,7 @@ class LogicCodecsTest {
 
     private static final LogicDesign DESIGN = design(List.of(
             new LogicElement.Gate(NAND.id()), new LogicElement.Input(8), new LogicElement.Output(32),
-            new LogicElement.Constant(4, -1), new LogicElement.Clock(500_000),
+            new LogicElement.Constant(4, -1), new LogicElement.Clock(500_000), new LogicElement.Clock(500_000, true),
             new LogicElement.Splitter(8), new LogicElement.Chip("Puce")));
 
     private static LogicDesign design(List<LogicElement> elements) {

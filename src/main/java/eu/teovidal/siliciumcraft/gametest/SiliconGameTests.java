@@ -64,18 +64,18 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class SiliconGameTests {
 
     /** Ticks laissés à la machine pour réagir à un changement de contenu. */
-    private static final int REACT_TICKS = 2;
+    static final int REACT_TICKS = 2;
 
     private static LogicDesign design(long delayPs, Map<String, Integer> bom) {
         return LogicPlanGameTests.inverter(new GateModel(new UUID(0, 10), "NOT", GateType.NOT, 1,
                 GateSpecs.combinational(delayPs, 0, 0, 50), new Bom(bom)));
     }
 
-    private static LogicDesign design(long delayPs) {
+    static LogicDesign design(long delayPs) {
         return design(delayPs, Map.of("nmos", 1, "pmos", 1));
     }
 
-    private static ItemStack plan(LogicDesign design) {
+    static ItemStack plan(LogicDesign design) {
         ItemStack stack = ModItems.LOGIC_PLAN.toStack();
         stack.set(ModDataComponents.LOGIC, design);
         return stack;
@@ -110,13 +110,13 @@ public final class SiliconGameTests {
     }
 
     /** Vide la machine, puis pose ces piles dans les premiers emplacements. */
-    private static void fill(MachineBlockEntity machine, ItemStack... stacks) {
+    static void fill(MachineBlockEntity machine, ItemStack... stacks) {
         for (int slot = 0; slot < machine.items().getSlots(); slot++) {
             put(machine, slot, slot < stacks.length ? stacks[slot] : ItemStack.EMPTY);
         }
     }
 
-    private static void setProgress(GameTestHelper helper, MachineBlockEntity machine, double ticks) {
+    static void setProgress(GameTestHelper helper, MachineBlockEntity machine, double ticks) {
         CompoundTag tag = machine.saveWithFullMetadata(helper.getLevel().registryAccess());
         tag.putDouble("progress_ticks", ticks);
         GridTestKit.load(helper, machine, tag);
@@ -511,15 +511,10 @@ public final class SiliconGameTests {
         BoardTestKit.power(helper, pos);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(pcb.board().isPresent(), "pas encore compilée"))
-                .thenWaitUntil(() -> helper.assertValueEqual(signal(helper, pos), 15, "Y pour A = 0"))
+                .thenWaitUntil(() -> helper.assertValueEqual(BoardTestKit.rightSignal(helper, pos), 15, "Y pour A = 0"))
                 .thenExecute(() -> helper.setBlock(pos.south(), Blocks.REDSTONE_BLOCK))
-                .thenWaitUntil(() -> helper.assertValueEqual(signal(helper, pos), 0, "Y pour A = 1"))
+                .thenWaitUntil(() -> helper.assertValueEqual(BoardTestKit.rightSignal(helper, pos), 0, "Y pour A = 1"))
                 .thenSucceed();
-    }
-
-    /** @return le signal que reçoit un bloc posé à droite de la carte */
-    private static int signal(GameTestHelper helper, BlockPos board) {
-        return helper.getLevel().getSignal(helper.absolutePos(board), Direction.SOUTH);
     }
 
     /** Plan sans nom ou au câblage incomplet : refusé avant de graver le moindre masque. */

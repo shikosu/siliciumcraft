@@ -84,7 +84,7 @@ public final class ChipLibrary {
         ChipLibrary library = new ChipLibrary(target, imported, tier);
         imported.chips().forEach(chip -> library.resolve(chip.name()));
         LogicSheet inputsOnly = tier == null ? main
-                : main.withParts(main.parts().stream().map(LogicPart::withClockAsInput).toList());
+                : main.withClocksAsInputs();
         String name = library.place(library.rewrite(inputsOnly), tier, tier != null);
         List<GateModel> models = mergeModels(target, imported);
         if (library.chips.size() > LogicLimits.MAX_CHIPS

@@ -61,11 +61,12 @@ public record DieReport(String fingerprint, int transistors, int pins) {
                 .ifPresent(model -> {
                     throw refused(ErcIssue.Code.NOT_CMOS, model.name());
                 });
-        int transistors = counts.values().stream().mapToInt(Integer::intValue).sum();
+        // Un quartz reste hors de la puce : son horloge devient une broche.
+        int transistors = CMOS_PARTS.stream().mapToInt(kind -> counts.getOrDefault(kind, 0)).sum();
         if (transistors == 0) {
             throw refused(ErcIssue.Code.NOT_CMOS, "");
         }
-        int pins = SUPPLY_PINS + BoardPort.of(plan).stream().mapToInt(BoardPort::width).sum();
+        int pins = SUPPLY_PINS + BoardPort.of(plan.withSheet(plan.sheet().withClocksAsInputs())).stream().mapToInt(BoardPort::width).sum();
         if (pins > MAX_PINS) {
             throw refused(ErcIssue.Code.DIE_TOO_LARGE, pins + " > " + MAX_PINS);
         }

@@ -107,6 +107,10 @@ public final class LogicSymbols {
             case LogicElement.Constant constant -> List.of(
                     line(0, 0, -0.4, 0), box(-2.4, -0.6, -0.4, 0.6),
                     new Stroke.Text(-1.4, 0, Integer.toUnsignedString(constant.value())));
+            // Quartz : la lame entre ses deux électrodes.
+            case LogicElement.Clock clock when clock.quartz() -> List.of(
+                    line(0, 0, -0.4, 0), box(-2.4, -0.8, -0.4, 0.8), box(-1.6, -0.5, -1.2, 0.5),
+                    line(-1.95, -0.35, -1.95, 0.35), line(-0.85, -0.35, -0.85, 0.35));
             case LogicElement.Clock clock -> List.of(
                     line(0, 0, -0.4, 0), box(-2.4, -0.8, -0.4, 0.8),
                     line(-2.1, 0.4, -1.75, 0.4, -1.75, -0.4, -1.05, -0.4, -1.05, 0.4, -0.7, 0.4));

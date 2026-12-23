@@ -16,10 +16,12 @@ import eu.teovidal.siliciumcraft.sim.logic.Signal;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetDrawing;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
+import eu.teovidal.siliciumcraft.sim.silicon.DieReport;
 
 /** Tests d'une carte logique en service : broches, alimentation, sauvegarde, partage du budget. */
 class LogicBoardTest {
@@ -289,5 +291,103 @@ class LogicBoardTest {
         assertEquals(Signal.X, board.bus(BoardFace.RIGHT).signal(0), "entrée illisible sous 4,5 V");
         // Y sur le même conducteur que DI : un inverseur rebouclé sur lui-même, à travers le bus.
         assertTrue(new Pinout(Map.of("DI", wire, "Y", wire)).fits(compiled.ports()));
+    }
+
+    // ---- Quartz -----------------------------------------------------------------------
+
+    /** Le compteur, dont l'horloge est un quartz de cette demi-période. */
+    private static LogicDesign quartzCounter(long halfPeriodPs) {
+        LogicSheet sheet = COUNTER.sheet();
+        return COUNTER.withSheet(sheet.withParts(sheet.parts().stream()
+                .map(part -> part.element() instanceof LogicElement.Clock
+                        ? new LogicPart(new LogicElement.Clock(halfPeriodPs, true), part.x(), part.y(),
+                                part.orientation(), part.ref()) : part).toList()));
+    }
+
+    private static LogicBoard start(CompiledLogicBoard compiled) {
+        LogicBoard board = new LogicBoard(compiled, Pinout.EMPTY.complete(compiled.ports()).orElseThrow());
+        board.setVcc(VCC_V);
+        return board;
+    }
+
+    /** Remise à zéro assez longue pour voir un front. */
+    private static void resetFor(LogicBoard board, int ticks) {
+        board.setRedstone(BoardFace.LEFT, 15);
+        for (int i = 0; i < ticks; i++) {
+            board.tick(BUDGET);
+        }
+        board.setRedstone(BoardFace.LEFT, 0);
+    }
+
+    @Test
+    @DisplayName("Un quartz de 5 Hz fait avancer le compteur tous les 4 ticks, sans broche ni dérive")
+    void quartzDrivesTheCounter() {
+        CompiledLogicBoard compiled = CompiledLogicBoard.compile(quartzCounter(2 * Board.TICK_PS));
+        assertEquals(List.of("RST", "Q"), compiled.ports().stream().map(BoardPort::name).toList());
+        assertEquals(1, PartsList.of(quartzCounter(1)).discrete().counts().get(PartsList.QUARTZ_KIND));
+        LogicBoard board = start(compiled);
+        resetFor(board, 4); // fronts montants aux ticks 2, 6, 10…
+        assertEquals(0, q(board));
+        for (int tick = 5; tick <= 4 * 40; tick++) {
+            if (tick % 7 == 0) { // le chunk est déchargé puis rechargé : la phase est conservée
+                board = compiled.resume(Pinout.EMPTY.complete(compiled.ports()).orElseThrow(), board.save());
+                board.setVcc(VCC_V);
+            }
+            board.tick(BUDGET);
+            // Le front tombe pile à la fin d'un tick : la bascule le montre au tick suivant.
+            assertEquals((tick - 3) / 4 % 16, q(board), "tick " + tick);
+        }
+    }
+
+    @Test
+    @DisplayName("Quartz trop rapide : la carte rame, mais le budget est tenu")
+    void tooFastQuartzStaysInBudget() {
+        LogicBoard board = start(CompiledLogicBoard.compile(quartzCounter(LogicElement.Clock.MIN_QUARTZ_HALF_PERIOD_PS)));
+        for (int i = 0; i < 20; i++) {
+            BoardStep step = board.tick(500);
+            assertTrue(step.late());
+            assertTrue(step.spent() <= 500, "budget dépassé : " + step.spent());
+            assertTrue(step.simulatedPs() > 0 && step.simulatedPs() < Board.TICK_PS);
+        }
+    }
+
+    @Test
+    @DisplayName("Coupure de plus d'une seconde : le quartz repart de zéro ; sa puissance est comptée")
+    void quartzRestartsAfterPowerLoss() {
+        long half = 3 * Board.TICK_PS;
+        LogicBoard board = start(CompiledLogicBoard.compile(quartzCounter(half)));
+        board.tick(BUDGET);
+        assertTrue(board.takePowerW() >= LogicBoard.QUARTZ_POWER_W);
+        board.setVcc(0.0);
+        for (int i = 0; i < LogicBoard.HOLD_TICKS; i++) {
+            board.tick(BUDGET);
+        }
+        assertEquals(List.of(new BoardState.Phase(false, half)), board.save().quartz());
+    }
+
+    @Test
+    @DisplayName("État d'une carte sans quartz ou à la phase impossible : refusé")
+    void rejectsForeignQuartzState() {
+        CompiledLogicBoard compiled = CompiledLogicBoard.compile(quartzCounter(1_000_000));
+        BoardState.Logic state = start(compiled).save();
+        Pinout pinout = Pinout.EMPTY.complete(compiled.ports()).orElseThrow();
+        for (List<BoardState.Phase> phases : List.of(List.<BoardState.Phase>of(),
+                List.of(new BoardState.Phase(true, 1_000_001)), List.of(new BoardState.Phase(true, -1)))) {
+            BoardState.Logic damaged = new BoardState.Logic(state.simulator(), phases);
+            assertThrows(IllegalArgumentException.class, () -> compiled.resume(pinout, damaged));
+        }
+    }
+
+    @Test
+    @DisplayName("L'empreinte dépend du quartz et de sa fréquence ; celle d'une puce n'en dépend pas")
+    void quartzChangesTheFingerprint() {
+        assertNotEquals(fingerprint(COUNTER), fingerprint(quartzCounter(1_000_000)));
+        assertNotEquals(fingerprint(quartzCounter(1_000_000)), fingerprint(quartzCounter(2_000_000)));
+        assertEquals(Fingerprint.silicon(COUNTER), Fingerprint.silicon(quartzCounter(1_000_000)));
+        assertEquals(DieReport.of(COUNTER), DieReport.of(quartzCounter(1_000_000)));
+    }
+
+    private static String fingerprint(LogicDesign design) {
+        return Fingerprint.of(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
     }
 }

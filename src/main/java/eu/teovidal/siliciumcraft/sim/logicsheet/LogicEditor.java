@@ -456,8 +456,7 @@ public final class LogicEditor implements SheetEditing {
             case LogicElement.Constant constant -> isWidth(constant.width(), 1)
                     && (constant.width() == 32 || constant.value() >>> constant.width() == 0);
             case LogicElement.Splitter splitter -> isWidth(splitter.width(), 2);
-            case LogicElement.Clock clock -> isTop() && clock.halfPeriodPs() > 0
-                    && clock.halfPeriodPs() <= LogicSession.MAX_HALF_PERIOD_PS;
+            case LogicElement.Clock clock -> isTop() && clock.isValid();
             case LogicElement.Gate gate -> true;
             case LogicElement.Chip chip -> true;
         };

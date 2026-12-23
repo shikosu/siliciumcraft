@@ -17,6 +17,7 @@ import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
 import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
@@ -47,10 +48,13 @@ public final class ModItems {
     public static final DeferredItem<Item> NMOS = ITEMS.registerSimpleItem("nmos");
     public static final DeferredItem<Item> PMOS = ITEMS.registerSimpleItem("pmos");
 
-    private static final List<DeferredItem<Item>> COMPONENT_ITEMS =
-            List.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS);
+    /** Oscillateur à quartz des cartes logiques ; l'éditeur électronique ne le connaît pas. */
+    public static final DeferredItem<Item> QUARTZ_CRYSTAL = ITEMS.registerSimpleItem(PartsList.QUARTZ_KIND);
 
-    /** Item de chaque composant de circuit : son identifiant est celui du type dans le catalogue. */
+    private static final List<DeferredItem<Item>> COMPONENT_ITEMS =
+            List.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS, QUARTZ_CRYSTAL);
+
+    /** Item de chaque composant : son identifiant est celui de son type dans une nomenclature. */
     private static final Map<String, DeferredItem<Item>> COMPONENTS =
             COMPONENT_ITEMS.stream()
                     .collect(Collectors.toUnmodifiableMap(item -> item.getId().getPath(), Function.identity()));
@@ -129,7 +133,6 @@ public final class ModItems {
     public static final DeferredItem<ChipItem> CHIP =
             ITEMS.registerItem("chip", ChipItem::new, new Item.Properties());
     public static final DeferredItem<Item> SILICON_SCRAP = ITEMS.registerSimpleItem("silicon_scrap");
-    public static final DeferredItem<Item> QUARTZ_CRYSTAL = ITEMS.registerSimpleItem("quartz_crystal");
 
     public static final DeferredItem<BlockItem> DIFFUSION_FURNACE =
             ITEMS.registerSimpleBlockItem(ModBlocks.DIFFUSION_FURNACE);

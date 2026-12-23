@@ -27,6 +27,8 @@ public final class BoardStateTag {
     private static final String DELAYS_PS = "change_delays_ps";
     private static final String CHANGED = "change_sources";
     private static final String VALUES = "change_values";
+    private static final String QUARTZ_DELAYS_PS = "quartz_delays_ps";
+    private static final String QUARTZ_LEVELS = "quartz_levels";
 
     private BoardStateTag() {
         // Classe utilitaire : pas d'instance.
@@ -34,7 +36,16 @@ public final class BoardStateTag {
 
     public static CompoundTag write(BoardState state) {
         return switch (state) {
-            case BoardState.Logic logic -> writeSimulator(logic.simulator());
+            case BoardState.Logic logic -> {
+                CompoundTag tag = writeSimulator(logic.simulator());
+                if (!logic.quartz().isEmpty()) {
+                    tag.putLongArray(QUARTZ_DELAYS_PS,
+                            logic.quartz().stream().mapToLong(BoardState.Phase::delayPs).toArray());
+                    tag.putString(QUARTZ_LEVELS,
+                            text(logic.quartz().stream().map(phase -> Signal.of(phase.high())).toList()));
+                }
+                yield tag;
+            }
             case BoardState.Analog analog -> {
                 CompoundTag tag = new CompoundTag();
                 tag.put(ANALOG, doubles(analog.values()));
@@ -87,7 +98,20 @@ public final class BoardStateTag {
             changes.add(new SimulatorState.Change(delaysPs[i], sources[i], values.get(i)));
         }
         return new BoardState.Logic(new SimulatorState(signals(tag.getString(SOURCES)),
-                signals(tag.getString(TARGETS)), signals(tag.getString(CLOCKS)), changes));
+                signals(tag.getString(TARGETS)), signals(tag.getString(CLOCKS)), changes), phases(tag));
+    }
+
+    private static List<BoardState.Phase> phases(CompoundTag tag) {
+        long[] delaysPs = tag.getLongArray(QUARTZ_DELAYS_PS);
+        List<Signal> levels = signals(tag.getString(QUARTZ_LEVELS));
+        if (levels.size() != delaysPs.length) {
+            throw new IllegalArgumentException("Listes de quartz de tailles différentes");
+        }
+        List<BoardState.Phase> phases = new ArrayList<>();
+        for (int i = 0; i < delaysPs.length; i++) {
+            phases.add(new BoardState.Phase(levels.get(i) == Signal.HIGH, delaysPs[i]));
+        }
+        return phases;
     }
 
     private static String text(List<Signal> signals) {

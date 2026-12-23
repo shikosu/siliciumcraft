@@ -15,9 +15,6 @@ import eu.teovidal.siliciumcraft.sim.logic.Wire;
  */
 public final class LogicSession {
 
-    /** Plus longue demi-période d'une horloge de test : 1 s, en picosecondes. */
-    public static final long MAX_HALF_PERIOD_PS = 1_000_000_000_000L;
-
     private final CompiledLogic logic;
     private final EventSimulator simulator;
     /** Niveau et prochain front de chaque horloge. */

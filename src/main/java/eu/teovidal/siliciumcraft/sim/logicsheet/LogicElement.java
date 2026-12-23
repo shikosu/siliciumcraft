@@ -28,8 +28,27 @@ public sealed interface LogicElement {
     record Constant(int width, int value) implements LogicElement {
     }
 
-    /** Générateur de test, dans l'éditeur seulement ; il démarre à 0. */
-    record Clock(long halfPeriodPs) implements LogicElement {
+    /**
+     * Horloge ; elle démarre à 0.
+     *
+     * @param quartz {@code true} pour un oscillateur à quartz, soudé sur la carte ; {@code false} pour un
+     *               générateur de test, qui n'existe que dans l'éditeur (sur la carte, c'est une entrée)
+     */
+    record Clock(long halfPeriodPs, boolean quartz) implements LogicElement {
+
+        /** Plus longue demi-période : 1 s, en picosecondes. */
+        public static final long MAX_HALF_PERIOD_PS = 1_000_000_000_000L;
+        /** Plus courte demi-période d'un quartz : 200 MHz, le haut de gamme des oscillateurs du commerce. */
+        public static final long MIN_QUARTZ_HALF_PERIOD_PS = 2_500L;
+
+        /** Générateur de test. */
+        public Clock(long halfPeriodPs) {
+            this(halfPeriodPs, false);
+        }
+
+        public boolean isValid() {
+            return halfPeriodPs >= (quartz ? MIN_QUARTZ_HALF_PERIOD_PS : 1) && halfPeriodPs <= MAX_HALF_PERIOD_PS;
+        }
     }
 
     /** Relie un bus à ses fils, dans les deux sens : éclateur ou regroupeur. */

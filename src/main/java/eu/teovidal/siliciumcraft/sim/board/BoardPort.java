@@ -23,15 +23,19 @@ import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 public record BoardPort(String name, int width, boolean input) {
 
     /**
-     * Ports d'un plan logique, dans l'ordre du dessin. Une horloge de l'éditeur n'existe pas dans le
-     * monde : elle devient une entrée ordinaire, à piloter de l'extérieur.
+     * Ports d'un plan logique, dans l'ordre du dessin. Une horloge de test n'existe pas dans le monde :
+     * elle devient une entrée ordinaire, à piloter de l'extérieur. Un quartz, lui, est sur la carte.
      */
     public static List<BoardPort> of(LogicDesign design) {
         List<BoardPort> ports = new ArrayList<>();
         for (LogicPart part : design.sheet().parts()) {
             switch (part.element()) {
                 case LogicElement.Input input -> ports.add(new BoardPort(part.ref(), input.width(), true));
-                case LogicElement.Clock clock -> ports.add(new BoardPort(part.ref(), 1, true));
+                case LogicElement.Clock clock -> {
+                    if (!clock.quartz()) {
+                        ports.add(new BoardPort(part.ref(), 1, true));
+                    }
+                }
                 case LogicElement.Output output -> ports.add(new BoardPort(part.ref(), output.width(), false));
                 case LogicElement.Gate gate -> { }
                 case LogicElement.Constant constant -> { }

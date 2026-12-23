@@ -93,14 +93,21 @@ final class BoardTestKit {
 
     /** Un inverseur gravé : A → puce INV → Y. A à gauche, Y à droite. */
     static BoardDesign.Logic chipBoard(GateModel model, Lithography tier) {
-        LogicDesign library = ChipLibrary.importSilicon(LogicDesign.EMPTY, LogicPlanGameTests.inverter(model), tier)
-                .design();
+        return chipBoard(LogicPlanGameTests.inverter(model), tier, new LogicElement.Input(1));
+    }
+
+    /**
+     * @param inverter plan de l'inverseur gravé, nommé INV
+     * @param source   ce qui pilote l'entrée de la puce
+     */
+    static BoardDesign.Logic chipBoard(LogicDesign inverter, Lithography tier, LogicElement source) {
+        LogicDesign library = ChipLibrary.importSilicon(LogicDesign.EMPTY, inverter, tier).design();
         LogicPart chip = part(new LogicElement.Chip("INV"), 0, 0, "U1");
         List<LogicPin> pins = LogicSymbols.pins(chip.element(), library);
         GridPoint in = chip.positionOf(pins.stream().filter(pin -> pin.name().equals("A")).findFirst().orElseThrow());
         GridPoint out = chip.positionOf(pins.stream().filter(pin -> pin.name().equals("Y")).findFirst().orElseThrow());
         LogicDesign design = library.withSheet(new LogicSheet("PUCE", List.of(chip,
-                part(new LogicElement.Input(1), in.x() - 5, in.y(), "A"),
+                part(source, in.x() - 5, in.y(), "A"),
                 part(new LogicElement.Output(1), out.x() + 5, out.y(), "Y")),
                 List.of(new WireSegment(in.x() - 5, in.y(), in.x(), in.y()),
                         new WireSegment(out.x(), out.y(), out.x() + 5, out.y()))));
@@ -158,5 +165,10 @@ final class BoardTestKit {
         helper.setBlock(source, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), Direction.EAST));
         GridTestKit.cableLine(helper, 2, board.getX() - 1, board.getY(), board.getZ());
         GridTestKit.fill(GridTestKit.energy(helper, source));
+    }
+
+    /** @return le signal que reçoit un bloc posé à droite d'une carte tournée vers l'est */
+    static int rightSignal(GameTestHelper helper, BlockPos board) {
+        return helper.getLevel().getSignal(helper.absolutePos(board), Direction.SOUTH);
     }
 }

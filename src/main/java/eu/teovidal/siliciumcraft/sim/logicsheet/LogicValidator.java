@@ -104,8 +104,7 @@ public final class LogicValidator {
                 case LogicElement.Splitter splitter ->
                         splitter.width() >= 2 && isValidWidth(splitter.width());
                 // Dans un sous-circuit, une horloge serait une source cachée : elle doit être un port.
-                case LogicElement.Clock clock -> top && clock.halfPeriodPs() > 0
-                        && clock.halfPeriodPs() <= LogicSession.MAX_HALF_PERIOD_PS;
+                case LogicElement.Clock clock -> top && clock.isValid();
                 case LogicElement.Gate gate -> true;
                 case LogicElement.Chip chip -> true;
             };

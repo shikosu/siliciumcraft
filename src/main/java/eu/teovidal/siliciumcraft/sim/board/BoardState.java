@@ -7,8 +7,26 @@ import eu.teovidal.siliciumcraft.sim.logic.SimulatorState;
 /** État d'une carte en service : ce qu'elle garde en mémoire quand son chunk est déchargé. */
 public sealed interface BoardState {
 
-    /** Contenu des bascules et signaux en route d'une carte logique. */
-    record Logic(SimulatorState simulator) implements BoardState {
+    /**
+     * Mémoire d'une carte logique.
+     *
+     * @param simulator contenu des bascules et signaux en route
+     * @param quartz    phase de chaque quartz, dans l'ordre du plan
+     */
+    record Logic(SimulatorState simulator, List<Phase> quartz) implements BoardState {
+
+        public Logic {
+            quartz = List.copyOf(quartz);
+        }
+    }
+
+    /**
+     * Phase d'un quartz.
+     *
+     * @param high    niveau actuel
+     * @param delayPs délai avant le prochain front, en picosecondes
+     */
+    record Phase(boolean high, long delayPs) {
     }
 
     /**

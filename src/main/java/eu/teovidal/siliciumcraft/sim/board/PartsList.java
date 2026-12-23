@@ -25,6 +25,9 @@ import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
  */
 public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
 
+    /** Type d'un oscillateur à quartz dans la nomenclature ; c'est aussi l'identifiant de son item. */
+    public static final String QUARTZ_KIND = "quartz_crystal";
+
     /**
      * Des puces identiques.
      *
@@ -114,7 +117,11 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
                     case LogicElement.Input input -> { }
                     case LogicElement.Output output -> { }
                     case LogicElement.Constant constant -> { }
-                    case LogicElement.Clock clock -> { }
+                    case LogicElement.Clock clock -> {
+                        if (clock.quartz()) {
+                            total.add(QUARTZ_KIND, 1);
+                        }
+                    }
                     case LogicElement.Splitter splitter -> { }
                 }
             }

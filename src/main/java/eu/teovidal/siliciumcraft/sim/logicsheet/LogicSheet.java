@@ -27,6 +27,11 @@ public record LogicSheet(String name, List<LogicPart> parts, List<WireSegment> w
         return new LogicSheet(name, newParts, wires);
     }
 
+    /** @return la feuille telle que la voit une puce : ses horloges sont des entrées d'un bit */
+    public LogicSheet withClocksAsInputs() {
+        return withParts(parts.stream().map(LogicPart::withClockAsInput).toList());
+    }
+
     public LogicSheet withWires(List<WireSegment> newWires) {
         return new LogicSheet(name, parts, newWires);
     }

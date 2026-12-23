@@ -1,11 +1,15 @@
 package eu.teovidal.siliciumcraft.sim.board;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import eu.teovidal.siliciumcraft.sim.logic.DesignWarning;
 import eu.teovidal.siliciumcraft.sim.logic.Netlist;
 import eu.teovidal.siliciumcraft.sim.logic.NetlistChecker;
+import eu.teovidal.siliciumcraft.sim.logicsheet.CompiledLogic;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetCompiler;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
@@ -17,8 +21,14 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  *
  * @param netlist portes et fils, hiérarchie aplatie
  * @param ports   ports du plan
+ * @param quartz  oscillateurs de la carte, dans l'ordre du plan
  */
-public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports) implements CompiledBoard {
+public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports, List<Quartz> quartz)
+        implements CompiledBoard {
+
+    /** Oscillateur : le port de la netlist qu'il pilote, et sa demi-période en picosecondes. */
+    public record Quartz(String port, long halfPeriodPs) {
+    }
 
     /** Portes en transistors discrets : au-delà, il faut passer à la puce de silicium. */
     public static final int MAX_DISCRETE_GATES = 4_096;
@@ -27,6 +37,7 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports) impleme
 
     public CompiledLogicBoard {
         ports = List.copyOf(ports);
+        quartz = List.copyOf(quartz);
     }
 
     @Override
@@ -37,7 +48,7 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports) impleme
     @Override
     public LogicBoard resume(Pinout pinout, BoardState state) {
         if (state instanceof BoardState.Logic logic) {
-            return new LogicBoard(this, pinout, logic.simulator());
+            return new LogicBoard(this, pinout, logic);
         }
         throw new IllegalArgumentException("Ce n'est pas l'état d'une carte logique");
     }
@@ -75,7 +86,17 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports) impleme
                         + excess.gate().specs().fanOut());
             }
         }
-        return new CompiledLogicBoard(netlist, BoardPort.of(design));
+        return new CompiledLogicBoard(netlist, BoardPort.of(design), quartz(design));
+    }
+
+    private static List<Quartz> quartz(LogicDesign design) {
+        List<Quartz> quartz = new ArrayList<>();
+        for (LogicPart part : design.sheet().parts()) {
+            if (part.element() instanceof LogicElement.Clock clock && clock.quartz()) {
+                quartz.add(new Quartz(CompiledLogic.clockPortName(part.ref()), clock.halfPeriodPs()));
+            }
+        }
+        return quartz;
     }
 
     private static ErcException refused(Code code, String detail) {

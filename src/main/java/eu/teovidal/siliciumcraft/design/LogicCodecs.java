@@ -69,8 +69,10 @@ public final class LogicCodecs {
                     WIDTH.fieldOf("width").forGetter(LogicElement.Constant::width),
                     Codec.INT.fieldOf("value").forGetter(LogicElement.Constant::value)
             ).apply(instance, LogicElement.Constant::new));
-            case CLOCK -> Codec.LONG.fieldOf("half_period_ps")
-                    .xmap(LogicElement.Clock::new, LogicElement.Clock::halfPeriodPs);
+            case CLOCK -> RecordCodecBuilder.<LogicElement.Clock>mapCodec(instance -> instance.group(
+                    Codec.LONG.fieldOf("half_period_ps").forGetter(LogicElement.Clock::halfPeriodPs),
+                    Codec.BOOL.optionalFieldOf("quartz", false).forGetter(LogicElement.Clock::quartz)
+            ).apply(instance, LogicElement.Clock::new));
             case SPLITTER -> WIDTH.fieldOf("width")
                     .xmap(LogicElement.Splitter::new, LogicElement.Splitter::width);
             case CHIP -> NAME.fieldOf("sheet").xmap(LogicElement.Chip::new, LogicElement.Chip::sheetName);
@@ -139,7 +141,10 @@ public final class LogicCodecs {
                     WIDTH_STREAM, LogicElement.Constant::width,
                     ByteBufCodecs.VAR_INT, LogicElement.Constant::value,
                     LogicElement.Constant::new);
-            case CLOCK -> ByteBufCodecs.VAR_LONG.map(LogicElement.Clock::new, LogicElement.Clock::halfPeriodPs);
+            case CLOCK -> StreamCodec.composite(
+                    ByteBufCodecs.VAR_LONG, LogicElement.Clock::halfPeriodPs,
+                    ByteBufCodecs.BOOL, LogicElement.Clock::quartz,
+                    LogicElement.Clock::new);
             case SPLITTER -> WIDTH_STREAM.map(LogicElement.Splitter::new, LogicElement.Splitter::width);
             case CHIP -> NAME_STREAM.map(LogicElement.Chip::new, LogicElement.Chip::sheetName);
         };
