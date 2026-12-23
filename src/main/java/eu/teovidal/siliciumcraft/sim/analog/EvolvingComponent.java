@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Composant dont une grandeur lente, mécanique ou thermique, évolue en dehors du système
- * électrique : l'armature d'un relais, la température d'un filament. Pendant un pas, cette grandeur
+ * électrique : l'armature d'un relais, la température d'un filament ou d'une puce. Pendant un pas, cette grandeur
  * est figée du point de vue de la matrice ; le composant la fait avancer autour des deux étapes de
  * {@link AdaptiveSolver}.
  *
@@ -22,7 +22,8 @@ import java.util.List;
  * Un pas peut donc être calculé plusieurs fois à partir du même début. {@link #drift} agit avant
  * chaque étape : une grandeur continue, comme la température, ne fait ainsi aucun saut après le pas.
  */
-public sealed interface EvolvingComponent extends Component permits Relay, Triode, VacuumDiode {
+public sealed interface EvolvingComponent extends Component permits Relay, Triode, VacuumDiode,
+        LinearRegulator {
 
     /** @return le composant au début d'un pas : ce qui a changé au pas précédent prend effet */
     EvolvingComponent begin();

@@ -12,8 +12,10 @@ import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
 import eu.teovidal.siliciumcraft.sim.analog.Diode;
 import eu.teovidal.siliciumcraft.sim.analog.Inductor;
 import eu.teovidal.siliciumcraft.sim.analog.MnaSolver;
+import eu.teovidal.siliciumcraft.sim.analog.LinearRegulator;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
+import eu.teovidal.siliciumcraft.sim.analog.OpAmp;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
@@ -114,7 +116,9 @@ final class TestFixture {
                 case CurrentSource source -> throw unsupported(i);
                 case Inductor inductor -> throw unsupported(i);
                 case Transformer transformer -> throw unsupported(i);
-                // Ni relais ni tubes dans une puce : le banc n'invente que des portes à transistors.
+                // Ni relais, ni tubes, ni circuits intégrés : le banc n'invente que des portes à transistors.
+                case LinearRegulator regulator -> throw notATransistor(i);
+                case OpAmp amplifier -> throw notATransistor(i);
                 case Relay relay -> throw notATransistor(i);
                 case Triode triode -> throw notATransistor(i);
                 case VacuumDiode diode -> throw notATransistor(i);

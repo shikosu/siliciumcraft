@@ -1,7 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
 /**
- * Composant non linéaire (diode, transistors) : son courant n'est pas
+ * Composant non linéaire (diode, transistors, régulateur, AOP) : son courant n'est pas
  * proportionnel à sa tension, il ne peut donc pas s'écrire tel quel dans
  * {@code G·x = b}.
  *
@@ -15,7 +15,7 @@ package eu.teovidal.siliciumcraft.sim.analog;
  * {@link #linearize} renvoie un nouveau record.
  */
 public sealed interface NonlinearComponent extends Component permits Diode, Mosfet, Bjt, Triode,
-        VacuumDiode, Zener {
+        VacuumDiode, Zener, LinearRegulator, OpAmp {
 
     /**
      * Calcule le composant linéarisé autour de la solution qui vient d'être trouvée.
