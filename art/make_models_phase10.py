@@ -423,9 +423,10 @@ def reel_winder(lit):
 
 # ------------------------------------------------------------------- écriture
 
-def line_blocks():
-    builders = {"screen_printer": screen_printer, "pick_and_place": pick_and_place,
-                "reflow_oven": reflow_oven, "depaneler": depaneler}
+def line_blocks(builders=None):
+    """Machines de ligne ; `builders` permet aux phases suivantes d'ajouter les leurs."""
+    builders = builders or {"screen_printer": screen_printer, "pick_and_place": pick_and_place,
+                            "reflow_oven": reflow_oven, "depaneler": depaneler}
     for name, build in builders.items():
         count = PARTS[name]
         for part in range(count):

@@ -7,16 +7,19 @@ import eu.teovidal.siliciumcraft.menu.AssemblyMenu;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
 /** Écran des machines de la ligne de montage : sélecteur Manuel / Distance, ordre, état et matières. */
@@ -32,6 +35,8 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
     private static final int MODE_WIDTH = 72;
     private static final int CYCLE_X = 84;
     private static final int CYCLE_WIDTH = 48;
+    private static final int CHIPS_X = 136;
+    private static final int CHIPS_WIDTH = 32;
     private static final int TEMPERATURE_Y = BUTTON_Y + 3;
     private static final int STATUS_Y = 57;
     private static final int LINE_HEIGHT = 10;
@@ -41,15 +46,17 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
     private final PartsPanel parts;
     private Button mode;
     private Button cycle;
+    /** Boîtier des petites puces ; {@code null} pour les machines qui n'ont pas ce réglage. */
+    @Nullable
+    private Button smallChips;
 
     public AssemblyScreen(AssemblyMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = AssemblyMenu.WIDTH;
         this.imageHeight = menu.height();
         this.inventoryLabelY = menu.playerInventoryY() - 11;
-        this.parts = new PartsPanel(menu::required, menu::owned,
-                () -> menu.isFollowingOwnPlan() ? menu.slots.get(AssemblyKind.FIRST_SUPPLY_SLOT).getItem()
-                        : ItemStack.EMPTY);
+        this.parts = new PartsPanel(menu::required, menu::owned, menu::planStack, menu::share,
+                menu.kind().chipBox());
     }
 
     @Override
@@ -64,6 +71,9 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
                 .bounds(leftPos + MARGIN, topPos + BUTTON_Y, MODE_WIDTH, BUTTON_HEIGHT).build());
         cycle = addRenderableWidget(Button.builder(Component.empty(), button -> press(AssemblyMenu.BUTTON_CYCLE))
                 .bounds(leftPos + CYCLE_X, topPos + BUTTON_Y, CYCLE_WIDTH, BUTTON_HEIGHT).build());
+        smallChips = menu.kind() != AssemblyKind.PICK_AND_PLACE ? null : addRenderableWidget(
+                Button.builder(Component.empty(), button -> press(AssemblyMenu.BUTTON_SMALL_CHIPS))
+                        .bounds(leftPos + CHIPS_X, topPos + BUTTON_Y, CHIPS_WIDTH, BUTTON_HEIGHT).build());
         containerTick();
     }
 
@@ -76,9 +86,15 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
     protected void containerTick() {
         super.containerTick();
         mode.setMessage(Component.translatable(CONTROL + (menu.isRemote() ? "remote" : "manual")));
-        cycle.setMessage(Component.translatable(menu.kind() != AssemblyKind.REFLOW_OVEN ? CONTROL + "cycle"
+        cycle.setMessage(Component.translatable(!menu.kind().isHeated() ? CONTROL + "cycle"
                 : KEY + (menu.isSwitchedOn() ? "switch_off" : "switch_on")));
         cycle.active = !menu.isRemote();
+        if (smallChips != null) {
+            ChipPackage box = menu.isLeavingSmallChips() ? ChipPackage.DIP : ChipPackage.QFP;
+            smallChips.setMessage(Component.literal(box.name()));
+            smallChips.setTooltip(Tooltip.create(
+                    Component.translatable(KEY + "small_chips." + box.name().toLowerCase(Locale.ROOT))));
+        }
     }
 
     /** @return le volet des composants ; vide quand il n'est pas affiché */
@@ -117,7 +133,7 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
             graphics.drawString(font, lines.get(i), MARGIN, STATUS_Y + i * LINE_HEIGHT,
                     status.isFault() ? WindowStyle.ERROR_TEXT : WindowStyle.TEXT, false);
         }
-        if (menu.kind() == AssemblyKind.REFLOW_OVEN) {
+        if (menu.kind().isHeated()) {
             String temperature = menu.temperatureC() + " °C";
             graphics.drawString(font, temperature, imageWidth - MARGIN - font.width(temperature), TEMPERATURE_Y,
                     WindowStyle.TEXT, false);

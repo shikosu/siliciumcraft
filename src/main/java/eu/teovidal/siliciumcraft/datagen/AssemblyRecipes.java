@@ -20,6 +20,7 @@ import net.neoforged.neoforge.common.Tags;
 abstract class AssemblyRecipes extends RecipeProvider {
 
     private static final int PASTE_PER_CRAFT = 8;
+    private static final int BARS_PER_CRAFT = 16;
     private static final int REELS_PER_CRAFT = 4;
     private static final int CABLES_PER_CRAFT = 8;
     private static final int PASTE_NUGGETS = 4;
@@ -46,6 +47,15 @@ abstract class AssemblyRecipes extends RecipeProvider {
                 .requires(ModItems.COPPER_WIRE)
                 .requires(Tags.Items.SLIMEBALLS)
                 .unlockedBy("has_screen_printer", has(ModItems.SCREEN_PRINTER))
+                .save(output);
+
+        // Le même alliage que la pâte, sans flux, coulé en barres.
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.SOLDER_BAR, BARS_PER_CRAFT)
+                .pattern("III")
+                .pattern(" W ")
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('W', ModItems.COPPER_WIRE)
+                .unlockedBy("has_wave_solderer", has(ModItems.WAVE_SOLDERER))
                 .save(output);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.EMPTY_REEL, REELS_PER_CRAFT)
@@ -113,6 +123,32 @@ abstract class AssemblyRecipes extends RecipeProvider {
                 .define('V', ModItems.CONVEYOR)
                 .define('F', Items.BLAST_FURNACE)
                 .define('M', ModItems.CONVEYOR_MOTOR)
+                .define('I', Tags.Items.INGOTS_IRON)
+                .unlockedBy("has_conveyor_motor", has(ModItems.CONVEYOR_MOTOR))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.INSERTER)
+                .pattern("GAG")
+                .pattern("HCH")
+                .pattern("VIV")
+                .define('G', Tags.Items.GLASS_PANES)
+                .define('A', ModItems.ROBOTIC_ARM) // la pince
+                .define('H', Items.HOPPER) // magasins
+                .define('C', ModItems.CHIP)
+                .define('V', ModItems.CONVEYOR)
+                .define('I', Tags.Items.INGOTS_IRON)
+                .unlockedBy("has_robotic_arm", has(ModItems.ROBOTIC_ARM))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.WAVE_SOLDERER)
+                .pattern("CTC")
+                .pattern("VBV")
+                .pattern("IMI")
+                .define('C', ModItems.POWER_CABLE) // résistances
+                .define('T', transistor) // thermostat
+                .define('V', ModItems.CONVEYOR)
+                .define('B', Items.CAULDRON) // bain de soudure
+                .define('M', ModItems.CONVEYOR_MOTOR) // pompe de la vague
                 .define('I', Tags.Items.INGOTS_IRON)
                 .unlockedBy("has_conveyor_motor", has(ModItems.CONVEYOR_MOTOR))
                 .save(output);

@@ -3,9 +3,11 @@ package eu.teovidal.siliciumcraft.fabrication;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipe.Input;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.registries.DeferredItem;
 
 /**
  * Fiche d'une machine de la ligne de montage, pour un livre de recettes. Tout y dépend du plan du joueur : les
@@ -27,6 +29,8 @@ public record AssemblyRecipe(AssemblyKind kind, List<Input> inputs, List<ItemSta
         List<ItemStack> plans = List.of(ModItems.SCHEMATIC_PLAN.toStack(), ModItems.LOGIC_PLAN.toStack());
         List<ItemStack> reels = MachineRecipes.all().stream().flatMap(recipe -> recipe.results().stream())
                 .filter(stack -> stack.is(ModItems.COMPONENT_REEL.get())).toList();
+        List<ItemStack> throughHole = ModItems.components().stream()
+                .filter(item -> Mounting.isThroughHole(item.getId().getPath())).map(DeferredItem::toStack).toList();
         return List.of(
                 recipe(AssemblyKind.SCREEN_PRINTER, List.of(used(ModItems.DRILLED_PANEL.toStack()),
                                 used(ModItems.SOLDER_PASTE.toStack()),
@@ -37,7 +41,16 @@ public record AssemblyRecipe(AssemblyKind kind, List<Input> inputs, List<ItemSta
                         ModItems.POPULATED_PANEL.toStack(), ModItems.EMPTY_REEL.toStack()),
                 recipe(AssemblyKind.REFLOW_OVEN, List.of(used(ModItems.POPULATED_PANEL.toStack())),
                         ModItems.ASSEMBLED_PANEL.toStack()),
-                recipe(AssemblyKind.DEPANELER, List.of(used(ModItems.ASSEMBLED_PANEL.toStack())),
+                recipe(AssemblyKind.INSERTER, List.of(
+                                new Input(List.of(ModItems.ASSEMBLED_PANEL.toStack(), ModItems.DRILLED_PANEL.toStack()),
+                                        false),
+                                new Input(plans, true), new Input(throughHole, false)),
+                        ModItems.INSERTED_PANEL.toStack()),
+                recipe(AssemblyKind.WAVE_SOLDERER, List.of(used(ModItems.INSERTED_PANEL.toStack()),
+                                used(ModItems.SOLDER_BAR.toStack())),
+                        ModItems.WAVE_SOLDERED_PANEL.toStack()),
+                recipe(AssemblyKind.DEPANELER, List.of(new Input(List.of(ModItems.ASSEMBLED_PANEL.toStack(),
+                                ModItems.WAVE_SOLDERED_PANEL.toStack()), false)),
                         ModItems.PCB.toStack()));
     }
 

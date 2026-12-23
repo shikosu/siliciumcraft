@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.client.screen;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 
 import eu.teovidal.siliciumcraft.block.MachineKind;
@@ -41,7 +42,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
         this.imageHeight = menu.height();
         this.inventoryLabelY = menu.playerInventoryY() - 11;
         this.parts = new PartsPanel(menu::required, menu::owned,
-                () -> menu.slots.get(MachineKind.SECOND_SLOT).getItem());
+                () -> menu.slots.get(MachineKind.SECOND_SLOT).getItem(), UnaryOperator.identity(), null);
     }
 
     @Override

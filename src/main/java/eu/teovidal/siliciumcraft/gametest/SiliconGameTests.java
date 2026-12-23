@@ -443,11 +443,11 @@ public final class SiliconGameTests {
 
     // ---- Puces sur une carte ----
 
-    private static final GateModel NOT = new GateModel(new UUID(0, 10), "NOT", GateType.NOT, 1,
+    static final GateModel NOT = new GateModel(new UUID(0, 10), "NOT", GateType.NOT, 1,
             GateSpecs.combinational(10_000, 0, 0, 50), new Bom(Map.of("nmos", 1, "pmos", 1)));
 
     /** La puce de l'inverseur, telle que la donne le testeur. */
-    private static ItemStack chip(long delayPs, Lithography tier) {
+    static ItemStack chip(long delayPs, Lithography tier) {
         LogicDesign design = design(delayPs);
         ItemStack stack = ModItems.CHIP.toStack();
         stack.set(ModDataComponents.LOGIC, design);

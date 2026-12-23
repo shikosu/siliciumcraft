@@ -4,12 +4,14 @@ import eu.teovidal.siliciumcraft.fabrication.Plan;
 import eu.teovidal.siliciumcraft.menu.PartsData;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -40,6 +42,9 @@ final class PartsPanel {
     private final IntUnaryOperator required;
     private final IntUnaryOperator owned;
     private final Supplier<ItemStack> planStack;
+    private final UnaryOperator<PartsList> share;
+    @Nullable
+    private final ChipPackage chipBox;
     /** Plan posé, lu une fois ; {@code null} sans plan. */
     @Nullable
     private Plan plan;
@@ -47,12 +52,17 @@ final class PartsPanel {
     /**
      * @param required  pièces demandées, par ligne de {@link PartsData}
      * @param owned     pièces détenues, par ligne
-     * @param planStack le plan suivi, s'il est posé dans la machine : il donne le nom des puces
+     * @param planStack le plan suivi, s'il est dans la machine : il donne le nom des puces
+     * @param share     la part de ce plan que monte la machine
+     * @param chipBox   le seul boîtier de puce qu'elle accepte ; {@code null} si tous conviennent
      */
-    PartsPanel(IntUnaryOperator required, IntUnaryOperator owned, Supplier<ItemStack> planStack) {
+    PartsPanel(IntUnaryOperator required, IntUnaryOperator owned, Supplier<ItemStack> planStack,
+               UnaryOperator<PartsList> share, @Nullable ChipPackage chipBox) {
         this.required = required;
         this.owned = owned;
         this.planStack = planStack;
+        this.share = share;
+        this.chipBox = chipBox;
     }
 
     /** @return la place du volet, à droite de cette fenêtre ; vide quand il n'est pas affiché */
@@ -97,12 +107,17 @@ final class PartsPanel {
         int kinds = ModItems.components().size();
         for (int i = 0; i < PartsData.lines(); i++) {
             if (required.applyAsInt(i) > 0) {
+                if (i == kinds && chipBox != null) {
+                    lines.add(new Line(Component.translatable("screen.siliciumcraft.assembly.chips_in",
+                            chipBox.name()), "", false));
+                }
                 lines.add(new Line(i < kinds ? kindName(ModItems.components().get(i).getId().getPath())
                         : chipName(i - kinds), owned.applyAsInt(i), required.applyAsInt(i)));
             }
         }
-        if (plan != null && plan.parts() != null && plan.parts().chips().size() > PartsData.MAX_CHIP_LINES) {
-            int hidden = plan.parts().chips().size() - PartsData.MAX_CHIP_LINES;
+        List<PartsList.Chips> chips = chips();
+        if (chips.size() > PartsData.MAX_CHIP_LINES) {
+            int hidden = chips.size() - PartsData.MAX_CHIP_LINES;
             lines.add(new Line(Component.translatable("screen.siliciumcraft.machine.more_chips"), "+" + hidden, false));
         }
         return lines;
@@ -117,11 +132,17 @@ final class PartsPanel {
                 : ModItems.forComponent(kindId).map(Item::getDescription).orElse(Component.literal(kindId));
     }
 
+    /** @return les puces que monte la machine, dans l'ordre du serveur ; aucune si le plan n'est pas là */
+    private List<PartsList.Chips> chips() {
+        return plan == null || plan.parts() == null ? List.of() : share.apply(plan.parts()).chips();
+    }
+
     private Component chipName(int index) {
-        if (plan == null || plan.parts() == null || index >= plan.parts().chips().size()) {
+        List<PartsList.Chips> chips = chips();
+        if (index >= chips.size()) {
             return ModItems.CHIP.get().getDescription(); // plan pas encore arrivé, ou resté au poste
         }
-        PartsList.Chips chip = plan.parts().chips().get(index);
+        PartsList.Chips chip = chips.get(index);
         return Component.literal(chip.name() + " " + chip.key().tier().name());
     }
 }

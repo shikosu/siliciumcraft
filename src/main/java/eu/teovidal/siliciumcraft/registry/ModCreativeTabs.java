@@ -117,12 +117,15 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SCREEN_PRINTER);
                         output.accept(ModItems.PICK_AND_PLACE);
                         output.accept(ModItems.REFLOW_OVEN);
+                        output.accept(ModItems.INSERTER);
+                        output.accept(ModItems.WAVE_SOLDERER);
                         output.accept(ModItems.DEPANELER);
                         output.accept(ModItems.SUPERVISION_STATION);
                         output.accept(ModItems.NETWORK_CABLE);
                         output.accept(ModItems.LAMINATE_PANEL);
                         output.accept(ModItems.COPPER_CLAD_PANEL);
                         output.accept(ModItems.SOLDER_PASTE);
+                        output.accept(ModItems.SOLDER_BAR);
                         output.accept(ModItems.EMPTY_REEL);
                         // Bobines pleines, pour le mode créatif : une par composant monté en surface.
                         ModItems.components().stream()

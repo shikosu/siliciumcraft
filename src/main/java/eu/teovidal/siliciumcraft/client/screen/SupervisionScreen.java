@@ -147,6 +147,7 @@ public class SupervisionScreen extends AbstractContainerScreen<SupervisionMenu> 
                 MachineLine line = machines().get(scroll + row);
                 graphics.renderComponentTooltip(font, List.of(line.icon().getHoverName(), line.report()), mouseX,
                         mouseY);
+                break; // isHovering déborde d'un pixel : au bord, deux lignes voisines répondraient
             }
         }
     }

@@ -95,7 +95,7 @@ Conception et ordre des livraisons : `14-INDUSTRIE.md`.
 
 - [x] Livraison 1 : convoyeur, moteur, aiguillage, capteur, bras robotisé, connecteur de signal
 - [x] Livraison 2 : montage des cartes et poste de supervision
-- [ ] Livraison 3 : composants traversants, soudure à la vague
+- [x] Livraison 3 : composants traversants, soudure à la vague
 - [ ] Livraison 4 : circuits nus en continu
 - [ ] Livraison 5 : composants en masse
 - [ ] Livraison 6 : semi-conducteurs par lots

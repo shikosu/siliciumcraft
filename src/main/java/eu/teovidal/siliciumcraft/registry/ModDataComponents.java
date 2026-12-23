@@ -126,6 +126,12 @@ public final class ModDataComponents {
                     .persistent(Codec.intRange(1, PanelLayout.MAX_BOARDS))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** Présent et vrai sur un panneau dont les puces de 40 broches au plus, en DIP, attendent l'inséreuse. */
+    public static final Supplier<DataComponentType<Boolean>> SMALL_CHIPS_IN_DIP =
+            COMPONENTS.registerComponentType("small_chips_in_dip", builder -> builder
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL));
+
     /** Composants enroulés sur une bobine. */
     public static final Supplier<DataComponentType<ReelContent>> REEL =
             COMPONENTS.registerComponentType("reel", builder -> builder

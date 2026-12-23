@@ -30,9 +30,10 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
 
     private static final ModelResourceLocation SQUEEGEE = part("screen_printer_squeegee");
     private static final ModelResourceLocation HEAD = part("pick_and_place_head");
+    private static final ModelResourceLocation INSERTER_HEAD = part("inserter_head");
     private static final ModelResourceLocation SAW = part("depaneler_saw");
     /** Modèles à charger en plus de ceux des blocs. */
-    static final List<ModelResourceLocation> PARTS = List.of(SQUEEGEE, HEAD, SAW);
+    static final List<ModelResourceLocation> PARTS = List.of(SQUEEGEE, HEAD, INSERTER_HEAD, SAW);
 
     private static final double PX = 1.0 / 16.0;
     /** Taille d'un panneau : il tient entre les rails, écartés de 10 pixels. */
@@ -43,12 +44,14 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
     private static final double SQUEEGEE_FRONT_Z = 2.5;
 
     private static final double HEAD_Y = 12.5;
-    /** Descente de la tête quand elle pose. */
+    /** Descente de la tête quand elle pose, puis quand elle insère : ses doigts touchent alors le panneau. */
     private static final double HEAD_DIP = 0.25;
+    private static final double INSERTER_DIP = 1.0;
     private static final double HEAD_MIDDLE_X = -8;
     private static final double HEAD_STROKE_X = 12;
     /** Durée d'un aller de la tête, en ticks. */
     private static final double HEAD_TICKS = 7;
+    private static final double INSERTER_HEAD_TICKS = 12;
 
     private static final double SAW_Y = 11;
     private static final double SAW_STROKE_X = 5;
@@ -93,10 +96,12 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
                 draw(SQUEEGEE, pose, buffers, light, overlay);
             }
             case PICK_AND_PLACE -> {
-                double swing = Math.cos(Math.PI * ticks / HEAD_TICKS); // 1 et −1 : au-dessus des chargeurs
-                pose.translate((HEAD_MIDDLE_X + swing * HEAD_STROKE_X) * PX,
-                        (HEAD_Y - HEAD_DIP * (1 - Math.abs(swing))) * PX, 0);
+                moveHead(pose, ticks / HEAD_TICKS, HEAD_DIP);
                 draw(HEAD, pose, buffers, light, overlay);
+            }
+            case INSERTER -> {
+                moveHead(pose, ticks / INSERTER_HEAD_TICKS, INSERTER_DIP);
+                draw(INSERTER_HEAD, pose, buffers, light, overlay);
             }
             case DEPANELER -> {
                 pose.translate((1 - 2 * work) * SAW_STROKE_X * PX, SAW_Y * PX, 0);
@@ -104,9 +109,16 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
                         (float) (SAW_AXIS_X * PX), (float) (SAW_AXIS_Y * PX), 0);
                 draw(SAW, pose, buffers, light, overlay);
             }
-            case REFLOW_OVEN -> { }
+            case REFLOW_OVEN, WAVE_SOLDERER -> { }
         }
         pose.popPose();
+    }
+
+    /** @param strokes nombre d'allers depuis le début */
+    private static void moveHead(PoseStack pose, double strokes, double dip) {
+        double swing = Math.cos(Math.PI * strokes); // 1 et −1 : au-dessus des chargeurs
+        pose.translate((HEAD_MIDDLE_X + swing * HEAD_STROKE_X) * PX,
+                (HEAD_Y - dip * (1 - Math.abs(swing))) * PX, 0);
     }
 
     private void draw(ModelResourceLocation model, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {

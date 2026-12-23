@@ -13,14 +13,19 @@ import eu.teovidal.siliciumcraft.block.industry.SupervisionStationBlockEntity;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.ReelContent;
+import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.item.ComponentReelItem;
 import eu.teovidal.siliciumcraft.menu.AssemblyMenu;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -47,6 +52,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /** Ligne de montage : panneaux, sérigraphe, placeuse, four, dépaneleuse et poste de supervision. */
@@ -372,18 +378,304 @@ public final class AssemblyGameTests {
                 .thenSucceed();
     }
 
-    /** Un relais a des pattes : la placeuse le dit au lieu d'attendre pour toujours. */
-    @GameTest(template = GridTestKit.EMPTY)
-    public static void thePlacerRefusesThroughHoleParts(GameTestHelper helper) {
-        AssemblyMachineBlockEntity placer = place(helper, AssemblyKind.PICK_AND_PLACE);
-        BoardDesign relays = BoardTestKit.analog(TechnologyGameTests.vibrator());
-        put(placer, 0, marked(ModItems.PASTED_PANEL, relays));
-        put(placer, 1, plan(relays));
-        helper.runAfterDelay(10, () -> {
-            helper.assertValueEqual(placer.status(), AssemblyStatus.THROUGH_HOLE, "état");
-            helper.succeed();
-        });
+    // ---- Composants traversants ------------------------------------------------------------------
+
+    /** Un relais et un buzzer : une pièce traversante, une pièce de surface. */
+    private static BoardDesign mixed() {
+        return BoardTestKit.analog(TechnologyGameTests.vibrator());
     }
+
+    /** Un relais seul : rien à monter en surface. */
+    private static BoardDesign relayOnly() {
+        return BoardTestKit.analog(BoardTestKit.schematic("RELAIS", "RELAY", BoardTestKit.wired(new ArrayList<>(),
+                "relay", "K1", Map.of(), "B", "0", "VCC", "B", "-")));
+    }
+
+    /** Panneau garni : il porte son plan entier, comme à la sortie de la placeuse. */
+    private static ItemStack carrying(ItemLike item, BoardDesign design) {
+        ItemStack stack = marked(item, design);
+        BoardStacks.write(stack, design);
+        return stack;
+    }
+
+    /** La placeuse ne pose que sa part ; le panneau, soudé en surface, doit passer par l'inséreuse et la vague. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)
+    public static void thePlacerLeavesThroughHoleParts(GameTestHelper helper) {
+        AssemblyMachineBlockEntity placer = place(helper, AssemblyKind.PICK_AND_PLACE, new BlockPos(3, 2, Z), 24);
+        AssemblyMachineBlockEntity depaneler = place(helper, AssemblyKind.DEPANELER, new BlockPos(9, 2, Z), 24);
+        put(placer, 0, marked(ModItems.PASTED_PANEL, mixed()));
+        put(placer, 1, plan(mixed()));
+        put(placer, 2, reel(ModItems.BUZZER, 10));
+        put(depaneler, 0, carrying(ModItems.ASSEMBLED_PANEL, mixed()));
+        helper.assertValueEqual(placer.requiredComponents(), Map.of("buzzer", BOARDS), "part de la placeuse");
+        helper.assertTrue(!AssemblyKind.PICK_AND_PLACE.accepts(2, ModItems.RELAY.toStack()), "relais refusé");
+        helper.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(depaneler.status(), AssemblyStatus.THROUGH_HOLE, "dépaneleuse");
+                    placer.requestCycle();
+                })
+                .thenWaitUntil(() -> assertOutput(helper, placer, ModItems.POPULATED_PANEL, 1))
+                .thenSucceed();
+    }
+
+    /** Elle lit le plan sur le panneau, prend ses pièces en vrac, et attend celles qui manquent. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400)
+    public static void theInserterTakesLooseParts(GameTestHelper helper) {
+        AssemblyMachineBlockEntity inserter = place(helper, AssemblyKind.INSERTER);
+        put(inserter, 0, carrying(ModItems.ASSEMBLED_PANEL, mixed()));
+        put(inserter, 3, ModItems.RELAY.toStack(5));
+        inserter.requestCycle();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(inserter.status(), AssemblyStatus.MISSING_PARTS, "état"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(inserter.requiredComponents(), Map.of("relay", BOARDS), "besoins");
+                    helper.assertValueEqual(inserter.ownedComponents("relay"), 5, "relais posés");
+                    GridTestKit.load(helper, inserter,
+                            inserter.saveCustomOnly(helper.getLevel().registryAccess())); // en plein travail
+                    put(inserter, 5, ModItems.RELAY.toStack(5));
+                })
+                .thenWaitUntil(() -> assertOutput(helper, inserter, ModItems.INSERTED_PANEL, 1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(inserter.items().getStackInSlot(5).getCount(), 2, "relais restants");
+                    helper.assertTrue(BoardStacks.read(output(inserter)).isPresent(), "plan du panneau");
+                })
+                .thenSucceed();
+    }
+
+    /** Une carte de relais seuls saute la pâte et le four ; les autres panneaux percés sont refusés. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)
+    public static void aRelayBoardSkipsTheOven(GameTestHelper helper) {
+        AssemblyMachineBlockEntity inserter = place(helper, AssemblyKind.INSERTER);
+        put(inserter, 0, marked(ModItems.DRILLED_PANEL, mixed()));
+        put(inserter, 1, plan(mixed()));
+        put(inserter, 2, ModItems.RELAY.toStack(BOARDS));
+        helper.startSequence()
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(inserter.status(), AssemblyStatus.SURFACE_PARTS, "état");
+                    put(inserter, 0, marked(ModItems.DRILLED_PANEL, relayOnly()));
+                    put(inserter, 1, plan(relayOnly()));
+                    inserter.requestCycle();
+                })
+                .thenWaitUntil(() -> assertOutput(helper, inserter, ModItems.INSERTED_PANEL, 1))
+                .thenExecute(() -> helper.assertTrue(BoardStacks.read(output(inserter)).isPresent(), "plan écrit"))
+                .thenSucceed();
+    }
+
+    /** Une petite puce va à la placeuse en QFP, ou à l'inséreuse en DIP, selon le réglage de la placeuse. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 500)
+    public static void smallChipsGoWhereThePlacerSays(GameTestHelper helper) {
+        AssemblyMachineBlockEntity placer = place(helper, AssemblyKind.PICK_AND_PLACE, new BlockPos(2, 2, Z), 24);
+        AssemblyMachineBlockEntity inserter = place(helper, AssemblyKind.INSERTER, new BlockPos(8, 2, Z), 24);
+        BoardDesign board = BoardTestKit.chipBoard(SiliconGameTests.NOT, Lithography.T1);
+        ItemStack dip = SiliconGameTests.chip(10_000, Lithography.T1).copyWithCount(2 * BOARDS);
+        SiliconChip chip = dip.get(ModDataComponents.SILICON_CHIP);
+        ItemStack qfp = dip.copy();
+        qfp.set(ModDataComponents.SILICON_CHIP,
+                new SiliconChip(chip.key(), chip.transistors(), chip.pins(), ChipPackage.QFP));
+        helper.assertTrue(AssemblyKind.INSERTER.accepts(2, dip) && !AssemblyKind.INSERTER.accepts(2, qfp)
+                && AssemblyKind.PICK_AND_PLACE.accepts(2, qfp) && !AssemblyKind.PICK_AND_PLACE.accepts(2, dip),
+                "boîtiers acceptés");
+        put(placer, 0, marked(ModItems.PASTED_PANEL, board));
+        put(placer, 1, plan(board));
+        put(inserter, 2, dip);
+        helper.assertValueEqual(placer.requiredChips().size(), 1, "en QFP");
+        placer.toggleSmallChips();
+        helper.assertValueEqual(placer.requiredChips().size(), 0, "en DIP");
+        assertTakes(helper, placer, qfp, false);
+        placer.toggleSmallChips();
+        assertTakes(helper, placer, qfp, true);
+        placer.toggleSmallChips();
+        placer.requestCycle();
+        helper.startSequence()
+                .thenWaitUntil(() -> assertOutput(helper, placer, ModItems.POPULATED_PANEL, 1))
+                .thenExecute(() -> {
+                    put(inserter, 0, output(placer).transmuteCopy(ModItems.ASSEMBLED_PANEL, 1));
+                    placer.toggleSmallChips(); // ne change rien aux panneaux déjà faits
+                    inserter.requestCycle();
+                })
+                .thenWaitUntil(() -> assertOutput(helper, inserter, ModItems.INSERTED_PANEL, 1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(inserter.items().getStackInSlot(2).getCount(), BOARDS, "puces restantes");
+                    put(inserter, inserter.kind().outputSlot(), ItemStack.EMPTY);
+                    put(inserter, 0, carrying(ModItems.ASSEMBLED_PANEL, board)); // ses puces sont déjà en QFP
+                    inserter.requestCycle();
+                })
+                .thenWaitUntil(() -> assertOutput(helper, inserter, ModItems.ASSEMBLED_PANEL, 1))
+                .thenExecute(() -> helper.assertValueEqual(inserter.items().getStackInSlot(2).getCount(), BOARDS,
+                        "puces montées deux fois"))
+                .thenSucceed();
+    }
+
+    /** Le bras recharge le panneau en cours dans son boîtier, même si le réglage a changé depuis. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
+    public static void theCurrentPanelKeepsItsChipPackage(GameTestHelper helper) {
+        AssemblyMachineBlockEntity placer = place(helper, AssemblyKind.PICK_AND_PLACE);
+        BoardDesign board = BoardTestKit.chipBoard(SiliconGameTests.NOT, Lithography.T1);
+        ItemStack qfp = SiliconGameTests.chip(10_000, Lithography.T1).copyWithCount(1);
+        SiliconChip chip = qfp.get(ModDataComponents.SILICON_CHIP);
+        qfp.set(ModDataComponents.SILICON_CHIP,
+                new SiliconChip(chip.key(), chip.transistors(), chip.pins(), ChipPackage.QFP));
+        put(placer, 0, marked(ModItems.PASTED_PANEL, board));
+        put(placer, 1, plan(board));
+        put(placer, 2, qfp);
+        placer.requestCycle();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(placer.ownedChips(chip.key())
+                        - placer.items().getStackInSlot(2).getCount(), 1, "puce posée"))
+                .thenExecute(() -> {
+                    placer.toggleSmallChips();
+                    assertTakes(helper, placer, qfp, true);
+                })
+                .thenSucceed();
+    }
+
+    private static void assertTakes(GameTestHelper helper, AssemblyMachineBlockEntity machine, ItemStack stack,
+                                    boolean expected) {
+        boolean taken = ItemHandlerHelper.insertItem(machine.automation(), stack.copy(), true).isEmpty();
+        helper.assertValueEqual(taken, expected, "prise automatique");
+    }
+
+    /** Un panneau à souder d'une commande arrêtée ne bouche pas la ligne : le bain chauffe pour lui. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
+    public static void theWaveHeatsForAForgottenPanel(GameTestHelper helper) {
+        AssemblyMachineBlockEntity wave = place(helper, AssemblyKind.WAVE_SOLDERER);
+        helper.setBlock(ENTRY.below(), ModBlocks.NETWORK_CABLE.get());
+        SupervisionStationBlockEntity station = station(helper, ENTRY.below().west());
+        wave.toggleRemote();
+        station.items().setStackInSlot(0, plan(BoardTestKit.inverter()));
+        station.toggle(0);
+        helper.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    helper.assertTrue(wave.temperatureC() < 25, "chauffe pour rien : " + wave.temperatureC());
+                    put(wave, 0, carrying(ModItems.INSERTED_PANEL, mixed()));
+                    put(wave, 1, ModItems.SOLDER_BAR.toStack());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(wave.temperatureC() > 30, "reste froide"))
+                .thenExecute(() -> helper.assertValueEqual(wave.status(), AssemblyStatus.HEATING, "état"))
+                .thenSucceed();
+    }
+
+    /** Une barre par panneau à souder ; sans soudure, il attend ; sans pattes, il passe même à froid. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 900)
+    public static void theWaveUsesOneBarPerPanel(GameTestHelper helper) {
+        AssemblyMachineBlockEntity cold = place(helper, AssemblyKind.WAVE_SOLDERER, new BlockPos(2, 2, Z), 48);
+        AssemblyMachineBlockEntity hot = place(helper, AssemblyKind.WAVE_SOLDERER, new BlockPos(9, 2, Z), 48);
+        put(cold, 0, carrying(ModItems.ASSEMBLED_PANEL, BoardTestKit.inverter()));
+        put(cold, 1, ModItems.SOLDER_BAR.toStack());
+        put(hot, 0, carrying(ModItems.INSERTED_PANEL, mixed()).copyWithCount(3));
+        put(hot, 1, ModItems.SOLDER_BAR.toStack(2));
+        preheat(helper, hot);
+        cold.requestCycle();
+        hot.requestCycle();
+        helper.startSequence()
+                .thenWaitUntil(() -> assertOutput(helper, hot, ModItems.WAVE_SOLDERED_PANEL, 2))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(hot.status(), AssemblyStatus.NO_SOLDER, "état");
+                    helper.assertValueEqual(hot.items().getStackInSlot(0).getCount(), 1, "panneau en attente");
+                    helper.assertValueEqual(cold.items().getStackInSlot(1).getCount(), 1, "barre gâchée");
+                    assertOutput(helper, cold, ModItems.ASSEMBLED_PANEL, 1);
+                })
+                .thenSucceed();
+    }
+
+    /** Cassée en plein travail, la machine à vague rend le panneau et la barre qu'il avait prise. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void aBrokenWaveGivesTheBarBack(GameTestHelper helper) {
+        AssemblyMachineBlockEntity wave = place(helper, AssemblyKind.WAVE_SOLDERER);
+        put(wave, 0, carrying(ModItems.INSERTED_PANEL, mixed()));
+        put(wave, 1, ModItems.SOLDER_BAR.toStack(3));
+        preheat(helper, wave);
+        wave.requestCycle();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(wave.panels(0).size(), 1, "panneau dans le bain"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(wave.items().getStackInSlot(1).getCount(), 2, "barre prise");
+                    helper.getLevel().destroyBlock(helper.absolutePos(ENTRY), true);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(dropped(helper, ENTRY, ModItems.SOLDER_BAR.get()), 3, "barres rendues");
+                    helper.assertValueEqual(dropped(helper, ENTRY, ModItems.INSERTED_PANEL.get()), 1, "panneaux");
+                    discardDrops(helper, ENTRY);
+                })
+                .thenSucceed();
+    }
+
+    /** Ligne complète sous les ordres du poste : la même fait une carte à relais, puis une carte sans pattes. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 3000)
+    public static void oneLineMakesBothKindsOfBoards(GameTestHelper helper) {
+        AssemblyMachineBlockEntity printer = place(helper, AssemblyKind.SCREEN_PRINTER, new BlockPos(1, 2, Z), 24);
+        AssemblyMachineBlockEntity placer = place(helper, AssemblyKind.PICK_AND_PLACE, new BlockPos(2, 2, Z), 24);
+        AssemblyMachineBlockEntity oven = place(helper, AssemblyKind.REFLOW_OVEN, new BlockPos(4, 2, Z), 48);
+        AssemblyMachineBlockEntity inserter = place(helper, AssemblyKind.INSERTER, new BlockPos(7, 2, Z), 24);
+        AssemblyMachineBlockEntity wave = place(helper, AssemblyKind.WAVE_SOLDERER, new BlockPos(9, 2, Z), 48);
+        AssemblyMachineBlockEntity depaneler = place(helper, AssemblyKind.DEPANELER, new BlockPos(12, 2, Z), 24);
+        ChestBlockEntity out = IndustryTestKit.chest(helper, new BlockPos(13, 2, Z));
+        for (int x = 1; x <= 12; x++) {
+            helper.setBlock(new BlockPos(x, 1, Z), ModBlocks.NETWORK_CABLE.get());
+        }
+        SupervisionStationBlockEntity station = station(helper, new BlockPos(0, 1, Z));
+        preheat(helper, oven);
+        preheat(helper, wave);
+        put(printer, 0, marked(ModItems.DRILLED_PANEL, mixed()));
+        put(printer, 1, ModItems.SOLDER_PASTE.toStack(6));
+        put(printer, 2, marked(ModItems.STENCIL, mixed()));
+        put(printer, 3, marked(ModItems.STENCIL, BoardTestKit.inverter()));
+        put(placer, 2, reel(ModItems.BUZZER, 100));
+        put(placer, 3, reel(ModItems.NMOS, 100));
+        put(placer, 4, reel(ModItems.PMOS, 100));
+        put(inserter, 2, ModItems.RELAY.toStack(20));
+        put(wave, 1, ModItems.SOLDER_BAR.toStack(4));
+        for (AssemblyMachineBlockEntity machine : List.of(printer, placer, oven, inserter, wave, depaneler)) {
+            machine.toggleRemote();
+        }
+        station.items().setStackInSlot(0, plan(mixed()));
+        station.items().setStackInSlot(1, plan(BoardTestKit.inverter()));
+        station.toggle(0);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(out.countItem(ModItems.PCB.get()), BOARDS,
+                        "cartes à relais, inséreuse " + inserter.status() + ", vague " + wave.status()
+                                + ", dépaneleuse " + depaneler.status()))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(wave.items().getStackInSlot(1).getCount(), 3, "barres");
+                    helper.assertValueEqual(inserter.items().getStackInSlot(2).getCount(), 12, "relais");
+                    put(printer, 0, marked(ModItems.DRILLED_PANEL, BoardTestKit.inverter()));
+                    station.toggle(1);
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(out.countItem(ModItems.PCB.get()), 2 * BOARDS,
+                        "cartes sans pattes, vague " + wave.status()))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(wave.items().getStackInSlot(1).getCount(), 3, "barre pour rien");
+                    helper.assertTrue(station.order(0).isDone() && station.order(1).isDone(), "commandes finies");
+                })
+                .thenSucceed();
+    }
+
+    /** Pour une carte de relais seuls, la ligne commence à l'inséreuse : c'est elle que le poste arrête. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 500)
+    public static void theStationCountsFromTheInserter(GameTestHelper helper) {
+        AssemblyMachineBlockEntity inserter = place(helper, AssemblyKind.INSERTER);
+        helper.setBlock(ENTRY.below(), ModBlocks.NETWORK_CABLE.get());
+        SupervisionStationBlockEntity station = station(helper, ENTRY.below().west());
+        put(inserter, 0, marked(ModItems.DRILLED_PANEL, relayOnly()).copyWithCount(3));
+        put(inserter, 2, ModItems.RELAY.toStack(64));
+        inserter.toggleRemote();
+        station.items().setStackInSlot(0, plan(relayOnly()));
+        station.toggle(0);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertOutput(helper, inserter, ModItems.INSERTED_PANEL, 1))
+                .thenIdle(80)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(station.order(0).started(), BOARDS, "cartes lancées");
+                    helper.assertValueEqual(inserter.items().getStackInSlot(0).getCount(), 2, "panneaux gardés");
+                })
+                .thenSucceed();
+    }
+
+    // ---- Suite de la ligne -----------------------------------------------------------------------
 
     /** Un bras ne charge que ce que demandent les plans, et laisse de la place à chaque composant. */
     @GameTest(template = GridTestKit.EMPTY)

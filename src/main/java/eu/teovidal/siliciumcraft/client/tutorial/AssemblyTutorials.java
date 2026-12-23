@@ -10,7 +10,7 @@ import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.item.ComponentReelItem;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModItems;
-import eu.teovidal.siliciumcraft.sim.industry.ReflowHeater;
+import eu.teovidal.siliciumcraft.sim.industry.SolderHeater;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
@@ -64,6 +64,10 @@ final class AssemblyTutorials {
                         AssemblyTutorials::pickAndPlace),
                 machine(AssemblyKind.REFLOW_OVEN, "Melting the solder", "Fondre la soudure",
                         AssemblyTutorials::reflowOven),
+                machine(AssemblyKind.INSERTER, "Inserting through-hole parts", "Insérer les composants traversants",
+                        AssemblyTutorials::inserter),
+                machine(AssemblyKind.WAVE_SOLDERER, "Soldering on a wave", "Souder à la vague",
+                        AssemblyTutorials::waveSolderer),
                 machine(AssemblyKind.DEPANELER, "Cutting the boards apart", "Séparer les cartes",
                         AssemblyTutorials::depaneler),
                 new Tutorial("supervision_station", TutorialTopic.INDUSTRY,
@@ -204,9 +208,10 @@ final class AssemblyTutorials {
                 });
         Shown cards = d.ride(ModItems.PCB.toStack(8), depaneler, end);
         d.tip(d.top(end),
-                "Relays, transformers, tubes and DIP chips have legs: this line refuses them. Solder them by hand.",
-                "Relais, transformateurs, tubes et puces DIP ont des pattes : cette ligne les refuse. "
-                        + "Soudez-les à la main.");
+                "Relays, transformers, tubes or DIP chips? Add an inserter and a wave soldering machine before the "
+                        + "depaneler.",
+                "Des relais, transformateurs, tubes ou puces DIP ? Ajoutez une inséreuse et une machine à vague "
+                        + "avant la dépaneleuse.");
         d.stop(cards);
     }
 
@@ -268,8 +273,9 @@ final class AssemblyTutorials {
                     d.insert(ComponentReelItem.of(new ReelContent(ModItems.NMOS.get(), ReelContent.CAPACITY)), entry);
                 });
         d.say(d.face(entry, Direction.NORTH),
-                "Chips go in as they are, without a reel, but only in a QFP package.",
-                "Les puces se mettent telles quelles, sans bobine, mais seulement en boîtier QFP.");
+                "QFP chips go in as they are, without a reel. With its button on DIP, it leaves small chips"
+                        + " to the inserter.",
+                "Les puces QFP se mettent sans bobine. Bouton sur DIP, elle laisse les petites puces à l'inséreuse.");
         pass(d, AssemblyKind.PICK_AND_PLACE, ModItems.PASTED_PANEL.toStack(), ModItems.POPULATED_PANEL.toStack(),
                 WORK_TICKS);
         d.say(d.top(entry.west()),
@@ -295,7 +301,7 @@ final class AssemblyTutorials {
         d.say(d.top(middle),
                 "It heats up first, for about one minute. Solder melts at %s\u00a0°C.",
                 "Il chauffe d'abord, environ une minute. La soudure fond à %s\u00a0°C.",
-                (int) ReflowHeater.MELTING_C);
+                (int) SolderHeater.MELTING_C);
         for (BlockPos cell : cells) {
             d.light(cell, true);
         }
@@ -307,6 +313,61 @@ final class AssemblyTutorials {
         d.tip(d.top(entry),
                 "If it cools down, the belt inside stops and the panels wait. Nothing burns, nothing is lost.",
                 "S'il refroidit, son tapis s'arrête et les panneaux attendent. Rien ne brûle, rien n'est perdu.");
+    }
+
+    private static void inserter(Director d) {
+        BlockPos entry = open(d, AssemblyKind.INSERTER,
+                "Relays, transformers, tubes and DIP chips have legs. This machine puts them through the holes.",
+                "Relais, transformateurs, tubes et puces DIP ont des pattes. Cette machine les enfile dans les trous.");
+        d.sayDuring(PonderPalette.WHITE, d.top(entry),
+                "They go in loose, without a reel. It reads the plan on the panel itself.",
+                "Ils se mettent en vrac, sans bobine. Elle lit le plan sur le panneau lui-même.",
+                () -> {
+                    d.insert(ModItems.RELAY, entry);
+                    d.insert(ModItems.TRANSFORMER, entry);
+                    d.insert(ModItems.TRIODE, entry);
+                });
+        d.say(d.top(entry.west()),
+                "It comes after the reflow oven: heavy parts would fall off in it.",
+                "Elle vient après le four à refusion : les pièces lourdes y tomberaient.");
+        pass(d, AssemblyKind.INSERTER, ModItems.ASSEMBLED_PANEL.toStack(), ModItems.INSERTED_PANEL.toStack(),
+                WORK_TICKS);
+        d.say(d.top(entry),
+                "A board with relays or tubes only skips the paste and the oven: feed the drilled panel and its plan.",
+                "Une carte de relais ou de tubes seuls se passe de pâte et de four : donnez le panneau percé"
+                        + " et le plan.");
+        d.tip(d.top(entry),
+                "Panels without through-hole parts go through untouched: one line can make both kinds.",
+                "Un panneau sans pièce traversante passe sans être touché : une seule ligne fait les deux sortes.");
+    }
+
+    private static void waveSolderer(Director d) {
+        BlockPos entry = open(d, AssemblyKind.WAVE_SOLDERER,
+                "A pump raises a wave of molten solder. It licks the panel from below and fills every hole.",
+                "Une pompe soulève une vague de soudure fondue. Elle lèche le dessous du panneau et remplit"
+                        + " les trous.");
+        BlockPos middle = entry.west();
+        d.warn(d.top(middle),
+                "Like the oven, it needs %s\u00a0V, on a separate network.",
+                "Comme le four, il lui faut %s\u00a0V, sur un réseau à part.",
+                (int) AssemblyKind.WAVE_SOLDERER.nominalV());
+        d.sayDuring(PonderPalette.WHITE, d.top(entry),
+                "It uses one solder bar per panel.",
+                "Il lui faut une barre de soudure par panneau.",
+                () -> d.insert(ModItems.SOLDER_BAR, entry));
+        d.smoke(middle, ParticleTypes.SMOKE, WORK_TICKS);
+        d.say(d.top(middle),
+                "The bath heats up first, for a bit more than a minute. It stays near %s\u00a0°C.",
+                "Le bain chauffe d'abord, un peu plus d'une minute. Il se tient vers %s\u00a0°C.",
+                (int) SolderHeater.Profile.WAVE.targetC());
+        for (BlockPos cell : cells(d, AssemblyKind.WAVE_SOLDERER, ENTRY_X, 1, ROW_Z)) {
+            d.light(cell, true);
+        }
+        pass(d, AssemblyKind.WAVE_SOLDERER, ModItems.INSERTED_PANEL.toStack(),
+                ModItems.WAVE_SOLDERED_PANEL.toStack(), OVEN_TICKS);
+        d.tip(d.top(entry),
+                "With no solder or no heat, the panels wait. The next stop is the depaneler.",
+                "Sans soudure ou sans chaleur, les panneaux attendent. La suite est la dépaneleuse.");
     }
 
     private static void depaneler(Director d) {

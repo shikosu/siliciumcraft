@@ -122,7 +122,7 @@ class SiliconChipTest {
         assertEquals(PartsList.of(ADDER).discrete(), parts.discrete());
         assertEquals(4 * 5, parts.discreteGates()); // 4 additionneurs complets de 5 portes
         assertEquals(List.of(new PartsList.Chips(new ChipKey(DieReport.of(ADDER).fingerprint(), Lithography.T1),
-                "ADD4_2", 2)), parts.chips());
+                "ADD4_2", 2, DieReport.of(ADDER).pins())), parts.chips());
         assertEquals(DieReport.of(ADDER).transistors() + 2, parts.total());
         assertEquals(Bom.EMPTY, PartsList.of(board(library, "ADD4_2")).discrete());
     }

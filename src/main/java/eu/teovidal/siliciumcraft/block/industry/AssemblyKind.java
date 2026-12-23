@@ -2,8 +2,13 @@ package eu.teovidal.siliciumcraft.block.industry;
 
 import com.mojang.serialization.Codec;
 import eu.teovidal.siliciumcraft.design.SiliconChip;
+import eu.teovidal.siliciumcraft.fabrication.MountedParts;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.Mounting;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
+import javax.annotation.Nullable;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 
@@ -21,16 +26,20 @@ public enum AssemblyKind implements StringRepresentable {
     PICK_AND_PLACE("pick_and_place", 2, 24.0, 240.0, 19, true),
     /** Panneau garni → panneau soudé. */
     REFLOW_OVEN("reflow_oven", 3, 48.0, 600.0, 0, false),
-    /** Panneau soudé → cartes. */
+    /** Panneau soudé en surface + composants traversants. Matières : le plan, puis neuf magasins. */
+    INSERTER("inserter", 2, 24.0, 240.0, 10, false),
+    /** Panneau garni de composants traversants → panneau fini. Matière : la soudure. */
+    WAVE_SOLDERER("wave_solderer", 3, 48.0, 600.0, 1, false),
+    /** Panneau fini → cartes. */
     DEPANELER("depaneler", 1, 24.0, 96.0, 0, false);
 
     /** Cases de la plus longue machine. */
     public static final int MAX_CELLS = 3;
 
     public static final int PANEL_SLOT = 0;
-    /** Pâte à braser, ou plan de la placeuse. */
+    /** Pâte à braser, soudure, ou plan à suivre. */
     public static final int FIRST_SUPPLY_SLOT = 1;
-    /** Premier pochoir, ou premier chargeur. */
+    /** Premier pochoir, premier chargeur ou premier magasin. */
     public static final int SECOND_SUPPLY_SLOT = 2;
 
     public static final Codec<AssemblyKind> CODEC = StringRepresentable.fromEnum(AssemblyKind::values);
@@ -96,13 +105,42 @@ public enum AssemblyKind implements StringRepresentable {
             };
             case PICK_AND_PLACE -> switch (slot) {
                 case PANEL_SLOT -> stack.is(ModItems.PASTED_PANEL.get());
-                case FIRST_SUPPLY_SLOT -> stack.is(ModItems.LOGIC_PLAN.get())
-                        || stack.is(ModItems.SCHEMATIC_PLAN.get());
-                default -> stack.has(ModDataComponents.REEL) || isSurfaceMountChip(stack);
+                case FIRST_SUPPLY_SLOT -> SupervisionStationBlockEntity.isPlan(stack);
+                default -> stack.has(ModDataComponents.REEL) || isChip(stack, chipBox());
             };
             case REFLOW_OVEN -> stack.is(ModItems.POPULATED_PANEL.get());
-            case DEPANELER -> stack.is(ModItems.ASSEMBLED_PANEL.get());
+            case INSERTER -> switch (slot) {
+                // Un panneau percé, sans détour par le four, si tout son plan est traversant.
+                case PANEL_SLOT -> stack.is(ModItems.ASSEMBLED_PANEL.get()) || stack.is(ModItems.DRILLED_PANEL.get());
+                case FIRST_SUPPLY_SLOT -> SupervisionStationBlockEntity.isPlan(stack);
+                default -> Mounting.isThroughHole(MountedParts.componentId(stack)) || isChip(stack, chipBox());
+            };
+            case WAVE_SOLDERER -> slot == PANEL_SLOT
+                    // Un panneau sans composant traversant la traverse sans être soudé.
+                    ? stack.is(ModItems.INSERTED_PANEL.get()) || stack.is(ModItems.ASSEMBLED_PANEL.get())
+                    : stack.is(ModItems.SOLDER_BAR.get());
+            case DEPANELER -> stack.is(ModItems.ASSEMBLED_PANEL.get()) || stack.is(ModItems.WAVE_SOLDERED_PANEL.get());
         };
+    }
+
+    /** @return vrai si la machine chauffe : son ordre est alors « reste allumée », pas « un cycle » */
+    public boolean isHeated() {
+        return this == REFLOW_OVEN || this == WAVE_SOLDERER;
+    }
+
+    /** @return les pièces d'un plan que pose cette machine ; aucune si elle n'en pose pas */
+    public PartsList share(PartsList parts, boolean smallChipsInDip) {
+        return switch (this) {
+            case PICK_AND_PLACE -> Mounting.surface(parts, smallChipsInDip);
+            case INSERTER -> Mounting.throughHole(parts, smallChipsInDip);
+            case SCREEN_PRINTER, REFLOW_OVEN, WAVE_SOLDERER, DEPANELER -> PartsList.EMPTY;
+        };
+    }
+
+    /** @return le boîtier des puces que pose cette machine ; {@code null} si elle n'en pose pas */
+    @Nullable
+    public ChipPackage chipBox() {
+        return this == PICK_AND_PLACE ? ChipPackage.QFP : this == INSERTER ? ChipPackage.DIP : null;
     }
 
     /** @return nombre d'objets que tient un emplacement : une seule bobine par chargeur */
@@ -110,8 +148,8 @@ public enum AssemblyKind implements StringRepresentable {
         return stack.has(ModDataComponents.REEL) ? 1 : stack.getMaxStackSize();
     }
 
-    private static boolean isSurfaceMountChip(ItemStack stack) {
+    private static boolean isChip(ItemStack stack, ChipPackage box) {
         SiliconChip chip = stack.get(ModDataComponents.SILICON_CHIP);
-        return chip != null && !chip.box().isThroughHole();
+        return chip != null && chip.box() == box;
     }
 }

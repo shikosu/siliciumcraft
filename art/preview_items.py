@@ -26,6 +26,7 @@ SHEETS = {
     "items_phase10": ["laminate_panel", "copper_clad_panel", "etched_panel", "drilled_panel", "pasted_panel",
                       "populated_panel", "assembled_panel", "stencil", "solder_paste", "empty_reel",
                       "component_reel", "chip_qfp", "chip", "dip_package", "qfp_package"],
+    "items_phase11": ["assembled_panel", "inserted_panel", "wave_soldered_panel", "solder_bar", "populated_panel"],
 }
 COLUMNS = 5
 ZOOM = 16

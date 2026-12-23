@@ -171,7 +171,8 @@ public final class SurvivalGameTests {
                 ModItems.TRIODE, ModItems.PCB, ModItems.TEST_BENCH, ModItems.DIFFUSION_FURNACE);
         assertOutOfReach(helper, reached, ModItems.CRYSTAL_PULLER, ModItems.WAFER, ModItems.MASK_SET,
                 ModItems.PROCESS_STATION, ModItems.CHIP_TESTER, ModItems.CHIP, ModItems.SCREEN_PRINTER,
-                ModItems.REFLOW_OVEN, ModItems.DEPANELER, ModItems.REEL_WINDER);
+                ModItems.REFLOW_OVEN, ModItems.DEPANELER, ModItems.REEL_WINDER, ModItems.INSERTER,
+                ModItems.WAVE_SOLDERER);
         helper.succeed();
     }
 
@@ -183,7 +184,8 @@ public final class SurvivalGameTests {
                 ModItems.MASK_SET, ModItems.CLEAN_ROOM_FILTER, ModItems.SILICON_SCRAP, ModItems.PASTED_PANEL,
                 ModItems.REFLOW_OVEN, ModItems.DEPANELER, ModItems.COMPONENT_REEL);
         assertOutOfReach(helper, reached, ModItems.EXCIMER_SCANNER, ModItems.ROM_BURNER,
-                ModItems.CERTIFICATION_BENCH, ModItems.PICK_AND_PLACE, ModItems.SUPERVISION_STATION);
+                ModItems.CERTIFICATION_BENCH, ModItems.PICK_AND_PLACE, ModItems.SUPERVISION_STATION,
+                ModItems.INSERTER);
         helper.succeed();
     }
 

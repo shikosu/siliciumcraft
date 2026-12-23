@@ -170,6 +170,8 @@ public final class ModBlocks {
     public static final DeferredBlock<AssemblyMachineBlock> SCREEN_PRINTER = assembly(AssemblyKind.SCREEN_PRINTER);
     public static final DeferredBlock<AssemblyMachineBlock> PICK_AND_PLACE = assembly(AssemblyKind.PICK_AND_PLACE);
     public static final DeferredBlock<AssemblyMachineBlock> REFLOW_OVEN = assembly(AssemblyKind.REFLOW_OVEN);
+    public static final DeferredBlock<AssemblyMachineBlock> INSERTER = assembly(AssemblyKind.INSERTER);
+    public static final DeferredBlock<AssemblyMachineBlock> WAVE_SOLDERER = assembly(AssemblyKind.WAVE_SOLDERER);
     public static final DeferredBlock<AssemblyMachineBlock> DEPANELER = assembly(AssemblyKind.DEPANELER);
     public static final DeferredBlock<SupervisionStationBlock> SUPERVISION_STATION =
             BLOCKS.registerBlock("supervision_station", SupervisionStationBlock::new, machine());
@@ -234,6 +236,8 @@ public final class ModBlocks {
             case SCREEN_PRINTER -> SCREEN_PRINTER.get();
             case PICK_AND_PLACE -> PICK_AND_PLACE.get();
             case REFLOW_OVEN -> REFLOW_OVEN.get();
+            case INSERTER -> INSERTER.get();
+            case WAVE_SOLDERER -> WAVE_SOLDERER.get();
             case DEPANELER -> DEPANELER.get();
         };
     }

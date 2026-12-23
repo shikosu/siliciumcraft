@@ -73,7 +73,7 @@ public record DieReport(String fingerprint, int transistors, int pins, int densi
         if (transistors == 0) {
             throw refused(ErcIssue.Code.NOT_CMOS, "");
         }
-        int pins = SUPPLY_PINS + BoardPort.of(plan.withSheet(plan.sheet().withClocksAsInputs())).stream().mapToInt(BoardPort::width).sum();
+        int pins = pins(plan);
         if (pins > MAX_PINS) {
             throw refused(ErcIssue.Code.DIE_TOO_LARGE, pins + " > " + MAX_PINS);
         }
@@ -82,6 +82,12 @@ public record DieReport(String fingerprint, int transistors, int pins, int densi
         } catch (IllegalArgumentException brokenHierarchy) {
             throw refused(ErcIssue.Code.BAD_CIRCUIT, "");
         }
+    }
+
+    /** @return broches de la puce que serait ce plan : ses ports, bus compris, et l'alimentation */
+    public static int pins(LogicDesign plan) {
+        return SUPPLY_PINS + BoardPort.of(plan.withSheet(plan.sheet().withClocksAsInputs())).stream()
+                .mapToInt(BoardPort::width).sum();
     }
 
     /**

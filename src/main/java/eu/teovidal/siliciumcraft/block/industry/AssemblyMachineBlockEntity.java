@@ -7,6 +7,7 @@ import eu.teovidal.siliciumcraft.menu.AssemblyMenu;
 import eu.teovidal.siliciumcraft.menu.PartsData;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
@@ -47,6 +48,9 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
 
     /** « Manque : … », pour l'écran du poste de supervision. */
     static final String MISSING_KEY = "screen.siliciumcraft.assembly.missing";
+
+    /** Aucun emplacement. */
+    static final int NO_SLOT = -1;
 
     /** Tolérance d'arrondi sur l'avancement, en ticks. */
     static final double EPSILON_TICKS = 1.0e-6;
@@ -122,6 +126,8 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             case SCREEN_PRINTER -> new ScreenPrinterBlockEntity(pos, state);
             case PICK_AND_PLACE -> new PickAndPlaceBlockEntity(pos, state);
             case REFLOW_OVEN -> new ReflowOvenBlockEntity(pos, state);
+            case INSERTER -> new InserterBlockEntity(pos, state);
+            case WAVE_SOLDERER -> new WaveSoldererBlockEntity(pos, state);
             case DEPANELER -> new DepanelerBlockEntity(pos, state);
         };
     }
@@ -164,7 +170,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         return Math.clamp((progress + speed * partialTick) / duration, 0.0, 1.0);
     }
 
-    /** @return température du four, en degrés Celsius ; 0 pour une machine qui ne chauffe pas */
+    /** @return température du four ou du bain, en degrés Celsius ; 0 pour une machine qui ne chauffe pas */
     public double temperatureC() {
         return 0;
     }
@@ -217,10 +223,11 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         return status.shortText();
     }
 
-    /** Les panneaux percés qui attendent devant le sérigraphe ne sont pas encore lancés. */
+    /** Un panneau percé qui attend en tête de ligne n'est pas encore lancé. */
     @Override
     public boolean isHoldingWork() {
-        return isBusy() || kind != AssemblyKind.SCREEN_PRINTER && !stack(AssemblyKind.PANEL_SLOT).isEmpty()
+        ItemStack waiting = stack(AssemblyKind.PANEL_SLOT);
+        return isBusy() || !waiting.isEmpty() && !isLineStart(waiting)
                 || kind != AssemblyKind.DEPANELER && !stack(kind.outputSlot()).isEmpty();
     }
 
@@ -346,6 +353,10 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             inside = items.extractItem(AssemblyKind.PANEL_SLOT, 1, false);
             progress = 0;
             duration = start(inside);
+            SupervisionStationBlockEntity station = supervisor.get(level);
+            if (station != null && isLineStart(inside)) {
+                station.panelStarted(design(inside).fingerprint(), boards(inside));
+            }
             viewChanged();
         }
         AssemblyStatus result = process(inside);
@@ -400,7 +411,21 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             return cycleRequested;
         }
         SupervisionStationBlockEntity station = supervisor.get(level);
-        return isRunning() || station != null && isAuthorized(station, design(panel));
+        return isRunning() || station != null && isAuthorized(station, panel);
+    }
+
+    /**
+     * Un panneau percé est au début de la ligne : devant le sérigraphe, ou devant l'inséreuse pour une carte
+     * sans composant de surface. C'est là que le poste compte les cartes lancées.
+     */
+    private static boolean isLineStart(ItemStack panel) {
+        return panel.is(ModItems.DRILLED_PANEL.get());
+    }
+
+    /** @return vrai si le poste autorise cette machine à travailler ce panneau : il arrête la ligne à sa tête */
+    private static boolean isAuthorized(SupervisionStationBlockEntity station, ItemStack panel) {
+        String fingerprint = design(panel).fingerprint();
+        return isLineStart(panel) ? station.mayStart(fingerprint) : station.wants(fingerprint);
     }
 
     /** @return vrai si {@code RUN} vaut 1 */
@@ -408,13 +433,14 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         return command(Direction.UP).map(command -> command.run()).orElse(false);
     }
 
-    /** @return vrai si le poste autorise cette machine à travailler un panneau de ce plan */
-    boolean isAuthorized(SupervisionStationBlockEntity station, DesignRef design) {
-        return station.wants(design.fingerprint());
-    }
-
+    @Nullable
     static DesignRef design(ItemStack panel) {
         return panel.get(ModDataComponents.DESIGN_REF);
+    }
+
+    /** @return vrai si les petites puces de ce panneau, laissées par la placeuse, attendent l'inséreuse */
+    static boolean isMarkedDip(ItemStack panel) {
+        return panel.getOrDefault(ModDataComponents.SMALL_CHIPS_IN_DIP, false);
     }
 
     /** @return le nombre de cartes de ce panneau */
@@ -521,9 +547,29 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         return 0;
     }
 
-    /** @return vrai si les pièces demandées sont celles du plan posé dans la machine, et non d'un plan du poste */
-    boolean isFollowingOwnPlan() {
+    /** @return l'emplacement dont le plan est suivi ; {@link #NO_SLOT} si ce plan est ailleurs, au poste par exemple */
+    int currentPlanSlot() {
+        return NO_SLOT;
+    }
+
+    /** @return ce qui distingue le plan suivi des autres, pour l'écran */
+    int currentPlanId() {
+        return AssemblyMenu.NO_PLAN_ID;
+    }
+
+    /** @return vrai si, dans le travail en cours ou à venir, les petites puces sont en DIP */
+    boolean isCurrentDip() {
         return false;
+    }
+
+    /** @return vrai si cette placeuse laisse les petites puces à l'inséreuse, en DIP */
+    public boolean isLeavingSmallChips() {
+        return false;
+    }
+
+    /** Change le réglage précédent ; sans effet sur les autres machines. */
+    public void toggleSmallChips() {
+        // Seule la placeuse a ce réglage.
     }
 
     // ---- Menu ----------------------------------------------------------------------------------------
@@ -556,7 +602,10 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
                     case AssemblyMenu.DATA_REMOTE -> remote ? 1 : 0;
                     case AssemblyMenu.DATA_SWITCHED_ON -> isSwitchedOn() ? 1 : 0;
                     case AssemblyMenu.DATA_TEMPERATURE -> (int) Math.round(temperatureC());
-                    case AssemblyMenu.DATA_OWN_PLAN -> isFollowingOwnPlan() ? 1 : 0;
+                    case AssemblyMenu.DATA_PLAN_SLOT -> currentPlanSlot();
+                    case AssemblyMenu.DATA_PLAN_ID -> currentPlanId();
+                    case AssemblyMenu.DATA_LEAVING_SMALL_CHIPS -> isLeavingSmallChips() ? 1 : 0;
+                    case AssemblyMenu.DATA_CURRENT_DIP -> isCurrentDip() ? 1 : 0;
                     default -> PartsData.encode(AssemblyMachineBlockEntity.this, index - AssemblyMenu.DATA_PARTS);
                 };
             }

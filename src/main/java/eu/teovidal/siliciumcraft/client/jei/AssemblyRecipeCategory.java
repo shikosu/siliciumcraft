@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 final class AssemblyRecipeCategory extends AbstractRecipeCategory<AssemblyRecipe> {
 
     private static final int WIDTH = 160;
-    private static final int HEIGHT = 44;
+    private static final int HEIGHT = 54;
     private static final int SLOT_SPACING = 18;
     private static final int SLOT_Y = 1;
     private static final int ARROW_X = 62;

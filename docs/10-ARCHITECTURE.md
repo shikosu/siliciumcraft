@@ -49,7 +49,7 @@ eu.teovidal.siliciumcraft
 │   ├── cpu/                      Rv32iCore, Decoder, Memory, MmioBus, Assembler
 │   ├── grid/                     GridSolver (réseau d'énergie du monde)
 │   └── industry/                 Belt (pièces d'un convoyeur), ArmPose (cinématique du bras),
-│                                 ControlPins (connecteur RUN, SEL, READY…), PanelLayout, ReflowHeater,
+│                                 ControlPins (connecteur RUN, SEL, READY…), PanelLayout, SolderHeater,
 │                                 ProductionOrder (commande de N cartes)
 ├── design/                       Codecs des designs
 │   ├── SchematicCodecs           pour SchematicDesign, qui est dans sim/schematic

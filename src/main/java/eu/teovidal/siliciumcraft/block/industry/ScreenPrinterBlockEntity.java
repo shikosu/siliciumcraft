@@ -40,10 +40,6 @@ final class ScreenPrinterBlockEntity extends AssemblyMachineBlockEntity {
     @Override
     double start(ItemStack panel) {
         items().extractItem(AssemblyKind.FIRST_SUPPLY_SLOT, 1, false);
-        SupervisionStationBlockEntity station = supervisor().get(level);
-        if (station != null) {
-            station.panelStarted(design(panel).fingerprint(), boards(panel));
-        }
         return PRINT_TICKS;
     }
 
@@ -59,12 +55,6 @@ final class ScreenPrinterBlockEntity extends AssemblyMachineBlockEntity {
             drop(ModItems.SOLDER_PASTE.toStack());
         }
         super.dropContents();
-    }
-
-    /** C'est ici que la ligne commence : le poste y arrête la commande une fois le compte lancé. */
-    @Override
-    boolean isAuthorized(SupervisionStationBlockEntity station, DesignRef design) {
-        return station.mayStart(design.fingerprint());
     }
 
     /** Un seul pochoir par plan. */

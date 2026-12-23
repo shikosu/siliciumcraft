@@ -10,6 +10,7 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.item.CardItem;
 import eu.teovidal.siliciumcraft.item.ChipItem;
+import eu.teovidal.siliciumcraft.item.ComponentItem;
 import eu.teovidal.siliciumcraft.item.ComponentReelItem;
 import eu.teovidal.siliciumcraft.item.MacroPlanItem;
 import eu.teovidal.siliciumcraft.item.ProgramTapeItem;
@@ -44,38 +45,42 @@ public final class ModItems {
     /** Fil de cuivre fin (0,5 mm²) : matière première du câble et des bobines. */
     public static final DeferredItem<Item> COPPER_WIRE = ITEMS.registerSimpleItem("copper_wire");
 
-    public static final DeferredItem<Item> RESISTOR = ITEMS.registerSimpleItem("resistor");
+    public static final DeferredItem<Item> RESISTOR = component("resistor");
 
-    public static final DeferredItem<Item> CAPACITOR = ITEMS.registerSimpleItem("capacitor");
-    public static final DeferredItem<Item> INDUCTOR = ITEMS.registerSimpleItem("inductor");
-    public static final DeferredItem<Item> SWITCH = ITEMS.registerSimpleItem("switch");
-    public static final DeferredItem<Item> DIODE = ITEMS.registerSimpleItem("diode");
-    public static final DeferredItem<Item> NPN = ITEMS.registerSimpleItem("npn");
-    public static final DeferredItem<Item> PNP = ITEMS.registerSimpleItem("pnp");
-    public static final DeferredItem<Item> NMOS = ITEMS.registerSimpleItem("nmos");
-    public static final DeferredItem<Item> PMOS = ITEMS.registerSimpleItem("pmos");
+    public static final DeferredItem<Item> CAPACITOR = component("capacitor");
+    public static final DeferredItem<Item> INDUCTOR = component("inductor");
+    public static final DeferredItem<Item> SWITCH = component("switch");
+    public static final DeferredItem<Item> DIODE = component("diode");
+    public static final DeferredItem<Item> NPN = component("npn");
+    public static final DeferredItem<Item> PNP = component("pnp");
+    public static final DeferredItem<Item> NMOS = component("nmos");
+    public static final DeferredItem<Item> PMOS = component("pmos");
 
     /** Oscillateur à quartz des cartes logiques ; l'éditeur électronique ne le connaît pas. */
-    public static final DeferredItem<Item> QUARTZ_CRYSTAL = ITEMS.registerSimpleItem(PartsList.QUARTZ_KIND);
+    public static final DeferredItem<Item> QUARTZ_CRYSTAL = component(PartsList.QUARTZ_KIND);
 
     // Relais, tubes et passifs de la phase 7 : comme les précédents, leur identifiant est celui de leur
     // type dans l'éditeur électronique.
-    public static final DeferredItem<Item> RELAY = ITEMS.registerSimpleItem("relay");
-    public static final DeferredItem<Item> TRANSFORMER = ITEMS.registerSimpleItem("transformer");
-    public static final DeferredItem<Item> VACUUM_DIODE = ITEMS.registerSimpleItem("vacuum_diode");
-    public static final DeferredItem<Item> TRIODE = ITEMS.registerSimpleItem("triode");
-    public static final DeferredItem<Item> ZENER = ITEMS.registerSimpleItem("zener");
-    public static final DeferredItem<Item> LED = ITEMS.registerSimpleItem("led");
-    public static final DeferredItem<Item> POTENTIOMETER = ITEMS.registerSimpleItem("potentiometer");
-    public static final DeferredItem<Item> CAPACITOR_HV = ITEMS.registerSimpleItem("capacitor_hv");
-    public static final DeferredItem<Item> BUZZER = ITEMS.registerSimpleItem("buzzer");
+    public static final DeferredItem<Item> RELAY = component("relay");
+    public static final DeferredItem<Item> TRANSFORMER = component("transformer");
+    public static final DeferredItem<Item> VACUUM_DIODE = component("vacuum_diode");
+    public static final DeferredItem<Item> TRIODE = component("triode");
+    public static final DeferredItem<Item> ZENER = component("zener");
+    public static final DeferredItem<Item> LED = component("led");
+    public static final DeferredItem<Item> POTENTIOMETER = component("potentiometer");
+    public static final DeferredItem<Item> CAPACITOR_HV = component("capacitor_hv");
+    public static final DeferredItem<Item> BUZZER = component("buzzer");
 
     // Circuits intégrés analogiques : ils sortent de la chaîne du silicium, comme une RAM.
-    public static final DeferredItem<Item> REGULATOR = ITEMS.registerSimpleItem("regulator");
-    public static final DeferredItem<Item> OP_AMP = ITEMS.registerSimpleItem("op_amp");
+    public static final DeferredItem<Item> REGULATOR = component("regulator");
+    public static final DeferredItem<Item> OP_AMP = component("op_amp");
 
     /** Grille enroulée d'une triode : une pièce pour la pompe à vide, pas un composant d'éditeur. */
     public static final DeferredItem<Item> TUBE_GRID = ITEMS.registerSimpleItem("tube_grid");
+
+    private static DeferredItem<Item> component(String name) {
+        return ITEMS.registerItem(name, ComponentItem::new);
+    }
 
     /** Les nouveaux types vont à la fin : le menu des machines désigne un composant par son rang. */
     private static final List<DeferredItem<Item>> COMPONENT_ITEMS =
@@ -281,9 +286,12 @@ public final class ModItems {
     public static final DeferredItem<PanelItem> PASTED_PANEL = panel("pasted_panel", PanelItem::new);
     public static final DeferredItem<PanelItem> POPULATED_PANEL = panel("populated_panel", PanelItem::new);
     public static final DeferredItem<PanelItem> ASSEMBLED_PANEL = panel("assembled_panel", PanelItem::new);
+    public static final DeferredItem<PanelItem> INSERTED_PANEL = panel("inserted_panel", PanelItem::new);
+    public static final DeferredItem<PanelItem> WAVE_SOLDERED_PANEL = panel("wave_soldered_panel", PanelItem::new);
     public static final DeferredItem<DesignedPlateItem> STENCIL =
             ITEMS.registerItem("stencil", DesignedPlateItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> SOLDER_PASTE = ITEMS.registerSimpleItem("solder_paste");
+    public static final DeferredItem<Item> SOLDER_BAR = ITEMS.registerSimpleItem("solder_bar");
     public static final DeferredItem<Item> EMPTY_REEL = ITEMS.registerSimpleItem("empty_reel");
     public static final DeferredItem<ComponentReelItem> COMPONENT_REEL =
             ITEMS.registerItem("component_reel", ComponentReelItem::new, new Item.Properties().stacksTo(16));
@@ -293,6 +301,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> PICK_AND_PLACE =
             ITEMS.registerSimpleBlockItem(ModBlocks.PICK_AND_PLACE);
     public static final DeferredItem<BlockItem> REFLOW_OVEN = ITEMS.registerSimpleBlockItem(ModBlocks.REFLOW_OVEN);
+    public static final DeferredItem<BlockItem> INSERTER = ITEMS.registerSimpleBlockItem(ModBlocks.INSERTER);
+    public static final DeferredItem<BlockItem> WAVE_SOLDERER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.WAVE_SOLDERER);
     public static final DeferredItem<BlockItem> DEPANELER = ITEMS.registerSimpleBlockItem(ModBlocks.DEPANELER);
     public static final DeferredItem<BlockItem> SUPERVISION_STATION =
             ITEMS.registerSimpleBlockItem(ModBlocks.SUPERVISION_STATION);

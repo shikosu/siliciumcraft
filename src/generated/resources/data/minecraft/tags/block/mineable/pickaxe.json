@@ -48,6 +48,8 @@
     "siliciumcraft:screen_printer",
     "siliciumcraft:pick_and_place",
     "siliciumcraft:reflow_oven",
+    "siliciumcraft:inserter",
+    "siliciumcraft:wave_solderer",
     "siliciumcraft:depaneler",
     "siliciumcraft:supervision_station",
     "siliciumcraft:network_cable"

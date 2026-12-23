@@ -21,13 +21,17 @@ public enum AssemblyStatus {
     NO_PLAN(true),
     /** Le plan a un défaut. */
     REFUSED(true),
-    /** Le plan a des composants traversants. */
+    /** Il manque au panneau ses composants traversants : il n'est pas passé par l'inséreuse et la vague. */
     THROUGH_HOLE(true),
     /** Une bobine ou des puces manquent. */
     MISSING_PARTS(true),
     /** Four éteint. */
     OFF(false),
-    HEATING(false);
+    HEATING(false),
+    /** Le panneau attend encore ses composants de surface. */
+    SURFACE_PARTS(true),
+    /** Plus de soudure dans la machine à vague. */
+    NO_SOLDER(true);
 
     private final boolean fault;
 
@@ -51,7 +55,9 @@ public enum AssemblyStatus {
 
     /** @return un texte court, sans valeurs, pour la liste du poste de supervision */
     public Component shortText() {
-        return this == NO_POWER || this == REFUSED || this == THROUGH_HOLE ? Component.translatable(key() + ".short")
-                : text();
+        return switch (this) {
+            case NO_POWER, REFUSED, THROUGH_HOLE, SURFACE_PARTS -> Component.translatable(key() + ".short");
+            default -> text();
+        };
     }
 }

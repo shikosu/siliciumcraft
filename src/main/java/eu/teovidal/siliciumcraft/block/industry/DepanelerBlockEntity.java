@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.block.industry;
 
 import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.fabrication.Plan;
+import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +28,10 @@ final class DepanelerBlockEntity extends AssemblyMachineBlockEntity {
         ItemStack cards = finish(panel);
         if (cards.isEmpty()) {
             return AssemblyStatus.BLANK_PANEL;
+        }
+        if (panel.is(ModItems.ASSEMBLED_PANEL.get()) && plan.parts() != null
+                && !Mounting.throughHole(plan.parts(), isMarkedDip(panel)).isEmpty()) {
+            return AssemblyStatus.THROUGH_HOLE;
         }
         return fits(kind().outputSlot(), cards) ? AssemblyStatus.READY : AssemblyStatus.OUTPUT_FULL;
     }

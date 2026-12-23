@@ -3,7 +3,10 @@ package eu.teovidal.siliciumcraft.menu;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyStatus;
+import eu.teovidal.siliciumcraft.design.DesignRef;
+import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModMenus;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import javax.annotation.Nullable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -23,6 +26,7 @@ public class AssemblyMenu extends AbstractContainerMenu {
 
     public static final int BUTTON_MODE = 0;
     public static final int BUTTON_CYCLE = 1;
+    public static final int BUTTON_SMALL_CHIPS = 2;
 
     public static final int DATA_STATUS = 0;
     public static final int DATA_PROGRESS = 1;
@@ -30,15 +34,20 @@ public class AssemblyMenu extends AbstractContainerMenu {
     public static final int DATA_REMOTE = 3;
     public static final int DATA_TEMPERATURE = 4;
     public static final int DATA_SWITCHED_ON = 5;
-    public static final int DATA_OWN_PLAN = 6;
+    public static final int DATA_PLAN_SLOT = 6;
+    public static final int DATA_LEAVING_SMALL_CHIPS = 7;
+    public static final int DATA_CURRENT_DIP = 8;
+    public static final int DATA_PLAN_ID = 9;
     /** Première valeur des composants. */
-    public static final int DATA_PARTS = 7;
+    public static final int DATA_PARTS = 10;
+    /** Valeur de {@link #DATA_PLAN_ID} sans plan. */
+    public static final int NO_PLAN_ID = -1;
     /** Valeur de {@link #DATA_PROGRESS} pour un panneau terminé. */
     public static final int PROGRESS_SCALE = 1000;
 
     public static final int WIDTH = 176;
     public static final int TOP_SLOTS_Y = 36;
-    /** Panneau, puis pâte ou plan, puis panneau fini, puis bobines vides. */
+    /** Panneau, puis pâte, soudure ou plan, puis panneau fini, puis bobines vides. */
     private static final int PANEL_X = 8;
     private static final int SUPPLY_X = 30;
     private static final int OUTPUT_X = 124;
@@ -53,6 +62,9 @@ public class AssemblyMenu extends AbstractContainerMenu {
 
     private final AssemblyKind kind;
     private final ContainerData data;
+    /** Côté client : dernier plan vu dans la machine, et son numéro. */
+    private ItemStack seenPlan = ItemStack.EMPTY;
+    private int seenPlanId = NO_PLAN_ID;
     /** {@code null} côté client. */
     @Nullable
     private final AssemblyMachineBlockEntity machine;
@@ -152,19 +164,51 @@ public class AssemblyMenu extends AbstractContainerMenu {
         return data.get(DATA_REMOTE) != 0;
     }
 
-    /** @return vrai si le four est allumé à la main */
+    /** @return vrai si la machine est allumée à la main */
     public boolean isSwitchedOn() {
         return data.get(DATA_SWITCHED_ON) != 0;
     }
 
-    /** @return température du four, en degrés Celsius */
+    /** @return température du four ou du bain, en degrés Celsius */
     public int temperatureC() {
         return data.get(DATA_TEMPERATURE);
     }
 
-    /** @return vrai si les pièces demandées sont celles du plan posé dans la machine */
-    public boolean isFollowingOwnPlan() {
-        return data.get(DATA_OWN_PLAN) != 0;
+    /** @return un numéro de 15 bits propre à ce plan, à une collision près */
+    public static int planId(String fingerprint) {
+        return fingerprint.hashCode() & 0x7FFF;
+    }
+
+    /**
+     * Le plan suivi par la machine. Une fois parti avec son panneau, il est encore connu : l'écran l'a déjà vu.
+     *
+     * @return l'item qui porte ce plan ; vide s'il n'a jamais été dans la machine, mais au poste par exemple
+     */
+    public ItemStack planStack() {
+        int id = data.get(DATA_PLAN_ID);
+        int slot = data.get(DATA_PLAN_SLOT);
+        ItemStack present = slot >= 0 && slot < kind.slotCount() ? slots.get(slot).getItem() : ItemStack.EMPTY;
+        if (!present.isEmpty() && (slot != AssemblyKind.PANEL_SLOT || isPanelOf(present, id))) {
+            seenPlan = present.copy();
+            seenPlanId = id;
+        }
+        return seenPlanId == id ? seenPlan : ItemStack.EMPTY;
+    }
+
+    /** Le panneau suivant peut arriver un instant avant le numéro de son plan. */
+    private static boolean isPanelOf(ItemStack panel, int id) {
+        DesignRef ref = panel.get(ModDataComponents.DESIGN_REF);
+        return ref != null && planId(ref.fingerprint()) == id;
+    }
+
+    /** @return vrai si cette placeuse laisse les petites puces à l'inséreuse, en DIP */
+    public boolean isLeavingSmallChips() {
+        return data.get(DATA_LEAVING_SMALL_CHIPS) != 0;
+    }
+
+    /** @return les pièces de ce plan que pose cette machine, dans l'ordre des lignes de composants */
+    public PartsList share(PartsList parts) {
+        return kind.share(parts, data.get(DATA_CURRENT_DIP) != 0);
     }
 
     /** @param line rang de la pièce, voir {@link PartsData} */
@@ -182,6 +226,7 @@ public class AssemblyMenu extends AbstractContainerMenu {
             switch (id) {
                 case BUTTON_MODE -> machine.toggleRemote();
                 case BUTTON_CYCLE -> machine.requestCycle();
+                case BUTTON_SMALL_CHIPS -> machine.toggleSmallChips();
                 default -> {
                     return false;
                 }

@@ -15,6 +15,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
+import eu.teovidal.siliciumcraft.sim.silicon.DieReport;
 
 /**
  * Tout ce qu'il faut souder sur une carte.
@@ -25,6 +26,8 @@ import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
  */
 public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
 
+    public static final PartsList EMPTY = new PartsList(Bom.EMPTY, List.of(), 0);
+
     /** Type d'un oscillateur à quartz dans la nomenclature ; c'est aussi l'identifiant de son item. */
     public static final String QUARTZ_KIND = "quartz_crystal";
 
@@ -34,8 +37,14 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
      * @param key   ce qu'elles doivent être, exactement
      * @param name  leur nom dans le plan
      * @param count leur nombre
+     * @param pins  broches de leur boîtier, alimentation comprise
      */
-    public record Chips(ChipKey key, String name, int count) {
+    public record Chips(ChipKey key, String name, int count, int pins) {
+
+        /** @return les mêmes puces, en un autre nombre */
+        public Chips withCount(int newCount) {
+            return new Chips(key, name, newCount, pins);
+        }
     }
 
     private static final Comparator<ChipKey> KEY_ORDER =
@@ -60,6 +69,10 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
         return new PartsList(new Bom(count.parts), List.copyOf(count.chips.values()), count.gates);
     }
 
+    public boolean isEmpty() {
+        return total() == 0;
+    }
+
     /** @return nombre total de pièces à souder */
     public int total() {
         return discrete.counts().values().stream().mapToInt(Integer::intValue).sum()
@@ -76,7 +89,7 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
         private void add(Count inside, int copies) {
             inside.parts.forEach((kind, count) -> add(kind, times(count, copies)));
             inside.chips.values().forEach(chip ->
-                    add(new Chips(chip.key(), chip.name(), times(chip.count(), copies))));
+                    add(chip.withCount(times(chip.count(), copies))));
             gates = capped(gates, times(inside.gates, copies));
         }
 
@@ -90,7 +103,7 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
         }
 
         private void add(Chips more) {
-            chips.merge(more.key(), more, (a, b) -> new Chips(a.key(), a.name(), capped(a.count(), b.count())));
+            chips.merge(more.key(), more, (a, b) -> a.withCount(capped(a.count(), b.count())));
         }
 
         private static int capped(int a, int b) {
@@ -153,7 +166,7 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
             Count count;
             if (design.silicon().containsKey(name)) {
                 count = new Count();
-                count.add(new Chips(keyOf(part, name), name, 1));
+                count.add(new Chips(keyOf(part, name), name, 1, DieReport.pins(design.withSheet(chip))));
             } else {
                 count = count(chip);
             }

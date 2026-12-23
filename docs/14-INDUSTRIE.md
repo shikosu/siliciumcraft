@@ -109,13 +109,14 @@ Un **moteur de convoyeur** est à part : sans câble sur son connecteur, il tour
 
 Un **câble réseau** le relie à la face du dessous des machines et des bras. On y commande « N cartes de ce plan » ; les détails sont avec la ligne de montage. Une machine commandée par le poste **et** par `RUN` démarre si l'un des deux le demande.
 
-## Ligne de montage (livraison 2)
+## Ligne de montage (livraisons 2 et 3)
 
 ```
  panneau percé ─► [Sérigraphe] ─► [Placeuse] ─► [Four à refusion] ─► [Dépaneleuse] ─► cartes
                    pâte, pochoir    bobines        chaud d'abord          1 → N
                                                       │
-                 relais, transfos, tubes, DIP :       └─► [Inséreuse] ─► [Vague] ─► (livraison 3)
+                 relais, transfos, tubes, DIP :       └─► [Inséreuse] ─► [Vague] ─► [Dépaneleuse]
+                                                           en vrac      soudure
 ```
 
 C'est l'ordre d'une vraie ligne : chargeur, sérigraphie de la pâte, placement, refusion. Les composants traversants viennent toujours après.
@@ -129,6 +130,8 @@ La façade regarde le joueur qui pose la machine. Les panneaux la traversent **d
 | Sérigraphe | 1 | 24 V, 96 W | 3 s | 3 |
 | Placeuse | 2 | 24 V, 240 W | 40 composants par seconde, 2 s au moins | 4 |
 | Four à refusion | 3 | 48 V, 600 W pendant la chauffe | 12 s de traversée, 4 s entre deux panneaux | 3 |
+| Inséreuse | 2 | 24 V, 240 W | 20 composants par seconde, 2 s au moins | 4 |
+| Machine à vague | 3 | 48 V, 600 W pendant la chauffe | 12 s de traversée, 4 s entre deux panneaux | 3 |
 | Dépaneleuse | 1 | 24 V, 96 W | 2 s | 3 |
 | Embobineuse (atelier) | 1 | 24 V, 48 W | 40 composants par seconde | 3 |
 
@@ -158,12 +161,22 @@ Un panneau coûte deux plaques : il fait gagner du stratifié sur les petites ca
 
 | Sorte | Composants | Monté par |
 | --- | --- | --- |
-| Traversants | relais, transformateur, diode à vide, triode, **puces en boîtier DIP** | la station de soudure, ou l'inséreuse et la vague (livraison 3) |
+| Traversants | relais, transformateur, diode à vide, triode, **puces en boîtier DIP** | la station de soudure, ou l'inséreuse, puis la vague |
 | De surface | tous les autres, et les **puces en boîtier QFP** | la station de soudure, ou la placeuse |
 
 Une petite puce peut maintenant être mise en boîtier **QFP** : c'est au joueur de choisir, au testeur. La même puce en DIP ou en QFP a le même circuit ; un plan accepte les deux. La placeuse prend les puces QFP en pile, comme sur un plateau, sans bobine.
 
-En attendant la livraison 3, la placeuse refuse un plan qui a des composants traversants.
+La nomenclature d'un plan ne dit pas le boîtier d'une puce. Pour une puce de 40 broches au plus, le bouton **QFP / DIP** de la placeuse tranche : elle la pose en QFP, ou la laisse à l'inséreuse en DIP. Le panneau garde ce choix. Au-delà de 40 broches, c'est toujours un QFP.
+
+### Inséreuse et machine à vague
+
+L'inséreuse prend ses pièces **en vrac**, dans neuf magasins : un relais ou un tube ne se met pas en bobine. Elle lit le plan sur le panneau, déjà garni. La machine à vague soude ensuite par-dessous ; une **barre de soudure** par panneau.
+
+- **Carte sans composant traversant** : son panneau passe dans les deux machines sans être touché, sans soudure et même à froid. Une seule ligne fait donc les deux sortes de cartes.
+- **Carte sans composant de surface** (relais, tubes ou puces DIP seuls) : le panneau percé va directement à l'inséreuse, qui a besoin du plan, dans son emplacement ou au poste. Ni pâte, ni placeuse, ni four.
+- La dépaneleuse refuse un panneau à qui il manque ses pièces traversantes, et le dit.
+- Le bain suit la même équation que le four, avec C = 150 J/K : τ = 125 s, prêt en 76 s environ, tenu entre 252 et 258 °C. Sous les ordres du poste, il ne chauffe que si une commande en cours a des pièces traversantes.
+- Machine cassée en plein travail : elle rend le panneau, et la barre avec.
 
 ### Four
 
@@ -183,8 +196,8 @@ Rien ne brûle et rien n'est raté : un four trop froid fait seulement attendre.
 
 Quatre plans, chacun avec sa commande : « N cartes ». Le poste consomme 12 W sous 24 V. Par le **câble réseau**, il trouve les machines (24 au plus, 256 câbles au plus) et leur transmet les plans.
 
-- Le sérigraphe ne commence un panneau que s'il reste des cartes à lancer ; N est arrondi au panneau supérieur.
-- La placeuse, la dépaneleuse et les bras travaillent, et le four reste chaud, tant que la commande n'est pas finie.
+- La machine de tête (le sérigraphe, ou l'inséreuse pour un panneau percé) ne commence un panneau que s'il reste des cartes à lancer ; N est arrondi au panneau supérieur.
+- Les autres machines et les bras travaillent, et le four reste chaud, tant que la commande n'est pas finie.
 - Les cartes sont comptées à la sortie de la dépaneleuse.
 - Arrêter puis relancer une commande recommence le compte ; les cartes encore sur la ligne en font partie.
 - Si toutes les cartes sont lancées et que la ligne reste vide pendant une minute, des panneaux ont été retirés ou perdus : la commande s'arrête. Elle ne se relance pas seule, car un câble coupé viderait alors le stock de panneaux.
