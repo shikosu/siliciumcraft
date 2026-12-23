@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.schematic;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind.Role;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
@@ -23,6 +24,7 @@ public final class ErcChecker {
             return List.of();
         }
         List<ErcIssue> issues = new ArrayList<>();
+        missingHeater(design).ifPresent(issues::add);
         NetMap nets = CircuitExtractor.netsOf(design);
         int[] pinsOnNet = new int[nets.netCount()];
         boolean grounded = false;
@@ -48,6 +50,15 @@ public final class ErcChecker {
             });
         }
         return issues;
+    }
+
+    /** @return le premier tube d'un schéma qui n'est pas à tubes : sa carte ne le chaufferait pas */
+    static Optional<ErcIssue> missingHeater(SchematicDesign design) {
+        if (Technology.of(design) == Technology.TUBE) {
+            return Optional.empty();
+        }
+        return design.parts().stream().filter(part -> ComponentCatalog.isTube(part.kind())).findFirst()
+                .map(part -> new ErcIssue(Code.NO_HEATER, new GridPoint(part.x(), part.y()), part.ref()));
     }
 
     private static int netOf(NetMap nets, Part part, Pin pin) {

@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import eu.teovidal.siliciumcraft.sim.analog.Node;
-import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind.Role;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -40,7 +39,7 @@ public final class DesignValidator {
                 || design.name().chars().anyMatch(c -> c < ' ' || c == '§')) { // § : codes de couleur
             issues.add(new ErcIssue(Code.BAD_NAME, ORIGIN, ""));
         }
-        if (LogicFamily.byName(design.family()).isEmpty()) {
+        if (Technology.byName(design.family()).isEmpty()) {
             issues.add(new ErcIssue(Code.UNKNOWN_FAMILY, ORIGIN, ""));
         }
         for (WireSegment wire : design.wires()) {

@@ -19,10 +19,12 @@ import eu.teovidal.siliciumcraft.sim.analog.Ratings;
  *                  destruction ; les autres sont absents
  * @param burn      composant qui vient de griller, ce qui arrête la simulation
  * @param issue     défaut qui a arrêté la simulation
+ * @param motion    ce qui bouge dans un composant, de 0 à 1 : position de l'armature d'un relais,
+ *                  échauffement du filament d'un tube ; les autres sont absents
  */
 public record PreviewSnapshot(int revision, double timeS, double speed, double[] netVolts,
                               List<Trace> traces, Map<Part, Double> heat, Optional<Burn> burn,
-                              Optional<ErcIssue> issue) {
+                              Optional<ErcIssue> issue, Map<Part, Double> motion) {
 
     /** Un composant grillé, et le dépassement qui l'a tué. */
     public record Burn(Part part, Ratings.Excess excess) {

@@ -3,10 +3,14 @@ package eu.teovidal.siliciumcraft.sim.board;
 import java.util.List;
 
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
+import eu.teovidal.siliciumcraft.sim.analog.Component;
+import eu.teovidal.siliciumcraft.sim.analog.EvolvingComponent;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
+import eu.teovidal.siliciumcraft.sim.analog.Triode;
+import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.schematic.BoardCircuit;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
@@ -63,15 +67,23 @@ public record CompiledAnalogBoard(BoardCircuit circuit, List<BoardPort> ports) i
         return new CompiledAnalogBoard(circuit, BoardPort.of(design));
     }
 
-    /** Mise sous tension avec toutes les entrées à 0, puis à VCC. */
+    /** Mise sous tension avec toutes les entrées à 0, puis à 1. Les tubes sont essayés chauds. */
     private static void tryOut(BoardCircuit circuit) {
         AdaptiveSolver solver = new AdaptiveSolver(circuit.circuit().nodeCount(),
                 circuit.circuit().components(), Board.TICK_S);
         AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
+        BoardSupply supply = circuit.supply();
         circuit.supplyIndex().ifPresent(index -> solver.replace(index, new VoltageSource(
                 ((VoltageSource) circuit.circuit().components().get(index)).plus(), Node.GROUND,
-                BoardSupply.LOGIC_5V.nominalV())));
-        for (double inputV : new double[] {0.0, BoardSupply.LOGIC_5V.nominalV()}) {
+                supply.nominalV())));
+        List<Component> components = circuit.circuit().components();
+        for (int i = 0; i < components.size(); i++) {
+            if (components.get(i) instanceof Triode || components.get(i) instanceof VacuumDiode) {
+                solver.replace(i, ((EvolvingComponent) components.get(i)).withMemory(List.of(1.0))
+                        .powered(supply.heaterV(supply.nominalV())));
+            }
+        }
+        for (double inputV : new double[] {0.0, supply.signalV(supply.nominalV())}) {
             for (int index : circuit.inputs().values()) {
                 Node node = ((Resistor) circuit.circuit().components().get(index)).a();
                 solver.replace(index, BoardCircuit.driving(node));

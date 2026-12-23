@@ -28,6 +28,11 @@ public enum Technology {
         return LogicFamily.byName(name());
     }
 
+    /** @return la technologie de ce schéma ; CMOS si son nom est inconnu (le validateur le refuse) */
+    public static Technology of(SchematicDesign design) {
+        return byName(design.family()).orElse(CMOS);
+    }
+
     /** @return la technologie de ce nom, tel qu'il est enregistré */
     public static Optional<Technology> byName(String name) {
         return Arrays.stream(values()).filter(technology -> technology.name().equals(name)).findFirst();

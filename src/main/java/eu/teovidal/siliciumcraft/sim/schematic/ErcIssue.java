@@ -65,7 +65,12 @@ public record ErcIssue(Code code, GridPoint at, String detail) {
         /** Verrou D ou SR : seules les bascules D peuvent mémoriser. */
         CPU_LATCH(Severity.ERROR),
         /** Boucle sans bascule qui passe par une mémoire. */
-        CPU_LOOP(Severity.ERROR);
+        CPU_LOOP(Severity.ERROR),
+        // ---- Relais et tubes ----
+        /** Le banc n'invente que des portes à transistors. */
+        TRANSISTORS_REQUIRED(Severity.ERROR),
+        /** Tube sur un schéma qui n'est pas de la technologie « tubes » : rien ne chauffe son filament. */
+        NO_HEATER(Severity.ERROR);
 
         private final Severity severity;
 

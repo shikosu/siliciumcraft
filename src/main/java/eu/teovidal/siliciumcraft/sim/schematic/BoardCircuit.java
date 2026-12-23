@@ -12,6 +12,7 @@ import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 
 /**
@@ -31,10 +32,11 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  * @param supplyIndex indice de la source VCC ; vide si le schéma n'utilise pas VCC
  * @param inputs      indice de la résistance de chaque entrée ; sa source de courant est à l'indice suivant
  * @param outputs     nœud de chaque sortie
+ * @param supply      alimentation de la carte, choisie par la technologie du schéma
  */
 public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ratings,
                            OptionalInt supplyIndex, Map<String, Integer> inputs,
-                           Map<String, Node> outputs) {
+                           Map<String, Node> outputs, BoardSupply supply) {
 
     /**
      * Isolement du circuit imprimé entre un nœud et la masse, en ohms. Il donne une tension définie à
@@ -45,6 +47,12 @@ public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ra
     /** Résistance de sortie de l'appareil qui pilote une entrée, en ohms (ordre de grandeur CMOS). */
     private static final double DRIVER_OHM = 50.0;
 
+    /**
+     * Sur une carte à relais, chaque sortie est ramenée à la masse : sinon un contact ouvert (1 GΩ) et
+     * l'isolement (1 GΩ) y laisseraient la moitié de VCC.
+     */
+    private static final double RELAY_PULL_DOWN_OHM = 1.0e6;
+
     public BoardCircuit {
         origins = List.copyOf(origins);
         ratings = List.copyOf(ratings);
@@ -52,9 +60,15 @@ public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ra
         outputs = Map.copyOf(outputs);
     }
 
+    /** Circuit d'une carte logique, alimentée en 5 V. */
+    public BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ratings, OptionalInt supplyIndex,
+                        Map<String, Integer> inputs, Map<String, Node> outputs) {
+        this(circuit, origins, ratings, supplyIndex, inputs, outputs, BoardSupply.LOGIC_5V);
+    }
+
     /** Complète le circuit du joueur avec ce que la carte ajoute. */
     static BoardCircuit of(Circuit circuit, List<Part> origins, List<Ratings> ratings, Node supply,
-                           Map<String, Node> inputs, Map<String, Node> outputs) {
+                           Map<String, Node> inputs, Map<String, Node> outputs, BoardSupply boardSupply) {
         for (int index = 1; index < circuit.nodeCount(); index++) {
             circuit.add(new Resistor(new Node(index), Node.GROUND, INSULATION_OHM));
         }
@@ -64,12 +78,16 @@ public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ra
             circuit.add(floating(node));
             circuit.add(new CurrentSource(Node.GROUND, node, 0.0));
         });
+        if (boardSupply == BoardSupply.RELAY_12V) {
+            outputs.values().stream().distinct().filter(node -> !node.isGround())
+                    .forEach(node -> circuit.add(new Resistor(node, Node.GROUND, RELAY_PULL_DOWN_OHM)));
+        }
         OptionalInt supplyIndex = OptionalInt.empty();
         if (supply != null) {
             supplyIndex = OptionalInt.of(circuit.components().size());
             circuit.add(new VoltageSource(supply, Node.GROUND, 0.0));
         }
-        return new BoardCircuit(circuit, origins, ratings, supplyIndex, inputIndex, outputs);
+        return new BoardCircuit(circuit, origins, ratings, supplyIndex, inputIndex, outputs, boardSupply);
     }
 
     /** @return la résistance d'une entrée que personne ne pilote */

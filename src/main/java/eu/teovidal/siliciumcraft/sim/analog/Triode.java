@@ -64,6 +64,21 @@ public record Triode(Node anode, Node grid, Node cathode, double heat, double he
         this(anode, grid, cathode, heat, HEATER_NOMINAL_V, 0.0, 0.0);
     }
 
+    /** Courant de repos typique d'une triode, en ampères : ce qui sert à juger si elle est chaude. */
+    private static final double TYPICAL_A = 1.0e-3;
+
+    /**
+     * Chauffe d'un tube telle que le joueur la voit : la part d'un courant de 1 mA que la cathode laisse
+     * passer à cet échauffement (12 % après 2 s, 54 % après 3 s, 96 % après 5 s).
+     *
+     * @param heat échauffement x du filament
+     * @return de 0 à 1
+     */
+    public static double warmth(double heat) {
+        double emissionA = Filament.emissionA(heat, EMISSION_A);
+        return emissionA / Math.hypot(emissionA, TYPICAL_A);
+    }
+
     private static double softplus(double x) {
         return x > LINEAR_U ? x : Math.log1p(Math.exp(x));
     }

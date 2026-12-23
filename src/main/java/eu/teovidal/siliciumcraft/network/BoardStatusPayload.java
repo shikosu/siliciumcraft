@@ -9,6 +9,7 @@ import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.sim.board.BoardFace;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.BoardStatus;
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.board.PinSlot;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicLimits;
@@ -32,10 +33,13 @@ import net.minecraft.resources.ResourceLocation;
  * @param speed    durée simulée / durée demandée, de 0 à 1
  * @param slowdown ralenti réglé
  * @param ports    entrées et sorties, avec leur valeur
+ * @param supply   alimentation montée sur la carte
+ * @param warmth   chauffe des tubes, de 0 à 1 ; négatif sans tube en marche
  */
 public record BoardStatusPayload(BlockPos pos, BoardStatus.State state, String name,
                                  Optional<ErcIssue> defect, double supplyV, double currentA, double powerW,
-                                 double speed, long slowdown, List<Port> ports)
+                                 double speed, long slowdown, List<Port> ports, BoardSupply supply,
+                                 double warmth)
         implements CustomPacketPayload {
 
     /** Une carte a 5 faces de 32 conducteurs, et chacun porte au plus une entrée et une sortie. */
@@ -85,6 +89,9 @@ public record BoardStatusPayload(BlockPos pos, BoardStatus.State state, String n
     private static final StreamCodec<ByteBuf, BoardStatus.State> STATE =
             CheckedCodecs.enumStream(BoardStatus.State.class);
 
+    private static final StreamCodec<ByteBuf, BoardSupply> SUPPLY =
+            CheckedCodecs.enumStream(BoardSupply.class);
+
     /** Trop de champs pour {@code StreamCodec.composite} : on les écrit et relit dans le même ordre. */
     public static final StreamCodec<ByteBuf, BoardStatusPayload> STREAM_CODEC = StreamCodec.of(
             (buffer, status) -> {
@@ -98,12 +105,15 @@ public record BoardStatusPayload(BlockPos pos, BoardStatus.State state, String n
                 buffer.writeDouble(status.speed);
                 ByteBufCodecs.VAR_LONG.encode(buffer, status.slowdown);
                 PORTS.encode(buffer, status.ports);
+                SUPPLY.encode(buffer, status.supply);
+                buffer.writeDouble(status.warmth);
             },
             // Java évalue les arguments de gauche à droite : c'est l'ordre de lecture.
             buffer -> new BoardStatusPayload(BlockPos.STREAM_CODEC.decode(buffer), STATE.decode(buffer),
                     NAME.decode(buffer), SchematicCodecs.ISSUES_STREAM.decode(buffer).stream().findFirst(),
                     buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
-                    ByteBufCodecs.VAR_LONG.decode(buffer), PORTS.decode(buffer)));
+                    ByteBufCodecs.VAR_LONG.decode(buffer), PORTS.decode(buffer), SUPPLY.decode(buffer),
+                    buffer.readDouble()));
 
     public BoardStatusPayload {
         defect = defect.flatMap(issue -> SchematicCodecs.truncated(List.of(issue)).stream().findFirst());

@@ -2,21 +2,28 @@ package eu.teovidal.siliciumcraft.sim.board;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.LongSupplier;
 
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
+import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
 import eu.teovidal.siliciumcraft.sim.analog.EvolvingComponent;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.ReactiveComponent;
+import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.analog.Solution;
 import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
+import eu.teovidal.siliciumcraft.sim.analog.Triode;
+import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.logic.Signal;
 import eu.teovidal.siliciumcraft.sim.schematic.BoardCircuit;
@@ -30,6 +37,9 @@ import eu.teovidal.siliciumcraft.sim.schematic.Part;
  *   <li>Une broche de rang 0 convertit la redstone : V = niveau / 15 × VCC en entrée, niveau = arrondi
  *       de 15 × V / VCC en sortie. La redstone sert de convertisseur 4 bits.</li>
  *   <li>Une broche reliée à un bus vaut 0 V, VCC, ou VCC/2 si son niveau est indéterminé.</li>
+ *   <li>Sur une carte à tubes, ce « VCC » des broches est remplacé par 5 V
+ *       ({@link BoardSupply#signalV}) : aucune haute tension n'en sort. La carte chauffe les filaments,
+ *       dont la puissance s'ajoute à la sienne.</li>
  *   <li>Un composant hors de ses limites grille : il disparaît, et le circuit continue sans lui.</li>
  *   <li>Un circuit stable s'endort : il ne coûte presque plus rien.</li>
  * </ul>
@@ -54,10 +64,40 @@ public final class AnalogBoard implements Board {
     /** Après 1 s sans pouvoir calculer un seul pas, la carte est déclarée en panne. */
     private static final int MAX_STUCK_TICKS = 20;
 
+    /** Tension d'un condensateur à partir de laquelle une carte reprise est considérée chargée, en volts. */
+    private static final double CHARGED_V = 1.0;
+
+    /* Buzzer : il sonne à partir de 2 V, et son signal retombe sous 1 V entre deux périodes. */
+    private static final double BUZZ_ON_V = 2.0;
+    private static final double BUZZ_OFF_V = 1.0;
+    /** Ton d'un buzzer sous une tension continue, en hertz. */
+    private static final double BUZZ_STEADY_HZ = 400.0;
+    /** Fréquence du son « bit » du bloc musical à sa hauteur 1, en hertz. */
+    private static final double BUZZ_REFERENCE_HZ = 370.0;
+    /** Bornes de hauteur d'un son Minecraft. */
+    private static final float MIN_PITCH = 0.5f;
+    private static final float MAX_PITCH = 2.0f;
+    /** Deux fronts plus rapprochés sont un rebond de contact, pas une période, en secondes. */
+    private static final double MIN_PERIOD_S = 5.0e-4;
+    /** Sans front depuis ce temps, la tension est considérée continue, en secondes simulées. */
+    private static final double PERIOD_HOLD_S = 0.1;
+
     private record InputPin(int index, Node node, BoardFace face, int rank) {
     }
 
     private record OutputPin(Node node, BoardFace face, int rank) {
+    }
+
+    /** Ce qu'il faut retenir d'un buzzer pour mesurer la fréquence de son signal. */
+    private static final class Buzzer {
+        private final int index;
+        private boolean high;
+        private double edgeS = Double.NEGATIVE_INFINITY;
+        private double periodS = Double.NaN;
+
+        private Buzzer(int index) {
+            this.index = index;
+        }
     }
 
     private final BoardCircuit circuit;
@@ -78,10 +118,19 @@ public final class AnalogBoard implements Board {
     /** Composants grillés que le jeu n'a pas encore vus. */
     private final List<Part> newlyBurnt = new ArrayList<>();
 
+    // ---- Sons ----
+    private final int[] relays;
+    /** Sens de chaque relais au dernier pas : il change, le contact claque. */
+    private final boolean[] pulled;
+    private final List<Buzzer> buzzers = new ArrayList<>();
+    private final Set<BoardSound> sounds = new LinkedHashSet<>();
+
     /** Changé par le joueur pendant qu'un autre fil calcule. */
     private volatile long slowdown = 1;
     private double vccV;
     private double suppliedV;
+    /** Carte reprise avec des condensateurs chargés : sa première mise sous tension n'est pas progressive. */
+    private boolean charged;
     private boolean asleep;
     private int stuckTicks;
     private double measuredJ;
@@ -102,6 +151,8 @@ public final class AnalogBoard implements Board {
                 BoardState.Analog state) {
         this(circuit, ports, pinout, nanoClock, restore(circuit.circuit().components(), state));
         stress.restoreHeats(state.heats());
+        charged = solver.components().stream()
+                .anyMatch(c -> c instanceof Capacitor capacitor && Math.abs(capacitor.voltageV()) > CHARGED_V);
     }
 
     private AnalogBoard(BoardCircuit circuit, List<BoardPort> ports, Pinout pinout, LongSupplier nanoClock,
@@ -127,6 +178,19 @@ public final class AnalogBoard implements Board {
         Arrays.fill(appliedV, Double.NaN);
         Arrays.fill(received, BusWord.NONE);
         Arrays.fill(driven, BusWord.NONE);
+        solver.setHeaterVoltage(circuit.supply().heaterV(0.0)); // rien ne chauffe avant VCC
+
+        this.relays = java.util.stream.IntStream.range(0, components.size())
+                .filter(i -> i < circuit.origins().size() && components.get(i) instanceof Relay).toArray();
+        this.pulled = new boolean[relays.length];
+        for (int k = 0; k < relays.length; k++) {
+            pulled[k] = ((Relay) components.get(relays[k])).pulled();
+        }
+        for (int i = 0; i < circuit.origins().size(); i++) {
+            if (circuit.origins().get(i).kind().equals("buzzer")) {
+                buzzers.add(new Buzzer(i));
+            }
+        }
     }
 
     private static List<Component> restore(List<Component> components, BoardState.Analog state) {
@@ -194,24 +258,28 @@ public final class AnalogBoard implements Board {
     /** @return la tension à appliquer, en volts ; NaN si la broche est en l'air */
     private double read(InputPin pin) {
         int face = pin.face().ordinal();
+        double highV = circuit.supply().signalV(vccV);
         return switch (received[face].signal(pin.rank())) {
             case LOW -> 0.0;
-            case HIGH -> vccV;
-            case X -> vccV / 2.0;
+            case HIGH -> highV;
+            case X -> highV / 2.0;
             // Sur une broche bidirectionnelle, la carte pilote déjà ce conducteur elle-même.
             case Z -> pin.rank() == 0 && redstoneIn[face] != NO_REDSTONE && driven[face].signal(0) == Signal.Z
-                    ? vccV * redstoneIn[face] / MAX_REDSTONE : Double.NaN;
+                    ? highV * redstoneIn[face] / MAX_REDSTONE : Double.NaN;
         };
     }
 
     private void applyInputs() {
         if (vccV != suppliedV) {
+            double fromV = charged ? vccV : suppliedV;
             suppliedV = vccV;
+            charged = false;
             asleep = false; // même sans symbole VCC : les seuils de sortie en dépendent
             if (circuit.supplyIndex().isPresent()) {
-                solver.replace(circuit.supplyIndex().getAsInt(),
-                        new VoltageSource(supply().plus(), Node.GROUND, vccV));
+                solver.replace(circuit.supplyIndex().getAsInt(), new VoltageSource(supply().plus(), Node.GROUND,
+                        circuit.supply().waveform(fromV, vccV, solver.timeS())));
             }
+            solver.setHeaterVoltage(circuit.supply().heaterV(vccV));
         }
         for (int i = 0; i < appliedV.length; i++) {
             InputPin pin = inputPins.get(i);
@@ -243,6 +311,7 @@ public final class AnalogBoard implements Board {
             // Les tensions ne bougent plus, mais un composant peut encore chauffer.
             accumulate(result.solution(), wantedS);
             boolean changed = stress.isOverheating() | removeBurnt();
+            buzz(true);
             return new BoardStep(Math.round(wantedS * PS_PER_S), 1, false, changed, null);
         }
         double doneS = 0.0;
@@ -268,6 +337,7 @@ public final class AnalogBoard implements Board {
             largestChange = Math.max(largestChange, solver.lastChange());
             accumulate(result.middle(), stepS * AdaptiveSolver.StepResult.MIDDLE_WEIGHT);
             accumulate(result.solution(), stepS * AdaptiveSolver.StepResult.END_WEIGHT);
+            listen();
             if (removeBurnt()) {
                 largestChange = Double.POSITIVE_INFINITY;
             }
@@ -275,6 +345,7 @@ public final class AnalogBoard implements Board {
         asleep = !late && factor == 1 && largestChange < QUIET_CHANGE;
         if (result.solution() != null) {
             publish();
+            buzz(false);
         }
         int spentUs = (int) Math.min(Integer.MAX_VALUE, (nanoClock.getAsLong() - startNs) / 1_000L + 1);
         return new BoardStep(Math.round(doneS * PS_PER_S), spentUs, late, largestChange > 0.0, null);
@@ -287,7 +358,86 @@ public final class AnalogBoard implements Board {
             // Le courant d'une source est compté entrant par sa borne + : négatif quand elle débite.
             measuredJ -= vccV * solution.current(supply()) * durationS;
         }
+        measuredJ += heaterPowerW() * durationS;
         measuredS += durationS;
+    }
+
+    /** @return la puissance prise par les filaments, en watts : elle suit le carré de leur tension */
+    private double heaterPowerW() {
+        double ratio = circuit.supply().heaterV(vccV) / Triode.HEATER_NOMINAL_V;
+        if (ratio == 0.0) {
+            return 0.0;
+        }
+        int tubes = 0;
+        for (Component component : solver.components()) {
+            if (component instanceof Triode || component instanceof VacuumDiode) {
+                tubes++;
+            }
+        }
+        return tubes * BoardSupply.HEATER_W * ratio * ratio;
+    }
+
+    // ---- Sons -----------------------------------------------------------------------
+
+    /** Après chaque pas : contacts qui claquent et fronts aux bornes des buzzers. */
+    private void listen() {
+        for (int k = 0; k < relays.length; k++) {
+            // Un relais grillé n'est plus là.
+            if (solver.components().get(relays[k]) instanceof Relay relay && relay.pulled() != pulled[k]) {
+                pulled[k] = relay.pulled();
+                sounds.add(new BoardSound(circuit.origins().get(relays[k]), BoardSound.Kind.CLICK, 1.0f));
+            }
+        }
+        for (Buzzer buzzer : buzzers) {
+            if (solver.components().get(buzzer.index) instanceof Resistor coil) {
+                double volts = result.solution().voltage(coil.a()) - result.solution().voltage(coil.b());
+                if (!buzzer.high && volts >= BUZZ_ON_V) {
+                    buzzer.high = true;
+                    double since = solver.timeS() - buzzer.edgeS;
+                    if (since >= MIN_PERIOD_S) {
+                        buzzer.periodS = since <= PERIOD_HOLD_S ? since : Double.NaN;
+                        buzzer.edgeS = solver.timeS();
+                    }
+                } else if (buzzer.high && volts < BUZZ_OFF_V) {
+                    buzzer.high = false;
+                }
+            }
+        }
+    }
+
+    /**
+     * Ajoute le son de chaque buzzer qui sonne à la fin de ce tick.
+     *
+     * @param still la carte dort : ses tensions sont continues
+     */
+    private void buzz(boolean still) {
+        for (Buzzer buzzer : buzzers) {
+            if (!(solver.components().get(buzzer.index) instanceof Resistor coil)) {
+                continue;
+            }
+            boolean pulsed = !still && solver.timeS() - buzzer.edgeS <= PERIOD_HOLD_S
+                    && !Double.isNaN(buzzer.periodS);
+            double volts = result.solution().voltage(coil.a()) - result.solution().voltage(coil.b());
+            if (pulsed || Math.abs(volts) >= BUZZ_ON_V) {
+                double hertz = pulsed ? 1.0 / buzzer.periodS : BUZZ_STEADY_HZ;
+                sounds.add(new BoardSound(circuit.origins().get(buzzer.index), BoardSound.Kind.BUZZ,
+                        Math.clamp((float) (hertz / BUZZ_REFERENCE_HZ), MIN_PITCH, MAX_PITCH)));
+            }
+        }
+    }
+
+    /**
+     * @return la chauffe du tube le plus froid, de 0 à 1 ({@link Triode#warmth}) ; vide s'il n'y a pas
+     *         de tube
+     */
+    public OptionalDouble warmth() {
+        return solver.components().stream()
+                .flatMapToDouble(component -> switch (component) {
+                    case Triode triode -> java.util.stream.DoubleStream.of(Triode.warmth(triode.heat()));
+                    case VacuumDiode diode -> java.util.stream.DoubleStream.of(Triode.warmth(diode.heat()));
+                    default -> java.util.stream.DoubleStream.empty();
+                })
+                .min();
     }
 
     /** Un composant détruit laisse un trou : le circuit continue sans lui. */
@@ -303,6 +453,7 @@ public final class AnalogBoard implements Board {
                 }
             }
             newlyBurnt.add(part);
+
             asleep = false;
             found = true;
         }
@@ -310,6 +461,7 @@ public final class AnalogBoard implements Board {
     }
 
     private void publish() {
+        double highV = circuit.supply().signalV(vccV);
         Arrays.fill(driven, BusWord.NONE);
         int[] levels = new int[redstoneOut.length];
         for (OutputPin pin : outputPins) {
@@ -317,7 +469,7 @@ public final class AnalogBoard implements Board {
             if (vccV < OFF_V) {
                 continue;
             }
-            double ratio = result.solution().voltage(pin.node()) / vccV;
+            double ratio = result.solution().voltage(pin.node()) / highV;
             driven[face] = driven[face].drive(pin.rank(), ratio <= BUS_LOW ? Signal.LOW
                     : ratio >= BUS_HIGH ? Signal.HIGH : Signal.X);
             if (pin.rank() == 0) {
@@ -347,12 +499,15 @@ public final class AnalogBoard implements Board {
     }
 
     /**
-     * Sons à jouer depuis le dernier appel. Aucun composant n'en produit pour l'instant.
+     * Sons à jouer depuis le dernier appel, sans doublon. Un relais claque quand son armature change de
+     * sens ; un buzzer alimenté sonne à la fréquence de son signal.
      *
      * @return les sons, dans l'ordre où ils se sont produits
      */
     public List<BoardSound> takeSounds() {
-        return List.of();
+        List<BoardSound> heard = List.copyOf(sounds);
+        sounds.clear();
+        return heard;
     }
 
     /** L'état ne compte que les composants encore présents, comme le plan après {@link #takeBurnt}. */

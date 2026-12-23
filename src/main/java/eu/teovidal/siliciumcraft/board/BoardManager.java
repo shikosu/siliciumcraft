@@ -40,8 +40,8 @@ public final class BoardManager {
     private final SignalNetworks signals = new SignalNetworks(members);
     /** Seuls ceux du monde principal servent. */
     private final BoardScheduler scheduler = new BoardScheduler();
-    private final BackgroundBoards analog = new BackgroundBoards("analog-boards");
-    private final BackgroundBoards computers = new BackgroundBoards("computers");
+    private final BackgroundBoards analog = new BackgroundBoards("analog-boards", true);
+    private final BackgroundBoards computers = new BackgroundBoards("computers", false);
 
     public static BoardManager get(ServerLevel level) {
         return level.getData(ModAttachments.BOARD_MANAGER);

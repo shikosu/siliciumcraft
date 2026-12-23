@@ -30,6 +30,12 @@ public final class SchematicLimits {
     /** Nœuds électriques d'une carte analogique posée : son coût croît comme n³. */
     public static final int MAX_BOARD_NODES = 64;
 
+    /**
+     * Relais d'une carte posée. Un relais au repos coûte 0,03 ms par tick, mais un vibreur 1,2 ms et
+     * dix vibreurs désynchronisés 40 ms : au-delà de 16, la carte ne suivrait plus du tout.
+     */
+    public static final int MAX_BOARD_RELAYS = 16;
+
     private SchematicLimits() {
     }
 }
