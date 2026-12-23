@@ -3,7 +3,10 @@ package eu.teovidal.siliciumcraft.sim.logicsheet;
 import static eu.teovidal.siliciumcraft.sim.logicsheet.SheetDrawing.NOT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -16,6 +19,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
+import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
 
 /** Un défaut enfoui montre la pièce de la feuille affichée et le chemin jusqu'à lui. */
 class PartPathTest {
@@ -61,6 +65,31 @@ class PartPathTest {
         ErcIssue undriven = issue(() -> SheetCompiler.compile(open));
         assertAt(undriven, Code.UNDRIVEN, "U3 › U7 › U1");
         assertEquals("", undriven.detail(), "aucun nom interne");
+    }
+
+    @Test
+    @DisplayName("Plan forgé pour contenir des milliers de défauts : contrôle rapide, liste plafonnée")
+    void forgedPlanIsCheckedQuickly() {
+        List<LogicPart> ports = new ArrayList<>();
+        for (int i = 0; i < LogicLimits.MAX_PARTS; i++) {
+            ports.add(part(new LogicElement.Input(1), i % 32, i / 32, "I" + i));
+        }
+        List<LogicPart> copies = new ArrayList<>();
+        for (int i = 0; i < LogicLimits.MAX_PARTS - 1; i++) {
+            copies.add(part(new LogicElement.Chip("B"), i % 32, i / 32, "U" + i));
+        }
+        int outside = LogicLimits.MAX_COORDINATE + 1;
+        List<WireSegment> wires = new ArrayList<>();
+        for (int i = 0; i < LogicLimits.MAX_WIRES; i++) {
+            wires.add(new WireSegment(new GridPoint(outside, i), new GridPoint(outside + 1, i)));
+        }
+        LogicDesign forged = new LogicDesign(sheet("top", part(new LogicElement.Chip("E"), 40, 8, "U3")),
+                List.of(new LogicSheet("B", ports, List.of()), new LogicSheet("E", copies, wires)),
+                List.of(), Map.of());
+        // 14 s avant le plafond ; quelques millisecondes depuis. La marge évite un test capricieux.
+        List<ErcIssue> issues = assertTimeout(Duration.ofSeconds(1), () -> LogicValidator.validate(forged));
+        assertEquals(LogicValidator.MAX_ISSUES, issues.size());
+        assertAt(issues.getFirst(), Code.OUT_OF_SHEET, "U3");
     }
 
     @Test

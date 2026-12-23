@@ -21,6 +21,11 @@ import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
 public final class LogicValidator {
 
     private static final GridPoint ORIGIN = new GridPoint(0, 0);
+    /**
+     * Défauts signalés au plus : au-delà, le joueur n'en apprend rien, et le contrôle d'un plan fait exprès
+     * pour en contenir des milliers occuperait le serveur.
+     */
+    static final int MAX_ISSUES = 64;
     private static final Pattern REF =
             Pattern.compile("[A-Za-z0-9_]{1," + LogicLimits.MAX_REF_LENGTH + "}");
 
@@ -31,7 +36,8 @@ public final class LogicValidator {
      * Contrôle le dessin, sans le compiler : taille, positions, noms, repères et valeurs. C'est ce
      * qu'il faut pour enregistrer un plan, même inachevé. Rapide, donc permis sur le fil du serveur.
      *
-     * @return les défauts, tous de gravité erreur ; vide si le plan est accepté
+     * @return les premiers défauts ({@link #MAX_ISSUES} au plus), tous de gravité erreur ; vide si le plan est
+     *         accepté
      */
     public static List<ErcIssue> validate(LogicDesign design) {
         if (design.chips().size() > LogicLimits.MAX_CHIPS
@@ -43,9 +49,12 @@ public final class LogicValidator {
         checkSheet(design.sheet(), true, issues);
         Set<String> names = new HashSet<>();
         for (LogicSheet chip : design.chips()) {
+            if (issues.size() >= MAX_ISSUES) {
+                break;
+            }
             List<ErcIssue> inside = new ArrayList<>();
             checkSheet(chip, false, inside);
-            inside.forEach(issue -> issues.add(PartPath.inChip(design, chip, issue)));
+            issues.addAll(PartPath.allInChip(design, chip, firstOf(inside)));
             if (chip.name().isBlank() || !names.add(chip.name())) {
                 issues.add(new ErcIssue(Code.BAD_NAME, ORIGIN, chip.name()));
             }
@@ -59,7 +68,11 @@ public final class LogicValidator {
                 issues.add(new ErcIssue(Code.BAD_VALUE, ORIGIN, model.type().name()));
             }
         }
-        return issues;
+        return firstOf(issues);
+    }
+
+    private static List<ErcIssue> firstOf(List<ErcIssue> issues) {
+        return issues.size() <= MAX_ISSUES ? issues : List.copyOf(issues.subList(0, MAX_ISSUES));
     }
 
     /**

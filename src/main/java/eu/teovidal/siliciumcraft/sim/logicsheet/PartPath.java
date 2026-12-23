@@ -64,8 +64,8 @@ public final class PartPath {
             if (chip.sheetName().equals(target)) {
                 return Optional.of(new ArrayList<>(List.of(part)));
             }
-            Optional<LogicSheet> child = design.chip(chip.sheetName());
-            if (child.isPresent() && seen.add(chip.sheetName())) {
+            Optional<LogicSheet> child = seen.add(chip.sheetName()) ? design.chip(chip.sheetName()) : Optional.empty();
+            if (child.isPresent()) {
                 Optional<List<LogicPart>> below = search(design, child.get(), target, seen);
                 if (below.isPresent()) {
                     below.get().addFirst(part);
@@ -81,7 +81,26 @@ public final class PartPath {
      * contient. Un sous-circuit posé nulle part reste désigné par son nom.
      */
     static ErcIssue inChip(LogicDesign design, LogicSheet chip, ErcIssue inside) {
+        return locate(chip, instanceOf(design, chip.name()), inside, partAt(design, chip, inside.at()));
+    }
+
+    /**
+     * Comme {@link #inChip}, pour les défauts d'un même contrôle : l'instance n'est cherchée qu'une fois, et
+     * la pièce en cause seulement par son repère ou son origine. Chercher aussi parmi les broches de toutes
+     * les pièces, pour chaque défaut, prenait des secondes sur un plan fait exprès.
+     */
+    static List<ErcIssue> allInChip(LogicDesign design, LogicSheet chip, List<ErcIssue> inside) {
+        if (inside.isEmpty()) {
+            return List.of();
+        }
         Optional<List<LogicPart>> instance = instanceOf(design, chip.name());
+        return inside.stream().map(issue -> locate(chip, instance, issue, chip.parts().stream()
+                .filter(part -> part.origin().equals(issue.at())).findFirst())).toList();
+    }
+
+    /** @param culprit la pièce en cause si le détail n'en donne pas le repère */
+    private static ErcIssue locate(LogicSheet chip, Optional<List<LogicPart>> instance, ErcIssue inside,
+                                   Optional<LogicPart> culprit) {
         if (instance.isEmpty()) {
             return new ErcIssue(inside.code(), new GridPoint(0, 0), chip.name() + " : " + inside.detail(),
                     inside.path());
@@ -89,7 +108,7 @@ public final class PartPath {
         List<String> refs = new ArrayList<>(instance.get().stream().map(LogicPart::ref).toList());
         // Le détail est souvent déjà le repère en cause ; sinon, la position le désigne.
         chip.parts().stream().filter(part -> part.ref().equals(inside.detail())).findFirst()
-                .or(() -> partAt(design, chip, inside.at())).ifPresent(part -> refs.add(part.ref()));
+                .or(() -> culprit).ifPresent(part -> refs.add(part.ref()));
         return new ErcIssue(inside.code(), instance.get().getFirst().origin(), inside.detail(),
                 String.join(SEPARATOR, refs));
     }
