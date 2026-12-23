@@ -80,6 +80,7 @@ public class MachineBlock extends GridMachineBlock {
             case EXCIMER_SCANNER -> Shapes.or(Block.box(0, 6, 1.5, 12, 13, 13), Block.box(1, 13, 3, 11, 16, 12),
                     Block.box(12, 6, 1.5, 16, 12.5, 12.5));
             case PROCESS_STATION -> Shapes.or(Block.box(4, 6, 1, 16, 15, 13), Block.box(0, 6, 2, 4, 14.75, 11.5));
+            case ROM_BURNER -> Block.box(1, 6, 2, 15, 12, 12); // forme provisoire, modèle à dessiner
             case CHIP_TESTER -> Shapes.or(Block.box(0, 6, 1, 12, 7.25, 13), Block.box(2, 7.25, 3, 10, 10.75, 11),
                     Block.box(7, 9.5, 11.25, 16, 16, 13), Block.box(12.5, 6, 2, 15.5, 9, 9.5));
         };

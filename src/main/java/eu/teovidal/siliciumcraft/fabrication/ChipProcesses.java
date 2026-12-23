@@ -13,19 +13,15 @@ import eu.teovidal.siliciumcraft.block.MachineStatus;
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
 import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.MaskSet;
-import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModTags;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
-import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import eu.teovidal.siliciumcraft.sim.silicon.DieReport;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import eu.teovidal.siliciumcraft.sim.silicon.ProcessStep;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -54,7 +50,7 @@ public final class ChipProcesses {
         if (die == null) {
             return noDesign(machine);
         }
-        DieReport report = die.report();
+        DieReport report = die.report(tier);
         if (report == null) {
             return Attempt.refused("", die.refusal());
         }
@@ -66,23 +62,28 @@ public final class ChipProcesses {
             return Attempt.stopped(MachineStatus.MISSING);
         }
         String job = "masks " + report.fingerprint();
-        Optional<BoardCompiler.Outcome> outcome = BoardCompiler.requestDie(die.design(), report.fingerprint());
-        if (outcome.isEmpty()) {
-            return Attempt.waiting(MachineStatus.CHECKING, job);
-        }
-        if (outcome.get() instanceof BoardCompiler.Refused refused) {
-            return Attempt.refused(job, refused.issue().code());
+        // Un plan de puce à structure régulière n'a pas de circuit à vérifier.
+        if (die instanceof Die.Logic logic) {
+            Optional<BoardCompiler.Outcome> outcome =
+                    BoardCompiler.requestDie(logic.design(), report.fingerprint());
+            if (outcome.isEmpty()) {
+                return Attempt.waiting(MachineStatus.CHECKING, job);
+            }
+            if (outcome.get() instanceof BoardCompiler.Refused refused) {
+                return Attempt.refused(job, refused.issue().code());
+            }
         }
         ItemStack result = ModItems.MASK_SET.toStack();
         result.set(ModDataComponents.MASKS,
-                new MaskSet(new DesignRef(die.design().sheet().name(), report.fingerprint()), tier));
+                new MaskSet(new DesignRef(die.name(), report.fingerprint()), tier));
         return Attempt.run(job, masks * machine.kind().durationTicks(),
                 Map.of(BOARD_SLOT, masks), result);
     }
 
     /** Plan absent : distingue le plan vierge de l'emplacement vide. */
     private static Attempt noDesign(MachineView machine) {
-        return Attempt.stopped(machine.stack(SECOND_SLOT).is(ModItems.LOGIC_PLAN.get())
+        ItemStack plan = machine.stack(SECOND_SLOT);
+        return Attempt.stopped(plan.is(ModItems.LOGIC_PLAN.get()) || plan.is(ModItems.MACRO_PLAN.get())
                 ? MachineStatus.BLANK_PLAN : MachineStatus.IDLE);
     }
 
@@ -170,15 +171,15 @@ public final class ChipProcesses {
         if (die == null) {
             return noDesign(machine);
         }
-        DieReport report = die.report();
+        MaskSet masks = state.masks().orElseThrow(); // un wafer fini a ses masques
+        Lithography tier = masks.tier();
+        DieReport report = die.report(tier);
         if (report == null) {
             return Attempt.refused("", die.refusal());
         }
-        MaskSet masks = state.masks().orElseThrow(); // un wafer fini a ses masques
         if (!masks.design().fingerprint().equals(report.fingerprint())) {
             return Attempt.stopped(MachineStatus.MISMATCH);
         }
-        Lithography tier = masks.tier();
         int dies = report.diesPerWafer(tier);
         if (dies == 0) {
             return Attempt.refused("", ErcIssue.Code.DIE_TOO_LARGE);
@@ -202,13 +203,7 @@ public final class ChipProcesses {
 
     private static ItemStack chip(Die die, DieReport report, Lithography tier) {
         ItemStack chip = ModItems.CHIP.toStack();
-        chip.set(ModDataComponents.LOGIC, die.design());
-        chip.set(ModDataComponents.SILICON_CHIP, new SiliconChip(
-                new ChipKey(report.fingerprint(), tier), report.transistors(), report.pins()));
-        String name = die.design().sheet().name();
-        if (!name.isBlank()) {
-            chip.set(DataComponents.ITEM_NAME, Component.literal(name));
-        }
+        die.stamp(chip, report, tier);
         return chip;
     }
 }

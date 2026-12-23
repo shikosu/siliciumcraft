@@ -21,8 +21,15 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  * @param fingerprint empreinte silicium
  * @param transistors nombre de transistors
  * @param pins        broches du boîtier, alimentation comprise
+ * @param density     transistors par unité de surface, rapportés à la logique dessinée par le joueur : 1
+ *                    pour un circuit logique, plus pour une matrice mémoire ({@link MacroSpec})
  */
-public record DieReport(String fingerprint, int transistors, int pins) {
+public record DieReport(String fingerprint, int transistors, int pins, int density) {
+
+    /** Circuit logique. */
+    public DieReport(String fingerprint, int transistors, int pins) {
+        this(fingerprint, transistors, pins, 1);
+    }
 
     /** VCC et masse. */
     private static final int SUPPLY_PINS = 2;
@@ -77,7 +84,7 @@ public record DieReport(String fingerprint, int transistors, int pins) {
      * Une porte CMOS a les deux types de transistors, et rien d'autre : une résistance intégrée prendrait
      * la place de dizaines de transistors.
      */
-    private static boolean isCmos(GateModel model) {
+    static boolean isCmos(GateModel model) {
         return model.bom().counts().keySet().equals(CMOS_PARTS);
     }
 
@@ -87,7 +94,7 @@ public record DieReport(String fingerprint, int transistors, int pins) {
 
     /** @return la surface d'une puce, en cm² */
     public double areaCm2(Lithography tier) {
-        return transistors * tier.transistorCm2() + pins * PAD_CM2;
+        return transistors * tier.transistorCm2() / density + pins * PAD_CM2;
     }
 
     /** @return puces par wafer, de 0 (elle ne tient pas) à {@link #MAX_DIES} */

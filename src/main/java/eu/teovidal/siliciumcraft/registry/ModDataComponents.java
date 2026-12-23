@@ -16,6 +16,7 @@ import eu.teovidal.siliciumcraft.progression.Invention;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
@@ -94,6 +95,12 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("source", builder -> builder
                     .persistent(BlobRef.CODEC)
                     .networkSynchronized(BlobRef.STREAM_CODEC));
+
+    /** Mémoire ou processeur de référence : sur un plan de puce, puis sur les puces qui en sortent. */
+    public static final Supplier<DataComponentType<MacroSpec>> MACRO =
+            COMPONENTS.registerComponentType("macro", builder -> builder
+                    .persistent(SiliconCodecs.MACRO)
+                    .networkSynchronized(SiliconCodecs.MACRO_STREAM));
 
     private ModDataComponents() {
         // Classe utilitaire : pas d'instance.

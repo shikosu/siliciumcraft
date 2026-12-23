@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.List;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.ChassisBlock;
 import eu.teovidal.siliciumcraft.block.BusCableBlock;
 import eu.teovidal.siliciumcraft.block.CableBlock;
 import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlock;
@@ -100,6 +101,11 @@ public final class ModBlocks {
     public static final DeferredBlock<MachineBlock> EXCIMER_SCANNER = fabricationMachine(MachineKind.EXCIMER_SCANNER);
     public static final DeferredBlock<MachineBlock> PROCESS_STATION = fabricationMachine(MachineKind.PROCESS_STATION);
     public static final DeferredBlock<MachineBlock> CHIP_TESTER = fabricationMachine(MachineKind.CHIP_TESTER);
+
+    // Ordinateur.
+    public static final DeferredBlock<ChassisBlock> CHASSIS =
+            BLOCKS.registerBlock("chassis", ChassisBlock::new, machine());
+    public static final DeferredBlock<MachineBlock> ROM_BURNER = fabricationMachine(MachineKind.ROM_BURNER);
 
     // Câbles de signaux : 1, 8, 16 ou 32 conducteurs.
     public static final DeferredBlock<BusCableBlock> SIGNAL_CABLE = busCable("signal_cable", 1);

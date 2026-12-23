@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "siliciumcraft:logic_plan"
+    },
+    {
+      "item": "siliciumcraft:photoresist"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:macro_plan"
+  }
+}

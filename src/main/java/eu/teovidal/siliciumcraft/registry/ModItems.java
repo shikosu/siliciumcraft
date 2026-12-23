@@ -8,7 +8,10 @@ import java.util.stream.Collectors;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.design.WaferState;
+import eu.teovidal.siliciumcraft.item.CardItem;
 import eu.teovidal.siliciumcraft.item.ChipItem;
+import eu.teovidal.siliciumcraft.item.MacroPlanItem;
+import eu.teovidal.siliciumcraft.item.ProgramTapeItem;
 import eu.teovidal.siliciumcraft.item.DesignedPlateItem;
 import eu.teovidal.siliciumcraft.item.MaskSetItem;
 import eu.teovidal.siliciumcraft.item.WaferItem;
@@ -18,6 +21,7 @@ import eu.teovidal.siliciumcraft.item.MultimeterItem;
 import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
+import eu.teovidal.siliciumcraft.sim.computer.CardKind;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
@@ -182,6 +186,24 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.BUS_CABLE_16);
     public static final DeferredItem<BlockItem> BUS_CABLE_32 =
             ITEMS.registerSimpleBlockItem(ModBlocks.BUS_CABLE_32);
+
+    // Ordinateur : châssis, cartes, plan de puce, bande et graveur.
+    public static final DeferredItem<BlockItem> CHASSIS = ITEMS.registerSimpleBlockItem(ModBlocks.CHASSIS);
+    public static final DeferredItem<BlockItem> ROM_BURNER = ITEMS.registerSimpleBlockItem(ModBlocks.ROM_BURNER);
+    public static final DeferredItem<CardItem> POWER_CARD = card("power_card", CardKind.POWER);
+    public static final DeferredItem<CardItem> CPU_CARD = card("cpu_card", CardKind.CPU);
+    public static final DeferredItem<CardItem> RAM_CARD = card("ram_card", CardKind.RAM);
+    public static final DeferredItem<CardItem> ROM_CARD = card("rom_card", CardKind.ROM);
+    public static final DeferredItem<CardItem> IO_CARD = card("io_card", CardKind.IO);
+    public static final DeferredItem<MacroPlanItem> MACRO_PLAN =
+            ITEMS.registerItem("macro_plan", MacroPlanItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<ProgramTapeItem> PROGRAM_TAPE =
+            ITEMS.registerItem("program_tape", ProgramTapeItem::new, new Item.Properties().stacksTo(1));
+
+    private static DeferredItem<CardItem> card(String name, CardKind kind) {
+        return ITEMS.registerItem(name, properties -> new CardItem(kind, properties),
+                new Item.Properties().stacksTo(1));
+    }
 
     /** @return les items de composants, dans un ordre fixe */
     public static List<DeferredItem<Item>> components() {

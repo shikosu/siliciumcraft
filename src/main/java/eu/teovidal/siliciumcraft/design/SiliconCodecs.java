@@ -5,6 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -66,6 +68,24 @@ public final class SiliconCodecs {
             ByteBufCodecs.VAR_INT, SiliconChip::transistors,
             ByteBufCodecs.VAR_INT, SiliconChip::pins,
             SiliconChip::new);
+
+    public static final Codec<MacroKind> MACRO_KIND = CheckedCodecs.enumByName(MacroKind.class);
+
+    public static final Codec<MacroSpec> MACRO = CheckedCodecs.guarded(
+            RecordCodecBuilder.<MacroSpec>create(instance -> instance.group(
+                    MACRO_KIND.fieldOf("kind").forGetter(MacroSpec::kind),
+                    Codec.LONG.optionalFieldOf("gate_ps", 0L).forGetter(MacroSpec::gateDelayPs),
+                    Codec.LONG.optionalFieldOf("register_ps", 0L).forGetter(MacroSpec::registerPs),
+                    Codec.LONG.optionalFieldOf("gate_aj", 0L).forGetter(MacroSpec::gateEnergyAj)
+            ).apply(instance, MacroSpec::new)));
+
+    public static final StreamCodec<ByteBuf, MacroSpec> MACRO_STREAM = CheckedCodecs.guarded(
+            StreamCodec.composite(
+                    CheckedCodecs.enumStream(MacroKind.class), MacroSpec::kind,
+                    ByteBufCodecs.VAR_LONG, MacroSpec::gateDelayPs,
+                    ByteBufCodecs.VAR_LONG, MacroSpec::registerPs,
+                    ByteBufCodecs.VAR_LONG, MacroSpec::gateEnergyAj,
+                    MacroSpec::new));
 
     private SiliconCodecs() {
         // Classe utilitaire : pas d'instance.
