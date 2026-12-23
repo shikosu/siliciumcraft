@@ -28,6 +28,8 @@ public final class MilestoneGameTests {
 
     private static final BlockPos BLOCK = new BlockPos(5, 1, 3);
 
+    // Les tests voisins sont à moins de 32 blocs : ceux qui vérifient qu'un progrès manque sont seuls dans leur lot.
+
     private MilestoneGameTests() {
     }
 
@@ -41,7 +43,7 @@ public final class MilestoneGameTests {
         return player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
-    private static ServerPlayer playerAt(GameTestHelper helper, Vec3 position) {
+    static ServerPlayer playerAt(GameTestHelper helper, Vec3 position) {
         @SuppressWarnings("removal") // seul moyen d'avoir un ServerPlayer connu du serveur
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         NetworkRegistry.configureMockConnection(player.connection.getConnection());
@@ -77,7 +79,7 @@ public final class MilestoneGameTests {
     }
 
     /** Une carte qui démarre, puis dont un composant grille : seul le joueur proche l'a vue. */
-    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400)
+    @GameTest(template = GridTestKit.EMPTY, batch = "witnesses", timeoutTicks = 400)
     public static void onlyWitnessesAreRewarded(GameTestHelper helper) {
         ServerPlayer near = playerAt(helper, BLOCK.above(3).getCenter());
         ServerPlayer far = playerAt(helper, BLOCK.above(40).getCenter());
@@ -100,12 +102,12 @@ public final class MilestoneGameTests {
     }
 
     /** Un programme tourne, mais sur le processeur tout fait. */
-    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400)
+    @GameTest(template = GridTestKit.EMPTY, batch = "reference_cpu", timeoutTicks = 400)
     public static void referenceCpuIsNotYourOwn(GameTestHelper helper) {
         ServerPlayer player = playerAt(helper, BLOCK.above(3).getCenter());
         player.setNoGravity(true);
         ChassisBlockEntity chassis = ComputerTestKit.place(helper, BLOCK);
-        ComputerTestKit.fill(helper, chassis, ComputerTestKit.addi(1, 0, 1), ComputerTestKit.loop(1));
+        ComputerTestKit.fill(helper, chassis, ComputerTestKit.addi(1, 0, 1), ComputerTestKit.loop(0));
         BoardTestKit.power(helper, BLOCK);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(hasDone(player, "computer"), "programme lancé"))

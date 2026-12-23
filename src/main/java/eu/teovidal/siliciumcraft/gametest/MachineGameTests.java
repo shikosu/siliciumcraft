@@ -55,8 +55,8 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 @PrefixGameTestTemplate(false)
 public final class MachineGameTests {
 
-    private static final BlockPos SOURCE = new BlockPos(1, 1, 2);
-    private static final BlockPos MACHINE = new BlockPos(3, 1, 2);
+    static final BlockPos SOURCE = new BlockPos(1, 1, 2);
+    static final BlockPos MACHINE = new BlockPos(3, 1, 2);
 
     private static final UUID MODEL = UUID.fromString("00000000-0000-0000-0000-00000000000a");
 

@@ -44,7 +44,7 @@ public final class SiliconChainGameTests {
     private static final long HALF_PERIOD_PS = 5 * Board.TICK_PS;
 
     /** La chaîne en cours : la machine posée et ce qui passe de l'une à l'autre. */
-    private static final class Chain {
+    static final class Chain {
         final GameTestHelper helper;
         final GameTestSequence sequence;
         MachineBlockEntity machine;
@@ -75,7 +75,7 @@ public final class SiliconChainGameTests {
         }
     }
 
-    private static ItemStack material(ProcessStep step) {
+    static ItemStack material(ProcessStep step) {
         return switch (step.material()) {
             case GAS -> ModItems.PROCESS_GAS.toStack();
             case N_DOPANT -> new ItemStack(Items.BONE_MEAL);
