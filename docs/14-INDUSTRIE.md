@@ -45,16 +45,22 @@ Le convoyeur est **passif** : un **moteur** posé contre une ligne entraîne tou
 - Une pièce est une pile d'objets. Elle entre par l'arrière ou les côtés, et sort par l'avant : convoyeur suivant, machine ou coffre.
 - **Accumulation** : si la sortie est pleine, la pièce de tête attend et les autres se rangent derrière. Rien n'est perdu, rien ne tombe.
 - La vitesse suit la puissance reçue, comme les machines.
+- Au début d'une ligne, le premier segment prend jusqu'à 16 objets à la fois dans le coffre ou la machine placé derrière lui.
+- À la main : un clic sur la bande avec un objet le pose, un clic à main vide le reprend.
 - Le serveur calcule les positions ; le client les prolonge entre deux messages.
 
 ### Aiguillage et capteur
 
-- **Aiguillage** : un segment à trois sorties (tout droit, gauche, droite). Un filtre par sortie, ou bien les conducteurs `SEL` choisissent.
+- **Aiguillage** : un segment à trois sorties (tout droit, gauche, droite). La pièce s'arrête au centre, puis part vers la sortie choisie.
+  - Sans câble : un filtre par sortie, posé d'un clic sur son bord avec un objet (à main vide pour le retirer). Ce qu'aucun filtre ne veut va vers une sortie sans filtre ; s'il n'y en a pas, la pièce attend.
+  - Avec un bus **sous** l'aiguillage : `RUN` laisse partir la pièce, `SEL` vaut 0 tout droit, 1 à gauche, 2 à droite. `DONE` signale une pièce qui attend un ordre.
 - **Capteur optique** : regarde le segment devant lui et met son conducteur à 1 quand une pièce passe. Un filtre facultatif le limite à un objet.
 
 ### Bras robotisé
 
-Six **mouvements** au plus, chacun une prise et une dépose, appris en cliquant avec le **boîtier d'apprentissage**. Portée : 3 blocs. Chaque mouvement peut avoir un filtre d'objet. Le bras prend et dépose dans un convoyeur, une machine ou un coffre.
+Six **mouvements** au plus, chacun une prise et une dépose, appris en cliquant avec le **boîtier d'apprentissage**. Portée : 3 blocs. Chaque mouvement peut avoir un filtre d'objet. Le bras prend et dépose dans un convoyeur, une machine ou un coffre, 16 objets au plus à la fois. Il consomme 60 W sous 24 V pendant qu'il bouge.
+
+Son écran a le sélecteur Manuel / Distance, le bouton Cycle, son état et ses mouvements. En Distance, `SEL` choisit le mouvement de 1 à 6 ; 0 le laisse prendre le premier mouvement possible, à tour de rôle. S'il n'a plus la place de déposer, il garde la pièce et attend : rien n'est perdu.
 
 La pose du bras se calcule par cinématique inverse d'un bras à deux segments `L1`, `L2`, pour une cible à la distance `d` de l'épaule :
 
@@ -65,11 +71,17 @@ cos(coude) = (d² − L1² − L2²) / (2·L1·L2)
 
 La durée d'un cycle vient des angles à parcourir, à vitesse angulaire bornée : un trajet court est plus rapide.
 
+### Échanges avec les autres blocs
+
+- **Prendre** : par le dessous si le bloc a un inventaire de ce côté, comme un entonnoir. Un four ne donne donc que ce qu'il a cuit, jamais son minerai ni son charbon.
+- **Déposer** : un convoyeur pousse par la face qu'il touche, un bras pose par le dessus.
+- Un filtre compare l'objet seul, sans son nom ni son contenu.
+
 ## Commander une machine
 
 ### Connecteur de signal
 
-Sur le dessus de chaque machine, moteur ou bras. Un câble simple ne touche que le conducteur 0 : il suffit pour la marche. Un bus de 8 donne tout.
+Sur le dessus d'un moteur, sous un aiguillage, et à gauche et à droite du socle d'un bras, dont le dessus bouge. Les machines des livraisons suivantes l'auront sur le dessus. Un câble simple ne touche que le conducteur 0 : il suffit pour la marche. Un bus de 8 donne tout.
 
 | Conducteur | Nom | Sens | Rôle |
 | --- | --- | --- | --- |

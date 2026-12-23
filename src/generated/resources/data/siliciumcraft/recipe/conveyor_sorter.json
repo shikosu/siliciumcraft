@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "R": {
+      "item": "siliciumcraft:relay"
+    },
+    "S": {
+      "item": "siliciumcraft:signal_cable"
+    },
+    "T": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ],
+    "V": {
+      "item": "siliciumcraft:conveyor"
+    }
+  },
+  "pattern": [
+    " S ",
+    "RVR",
+    " T "
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:conveyor_sorter"
+  }
+}

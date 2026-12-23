@@ -104,6 +104,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BUS_CABLE_16);
                         output.accept(ModItems.BUS_CABLE_32);
                         output.accept(ModItems.TERMINAL);
+                        output.accept(ModItems.CONVEYOR);
+                        output.accept(ModItems.CONVEYOR_MOTOR);
+                        output.accept(ModItems.CONVEYOR_SORTER);
+                        output.accept(ModItems.OPTICAL_SENSOR);
+                        output.accept(ModItems.ROBOTIC_ARM);
+                        output.accept(ModItems.TEACH_PENDANT);
                         output.accept(ModItems.CHASSIS);
                         output.accept(ModItems.POWER_CARD);
                         output.accept(ModItems.CPU_CARD);

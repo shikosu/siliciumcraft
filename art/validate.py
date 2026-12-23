@@ -38,14 +38,22 @@ BLOCK_STATES = {
     "circuit_breaker": {"facing": FACING, "closed": BOOLEAN},
     "power_cable": {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")},
     "wire_drawer": {"facing": FACING, "lit": BOOLEAN},
+    "conveyor": {"facing": FACING, "left": BOOLEAN, "right": BOOLEAN, "running": BOOLEAN},
+    "conveyor_sorter": {"facing": FACING, "running": BOOLEAN},
+    "conveyor_motor": {"facing": FACING, "lit": BOOLEAN},
+    "optical_sensor": {"facing": FACING, "lit": BOOLEAN},
+    "robotic_arm": {"facing": FACING, "lit": BOOLEAN},
 }
+# Pièces mobiles sans blockstate, tournées par le code : elles peuvent dépasser du bloc.
+PART_MODELS = tuple(f"robotic_arm_{part}" for part in ("turret", "lower", "upper", "tool"))
 # Blocs contrôlés contre les faces confondues (phases 5 à 7).
 NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
               "wafer_stepper", "excimer_scanner", "process_station", "chip_tester",
               "clean_room_filter", "combustion_generator",
               "chassis", "terminal", "rom_burner", "certification_bench",
               "coil_winder", "vacuum_pump", "contactor",
-              "lead_battery", "circuit_breaker", "wire_drawer")
+              "lead_battery", "circuit_breaker", "wire_drawer",
+              "conveyor", "conveyor_sorter", "conveyor_motor", "optical_sensor", "robotic_arm")
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES. Les cylindres faits
 # de tranches coûtent plus cher que les pavés des premières machines.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400,
@@ -54,7 +62,8 @@ TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workb
                     "combustion_generator": 700,
                     "chassis": 500, "certification_bench": 600,
                     "coil_winder": 900, "vacuum_pump": 900, "contactor": 500,
-                    "wire_drawer": 900}
+                    "wire_drawer": 900,
+                    "conveyor_motor": 900, "robotic_arm": 600}
 ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet",
          "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos",
          "laminate", "copper_clad", "etched_board", "drilled_board",
@@ -63,7 +72,7 @@ ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "
          "clean_suit_helmet", "clean_suit_chestplate", "clean_suit_leggings", "clean_suit_boots",
          "cpu_card", "ram_card", "rom_card", "io_card", "power_card", "program_tape", "macro_plan",
          "relay", "transformer", "vacuum_diode", "triode", "zener", "led", "potentiometer", "capacitor_hv",
-         "buzzer", "tube_grid", "regulator", "op_amp")
+         "buzzer", "tube_grid", "regulator", "op_amp", "teach_pendant")
 # Calques d'armure : lus par le jeu d'après le matériau, aucun modèle ne les cite.
 ARMOR_LAYERS = ("clean_suit_layer_1", "clean_suit_layer_2")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
@@ -162,16 +171,21 @@ def check_textures(model):
         check_textures(mcmodel.resolve_model(child, f"{model.name}#{name}"))
 
 
-def check_quads(where, quads):
+def is_animated(path):
+    return path.with_name(path.name + ".mcmeta").is_file()
+
+
+def check_quads(where, quads, bounds=(0, 1)):
     """UV dans la texture, transparence cohérente avec le render_type, normales définies."""
     for quad in quads:
         check_texture(quad.texture, where)
         check(all(-1e-6 <= c <= 1 + 1e-6 for uv in quad.uv for c in uv), f"{where} : UV hors de la texture {quad.uv}")
-        check(all(-1e-4 <= c <= 1 + 1e-4 for p in quad.pos for c in p), f"{where} : sommet hors du bloc {quad.pos}")
+        check(all(bounds[0] - 1e-4 <= c <= bounds[1] + 1e-4 for p in quad.pos for c in p), f"{where} : sommet hors du bloc {quad.pos}")
         check(any(mcmodel.normal_of(quad.pos)), f"{where} : face dégénérée")
         image = Image.open(mcmodel.asset_path(quad.texture, "textures", ".png")).convert("RGBA")
+        height = image.width if is_animated(mcmodel.asset_path(quad.texture, "textures", ".png")) else image.height
         if quad.render_type.endswith("solid"):
-            us, vs = [u * image.width for u, _ in quad.uv], [v * image.height for _, v in quad.uv]
+            us, vs = [u * image.width for u, _ in quad.uv], [v * height for _, v in quad.uv]
             box = (math.floor(min(us) + 1e-3), math.floor(min(vs) + 1e-3),
                    math.ceil(max(us) - 1e-3), math.ceil(max(vs) - 1e-3))
             check(image.crop(box).getextrema()[3][0] == 255, f"{where} : pixels transparents en rendu « solid »")
@@ -185,7 +199,9 @@ def main():
             check(False, f"{path} : JSON illisible ({error})")
     for path in sorted((ASSETS_DIR / "textures").rglob("*.png")):
         size = Image.open(path).size
-        if path.stem not in ARMOR_LAYERS:
+        if is_animated(path):
+            check(size[0] == 16 and size[1] % 16 == 0, f"{path.name} : bande d'animation de taille {size}")
+        elif path.stem not in ARMOR_LAYERS:
             check(size[0] == size[1] and size[0] in (16, MAX_TEXTURE_PX), f"{path.name} : taille {size}")
 
     for block, properties in BLOCK_STATES.items():
@@ -206,7 +222,8 @@ def main():
             check(quads, f"{block} {state} : modèle vide")
             check_quads(f"{block} {state}", quads)
             if block in NO_OVERLAP and state.get("facing") == "north":
-                check_overlaps(f"{block} {state}", quads, solid_boxes(mcmodel.load_model(variants[0]["model"])))
+                solids = [b for variant in variants for b in solid_boxes(mcmodel.load_model(variant["model"]))]
+                check_overlaps(f"{block} {state}", quads, solids)
             most = max(most, triangles(quads))
             count += 1
         check(most < TRIANGLE_BUDGETS.get(block, MAX_TRIANGLES), f"{block} : {most} triangles")
@@ -217,6 +234,15 @@ def main():
         model = check_model_chain(f"{mcmodel.NAMESPACE}:item/{item}")
         check("layer0" in model.textures, f"item {item} : pas de layer0")
         print(f"{item:24} item plat")
+
+    for name in PART_MODELS:
+        part = check_model_chain(f"{mcmodel.NAMESPACE}:block/{name}")
+        quads = mcmodel.model_quads(part)
+        check(quads, f"{name} : modèle vide")
+        check_quads(name, quads, bounds=(-1, 2))
+        check_overlaps(name, quads, solid_boxes(part))
+        check(triangles(quads) < MAX_TRIANGLES, f"{name} : {triangles(quads)} triangles")
+        print(f"{name:24} pièce mobile, {triangles(quads):4} triangles")
 
     check_armor()
     for path in sorted((ASSETS_DIR / "textures").rglob("*.png")):

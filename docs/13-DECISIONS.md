@@ -96,6 +96,8 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D88 | 2026-12-23 | **Commande des machines industrielles** : sélecteur Manuel / Distance ; en Distance, elles obéissent à un connecteur de 8 conducteurs (circuits du joueur) ou à un poste de supervision par câble réseau. Z et X valent 0 | Choix de Téo : l'usine se pilote avec les cartes et le processeur que le joueur a conçus. Un fil débranché ne doit jamais lancer une machine |
 | D89 | 2026-12-23 | **Autres mods : objets seulement**, par la capability standard de NeoForge ; pas de commande par Create ni CC:Tweaked. Ferme Q10 | Choix de Téo : aucune dépendance, rien à tenir à jour |
 | D90 | 2026-12-23 | **Un moteur entraîne une ligne de convoyeurs** (32 segments au plus) ; il tourne sans ordre tant qu'aucun câble de signal ne le touche | Une prise et un connecteur par segment auraient alourdi le réseau électrique et le câblage pour rien |
+| D91 | 2026-12-23 | **Tout bloc peut porter des broches de signal** : `SignalConnectable` pour le bloc, `SignalDevice` pour sa BlockEntity. Les réseaux de bus ne connaissent plus seulement les cartes | Moteurs, capteurs et bras se câblent comme une carte, et les machines des livraisons suivantes n'auront rien à ajouter |
+| D92 | 2026-12-23 | **Les pièces mobiles sont calculées par le serveur, et prolongées par le client** : il n'envoie un convoyeur ou un bras qu'à une arrivée, un départ ou un changement de vitesse | Un paquet par tick et par segment coûterait cher ; l'écart reste invisible, et le serveur garde l'autorité |
 
 ## Questions ouvertes
 

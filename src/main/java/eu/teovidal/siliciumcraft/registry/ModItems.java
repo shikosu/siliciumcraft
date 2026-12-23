@@ -20,6 +20,7 @@ import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
 import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
+import eu.teovidal.siliciumcraft.item.TeachPendantItem;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.computer.CardKind;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
@@ -257,6 +258,18 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.CIRCUIT_BREAKER);
     public static final DeferredItem<BlockItem> WIRE_DRAWER =
             ITEMS.registerSimpleBlockItem(ModBlocks.WIRE_DRAWER);
+
+    // Industrie.
+    public static final DeferredItem<BlockItem> CONVEYOR = ITEMS.registerSimpleBlockItem(ModBlocks.CONVEYOR);
+    public static final DeferredItem<BlockItem> CONVEYOR_MOTOR =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CONVEYOR_MOTOR);
+    public static final DeferredItem<BlockItem> CONVEYOR_SORTER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CONVEYOR_SORTER);
+    public static final DeferredItem<BlockItem> OPTICAL_SENSOR =
+            ITEMS.registerSimpleBlockItem(ModBlocks.OPTICAL_SENSOR);
+    public static final DeferredItem<BlockItem> ROBOTIC_ARM = ITEMS.registerSimpleBlockItem(ModBlocks.ROBOTIC_ARM);
+    public static final DeferredItem<TeachPendantItem> TEACH_PENDANT =
+            ITEMS.registerItem("teach_pendant", TeachPendantItem::new, new Item.Properties().stacksTo(1));
 
     private ModItems() {
         // Classe utilitaire : pas d'instance.

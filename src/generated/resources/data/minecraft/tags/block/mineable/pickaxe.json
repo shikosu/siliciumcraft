@@ -38,6 +38,11 @@
     "siliciumcraft:signal_cable",
     "siliciumcraft:bus_cable_8",
     "siliciumcraft:bus_cable_16",
-    "siliciumcraft:bus_cable_32"
+    "siliciumcraft:bus_cable_32",
+    "siliciumcraft:conveyor",
+    "siliciumcraft:conveyor_sorter",
+    "siliciumcraft:conveyor_motor",
+    "siliciumcraft:optical_sensor",
+    "siliciumcraft:robotic_arm"
   ]
 }

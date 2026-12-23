@@ -8,6 +8,9 @@ import java.util.function.IntFunction;
 import java.util.function.UnaryOperator;
 
 import eu.teovidal.siliciumcraft.block.MachineKind;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorBlock;
+import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlockEntity;
+import eu.teovidal.siliciumcraft.client.tutorial.element.BeltElement;
 import eu.teovidal.siliciumcraft.client.tutorial.element.CurrentElement;
 import eu.teovidal.siliciumcraft.client.tutorial.element.DrawingElement;
 import eu.teovidal.siliciumcraft.client.tutorial.element.DrawingElement.Drawing;
@@ -103,6 +106,10 @@ public final class Director {
     /** Durée de l'arrivée d'une partie du décor, en ticks (fixée par Ponder à 15, on n'attend pas la fin). */
     private static final int REVEAL_TICKS = 10;
     private static final int TRAVEL_TICKS = 20;
+    /** Vitesse d'une bande à pleine puissance, en blocs par tick. */
+    private static final double BELT_SPEED = 1.0 / 20;
+    /** Durée d'un demi-cycle de bras, en ticks. */
+    private static final int SWING_TICKS = 24;
     /** Durée pendant laquelle une icône de clic reste affichée, en ticks. */
     private static final int CLICK_TICKS = 30;
     private static final int TICKS_PER_SECOND = 20;
@@ -332,6 +339,34 @@ public final class Director {
     /** Écrit des lignes sur un écran de terminal, sans attendre. */
     public Shown screen(Vec3 target, Pointing side, String... lines) {
         return show(life -> new ScreenElement(target, side, List.of(lines), life));
+    }
+
+    // ---- Industrie ----
+
+    /** Met une bande en marche ou l'arrête. */
+    public void run(boolean running, BlockPos... segments) {
+        for (BlockPos segment : segments) {
+            change(segment, state -> state.setValue(ConveyorBlock.RUNNING, running));
+        }
+    }
+
+    /**
+     * Fait avancer une pièce sur une bande, du centre du premier bloc à celui du dernier, où elle reste jusqu'à
+     * {@link #stop} ; la scène n'attend pas.
+     *
+     * @param path blocs de passage, alignés deux à deux
+     */
+    public Shown ride(ItemStack stack, BlockPos... path) {
+        List<Vec3> points = Arrays.stream(path)
+                .map(pos -> Vec3.atBottomCenterOf(pos).add(0, ConveyorBlock.SURFACE, 0)).toList();
+        return show(life -> new BeltElement(stack, points, BELT_SPEED, life));
+    }
+
+    /** Amène la ventouse d'un bras sur un bloc ; la scène attend l'arrivée. */
+    public void swing(BlockPos arm, BlockPos target, ItemStack held) {
+        scene.world().modifyBlockEntity(arm, RoboticArmBlockEntity.class,
+                robot -> robot.demonstrate(target, held, SWING_TICKS));
+        pause(SWING_TICKS);
     }
 
     // ---- Machines ----

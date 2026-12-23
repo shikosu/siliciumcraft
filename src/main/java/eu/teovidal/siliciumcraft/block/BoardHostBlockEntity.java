@@ -11,6 +11,7 @@ import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.board.BoardManager;
+import eu.teovidal.siliciumcraft.board.SignalDevice;
 import eu.teovidal.siliciumcraft.board.SignalNetworks;
 import eu.teovidal.siliciumcraft.design.BoardStateTag;
 import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
@@ -43,7 +44,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>Elle n'a pas de ticker : le {@link BoardManager} fait avancer toutes les cartes ensemble, pour
  * partager le budget de calcul et pour que toutes lisent leurs entrées au même instant.
  */
-public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
+public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity implements SignalDevice {
 
     private static final String STATE_KEY = "state";
     private static final String REDSTONE_KEY = "redstone_out";
@@ -271,7 +272,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
         SignalNetworks signals = BoardManager.get((ServerLevel) level).signals();
         readings++;
         for (BoardFace face : BoardFace.values()) {
-            Optional<BusWord> bus = signals.read(this, face);
+            Optional<BusWord> bus = signals.read(this, BoardHostBlock.directionOf(getBlockState(), face));
             BusWord others = bus.orElse(BusWord.NONE);
             busIn[face.ordinal()] = bus.orElse(null);
             board.setBus(face, others);
@@ -421,6 +422,16 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
     /** @return ce que la carte pilote sur cette face, à la fin de son dernier calcul */
     public BusWord busOut(BoardFace face) {
         return busOut[face.ordinal()];
+    }
+
+    @Override
+    public boolean hasPins(Direction side) {
+        return BoardHostBlock.faceAt(getBlockState(), side).isPresent();
+    }
+
+    @Override
+    public BusWord signalOut(Direction side) {
+        return BoardHostBlock.faceAt(getBlockState(), side).map(this::busOut).orElse(BusWord.NONE);
     }
 
     /** @return ce que fait la carte, si son plan et son alimentation sont corrects */

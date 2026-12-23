@@ -22,6 +22,7 @@ SHEETS = {
     "items_phase7": ["relay", "transformer", "vacuum_diode", "triode", "tube_grid",
                      "zener", "led", "potentiometer", "capacitor_hv", "buzzer",
                      "diode", "capacitor", "regulator", "op_amp"],
+    "items_phase9": ["teach_pendant"],
 }
 COLUMNS = 5
 ZOOM = 16

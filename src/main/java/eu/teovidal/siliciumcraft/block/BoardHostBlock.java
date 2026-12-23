@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.EventHooks;
  * face ?) avec des valeurs déjà calculées : la simulation est faite une fois par tick par le
  * {@code BoardManager}.
  */
-public abstract class BoardHostBlock extends GridMachineBlock {
+public abstract class BoardHostBlock extends GridMachineBlock implements SignalConnectable {
 
     /** Voyant : la carte est correctement alimentée. */
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -71,6 +71,11 @@ public abstract class BoardHostBlock extends GridMachineBlock {
             }
         }
         return Optional.empty();
+    }
+
+    @Override
+    public boolean connectsToSignals(BlockState state, Direction side) {
+        return faceAt(state, side).isPresent();
     }
 
     // ---- Redstone ---------------------------------------------------------------------

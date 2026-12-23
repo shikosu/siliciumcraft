@@ -49,18 +49,18 @@ public final class BoardManager {
 
     public void add(BoardHostBlockEntity host) {
         members.put(host.getBlockPos(), host);
-        signals.boardChanged(host.getBlockPos());
+        signals.deviceChanged(host.getBlockPos());
     }
 
     public void remove(BoardHostBlockEntity host) {
         if (members.remove(host.getBlockPos(), host)) { // elle a pu être déjà remplacée
-            signals.boardChanged(host.getBlockPos());
+            signals.deviceChanged(host.getBlockPos());
         }
     }
 
     /** Une carte a tourné : ses faces ne sont plus au même endroit. */
     public void turned(BoardHostBlockEntity host) {
-        signals.boardChanged(host.getBlockPos());
+        signals.deviceChanged(host.getBlockPos());
     }
 
     public SignalNetworks signals() {

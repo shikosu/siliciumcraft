@@ -87,6 +87,7 @@ class ModLanguageProvider extends LanguageProvider {
         addCleanRoomTexts();
         ElectromechanicsTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         EnergyTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
+        IndustryTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         addScreenTexts(ScreenTexts.MACHINE);
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);

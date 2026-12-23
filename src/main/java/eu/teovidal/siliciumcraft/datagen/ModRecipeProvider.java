@@ -56,6 +56,7 @@ class ModRecipeProvider extends RecipeProvider {
         ComputerRecipes.build(output);
         ElectromechanicsRecipes.build(output);
         EnergyRecipes.build(output);
+        IndustryRecipes.build(output);
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.COPPER_WIRE, WIRES_PER_INGOT)
                 .requires(Tags.Items.INGOTS_COPPER)
                 .unlockedBy("has_copper_ingot", has(Tags.Items.INGOTS_COPPER))

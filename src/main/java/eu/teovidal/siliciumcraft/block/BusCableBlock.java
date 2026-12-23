@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Câble de signaux : 1, 8, 16 ou 32 conducteurs entre les faces de plusieurs cartes. Il relie les
+ * Câble de signaux : 1, 8, 16 ou 32 conducteurs entre des cartes et des machines. Il relie les
  * rangs 0 à {@code width − 1}. Deux largeurs différentes ne se raccordent pas.
  *
  * <p>Il ne transporte que des niveaux logiques, sans perte : le réseau de bus n'a pas de solveur.
@@ -46,8 +46,8 @@ public class BusCableBlock extends ArmedCableBlock {
     @Override
     protected boolean reaches(Direction side, BlockState neighbour) {
         return neighbour.is(this)
-                || neighbour.getBlock() instanceof BoardHostBlock
-                        && BoardHostBlock.faceAt(neighbour, side.getOpposite()).isPresent();
+                || neighbour.getBlock() instanceof SignalConnectable device
+                        && device.connectsToSignals(neighbour, side.getOpposite());
     }
 
     @Override

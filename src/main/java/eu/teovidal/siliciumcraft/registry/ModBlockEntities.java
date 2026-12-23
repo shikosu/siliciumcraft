@@ -2,6 +2,11 @@ package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorMotorBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorSorterBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.OpticalSensorBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlockEntity;
 import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
 import eu.teovidal.siliciumcraft.block.CircuitBreakerBlockEntity;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
@@ -85,6 +90,21 @@ public final class ModBlockEntities {
             MACHINE = BLOCK_ENTITIES.register("machine", () -> BlockEntityType.Builder.of(
                     MachineBlockEntity::create, ModBlocks.fabricationMachines()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConveyorBlockEntity>>
+            CONVEYOR = register(ModBlocks.CONVEYOR, ConveyorBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConveyorSorterBlockEntity>>
+            CONVEYOR_SORTER = register(ModBlocks.CONVEYOR_SORTER, ConveyorSorterBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConveyorMotorBlockEntity>>
+            CONVEYOR_MOTOR = register(ModBlocks.CONVEYOR_MOTOR, ConveyorMotorBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OpticalSensorBlockEntity>>
+            OPTICAL_SENSOR = register(ModBlocks.OPTICAL_SENSOR, OpticalSensorBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RoboticArmBlockEntity>>
+            ROBOTIC_ARM = register(ModBlocks.ROBOTIC_ARM, RoboticArmBlockEntity::new);
+
     /** Un seul type pour les quatre largeurs de bus. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BusCableBlockEntity>>
             BUS_CABLE = BLOCK_ENTITIES.register("bus_cable", () -> BlockEntityType.Builder.of(
@@ -124,6 +144,10 @@ public final class ModBlockEntities {
                 CertificationBenchBlockEntity::automation);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MACHINE.get(),
                 (machine, side) -> machine.automation());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CONVEYOR.get(),
+                (conveyor, side) -> conveyor.automation());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CONVEYOR_SORTER.get(),
+                (sorter, side) -> sorter.automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, COMBUSTION_GENERATOR.get(),
                 (generator, side) -> generator.automation());
     }

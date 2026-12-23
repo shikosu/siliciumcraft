@@ -13,6 +13,7 @@ import eu.teovidal.siliciumcraft.design.SiliconCodecs;
 import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.design.LogicCodecs;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
+import eu.teovidal.siliciumcraft.item.TeachState;
 import eu.teovidal.siliciumcraft.progression.Invention;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
@@ -108,6 +109,12 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("accumulator", builder -> builder
                     .persistent(AccumulatorCharge.CODEC)
                     .networkSynchronized(AccumulatorCharge.STREAM_CODEC));
+
+    /** Bras relié à un boîtier d'apprentissage, et prise déjà montrée. */
+    public static final Supplier<DataComponentType<TeachState>> TEACHING =
+            COMPONENTS.registerComponentType("teaching", builder -> builder
+                    .persistent(TeachState.CODEC)
+                    .networkSynchronized(TeachState.STREAM_CODEC));
 
     private ModDataComponents() {
         // Classe utilitaire : pas d'instance.

@@ -47,13 +47,16 @@ eu.teovidal.siliciumcraft
 │   ├── board/                    BoardDesign, LogicBoard, AnalogBoard, Pinout, PartsList, Fingerprint
 │   ├── silicon/                  Lithography, DieReport, ChipYield, CleanAir, RoomScanner
 │   ├── cpu/                      Rv32iCore, Decoder, Memory, MmioBus, Assembler
-│   └── grid/                     GridSolver (réseau d'énergie du monde)
+│   ├── grid/                     GridSolver (réseau d'énergie du monde)
+│   └── industry/                 Belt (pièces d'un convoyeur), ArmPose (cinématique du bras),
+│                                 ControlPins (connecteur RUN, SEL, READY…)
 ├── design/                       Codecs des designs
 │   ├── SchematicCodecs           pour SchematicDesign, qui est dans sim/schematic
 │   ├── LogicDesign               circuit logique (portes, bus, sous-circuits)
 │   ├── DesignRef                 nom + empreinte (pour masques, plaques, wafers)
 │   └── SiliconCodecs             MaskSet, WaferState, SiliconChip
 ├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
+│   └── industry/                 convoyeur, moteur, aiguillage, capteur, bras robotisé
 ├── fabrication/                  MachineProcess : ce que fait chaque machine ; MachineRecipes : le
 │                                 catalogue de leurs recettes, calculé en les faisant tourner
 ├── certification/                registre des processeurs certifiés (SavedData), fil de calcul des essais
@@ -65,6 +68,7 @@ eu.teovidal.siliciumcraft
 ├── client/                       ⚠ chargé côté client seulement
 │   ├── screen/                   écrans des machines, ElectronicEditorScreen, LogicEditorScreen
 │   ├── render/                   BlockEntityRenderers
+│   ├── render/                   rendus animés : pièces des convoyeurs, segments du bras
 │   ├── tutorial/                 tutoriels Ponder (D86) : les scènes, écrites avec Director ; les décors,
 │   │                             décrits par Stage ; element/ dessine courant, mesures et schémas
 │   └── jei/                      greffon JEI ; aucune autre classe ne doit importer ce paquetage (D85)

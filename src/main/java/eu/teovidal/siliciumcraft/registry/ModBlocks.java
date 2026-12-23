@@ -24,6 +24,11 @@ import eu.teovidal.siliciumcraft.block.PcbBlock;
 import eu.teovidal.siliciumcraft.block.PowerCableBlock;
 import eu.teovidal.siliciumcraft.block.TerminalBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorBlock;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorMotorBlock;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorSorterBlock;
+import eu.teovidal.siliciumcraft.block.industry.OpticalSensorBlock;
+import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -144,6 +149,18 @@ public final class ModBlocks {
     public static final DeferredBlock<BusCableBlock> BUS_CABLE_16 = busCable("bus_cable_16", 16);
     public static final DeferredBlock<BusCableBlock> BUS_CABLE_32 = busCable("bus_cable_32", 32);
 
+    // Industrie.
+    public static final DeferredBlock<ConveyorBlock> CONVEYOR =
+            BLOCKS.registerBlock("conveyor", ConveyorBlock::new, conveyor());
+    public static final DeferredBlock<ConveyorSorterBlock> CONVEYOR_SORTER =
+            BLOCKS.registerBlock("conveyor_sorter", ConveyorSorterBlock::new, conveyor());
+    public static final DeferredBlock<ConveyorMotorBlock> CONVEYOR_MOTOR =
+            BLOCKS.registerBlock("conveyor_motor", ConveyorMotorBlock::new, machine());
+    public static final DeferredBlock<OpticalSensorBlock> OPTICAL_SENSOR =
+            BLOCKS.registerBlock("optical_sensor", OpticalSensorBlock::new, conveyor());
+    public static final DeferredBlock<RoboticArmBlock> ROBOTIC_ARM =
+            BLOCKS.registerBlock("robotic_arm", RoboticArmBlock::new, machine());
+
     private ModBlocks() {
         // Classe utilitaire : pas d'instance.
     }
@@ -157,6 +174,12 @@ public final class ModBlocks {
     private static DeferredBlock<MachineBlock> fabricationMachine(MachineKind kind) {
         return BLOCKS.registerBlock(kind.getSerializedName(), properties -> new MachineBlock(kind, properties),
                 machine());
+    }
+
+    /** Éléments légers d'une ligne : ils se démontent à la main. */
+    private static BlockBehaviour.Properties conveyor() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL).strength(1.0F, 6.0F).sound(SoundType.METAL).noOcclusion();
     }
 
     /** Propriétés communes des machines : métal, à récolter à la pioche. */

@@ -86,8 +86,13 @@ def add_quads(name, quads, transform=lambda p: p, colors=None):
         groups.setdefault((quad.texture, quad.render_type), []).append((i, quad))
     for (texture, render_type), members in groups.items():
         vertices, faces, uvs, shades = [], [], [], []
+        # Texture animée : l'aperçu montre la première vignette.
+        frames = 1
+        if texture and mcmodel.asset_path(texture, "textures", ".png.mcmeta").is_file():
+            image = bpy.data.images.load(str(mcmodel.asset_path(texture, "textures", ".png")), check_existing=True)
+            frames = image.size[1] // image.size[0]
         for i, quad in members:
-            pos, uv = quad.pos, quad.uv
+            pos, uv = quad.pos, [(u, v / frames) for u, v in quad.uv]
             if pos[3] == pos[2]:
                 pos, uv = pos[:3], uv[:3]
             normal = mcmodel.normal_of(pos)
@@ -434,6 +439,94 @@ def shoot_phase8(out):
         render(out / f"{name}_dos.png", (4.6, 4.2, 8.4), (2.5, 0.2, 2.4), lens=36, size=(1200, 700))
 
 
+def arm_quads(turn, shoulder, elbow, wrist_down=True):
+    """Bras assemblé comme le fera le code : angles en degrés autour de X (+ = vers
+    l'arrière), coude relatif à l'épaule, outil gardé vertical."""
+    pivot = (0.5, 0.0, 0.5)
+
+    def part(name, transform):
+        quads = mcmodel.model_quads(mcmodel.load_model(f"siliciumcraft:block/robotic_arm_{name}"))
+        for quad in quads:
+            quad.pos = [mcmodel.rotate(transform(p), "y", turn) for p in quad.pos]
+        return quads
+
+    def around_x(p, angle, origin):
+        return mcmodel.rotate(p, "x", angle, origin=origin)
+
+    def shift(p, o):
+        return tuple(a + b for a, b in zip(p, o))
+
+    length = 26 / 16
+    s = (0.5, 14 / 16, 0.5)
+    e = around_x(shift(s, (0, length, 0)), shoulder, s)
+    w = around_x(shift(e, (0, length, 0)), shoulder + elbow, e)
+    quads = mcmodel.state_quads("robotic_arm", {"facing": "north", "lit": "true"})
+    quads += part("turret", lambda p: p)
+    quads += part("lower", lambda p: around_x(shift(p, (0, s[1], 0)), shoulder, s))
+    quads += part("upper", lambda p: around_x(shift(p, (e[0] - pivot[0], e[1], e[2] - pivot[2])), shoulder + elbow, e))
+    quads += part("tool", lambda p: shift(p, (w[0] - 0.5, w[1] - 1.0, w[2] - 0.5)))
+    return quads
+
+
+def conveyor_state(left="false", right="false", running="false", facing="north"):
+    return {"facing": facing, "left": left, "right": right, "running": running}
+
+
+def shoot_phase9(out):
+    """Chaque bloc et ses états, les pièces du bras, le bras assemblé et une ligne."""
+    states = {
+        "conveyor": [("conveyor", conveyor_state()), ("conveyor_left", conveyor_state(left="true")),
+                     ("conveyor_right", conveyor_state(right="true"))],
+        "conveyor_sorter": [("conveyor_sorter", {"facing": "north", "running": "false"})],
+        **{b: [(b, {"facing": "north", "lit": "false"}), (f"{b}_lit", {"facing": "north", "lit": "true"})]
+           for b in ("conveyor_motor", "optical_sensor", "robotic_arm")},
+    }
+    for block, variants in states.items():
+        for label, state in variants:
+            shoot_block(out, label, block, state)
+            shoot_front(out, label, block, state)
+            render(out / f"{label}__profil.png", (-3, 0.5, 0.5), (0.5, 0.5, 0.5), ortho=1.2)
+            render(out / f"{label}__dessus.png", (0.5, 3, 0.499), (0.5, 0.5, 0.5), ortho=1.2)
+        shoot_gui(out, block, block)
+    shoot_gui(out, "robotic_arm", "robotic_arm")
+    clear()
+    add_quads("dessous", mcmodel.state_quads("conveyor_sorter", {"facing": "north", "running": "false"}))
+    render(out / "conveyor_sorter__dessous.png", (-0.9, -0.9, -1.6), (0.5, 0.45, 0.5), lens=62)
+    for name in ("turret", "lower", "upper", "tool"):
+        clear()
+        add_quads(name, mcmodel.model_quads(mcmodel.load_model(f"siliciumcraft:block/robotic_arm_{name}")))
+        center = (0.5, {"turret": 0.8, "tool": 0.8}.get(name, 0.8), 0.5)
+        render(out / f"robotic_arm_{name}__vue.png", (-2.6, 2.2, -3.0), center, ortho=2.4)
+        render(out / f"robotic_arm_{name}__profil.png", (-4, center[1], 0.5), center, ortho=2.4)
+
+    for name, angles in (("plie", (0, 30, -115)), ("tendu", (0, -35, -55)), ("droit", (0, 0, 0))):
+        clear()
+        floor(-2, 3, -2, 3)
+        add_quads("bras", arm_quads(*angles))
+        render(out / f"arm_{name}__profil.png", (-8, 1.7, 0.2), (0.5, 1.7, 0.2), ortho=4.6, size=(600, 600))
+        render(out / f"arm_{name}__vue.png", (-3.6, 3.6, -4.2), (0.5, 1.4, 0.3), lens=50, size=(600, 600))
+
+    for suffix, running, lit in (("", "false", "false"), ("_lit", "true", "true")):
+        clear()
+        floor(-3, 7, -2, 6)
+        # Ligne vers le nord, une entrée latérale, puis un aiguillage.
+        for z in (4, 3, 1):
+            place("conveyor", conveyor_state(running=running), 2, 0, z)
+        place("conveyor", conveyor_state(left="true", running=running), 2, 0, 2)
+        place("conveyor", conveyor_state(running=running, facing="east"), 1, 0, 2)
+        place("conveyor_sorter", {"facing": "north", "running": running}, 2, 0, 0)
+        place("conveyor", conveyor_state(running=running, facing="east"), 3, 0, 0)
+        place("conveyor", conveyor_state(running=running, facing="west"), 1, 0, 0)
+        place("conveyor", conveyor_state(running=running), 2, 0, -1)
+        place("conveyor_motor", {"facing": "west", "lit": lit}, 3, 0, 4)
+        place("optical_sensor", {"facing": "west", "lit": lit}, 3, 0, 1)
+        place("bus_cable_8", cable_state("down", "up"), 3, 1, 4)
+        add_quads("bras", [mcmodel.Quad([(p[0] + 4, p[1], p[2] + 2) for p in q.pos], q.uv, q.texture,
+                                        q.render_type, q.shade) for q in arm_quads(90, 20, -105)])
+        place("power_cable", cable_state("north", "south"), 4, 0, 3)
+        render(out / f"scene_phase9{suffix}.png", (-2.2, 4.8, -4.6), (2.4, 0.5, 1.7), lens=40, size=(1200, 760))
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
@@ -443,6 +536,9 @@ def main():
         return
     if "phase7" in sys.argv:                  # seulement la phase 7, pour itérer
         shoot_phase7(out)
+        return
+    if "phase9" in sys.argv:                  # seulement la phase 9, pour itérer
+        shoot_phase9(out)
         return
     if "phase8" in sys.argv:                  # seulement la phase 8, pour itérer
         shoot_phase8(out)
@@ -470,6 +566,7 @@ def main():
     shoot_phase6(out)
     shoot_phase7(out)
     shoot_phase8(out)
+    shoot_phase9(out)
 
 
 if __name__ == "__main__":

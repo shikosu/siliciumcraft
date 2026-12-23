@@ -17,8 +17,9 @@ import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import javax.annotation.Nullable;
 
-/** Tous les bus d'un monde, câbles et cartes accolées. */
+/** Tous les bus d'un monde, câbles et appareils accolés. */
 public final class SignalNetworks {
 
     /** Valeur d'un câble, pour le multimètre. */
@@ -29,6 +30,8 @@ public final class SignalNetworks {
     private final Map<SignalNetwork.End, SignalNetwork> networkOf = new HashMap<>();
     /** Cartes chargées, tenu à jour par le {@link BoardManager}. */
     private final Map<BlockPos, BoardHostBlockEntity> boards;
+    /** Autres appareils à broches chargés : moteurs, capteurs, bras, machines industrielles. */
+    private final Map<BlockPos, SignalDevice> machines = new HashMap<>();
 
     SignalNetworks(Map<BlockPos, BoardHostBlockEntity> boards) {
         this.boards = boards;
@@ -42,40 +45,56 @@ public final class SignalNetworks {
         index.remove(cable);
     }
 
-    /** Une carte est apparue, a disparu ou a tourné. */
-    void boardChanged(BlockPos pos) {
+    /** Une machine à broches est apparue. */
+    public void add(SignalDevice machine) {
+        machines.put(machine.getBlockPos(), machine);
+        deviceChanged(machine.getBlockPos());
+    }
+
+    /** Une machine à broches a disparu. */
+    public void remove(SignalDevice machine) {
+        if (machines.remove(machine.getBlockPos(), machine)) { // elle a pu être déjà remplacée
+            deviceChanged(machine.getBlockPos());
+        }
+    }
+
+    @Nullable
+    private SignalDevice deviceAt(BlockPos pos) {
+        SignalDevice board = boards.get(pos);
+        return board != null ? board : machines.get(pos);
+    }
+
+    /** Un appareil est apparu, a disparu ou a tourné. */
+    public void deviceChanged(BlockPos pos) {
         index.changed(pos);
     }
 
     /** Début du tick : met à jour les raccordements, puis la valeur de chaque bus. */
     void update(ServerLevel level) {
-        index.rebuild((start, members) -> new SignalNetwork(level, start, members, boards),
+        index.rebuild((start, members) -> new SignalNetwork(level, start, members, this::deviceAt),
                 dissolved -> dissolved.ends().forEach(networkOf::remove))
                 .forEach(network -> network.ends().forEach(end -> networkOf.put(end, network)));
-        index.networks().forEach(network -> network.refresh(level, boards));
+        index.networks().forEach(network -> network.refresh(level, this::deviceAt));
     }
 
     /**
-     * @return ce que les autres cartes pilotent sur cette face ; vide si elle ne touche ni câble ni
-     *         carte, et peut donc recevoir de la redstone
+     * @return ce que les autres appareils pilotent sur cette face ; vide si elle ne touche ni câble ni
+     *         appareil (une carte peut alors y recevoir de la redstone)
      */
-    public Optional<BusWord> read(BoardHostBlockEntity host, BoardFace face) {
-        SignalNetwork.End end = new SignalNetwork.End(host.getBlockPos(), face);
+    public Optional<BusWord> read(SignalDevice device, Direction side) {
+        SignalNetwork.End end = new SignalNetwork.End(device.getBlockPos(), side);
         SignalNetwork network = networkOf.get(end);
         if (network != null) {
             return Optional.of(network.received(end));
         }
-        // Deux cartes accolées se touchent par leurs broches : 32 conducteurs, sans câble.
-        return touching(host, face).map(other -> boards.get(other.board()).busOut(other.face()));
+        // Deux appareils accolés se touchent par leurs broches : 32 conducteurs, sans câble.
+        return touching(device, side).map(other -> other.signalOut(side.getOpposite()));
     }
 
-    /** @return la face de carte directement accolée à celle-ci */
-    private Optional<SignalNetwork.End> touching(BoardHostBlockEntity host, BoardFace face) {
-        Direction side = BoardHostBlock.directionOf(host.getBlockState(), face);
-        BlockPos pos = host.getBlockPos().relative(side);
-        return Optional.ofNullable(boards.get(pos))
-                .flatMap(neighbor -> BoardHostBlock.faceAt(neighbor.getBlockState(), side.getOpposite()))
-                .map(neighborFace -> new SignalNetwork.End(pos, neighborFace));
+    /** @return l'appareil dont les broches touchent directement cette face */
+    private Optional<SignalDevice> touching(SignalDevice device, Direction side) {
+        return Optional.ofNullable(deviceAt(device.getBlockPos().relative(side)))
+                .filter(neighbor -> neighbor.hasPins(side.getOpposite()));
     }
 
     /**
@@ -95,24 +114,25 @@ public final class SignalNetworks {
         }
         for (SignalNetwork network : index.networks()) {
             if (network.isWaiting() && seen.add(network)) {
-                network.ends().forEach(end -> stall(end.board(), stalled, toVisit));
+                network.ends().forEach(end -> stall(end.device(), stalled, toVisit));
             }
         }
         while (!toVisit.isEmpty()) {
             BoardHostBlockEntity host = toVisit.remove();
             for (BoardFace face : BoardFace.values()) {
-                SignalNetwork network = networkOf.get(new SignalNetwork.End(host.getBlockPos(), face));
+                Direction side = BoardHostBlock.directionOf(host.getBlockState(), face);
+                SignalNetwork network = networkOf.get(new SignalNetwork.End(host.getBlockPos(), side));
                 if (network == null) {
-                    touching(host, face).ifPresent(end -> stall(end.board(), stalled, toVisit));
+                    touching(host, side).ifPresent(other -> stall(other.getBlockPos(), stalled, toVisit));
                 } else if (seen.add(network)) {
-                    network.ends().forEach(end -> stall(end.board(), stalled, toVisit));
+                    network.ends().forEach(end -> stall(end.device(), stalled, toVisit));
                 }
             }
         }
         return stalled;
     }
 
-    /** Une carte sans plan valide ne transmet rien : l'arrêt ne la traverse pas. */
+    /** Une machine, ou une carte sans plan valide, ne transmet rien : l'arrêt ne la traverse pas. */
     private void stall(BlockPos pos, Set<BoardHostBlockEntity> stalled, Deque<BoardHostBlockEntity> toVisit) {
         BoardHostBlockEntity host = boards.get(pos);
         if (host != null && host.isWorkable() && stalled.add(host)) {

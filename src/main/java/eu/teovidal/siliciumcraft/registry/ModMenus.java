@@ -5,6 +5,7 @@ import eu.teovidal.siliciumcraft.menu.CertificationBenchMenu;
 import eu.teovidal.siliciumcraft.menu.ChassisMenu;
 import eu.teovidal.siliciumcraft.menu.CombustionGeneratorMenu;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
+import eu.teovidal.siliciumcraft.menu.RoboticArmMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +31,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<CertificationBenchMenu>> CERTIFICATION_BENCH =
             MENUS.register("certification_bench", () -> IMenuTypeExtension.create(CertificationBenchMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<RoboticArmMenu>> ROBOTIC_ARM =
+            MENUS.register("robotic_arm", () -> IMenuTypeExtension.create(RoboticArmMenu::new));
 
     private ModMenus() {
         // Classe utilitaire : pas d'instance.
