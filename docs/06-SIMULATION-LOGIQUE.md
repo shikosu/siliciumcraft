@@ -77,4 +77,4 @@ En première version, on peut simplifier : la puissance dynamique d'une porte = 
 - `sim.logic.Netlist` : portes, signaux, connexions (après aplatissement).
 - `sim.logic.EventSimulator` : file de priorité (`PriorityQueue<Event>`), temps en picosecondes (`long`) pour éviter les erreurs d'arrondi.
 - `sim.logic.TimingAnalyzer` : tri topologique, puis plus long chemin dans le graphe orienté acyclique (DAG).
-- Dans le monde, une carte logique avance de 50 ms simulées par tick, plafonnées à un nombre d'événements par tick. Au-delà, la carte « rame » : elle ralentit au lieu de faire ralentir le serveur.
+- Dans le monde, une carte logique avance de 50 ms simulées par tick, plafonnées à un budget par tick : les événements, plus les évaluations de portes au-delà de 4 par événement (un seul front d'horloge peut faire évaluer des milliers de bascules). Au-delà, la carte « rame » : elle ralentit au lieu de faire ralentir le serveur.
