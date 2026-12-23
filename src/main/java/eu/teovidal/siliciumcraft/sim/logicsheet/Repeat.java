@@ -20,7 +20,7 @@ public record Repeat(int copies, List<String> common) {
         common = copies == 1 ? List.of() : List.copyOf(common); // sans copie, rien n'est commun à personne
     }
 
-    boolean isValid() {
+    public boolean isValid() {
         return copies >= 1 && copies <= MAX_COPIES && common.size() <= LogicLimits.MAX_PARTS
                 && common.stream().allMatch(name -> name.length() <= LogicLimits.MAX_REF_LENGTH);
     }

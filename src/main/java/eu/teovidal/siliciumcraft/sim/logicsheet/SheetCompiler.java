@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.HashSet;
 
-import eu.teovidal.siliciumcraft.sim.UnionFind;
 import eu.teovidal.siliciumcraft.sim.logic.Gate;
 import eu.teovidal.siliciumcraft.sim.logic.GateScale;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
@@ -45,10 +44,7 @@ public final class SheetCompiler {
     private final LogicSheet sheet;
     private final Map<LogicPart, List<LogicPin>> pinsOf = new LinkedHashMap<>();
     private final NetMap nets;
-    /** Premier « emplacement de bit » de chaque équipotentielle ; le dernier élément est le total. */
-    private final int[] firstBit;
-    /** Emplacements de bit réunis par les éclateurs. */
-    private final UnionFind bits;
+    private final BitWiring bits;
     private final LogicCircuit circuit;
     /** Fil de chaque groupe d'emplacements de bit. */
     private final Map<Integer, Wire> wireOf = new HashMap<>();
@@ -81,10 +77,10 @@ public final class SheetCompiler {
         }
         checkLabelWidths();
         this.nets = LogicWiring.netMap(sheet, positions);
-        this.firstBit = placeBits();
-        budget.add(0, firstBit[nets.netCount()]); // avant de créer un fil par bit
-        this.bits = new UnionFind(firstBit[nets.netCount()]);
-        joinSplitters();
+        checkWidths();
+        checkSlices();
+        this.bits = BitWiring.of(nets, pinsOf);
+        budget.add(0, bits.slotCount()); // avant de créer un fil par bit
         this.circuit = new LogicCircuit(top ? INTERNAL + "top" : sheet.name());
     }
 
@@ -191,11 +187,11 @@ public final class SheetCompiler {
     }
 
     /** La largeur d'une équipotentielle est celle de ses broches : elles doivent être d'accord. */
-    private int[] placeBits() {
+    private void checkWidths() {
         int[] width = new int[nets.netCount()];
         pinsOf.forEach((part, pins) -> {
             for (LogicPin pin : pins) {
-                int net = netOf(part, pin);
+                int net = nets.netAt(part.positionOf(pin)).orElseThrow();
                 if (width[net] != 0 && width[net] != pin.width()) {
                     throw new ErcException(new ErcIssue(Code.WIDTH_MISMATCH, part.positionOf(pin),
                             width[net] + " ≠ " + pin.width()));
@@ -203,48 +199,19 @@ public final class SheetCompiler {
                 width[net] = pin.width();
             }
         });
-        int[] first = new int[width.length + 1];
-        for (int net = 0; net < width.length; net++) {
-            first[net + 1] = first[net] + Math.max(1, width[net]); // fil sans broche : 1 bit
-        }
-        return first;
     }
 
-    /** Un éclateur ne fait rien : il dit seulement que ce bit du bus et ce fil ne font qu'un. */
-    private void joinSplitters() {
-        pinsOf.forEach((part, pins) -> {
-            if (part.element() instanceof LogicElement.Splitter) {
-                int bus = netOf(part, pins.getFirst());
-                for (int bit = 0; bit < pins.size() - 1; bit++) {
-                    bits.join(firstBit[bus] + bit, firstBit[netOf(part, pins.get(bit + 1))]);
-                }
-            } else if (part.element() instanceof LogicElement.Slicer slicer) {
-                joinSlices(part, pins, slicer);
-            }
-        });
-    }
-
-    /** Le bit i d'une tranche est le bit « bas + i » du bus ; une tranche liée n'a qu'un fil. */
-    private void joinSlices(LogicPart part, List<LogicPin> pins, LogicElement.Slicer slicer) {
-        int bus = netOf(part, pins.getFirst());
-        for (int i = 0; i < slicer.slices().size(); i++) {
-            Slice slice = slicer.slices().get(i);
-            if (!slice.fits(slicer.width())) {
+    private void checkSlices() {
+        for (LogicPart part : pinsOf.keySet()) {
+            if (part.element() instanceof LogicElement.Slicer slicer
+                    && !slicer.slices().stream().allMatch(slice -> slice.fits(slicer.width()))) {
                 throw new ErcException(new ErcIssue(Code.BAD_VALUE, part.origin(), part.ref()));
             }
-            int pin = firstBit[netOf(part, pins.get(i + 1))];
-            for (int bit = slice.low(); bit <= slice.high(); bit++) {
-                bits.join(firstBit[bus] + bit, pin + (slice.tied() ? 0 : bit - slice.low()));
-            }
         }
-    }
-
-    private int netOf(LogicPart part, LogicPin pin) {
-        return nets.netAt(part.positionOf(pin)).orElseThrow();
     }
 
     private int groupOf(LogicPart part, LogicPin pin, int bit) {
-        return bits.root(firstBit[netOf(part, pin)] + bit);
+        return bits.group(part, pin, bit);
     }
 
     /** @return le fil de ce bit, créé à la première demande */
@@ -261,8 +228,8 @@ public final class SheetCompiler {
         List<List<Wire>> wires = new ArrayList<>();
         for (int net = 0; net < nets.netCount(); net++) {
             List<Wire> ofNet = new ArrayList<>();
-            for (int bit = firstBit[net]; bit < firstBit[net + 1]; bit++) {
-                ofNet.add(wireOf.get(bits.root(bit)));
+            for (int bit = bits.firstSlot(net); bit < bits.firstSlot(net + 1); bit++) {
+                ofNet.add(wireOf.get(bits.groupOfSlot(bit)));
             }
             wires.add(List.copyOf(ofNet));
         }
@@ -274,8 +241,8 @@ public final class SheetCompiler {
     private LogicCircuit build(boolean preview) {
         // D'abord ce qui crée son propre fil (entrées, horloges, constantes), puis le reste.
         pinsOf.forEach(this::addDriver);
-        for (int bit = 0; bit < firstBit[nets.netCount()]; bit++) {
-            wireOf(bits.root(bit));
+        for (int bit = 0; bit < bits.slotCount(); bit++) {
+            wireOf(bits.groupOfSlot(bit));
         }
         pinsOf.forEach(this::addElement);
         if (preview) {

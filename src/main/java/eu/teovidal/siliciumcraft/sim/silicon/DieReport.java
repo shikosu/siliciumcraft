@@ -77,7 +77,11 @@ public record DieReport(String fingerprint, int transistors, int pins, int densi
         if (pins > MAX_PINS) {
             throw refused(ErcIssue.Code.DIE_TOO_LARGE, pins + " > " + MAX_PINS);
         }
-        return new DieReport(Fingerprint.silicon(plan), transistors, pins);
+        try {
+            return new DieReport(Fingerprint.silicon(plan), transistors, pins);
+        } catch (IllegalArgumentException brokenHierarchy) {
+            throw refused(ErcIssue.Code.BAD_CIRCUIT, "");
+        }
     }
 
     /**

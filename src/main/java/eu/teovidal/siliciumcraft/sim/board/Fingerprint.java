@@ -7,19 +7,27 @@ import java.io.UncheckedIOException;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.UnaryOperator;
 
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
+import eu.teovidal.siliciumcraft.sim.logicsheet.BitWiring;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicLimits;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPin;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicWiring;
 import eu.teovidal.siliciumcraft.sim.logicsheet.Repeat;
 import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
@@ -76,12 +84,17 @@ public final class Fingerprint {
     }
 
     /**
-     * Empreinte d'une puce : ce qui est gravé dans le silicium. Le brochage de la carte n'y figure pas, ni
-     * les noms des sous-circuits : importer une puce dans un plan peut les renommer. Une horloge y est une
-     * simple entrée : le quartz est sur la carte, pas dans la puce.
+     * Empreinte d'une puce : ce qui est gravé dans le silicium, c'est-à-dire le circuit et non son dessin.
+     * Seules y entrent les portes, les sous-circuits, les ports et ce qui les relie : déplacer une pièce,
+     * retracer un fil, remplacer des fils par des étiquettes ou un éclateur par un autre n'y change rien.
+     * Le brochage de la carte n'y figure pas, ni les noms des sous-circuits : importer une puce dans un
+     * plan peut les renommer. Une horloge y est une simple entrée : le quartz est sur la carte, pas dans la
+     * puce.
+     *
+     * @throws IllegalArgumentException si la hiérarchie est récursive, incomplète ou démesurée
      */
     public static String silicon(LogicDesign design) {
-        return silicon(design, design.sheet(), new HashMap<>());
+        return new Silicon(design, new HashMap<>()).of(design.sheet());
     }
 
     /** Empreinte de la puce que serait ce sous-circuit, gravé seul. */
@@ -89,48 +102,136 @@ public final class Fingerprint {
         return silicon(design, chipName, new HashMap<>());
     }
 
-    /** @param known empreintes déjà calculées pour ce plan, complétées par cet appel */
+    /**
+     * @param known empreintes déjà calculées pour ce plan, par nom de sous-circuit, complétées par cet
+     *              appel ; {@code null} pour celles en cours
+     */
     static String silicon(LogicDesign design, String chipName, Map<String, String> known) {
-        return siliconOf(design, chipName, known);
+        return new Silicon(design, known).chip(chipName);
     }
 
-    /** @param known empreintes déjà calculées, par nom de sous-circuit ; {@code null} si en cours */
-    private static String silicon(LogicDesign design, LogicSheet sheet, Map<String, String> known) {
-        Map<String, GateModel> models = new TreeMap<>();
-        Map<String, String> inside = new HashMap<>();
-        for (LogicPart part : sheet.parts()) {
-            if (part.element() instanceof LogicElement.Gate gate) {
-                design.gateModel(gate.modelId()).ifPresent(model -> models.put(model.id().toString(), model));
-            } else if (part.element() instanceof LogicElement.Chip chip) {
-                inside.put(chip.sheetName(), siliconOf(design, chip.sheetName(), known));
-            }
+    /** Un calcul d'empreinte silicium, à travers la hiérarchie. */
+    private static final class Silicon {
+        private final LogicDesign design;
+        private final Map<String, String> known;
+        /** Broches lues : un plan hostile est abandonné avant de coûter cher. */
+        private long pins;
+
+        private Silicon(LogicDesign design, Map<String, String> known) {
+            this.design = design;
+            this.known = known;
         }
-        return digest(out -> {
-            out.writeUTF("silicon");
-            writeSheet(out, withoutClocks(sheet), inside::get);
-            out.writeInt(models.size());
-            for (GateModel model : models.values()) {
-                writeModel(out, model);
-            }
-        });
-    }
 
-    private static LogicSheet withoutClocks(LogicSheet sheet) {
-        return sheet.withClocksAsInputs();
-    }
-
-    private static String siliconOf(LogicDesign design, String name, Map<String, String> known) {
-        if (known.containsKey(name)) {
-            if (known.get(name) == null) {
-                throw new IllegalArgumentException("Sous-circuit qui se contient lui-même : " + name);
+        private String chip(String name) {
+            if (known.containsKey(name)) {
+                if (known.get(name) == null) {
+                    throw new IllegalArgumentException("Sous-circuit qui se contient lui-même : " + name);
+                }
+                return known.get(name);
             }
-            return known.get(name);
+            known.put(name, null);
+            String fingerprint = of(design.chip(name).orElseThrow(
+                    () -> new IllegalArgumentException("Sous-circuit absent : " + name)));
+            known.put(name, fingerprint);
+            return fingerprint;
         }
-        known.put(name, null);
-        String fingerprint = silicon(design, design.chip(name).orElseThrow(
-                () -> new IllegalArgumentException("Sous-circuit absent : " + name)), known);
-        known.put(name, fingerprint);
-        return fingerprint;
+
+        private String of(LogicSheet drawn) {
+            LogicSheet sheet = drawn.withClocksAsInputs();
+            Map<LogicPart, List<LogicPin>> pinsOf = new LinkedHashMap<>();
+            for (LogicPart part : sheet.parts()) {
+                if (!part.element().repeat().isValid()) {
+                    throw new IllegalArgumentException("Répétition hors limites : " + part.ref());
+                }
+                List<LogicPin> list = LogicSymbols.pins(part.element(), design);
+                pins += list.size() * (long) part.element().repeat().copies();
+                if (pins > LogicLimits.MAX_TOTAL_PINS) {
+                    throw new IllegalArgumentException("Plan trop grand");
+                }
+                pinsOf.put(part, list);
+            }
+            BitWiring wiring = BitWiring.of(LogicWiring.netMap(sheet, design), pinsOf);
+            if (wiring.slotCount() > LogicLimits.MAX_TOTAL_BITS) {
+                throw new IllegalArgumentException("Plan trop grand");
+            }
+
+            // Niveaux imposés par les constantes : bit 0 pour un 0, bit 1 pour un 1.
+            Map<Integer, Integer> levels = new HashMap<>();
+            Map<String, GateModel> models = new TreeMap<>();
+            Map<String, String> inside = new HashMap<>();
+            List<LogicPart> blocks = new ArrayList<>();
+            pinsOf.forEach((part, list) -> {
+                switch (part.element()) {
+                    case LogicElement.Constant constant -> {
+                        for (int bit = 0; bit < constant.width(); bit++) {
+                            levels.merge(wiring.group(part, list.getFirst(), bit),
+                                    1 << (constant.value() >>> bit & 1), (a, b) -> a | b);
+                        }
+                    }
+                    case LogicElement.Gate gate -> {
+                        design.gateModel(gate.modelId())
+                                .ifPresent(model -> models.put(model.id().toString(), model));
+                        blocks.add(part);
+                    }
+                    case LogicElement.Chip chip -> {
+                        inside.put(chip.sheetName(), chip(chip.sheetName()));
+                        blocks.add(part);
+                    }
+                    case LogicElement.Input input -> blocks.add(part);
+                    case LogicElement.Output output -> blocks.add(part);
+                    // Du câblage seulement : déjà dans les connexions.
+                    case LogicElement.Splitter splitter -> { }
+                    case LogicElement.Slicer slicer -> { }
+                    case LogicElement.Label label -> { }
+                    case LogicElement.Clock clock -> throw new IllegalStateException("Horloge remplacée");
+                }
+            });
+            // Le repère est unique sur la feuille : il donne un ordre qui ne dépend pas du dessin.
+            blocks.sort(Comparator.comparing(LogicPart::ref));
+
+            return digest(out -> {
+                out.writeUTF("silicon2");
+                Map<Integer, Integer> numbers = new HashMap<>();
+                out.writeInt(blocks.size());
+                for (LogicPart part : blocks) {
+                    out.writeUTF(part.ref());
+                    List<LogicPin> list = new ArrayList<>(pinsOf.get(part));
+                    switch (part.element()) {
+                        case LogicElement.Gate gate ->
+                                out.writeUTF("gate " + gate.modelId() + " x" + gate.repeat().copies());
+                        case LogicElement.Chip chip -> {
+                            out.writeUTF("chip " + inside.get(chip.sheetName()) + " x" + chip.repeat().copies());
+                            // L'ordre des broches suit la position des ports dans la puce : par nom, lui non.
+                            list.sort(Comparator.comparing(LogicPin::name));
+                        }
+                        case LogicElement.Input input -> out.writeUTF("input");
+                        case LogicElement.Output output -> out.writeUTF("output");
+                        default -> throw new IllegalStateException("Pas un bloc : " + part);
+                    }
+                    out.writeInt(list.size());
+                    for (LogicPin pin : list) {
+                        out.writeUTF(pin.name());
+                        out.writeInt(pin.width());
+                        for (int bit = 0; bit < pin.width(); bit++) {
+                            int group = wiring.group(part, pin, bit);
+                            Integer number = numbers.get(group);
+                            if (number == null) { // fils numérotés dans l'ordre de leur première lecture
+                                number = numbers.size();
+                                numbers.put(group, number);
+                                out.writeInt(number);
+                                out.writeByte(levels.getOrDefault(group, 0));
+                            } else {
+                                out.writeInt(number);
+                            }
+                        }
+                    }
+                }
+                out.writeInt(models.size());
+                for (GateModel model : models.values()) {
+                    writeModel(out, model);
+                }
+            });
+        }
     }
 
     /** @return l'empreinte, en 64 chiffres hexadécimaux */
