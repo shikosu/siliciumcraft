@@ -5,8 +5,10 @@ import java.util.function.Supplier;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
+import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.energy.GridManager;
 import eu.teovidal.siliciumcraft.progression.PlayerInventions;
+import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -38,6 +40,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<CleanRoomManager>> CLEAN_ROOM_MANAGER =
             ATTACHMENT_TYPES.register("clean_room_manager",
                     () -> AttachmentType.builder(CleanRoomManager::new).build());
+
+    /** Programmes du monde. Rien à sauvegarder ici : ils sont déjà dans leurs propres fichiers. */
+    public static final Supplier<AttachmentType<BlobStore>> BLOB_STORE =
+            ATTACHMENT_TYPES.register("blob_store", () -> AttachmentType.builder(holder ->
+                    BlobStore.open(((ServerLevel) holder).getServer())).build());
 
     /**
      * Inventions d'un joueur : sauvegardées avec lui, conservées à sa mort, et envoyées à son

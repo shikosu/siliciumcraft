@@ -218,6 +218,11 @@ public final class Computer {
         return paused;
     }
 
+    public Monitor monitor() {
+        return new Monitor(core.pc(), Arrays.stream(core.registers()).boxed().toList(), stop(), stopValue(),
+                paused, frequencyHz());
+    }
+
     public ComputerState save() {
         return new ComputerState(core.pc(), Arrays.stream(core.registers()).boxed().toList(), stop(),
                 stopValue(), paused, devices.cyclesQ8(), creditQ8, remainder, ram.pages(), devices.save());

@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BoardCodecs;
 import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.MaskSet;
@@ -81,6 +82,18 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("silicon_chip", builder -> builder
                     .persistent(SiliconCodecs.CHIP)
                     .networkSynchronized(SiliconCodecs.CHIP_STREAM));
+
+    /** Programme binaire d'une carte ROM ou d'une bande ; le contenu est dans le {@code BlobStore}. */
+    public static final Supplier<DataComponentType<BlobRef>> PROGRAM =
+            COMPONENTS.registerComponentType("program", builder -> builder
+                    .persistent(BlobRef.CODEC)
+                    .networkSynchronized(BlobRef.STREAM_CODEC));
+
+    /** Texte source écrit sur une bande. */
+    public static final Supplier<DataComponentType<BlobRef>> SOURCE =
+            COMPONENTS.registerComponentType("source", builder -> builder
+                    .persistent(BlobRef.CODEC)
+                    .networkSynchronized(BlobRef.STREAM_CODEC));
 
     private ModDataComponents() {
         // Classe utilitaire : pas d'instance.
