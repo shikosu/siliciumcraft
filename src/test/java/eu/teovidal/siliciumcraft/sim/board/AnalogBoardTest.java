@@ -157,7 +157,7 @@ class AnalogBoardTest {
         AnalogBoard board = start(design);
         board.setRedstone(face(design, "A"), 15);
         board.tick(PLENTY_US);
-        assertEquals(25.025, board.takePowerW(), 0.01);
+        assertEquals(25.045, board.takePowerW(), 0.01); // dont 20 mW pris par l'entrée A pour charger C1
 
         List<Part> burnt = List.of();
         int ticks = 1;
@@ -171,6 +171,7 @@ class AnalogBoardTest {
         assertTrue(board.takeBurnt().isEmpty(), "annoncé une seule fois");
 
         board.takePowerW();
+        board.setRedstone(face(design, "A"), 0);
         board.tick(PLENTY_US);
         assertEquals(0.025, board.takePowerW(), 1.0e-4); // il reste 1 kΩ sous 5 V
 
@@ -179,6 +180,22 @@ class AnalogBoardTest {
         AnalogBoard reloaded = CompiledAnalogBoard.compile(repaired.design())
                 .resume(repaired.pinout(), board.save());
         assertEquals(board.save(), reloaded.save());
+    }
+
+    @Test
+    @DisplayName("Une charge branchée sur une entrée de redstone consomme sur la carte, éveillée ou endormie")
+    void inputsAreNotFreeEnergy() {
+        BoardDesign.Analog design = board(design(List.of(part("input", "A", 0, 0),
+                part("resistor", "R1", 2, 0, Map.of("ohms", 950.0)), part("ground", "GND", 4, 0))));
+        AnalogBoard board = start(design);
+        for (int level : new int[] {15, 0}) {
+            board.setRedstone(face(design, "A"), level);
+            for (int tick = 0; tick < 3; tick++) {
+                board.tick(PLENTY_US);
+                // 5 V sur 950 Ω et les 50 Ω de la sortie qui pilote : 25 mW.
+                assertEquals(level == 15 ? 0.025 : 0.0, board.takePowerW(), 1.0e-6);
+            }
+        }
     }
 
     @Test

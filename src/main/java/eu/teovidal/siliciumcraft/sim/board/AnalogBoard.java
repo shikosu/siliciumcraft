@@ -371,6 +371,12 @@ public final class AnalogBoard implements Board {
             // Le courant d'une source est compté entrant par sa borne + : négatif quand elle débite.
             measuredJ -= vccV * solution.current(supply()) * durationS;
         }
+        for (int i = 0; i < appliedV.length; i++) {
+            if (!Double.isNaN(appliedV[i])) {
+                measuredJ += BoardCircuit.driverPowerW(appliedV[i], solution.voltage(inputPins.get(i).node()))
+                        * durationS;
+            }
+        }
         measuredJ += heaterPowerW() * durationS;
         measuredS += durationS;
     }

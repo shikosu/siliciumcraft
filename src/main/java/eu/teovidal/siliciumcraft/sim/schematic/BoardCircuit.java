@@ -105,6 +105,17 @@ public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ra
         return new CurrentSource(Node.GROUND, node, volts / DRIVER_OHM);
     }
 
+    /**
+     * Puissance fournie au circuit par une entrée pilotée, en watts. La carte la prend au réseau : un signal
+     * de redstone ou de bus ne porte pas d'énergie. Un courant absorbé par l'entrée ne lui rend rien.
+     *
+     * @param volts tension imposée à vide
+     * @param nodeV tension de l'entrée
+     */
+    public static double driverPowerW(double volts, double nodeV) {
+        return Math.max(0.0, volts * (volts - nodeV) / DRIVER_OHM);
+    }
+
     /** @return pourquoi ce circuit ne se calcule pas, avec le composant à montrer s'il est connu */
     public ErcIssue explain(RuntimeException failure) {
         if (failure instanceof NonConvergenceException newton) {

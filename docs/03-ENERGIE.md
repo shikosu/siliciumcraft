@@ -102,6 +102,8 @@ Une **alimentation régulée** (régulateur linéaire, puis convertisseur à dé
 
 Une carte posée dans le monde reçoit son énergie par ses broches VCC/GND. Sa consommation, calculée par la simulation de son circuit, est vue par le réseau comme une charge (ou, pour un design logique, comme un courant moyen I_CC déduit de la puissance statique et dynamique de ses portes).
 
+Un signal ne porte pas d'énergie : ce que prend un circuit sur une entrée de redstone ou de bus (la bobine d'un relais, par exemple) est compté dans la consommation de la carte qui le reçoit.
+
 ## Implémentation (pistes)
 
 - Un `GridNetwork` par composante connexe de câbles, recalculé à chaque ajout ou retrait de bloc.
