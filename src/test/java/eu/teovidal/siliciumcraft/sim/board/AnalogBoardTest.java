@@ -239,6 +239,22 @@ class AnalogBoardTest {
     }
 
     @Test
+    @DisplayName("Carte passive au repos : elle lâche le bus quand on la coupe")
+    void sleepingBoardReleasesTheBusWithoutPower() {
+        BoardDesign.Analog design = board(design(lowPass(1.0e3, 1.0e-7)));
+        AnalogBoard board = start(design);
+        board.setBus(face(design, "A"), new BusWord(1, 0, 0));
+        for (int tick = 0; tick < 5; tick++) {
+            board.tick(PLENTY_US);
+        }
+        assertEquals(new BusWord(1, 0, 0), board.bus(face(design, "Y")));
+
+        board.setVcc(0.0);
+        board.tick(PLENTY_US);
+        assertEquals(BusWord.NONE, board.bus(face(design, "Y")));
+    }
+
+    @Test
     @DisplayName("Refus : pas de masse, VCC à la masse. Un nœud en l'air est accepté")
     void refusesImpossibleCircuits() {
         assertRefused(ErcIssue.Code.NO_GROUND, part("resistor", "R1", 2, 0), part("supply", "VCC", 0, 0));

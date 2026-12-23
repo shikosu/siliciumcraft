@@ -121,9 +121,17 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     private final int[] redstoneIn = new int[BoardFace.values().length];
     /** Ce que les autres cartes pilotent sur chaque face ; {@code null} si elle ne touche aucun bus. */
     private final BusWord[] busIn = new BusWord[BoardFace.values().length];
-    /** Conducteurs où une sortie de cette carte à 1 rencontre une autre sortie à 0, et l'inverse. */
+    /**
+     * Conducteurs où une sortie de cette carte à 1 rencontre une autre sortie à 0, et l'inverse. Ce sont
+     * des sommes sur les {@code readings} dernières lectures : un conflit peut clignoter.
+     */
     private int conflictsHigh;
     private int conflictsLow;
+    private int readings;
+    /** Il y a eu au moins un conflit pendant la dernière période de mesure. */
+    private boolean conflicting;
+    /** Elle attend une autre carte ou un bus (voir {@code SignalNetworks.stalled}). */
+    private boolean stalled;
     private boolean redstoneChanged = true;
     /** Le bloc a tourné : tous ses voisins sont à prévenir. */
     private boolean turned;
@@ -176,16 +184,13 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     // ---- Un tick, dans l'ordre : prepare, readInputs, simulation, publish --------------
 
-    /** @return la carte, si elle doit avancer pendant ce tick */
-    public Optional<Board> prepare() {
-        if (design == null || defect != null || !supplyKnown || !isSimulated()) {
-            return Optional.empty();
+    /** Fait ce qu'il faut pour que la carte puisse avancer ; plusieurs ticks peuvent être nécessaires. */
+    public void prepare() {
+        if (!isWorkable() || !supplyKnown || !isSimulated()) {
+            return;
         }
         if (wakeUpTicks > 0) {
             wakeUpTicks = voltageV() > 0.0 ? 0 : wakeUpTicks - 1;
-            if (wakeUpTicks > 0) {
-                return Optional.empty();
-            }
         }
         if (board == null) {
             BoardCompiler.request(design, fingerprint).ifPresent(outcome -> {
@@ -195,7 +200,25 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
                 }
             });
         }
-        return Optional.ofNullable(board);
+    }
+
+    /** @return vrai si la carte porte un plan qui peut fonctionner */
+    public boolean isWorkable() {
+        return design != null && defect == null;
+    }
+
+    /** @return vrai si cette carte devrait fonctionner, mais ne peut pas avancer pendant ce tick */
+    public boolean isPaused() {
+        return isWorkable() && (board == null || !supplyKnown || wakeUpTicks > 0 || !isSimulated());
+    }
+
+    /** @return vrai si elle est en pause, ou reliée à une carte ou à un bus en pause */
+    public boolean isStalled() {
+        return stalled;
+    }
+
+    public void setStalled(boolean stalled) {
+        this.stalled = stalled;
     }
 
     private void start(CompiledBoard compiled) {
@@ -243,8 +266,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
             }
         }
         SignalNetworks signals = BoardManager.get((ServerLevel) level).signals();
-        conflictsHigh = 0;
-        conflictsLow = 0;
+        readings++;
         for (BoardFace face : BoardFace.values()) {
             Optional<BusWord> bus = signals.read(this, face);
             BusWord others = bus.orElse(BusWord.NONE);
@@ -313,7 +335,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     /** @return vrai si cette carte n'est plus en état de fonctionner, mais émet encore */
     public boolean mustShutDown() {
-        if (design != null && defect == null) {
+        if (isWorkable()) {
             return false;
         }
         for (BoardFace face : BoardFace.values()) {
@@ -376,8 +398,12 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     }
 
     private void updateLoad() {
-        powerW = board.takePowerW() + conflictsHigh * CONFLICT_W;
-        if (conflicts() > 0 && level instanceof ServerLevel serverLevel) {
+        powerW = board.takePowerW() + CONFLICT_W * conflictsHigh / Math.max(1, readings);
+        conflicting = conflictsHigh + conflictsLow > 0;
+        conflictsHigh = 0;
+        conflictsLow = 0;
+        readings = 0;
+        if (conflicting && level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5,
                     worldPosition.getY() + 0.25, worldPosition.getZ() + 0.5, 4, 0.3, 0.05, 0.3, 0.0);
         }
@@ -393,7 +419,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     @Override
     public GridTerminal terminal() {
-        return design == null || defect != null ? GridTerminal.OPEN : new GridTerminal.Load(loadOhm);
+        return isWorkable() ? new GridTerminal.Load(loadOhm) : GridTerminal.OPEN;
     }
 
     @Override
@@ -413,9 +439,10 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         return busOut[face.ordinal()];
     }
 
-    /** @return le nombre de sorties de cette carte qui s'opposent à une autre sur un bus */
-    public int conflicts() {
-        return conflictsHigh + conflictsLow;
+    /** @return ce que fait la carte, si son plan et son alimentation sont corrects */
+    public BoardStatus.State activity() {
+        return board == null ? BoardStatus.State.COMPILING : stalled ? BoardStatus.State.WAITING
+                : conflicting ? BoardStatus.State.CONFLICT : BoardStatus.State.RUNNING;
     }
 
     /** @return ce que lit cette face, bus et sorties de la carte réunis ; vide si aucun bus ne la touche */

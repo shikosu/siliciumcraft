@@ -56,5 +56,5 @@ C'est le format naturel de l'ordinateur RV32I en fin de jeu. Le joueur améliore
 
 - `PcbBlock` + `PcbBlockEntity` : contient le design (data component copié de l'item) et l'état de simulation.
 - Pas de `BlockEntityTicker` : le `BoardManager` fait avancer toutes les cartes ensemble à la fin du tick. Toutes lisent leurs entrées (redstone, bus), toutes calculent, puis toutes écrivent leurs sorties ; un voisin n'est prévenu que si une sortie a changé.
-- `SignalNetworks` range les câbles de bus en réseaux, comme `GridManager` pour l'énergie. Un bus dont une partie est déchargée fige toutes ses cartes.
+- `SignalNetworks` range les câbles de bus en réseaux, comme `GridManager` pour l'énergie. Une carte en pause ou un bus en partie déchargé fige tout ce qui lui est relié, de proche en proche.
 - Méthodes redstone du bloc : `isSignalSource`, `getSignal`, `getDirectSignal`. L'état des sorties est mis en cache dans la BlockEntity pour éviter de simuler pendant les requêtes de voisinage.

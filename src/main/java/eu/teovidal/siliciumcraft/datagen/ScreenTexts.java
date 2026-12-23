@@ -329,6 +329,8 @@ final class ScreenTexts {
             new Text("board.no_circuit", "Board without circuit", "Carte sans circuit"),
             new Text("board.state.no_circuit", "There is nothing to run.", "Il n'y a rien à faire fonctionner."),
             new Text("board.state.running", "Running", "En marche"),
+            new Text("board.state.waiting", "Waiting for a linked board or for an unloaded part of the bus",
+                    "En attente d'une carte reliée, ou d'une partie du bus qui n'est pas chargée"),
             new Text("board.state.conflict", "Bus conflict: another output drives the opposite level",
                     "Conflit de bus : une autre sortie impose le niveau contraire"),
             new Text("board.state.compiling", "Compiling…", "Compilation en cours…"),

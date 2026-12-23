@@ -12,10 +12,12 @@ import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
+import eu.teovidal.siliciumcraft.sim.board.BoardStatus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -133,13 +135,69 @@ public final class BusGameTests {
                 .thenIdle(45) // deux périodes de mesure
                 .thenExecute(() -> {
                     helper.assertTrue(high.powerW() >= 0.25, "P = " + high.powerW());
-                    helper.assertValueEqual(high.conflicts(), 1, "conflits");
+                    helper.assertValueEqual(high.activity(), BoardStatus.State.CONFLICT, "état");
                     helper.setBlock(RECEIVER.north(), Blocks.REDSTONE_BLOCK);
                 })
                 .thenIdle(5)
                 .thenExecute(() -> helper.assertValueEqual(probe(helper, CABLE), "0", "d'accord"))
                 .thenIdle(45)
                 .thenExecute(() -> helper.assertTrue(high.powerW() < 0.01, "P = " + high.powerW()))
+                .thenSucceed();
+    }
+
+    /** Un conflit présent un tick sur deux coûte la moitié d'un conflit permanent. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
+    public static void flickeringConflictIsAveraged(GameTestHelper helper) {
+        BoardTestKit.place(helper, SENDER, Direction.EAST, BoardTestKit.inverter());
+        PcbBlockEntity high = BoardTestKit.place(helper, RECEIVER, Direction.WEST, BoardTestKit.inverter());
+        helper.setBlock(CABLE, ModBlocks.SIGNAL_CABLE.get());
+        BoardTestKit.power(helper, SENDER);
+        BoardTestKit.powerFromEast(helper, RECEIVER);
+        helper.onEachTick(() -> helper.setBlock(SENDER.south(),
+                helper.getTick() % 2 == 0 ? Blocks.REDSTONE_BLOCK : Blocks.AIR));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(probe(helper, CABLE), "X", "conflit"))
+                .thenIdle(45) // deux périodes de mesure
+                .thenExecute(() -> helper.assertTrue(Math.abs(high.powerW() - 0.125) < 0.01,
+                        "P = " + high.powerW()))
+                .thenSucceed();
+    }
+
+    /**
+     * Chaîne A ┃ B ─ câble ─ C : au rechargement, C attend son alimentation pendant 5 s, et tout ce qui
+     * lui est relié attend avec elle. Une carte jamais alimentée, elle, ne bloque personne.
+     */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)
+    public static void pausedBoardStallsWhatItIsLinkedTo(GameTestHelper helper) {
+        BlockPos a = new BlockPos(5, 1, 6);
+        BlockPos b = a.north();
+        BlockPos c = b.north(2);
+        for (BlockPos board : List.of(a, b, c)) {
+            BoardTestKit.place(helper, board, Direction.EAST, BoardTestKit.inverter());
+            BoardTestKit.power(helper, board);
+        }
+        BoardTestKit.place(helper, c.north(), Direction.EAST, BoardTestKit.inverter()); // sans courant
+        helper.setBlock(b.north(), ModBlocks.SIGNAL_CABLE.get());
+        PcbBlockEntity first = helper.getBlockEntity(a);
+        PcbBlockEntity last = helper.getBlockEntity(c);
+        CompoundTag[] saved = new CompoundTag[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(output(helper, c), 15, "C, après trois inversions"))
+                .thenExecute(() -> {
+                    saved[0] = last.saveCustomOnly(helper.getLevel().registryAccess());
+                    helper.setBlock(c.west(), Blocks.AIR); // plus de courant
+                })
+                .thenWaitUntil(() -> helper.assertTrue(last.voltageV() == 0.0, "C encore alimentée"))
+                .thenExecute(() -> GridTestKit.load(helper, last, saved[0]))
+                .thenIdle(5)
+                .thenExecute(() -> helper.setBlock(a.south(), Blocks.REDSTONE_BLOCK))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(output(helper, a), 15, "A attend C");
+                    helper.assertValueEqual(first.activity(), BoardStatus.State.WAITING, "état de A");
+                })
+                .thenIdle(90) // C ne croit plus au retour du courant
+                .thenExecute(() -> helper.assertValueEqual(output(helper, a), 0, "A repart"))
                 .thenSucceed();
     }
 

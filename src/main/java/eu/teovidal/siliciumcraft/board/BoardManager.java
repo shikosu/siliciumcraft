@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 
 import eu.teovidal.siliciumcraft.ServerConfig;
 import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
@@ -80,22 +80,25 @@ public final class BoardManager {
         for (ServerLevel level : server.getAllLevels()) {
             BoardManager manager = get(level);
             manager.signals.update(level);
-            manager.members.values().stream().filter(pcb -> !manager.signals.isWaiting(pcb)).forEach(all::add);
+            manager.members.values().forEach(PcbBlockEntity::prepare);
+            Set<PcbBlockEntity> stalled = manager.signals.stalled();
+            manager.members.values().forEach(pcb -> pcb.setStalled(stalled.contains(pcb)));
+            all.addAll(manager.members.values());
         }
         List<PcbBlockEntity> running = new ArrayList<>();
         List<Board> boards = new ArrayList<>();
         List<AnalogWorker.Job> analogJobs = new ArrayList<>();
         for (PcbBlockEntity pcb : all) {
-            Optional<Board> board = pcb.prepare();
-            if (board.isEmpty()) {
+            if (!pcb.isWorkable() || pcb.isStalled()) {
                 continue;
             }
+            Board board = pcb.board().orElseThrow(); // une carte pas encore compilée est en pause
             pcb.countTick();
-            if (board.get() instanceof AnalogBoard) {
-                analogJobs.add(new AnalogWorker.Job(pcb, board.get()));
+            if (board instanceof AnalogBoard) {
+                analogJobs.add(new AnalogWorker.Job(pcb, board));
             } else {
                 running.add(pcb);
-                boards.add(board.get());
+                boards.add(board);
             }
         }
 

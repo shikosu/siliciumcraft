@@ -11,7 +11,7 @@ public final class BoardStatus {
 
     /** Ce que fait la carte, du plus grave au plus normal. */
     public enum State {
-        NO_CIRCUIT, REFUSED, OVERVOLTAGE, NO_POWER, COMPILING, CONFLICT, RUNNING;
+        NO_CIRCUIT, REFUSED, OVERVOLTAGE, NO_POWER, COMPILING, WAITING, CONFLICT, RUNNING;
 
         /** @return vrai si les circuits de la carte fonctionnent */
         public boolean isRunning() {
@@ -41,12 +41,10 @@ public final class BoardStatus {
     /**
      * @param hasCircuit la carte porte un plan
      * @param refused    ce plan ne peut pas fonctionner
-     * @param compiled   la carte est prête à simuler
-     * @param conflicts  sorties de la carte qui s'opposent à une autre sur un bus
      * @param supplyV    tension du réseau, en volts
+     * @param activity   ce que fait la carte si rien de plus grave ne l'arrête
      */
-    public static State state(boolean hasCircuit, boolean refused, boolean compiled, int conflicts,
-                              double supplyV) {
+    public static State state(boolean hasCircuit, boolean refused, double supplyV, State activity) {
         if (!hasCircuit) {
             return State.NO_CIRCUIT;
         }
@@ -56,10 +54,7 @@ public final class BoardStatus {
         if (supplyV > Regulator.MAX_INPUT_V) {
             return State.OVERVOLTAGE;
         }
-        if (Regulator.outputV(supplyV) < MIN_VCC_V) {
-            return State.NO_POWER;
-        }
-        return !compiled ? State.COMPILING : conflicts > 0 ? State.CONFLICT : State.RUNNING;
+        return Regulator.outputV(supplyV) < MIN_VCC_V ? State.NO_POWER : activity;
     }
 
     /**

@@ -156,6 +156,7 @@
   "screen.siliciumcraft.board.state.overvoltage": "Tension trop élevée (plus de %s)",
   "screen.siliciumcraft.board.state.refused": "Plan refusé : %s",
   "screen.siliciumcraft.board.state.running": "En marche",
+  "screen.siliciumcraft.board.state.waiting": "En attente d'une carte reliée, ou d'une partie du bus qui n'est pas chargée",
   "screen.siliciumcraft.board.supply": "Alimentation : réseau %s → VCC %s",
   "screen.siliciumcraft.board.title": "Carte électronique",
   "screen.siliciumcraft.editor.bad_value": "Valeur refusée : entre %s et %s, et cohérente avec les autres.",

@@ -156,6 +156,7 @@
   "screen.siliciumcraft.board.state.overvoltage": "Supply voltage too high (above %s)",
   "screen.siliciumcraft.board.state.refused": "Design refused: %s",
   "screen.siliciumcraft.board.state.running": "Running",
+  "screen.siliciumcraft.board.state.waiting": "Waiting for a linked board or for an unloaded part of the bus",
   "screen.siliciumcraft.board.supply": "Supply: grid %s → VCC %s",
   "screen.siliciumcraft.board.title": "Circuit board",
   "screen.siliciumcraft.editor.bad_value": "Value refused: between %s and %s, and consistent with the others.",

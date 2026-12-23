@@ -191,12 +191,14 @@ public final class AnalogBoard implements Board {
     }
 
     private void applyInputs() {
-        if (vccV != suppliedV && circuit.supplyIndex().isPresent()) {
-            int index = circuit.supplyIndex().getAsInt();
-            solver.replace(index, new VoltageSource(supply().plus(), Node.GROUND, vccV));
-            asleep = false;
+        if (vccV != suppliedV) {
+            suppliedV = vccV;
+            asleep = false; // même sans symbole VCC : les seuils de sortie en dépendent
+            if (circuit.supplyIndex().isPresent()) {
+                solver.replace(circuit.supplyIndex().getAsInt(),
+                        new VoltageSource(supply().plus(), Node.GROUND, vccV));
+            }
         }
-        suppliedV = vccV;
         for (int i = 0; i < appliedV.length; i++) {
             InputPin pin = inputPins.get(i);
             double volts = read(pin);

@@ -70,7 +70,7 @@ public final class BoardPayloadHandlers {
     private static BoardStatusPayload status(PcbBlockEntity pcb) {
         Optional<BoardDesign> design = pcb.design();
         BoardStatus.State state = BoardStatus.state(design.isPresent(), pcb.defect().isPresent(),
-                pcb.board().isPresent(), pcb.conflicts(), pcb.voltageV());
+                pcb.voltageV(), pcb.activity());
         List<BoardStatusPayload.Port> ports = new ArrayList<>();
         design.ifPresent(plan -> plan.ports().forEach(port ->
                 ports.add(port(pcb, port, plan.pinout().slots().get(port.name())))));

@@ -1,8 +1,12 @@
 package eu.teovidal.siliciumcraft.board;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.PcbBlock;
@@ -62,21 +66,58 @@ public final class SignalNetworks {
             return Optional.of(network.received(end));
         }
         // Deux cartes accolées se touchent par leurs broches : 32 conducteurs, sans câble.
-        Direction side = PcbBlock.directionOf(pcb.getBlockState(), face);
-        PcbBlockEntity neighbor = boards.get(pcb.getBlockPos().relative(side));
-        return neighbor == null ? Optional.empty()
-                : PcbBlock.faceAt(neighbor.getBlockState(), side.getOpposite()).map(neighbor::busOut);
+        return touching(pcb, face).map(other -> boards.get(other.board()).busOut(other.face()));
     }
 
-    /** @return vrai si une partie d'un bus de cette carte est dans un chunk en pause ou déchargé */
-    boolean isWaiting(PcbBlockEntity pcb) {
-        for (BoardFace face : BoardFace.values()) {
-            SignalNetwork network = networkOf.get(new SignalNetwork.End(pcb.getBlockPos(), face));
-            if (network != null && network.isWaiting()) {
-                return true;
+    /** @return la face de carte directement accolée à celle-ci */
+    private Optional<SignalNetwork.End> touching(PcbBlockEntity pcb, BoardFace face) {
+        Direction side = PcbBlock.directionOf(pcb.getBlockState(), face);
+        BlockPos pos = pcb.getBlockPos().relative(side);
+        return Optional.ofNullable(boards.get(pos))
+                .flatMap(neighbor -> PcbBlock.faceAt(neighbor.getBlockState(), side.getOpposite()))
+                .map(neighborFace -> new SignalNetwork.End(pos, neighborFace));
+    }
+
+    /**
+     * Cartes à ne pas faire avancer pendant ce tick. Quand une carte est en pause (hors de la zone
+     * simulée, pas encore compilée…) ou qu'une partie d'un bus est déchargée, tout ce qui lui est relié
+     * de proche en proche s'arrête aussi : une carte qui continuerait seule lirait des niveaux figés et
+     * corromprait ses mémoires. Un ordinateur à cheval sur la limite s'arrête donc d'un bloc.
+     */
+    Set<PcbBlockEntity> stalled() {
+        Set<PcbBlockEntity> stalled = new HashSet<>();
+        Deque<PcbBlockEntity> toVisit = new ArrayDeque<>();
+        Set<SignalNetwork> seen = new HashSet<>();
+        for (PcbBlockEntity pcb : boards.values()) {
+            if (pcb.isPaused()) {
+                stall(pcb.getBlockPos(), stalled, toVisit);
             }
         }
-        return false;
+        for (SignalNetwork network : index.networks()) {
+            if (network.isWaiting() && seen.add(network)) {
+                network.ends().forEach(end -> stall(end.board(), stalled, toVisit));
+            }
+        }
+        while (!toVisit.isEmpty()) {
+            PcbBlockEntity pcb = toVisit.remove();
+            for (BoardFace face : BoardFace.values()) {
+                SignalNetwork network = networkOf.get(new SignalNetwork.End(pcb.getBlockPos(), face));
+                if (network == null) {
+                    touching(pcb, face).ifPresent(end -> stall(end.board(), stalled, toVisit));
+                } else if (seen.add(network)) {
+                    network.ends().forEach(end -> stall(end.board(), stalled, toVisit));
+                }
+            }
+        }
+        return stalled;
+    }
+
+    /** Une carte sans plan valide ne transmet rien : l'arrêt ne la traverse pas. */
+    private void stall(BlockPos pos, Set<PcbBlockEntity> stalled, Deque<PcbBlockEntity> toVisit) {
+        PcbBlockEntity pcb = boards.get(pos);
+        if (pcb != null && pcb.isWorkable() && stalled.add(pcb)) {
+            toVisit.add(pcb);
+        }
     }
 
     /** @return la valeur du câble à cette position */

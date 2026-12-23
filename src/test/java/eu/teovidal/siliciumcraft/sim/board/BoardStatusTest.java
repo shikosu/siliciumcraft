@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.board;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import eu.teovidal.siliciumcraft.sim.board.BoardStatus.State;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -11,14 +12,14 @@ class BoardStatusTest {
     @Test
     @DisplayName("État : le plus grave l'emporte")
     void states() {
-        assertEquals(BoardStatus.State.NO_CIRCUIT, BoardStatus.state(false, false, false, 0, 12.0));
-        assertEquals(BoardStatus.State.REFUSED, BoardStatus.state(true, true, false, 0, 0.0));
-        assertEquals(BoardStatus.State.OVERVOLTAGE, BoardStatus.state(true, false, true, 0, 26.1));
-        assertEquals(BoardStatus.State.NO_POWER, BoardStatus.state(true, false, true, 0, 4.9)); // VCC = 4,4 V
-        assertEquals(BoardStatus.State.RUNNING, BoardStatus.state(true, false, true, 0, 5.0)); // VCC = 4,5 V
-        assertEquals(BoardStatus.State.RUNNING, BoardStatus.state(true, false, true, 0, 26.0));
-        assertEquals(BoardStatus.State.CONFLICT, BoardStatus.state(true, false, true, 1, 12.0));
-        assertEquals(BoardStatus.State.COMPILING, BoardStatus.state(true, false, false, 0, 12.0));
+        assertEquals(State.NO_CIRCUIT, BoardStatus.state(false, false, 12.0, State.COMPILING));
+        assertEquals(State.REFUSED, BoardStatus.state(true, true, 0.0, State.COMPILING));
+        assertEquals(State.OVERVOLTAGE, BoardStatus.state(true, false, 26.1, State.RUNNING));
+        assertEquals(State.NO_POWER, BoardStatus.state(true, false, 4.9, State.RUNNING)); // VCC = 4,4 V
+        assertEquals(State.RUNNING, BoardStatus.state(true, false, 5.0, State.RUNNING)); // VCC = 4,5 V
+        assertEquals(State.RUNNING, BoardStatus.state(true, false, 26.0, State.RUNNING));
+        assertEquals(State.CONFLICT, BoardStatus.state(true, false, 12.0, State.CONFLICT));
+        assertEquals(State.COMPILING, BoardStatus.state(true, false, 12.0, State.COMPILING));
     }
 
     @Test

@@ -41,8 +41,6 @@ final class SignalNetwork implements NetworkIndex.Network<BusCableBlockEntity> {
     /** Positions vers lesquelles un câble a un bras, mais dont le bloc n'est pas encore arrivé. */
     private final List<BlockPos> missing = new ArrayList<>();
     private int waitTicks;
-    /** Une carte du bus est hors de la zone simulée. */
-    private boolean frozen;
 
     private BusWord[] driven = {};
     private BusWord[] received = {};
@@ -109,12 +107,9 @@ final class SignalNetwork implements NetworkIndex.Network<BusCableBlockEntity> {
         return value;
     }
 
-    /**
-     * Une partie du bus est dans un chunk déchargé ou non simulé : ses cartes sont en pause, et celles
-     * d'ici doivent l'être aussi, sinon elles liraient des niveaux faux et corrompraient leurs mémoires.
-     */
+    /** @return vrai si une partie du bus est dans un chunk déchargé, ou vient d'arriver */
     boolean isWaiting() {
-        return waitTicks > 0 || frozen;
+        return waitTicks > 0;
     }
 
     /** @return ce que reçoit cette face */
@@ -129,7 +124,6 @@ final class SignalNetwork implements NetworkIndex.Network<BusCableBlockEntity> {
             boolean unloaded = missing.stream().anyMatch(pos -> !level.isLoaded(pos));
             waitTicks = unloaded ? ARRIVAL_TICKS : Math.max(0, waitTicks - 1);
         }
-        frozen = ends.stream().anyMatch(end -> !level.shouldTickBlocksAt(end.board()));
         BusWord[] now = new BusWord[ends.size()];
         for (int i = 0; i < now.length; i++) {
             PcbBlockEntity pcb = boards.get(ends.get(i).board());
