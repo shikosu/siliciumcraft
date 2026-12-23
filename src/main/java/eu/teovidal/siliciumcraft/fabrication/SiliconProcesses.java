@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import eu.teovidal.siliciumcraft.block.MachineStatus;
@@ -31,6 +32,8 @@ public final class SiliconProcesses {
     /** Une broche par couche dopée en contact : trois fils pour un transistor, deux pour une diode. */
     private static final int TRANSISTOR_WIRES = 3;
     private static final int DIODE_WIRES = 2;
+    /** Composants à deux broches : les autres sont des transistors, à trois. */
+    private static final Set<String> DIODES = Set.of("diode", "zener", "led");
     /** SiO₂ + 2 C → Si + 2 CO. */
     private static final int COALS_PER_SILICON = 2;
     /** Silicium polycristallin fondu pour tirer un lingot. */
@@ -41,7 +44,7 @@ public final class SiliconProcesses {
         // Classe utilitaire : pas d'instance.
     }
 
-    /** Trois couches + silicium + fils de cuivre → transistors ou diodes. */
+    /** Trois couches + silicium + fils de cuivre → transistors ou diodes (ordinaire, zener, DEL). */
     public static Attempt diffuse(MachineView machine) {
         DiffusionStack.Layer top = layer(machine.stack(BOARD_SLOT));
         DiffusionStack.Layer middle = layer(machine.stack(SECOND_SLOT));
@@ -61,7 +64,7 @@ public final class SiliconProcesses {
                 uses.put(slot, 1);
             }
         }
-        int wires = product.get().equals("diode") ? DIODE_WIRES : TRANSISTOR_WIRES;
+        int wires = DIODES.contains(product.get()) ? DIODE_WIRES : TRANSISTOR_WIRES;
         if (!take(machine, stack -> stack.is(ModItems.RAW_SILICON.get()), 1, uses)
                 || !take(machine, stack -> stack.is(ModItems.COPPER_WIRE.get()), wires, uses)) {
             return Attempt.stopped(MachineStatus.MISSING);
@@ -76,6 +79,9 @@ public final class SiliconProcesses {
         }
         if (stack.is(ModTags.P_DOPANTS)) {
             return DiffusionStack.Layer.P;
+        }
+        if (stack.is(Tags.Items.DUSTS_GLOWSTONE)) {
+            return DiffusionStack.Layer.PHOSPHOR;
         }
         return stack.is(Tags.Items.GLASS_PANES) ? DiffusionStack.Layer.OXIDE : DiffusionStack.Layer.NONE;
     }

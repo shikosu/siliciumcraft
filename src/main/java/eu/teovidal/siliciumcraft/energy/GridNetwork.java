@@ -188,6 +188,8 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
                     case GridTerminal.Load load -> solution.loadCurrentA(terminalIndex[i]);
                     case GridTerminal.Open open -> 0.0;
                 });
+            } else { // contacteur : traversé comme un câble, le multimètre doit pouvoir le lire
+                nodes.get(i).setMeasurement(voltageV, armSumA[i] / 2.0);
             }
         }
     }
@@ -200,6 +202,8 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
                 heating |= cable.needsHeatUpdate(); // un câble encore chaud continue de refroidir
             } else if (node instanceof GridDeviceBlockEntity device) {
                 device.onGridSolved(0.0, 0.0);
+            } else {
+                node.setMeasurement(0.0, 0.0);
             }
         }
     }

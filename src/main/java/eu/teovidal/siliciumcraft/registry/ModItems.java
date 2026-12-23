@@ -55,8 +55,25 @@ public final class ModItems {
     /** Oscillateur à quartz des cartes logiques ; l'éditeur électronique ne le connaît pas. */
     public static final DeferredItem<Item> QUARTZ_CRYSTAL = ITEMS.registerSimpleItem(PartsList.QUARTZ_KIND);
 
+    // Relais, tubes et passifs de la phase 7 : comme les précédents, leur identifiant est celui de leur
+    // type dans l'éditeur électronique.
+    public static final DeferredItem<Item> RELAY = ITEMS.registerSimpleItem("relay");
+    public static final DeferredItem<Item> TRANSFORMER = ITEMS.registerSimpleItem("transformer");
+    public static final DeferredItem<Item> VACUUM_DIODE = ITEMS.registerSimpleItem("vacuum_diode");
+    public static final DeferredItem<Item> TRIODE = ITEMS.registerSimpleItem("triode");
+    public static final DeferredItem<Item> ZENER = ITEMS.registerSimpleItem("zener");
+    public static final DeferredItem<Item> LED = ITEMS.registerSimpleItem("led");
+    public static final DeferredItem<Item> POTENTIOMETER = ITEMS.registerSimpleItem("potentiometer");
+    public static final DeferredItem<Item> CAPACITOR_HV = ITEMS.registerSimpleItem("capacitor_hv");
+    public static final DeferredItem<Item> BUZZER = ITEMS.registerSimpleItem("buzzer");
+
+    /** Grille enroulée d'une triode : une pièce pour la pompe à vide, pas un composant d'éditeur. */
+    public static final DeferredItem<Item> TUBE_GRID = ITEMS.registerSimpleItem("tube_grid");
+
+    /** Les nouveaux types vont à la fin : le menu des machines désigne un composant par son rang. */
     private static final List<DeferredItem<Item>> COMPONENT_ITEMS =
-            List.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS, QUARTZ_CRYSTAL);
+            List.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS, QUARTZ_CRYSTAL,
+                    RELAY, TRANSFORMER, VACUUM_DIODE, TRIODE, ZENER, LED, POTENTIOMETER, CAPACITOR_HV, BUZZER);
 
     /** Item de chaque composant : son identifiant est celui de son type dans une nomenclature. */
     private static final Map<String, DeferredItem<Item>> COMPONENTS =
@@ -217,6 +234,13 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> TERMINAL =
             ITEMS.registerSimpleBlockItem(ModBlocks.TERMINAL);
+
+    public static final DeferredItem<BlockItem> COIL_WINDER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.COIL_WINDER);
+    public static final DeferredItem<BlockItem> VACUUM_PUMP =
+            ITEMS.registerSimpleBlockItem(ModBlocks.VACUUM_PUMP);
+    public static final DeferredItem<BlockItem> CONTACTOR =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CONTACTOR);
 
     private ModItems() {
         // Classe utilitaire : pas d'instance.

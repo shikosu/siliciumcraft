@@ -19,6 +19,14 @@ public interface GridConnectable {
      */
     boolean connectsToGrid(BlockState state, Direction side);
 
+    /**
+     * @return vrai si un câble voisin dessine un bras vers cette face. Par défaut, la même chose qu'une
+     *         prise ; un appareil de coupure garde ses deux bornes visibles quand il est ouvert.
+     */
+    default boolean showsCableArm(BlockState state, Direction side) {
+        return connectsToGrid(state, side);
+    }
+
     /** @return vrai si l'état donné est celui d'un bloc du réseau avec une prise sur cette face */
     static boolean canConnect(BlockState state, Direction side) {
         return state.getBlock() instanceof GridConnectable block && block.connectsToGrid(state, side);
