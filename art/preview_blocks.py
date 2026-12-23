@@ -614,6 +614,150 @@ def shoot_phase10(out):
         render(out / f"scene_phase10_face{suffix}.png", (-3.0, 1.8, -15), (-3.0, 0.5, 0.5), lens=62, size=(1500, 420))
 
 
+def shoot_phase11(out):
+    """Inséreuse et machine à vague, leur tête, et la ligne complète bout à bout."""
+    for block, count in (("inserter", 2), ("wave_solderer", 3)):
+        cx = 0.5 - (count - 1) / 2
+        target, far = (cx, 0.45, 0.5), 1.3 + (count - 1) * 0.5
+        for suffix, lit in (("", "false"), ("_lit", "true")):
+            clear()
+            place_machine(block, count, lit, 0)
+            for view, at in (("avant", (-1.25 * far, 1.25 * far, -2.25 * far)),
+                             ("arriere", (1.25 * far, 1.25 * far, 2.25 * far))):
+                render(out / f"{block}{suffix}__{view}.png", (cx + at[0], 0.5 + at[1], 0.5 + at[2]), target,
+                       lens=62, size=(600, 450))
+            render(out / f"{block}{suffix}__face.png", (cx, 0.5, -6), (cx, 0.5, 0.5), ortho=count + 0.15,
+                   size=(600, 450))
+            render(out / f"{block}{suffix}__dessus.png", (cx, 6, 0.499), (cx, 0.5, 0.5), ortho=count + 0.15,
+                   size=(600, 450))
+            render(out / f"{block}{suffix}__entree.png", (6, 0.5, 0.5), (0.5, 0.5, 0.5), ortho=1.6, size=(600, 450))
+        clear()
+        place_machine(block, count, "false", 0)
+        render(out / f"{block}__dessous.png", (cx - 1.25, -1.3, -2.0), (cx, 0.5, 0.5), lens=62, size=(600, 450))
+        shoot_gui(out, block, block)
+    clear()
+    place_part("inserter_head", (0, 0, 0))
+    render(out / "inserter_head__vue.png", (-0.1, 0.55, -0.35), (0.5, 0.12, 0.55), lens=62, size=(600, 450))
+    render(out / "inserter_head__face.png", (0.5, 0.125, -4), (0.5, 0.125, 0.5), ortho=0.6, size=(600, 450))
+    # La tête aux deux bouts et au milieu de sa course, haute puis descendue de 1,5 px.
+    for name, y in (("course", 12.5), ("course_basse", 11)):
+        clear()
+        place_machine("inserter", 2, "true", 0)
+        for x in (-20, -8, 4):
+            place_part("inserter_head", (x, y, 0))
+        panel_quads(-0.9, -0.3)
+        panel_quads(0.1, 0.7)
+        render(out / f"inserter_head__{name}.png", (0, 0.8, -6), (0, 0.8, 0.5), ortho=2.15, size=(600, 450))
+
+    for suffix, lit in (("", "false"), ("_lit", "true")):
+        clear()
+        floor(-12, 3, -2, 3)
+        place("conveyor", conveyor_state(running=lit, facing="west"), 1, 0, 0)
+        x = 0
+        for block, count in (("pick_and_place", 2), ("reflow_oven", 3), ("inserter", 2), ("wave_solderer", 3),
+                             ("depaneler", 1)):
+            place_machine(block, count, lit, x)
+            x -= count
+        place("conveyor", conveyor_state(running=lit, facing="west"), x, 0, 0)
+        place_part("pick_and_place_head", (4, 12.5, 0))
+        place_part("inserter_head", (-5 * 16 - 8, 12.5, 0))
+        panel_quads(-5.9, -5.3)
+        panel_quads(-8.3, -7.7)
+        render(out / f"scene_phase11{suffix}.png", (-0.8, 5.0, -7.5), (-5.6, 0.2, 0.7), lens=40, size=(1500, 700))
+        render(out / f"scene_phase11_face{suffix}.png", (-4.5, 1.6, -22), (-4.5, 0.5, 0.5), lens=62,
+               size=(1800, 360))
+
+
+def shoot_phase12(out):
+    """Ligne de gravure et perceuse multibroche, son portique, puis la ligne avec le sérigraphe."""
+    for block, count in (("etching_line", 3), ("spindle_drill", 2)):
+        cx = 0.5 - (count - 1) / 2
+        target, far = (cx, 0.45, 0.5), 1.3 + (count - 1) * 0.5
+        for suffix, lit in (("", "false"), ("_lit", "true")):
+            clear()
+            place_machine(block, count, lit, 0)
+            for view, at in (("avant", (-1.25 * far, 1.25 * far, -2.25 * far)),
+                             ("arriere", (1.25 * far, 1.25 * far, 2.25 * far))):
+                render(out / f"{block}{suffix}__{view}.png", (cx + at[0], 0.5 + at[1], 0.5 + at[2]), target,
+                       lens=62, size=(600, 450))
+            render(out / f"{block}{suffix}__face.png", (cx, 0.5, -6), (cx, 0.5, 0.5), ortho=count + 0.15,
+                   size=(600, 450))
+            render(out / f"{block}{suffix}__dessus.png", (cx, 6, 0.499), (cx, 0.5, 0.5), ortho=count + 0.15,
+                   size=(600, 450))
+            render(out / f"{block}{suffix}__entree.png", (6, 0.5, 0.5), (0.5, 0.5, 0.5), ortho=1.6, size=(600, 450))
+        clear()
+        place_machine(block, count, "false", 0)
+        render(out / f"{block}__dessous.png", (cx - 1.25, -1.3, -2.0), (cx, 0.5, 0.5), lens=62, size=(600, 450))
+        shoot_gui(out, block, block)
+    clear()
+    place_part("spindle_drill_gantry", (0, 0, 0))
+    render(out / "spindle_drill_gantry__vue.png", (-0.1, 0.55, -0.35), (0.5, 0.1, 0.55), lens=62, size=(600, 450))
+    render(out / "spindle_drill_gantry__face.png", (0.5, 0.11, -4), (0.5, 0.11, 0.5), ortho=0.5, size=(600, 450))
+    # Le portique aux bouts et au milieu de sa course, haut puis descendu de 1 px.
+    for name, y in (("course", 12.5), ("course_basse", 11.5)):
+        clear()
+        place_machine("spindle_drill", 2, "true", 0)
+        for x, z in ((-20, -1.5), (-8, 0), (4, 1.5)):
+            place_part("spindle_drill_gantry", (x, y, z))
+        panel_quads(-0.9, -0.3)
+        panel_quads(0.1, 0.7)
+        render(out / f"spindle_drill_gantry__{name}.png", (0, 0.8, -6), (0, 0.8, 0.5), ortho=2.15, size=(600, 450))
+
+    for suffix, lit in (("", "false"), ("_lit", "true")):
+        clear()
+        floor(-8, 3, -2, 3)
+        place("conveyor", conveyor_state(running=lit, facing="west"), 1, 0, 0)
+        x = 0
+        for block, count in (("etching_line", 3), ("spindle_drill", 2), ("screen_printer", 1)):
+            place_machine(block, count, lit, x)
+            x -= count
+        place("conveyor", conveyor_state(running=lit, facing="west"), x, 0, 0)
+        place_part("spindle_drill_gantry", (-3 * 16 - 8, 12.5, 0))
+        place_part("screen_printer_squeegee", (-5 * 16, 13.25, 1))
+        panel_quads(-2.9, -2.3)
+        panel_quads(-4.3, -3.7)
+        render(out / f"scene_phase12{suffix}.png", (0.4, 4.8, -6.6), (-2.2, 0.2, 0.6), lens=40, size=(1500, 720))
+        render(out / f"scene_phase12_face{suffix}.png", (-2.5, 1.6, -14), (-2.5, 0.5, 0.5), lens=62,
+               size=(1500, 380))
+
+
+def shoot_phase13(out):
+    """Ligne de passifs et ligne de transistors, puis les deux avant le four à refusion."""
+    for block in ("passives_line", "discretes_line"):
+        count, cx, target, far = 3, -0.5, (-0.5, 0.45, 0.5), 2.3
+        for suffix, lit in (("", "false"), ("_lit", "true")):
+            clear()
+            place_machine(block, count, lit, 0)
+            for view, at in (("avant", (-1.25 * far, 1.25 * far, -2.25 * far)),
+                             ("arriere", (1.25 * far, 1.25 * far, 2.25 * far))):
+                render(out / f"{block}{suffix}__{view}.png", (cx + at[0], 0.5 + at[1], 0.5 + at[2]), target,
+                       lens=62, size=(600, 450))
+            render(out / f"{block}{suffix}__face.png", (cx, 0.5, -6), (cx, 0.5, 0.5), ortho=count + 0.15,
+                   size=(600, 450))
+            render(out / f"{block}{suffix}__dessus.png", (cx, 6, 0.499), (cx, 0.5, 0.5), ortho=count + 0.15,
+                   size=(600, 450))
+            render(out / f"{block}{suffix}__entree.png", (6, 0.5, 0.5), (0.5, 0.5, 0.5), ortho=1.6, size=(600, 450))
+        clear()
+        place_machine(block, count, "false", 0)
+        render(out / f"{block}__dessous.png", (cx - 1.25, -1.3, -2.0), (cx, 0.5, 0.5), lens=62, size=(600, 450))
+        shoot_gui(out, block, block)
+
+    for suffix, lit in (("", "false"), ("_lit", "true")):
+        clear()
+        floor(-11, 3, -2, 3)
+        place("conveyor", conveyor_state(running=lit, facing="west"), 1, 0, 0)
+        x = 0
+        for block in ("passives_line", "discretes_line", "reflow_oven"):
+            place_machine(block, 3, lit, x)
+            x -= 3
+        place("conveyor", conveyor_state(running=lit, facing="west"), x, 0, 0)
+        # Petits items témoins sur les courroies.
+        for k in (-0.8, -2.0, -3.9, -5.1):
+            panel_quads(k, k + 0.3)
+        render(out / f"scene_phase13{suffix}.png", (0.3, 6.0, -9.2), (-3.6, 0.0, 0.7), lens=40, size=(1500, 700))
+        render(out / f"scene_phase13_face{suffix}.png", (-4, 1.6, -19), (-4, 0.5, 0.5), lens=62, size=(1800, 380))
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
@@ -629,6 +773,15 @@ def main():
         return
     if "phase10" in sys.argv:                 # seulement la phase 10, pour itérer
         shoot_phase10(out)
+        return
+    if "phase11" in sys.argv:                 # seulement la phase 11, pour itérer
+        shoot_phase11(out)
+        return
+    if "phase12" in sys.argv:                 # seulement la phase 12, pour itérer
+        shoot_phase12(out)
+        return
+    if "phase13" in sys.argv:                 # seulement la phase 13, pour itérer
+        shoot_phase13(out)
         return
     if "phase8" in sys.argv:                  # seulement la phase 8, pour itérer
         shoot_phase8(out)
@@ -658,6 +811,9 @@ def main():
     shoot_phase8(out)
     shoot_phase9(out)
     shoot_phase10(out)
+    shoot_phase11(out)
+    shoot_phase12(out)
+    shoot_phase13(out)
 
 
 if __name__ == "__main__":

@@ -185,6 +185,12 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
                 .mapToObj(this::planAt).toList();
     }
 
+    /** @return vrai si une commande en cours a besoin de ce composant */
+    boolean needsPart(String kindId) {
+        return activePlans().stream().anyMatch(plan -> plan.parts() != null
+                && plan.parts().discrete().counts().containsKey(kindId));
+    }
+
     /** @return les plans dont il reste des cartes à lancer, dans l'ordre des commandes */
     List<Plan> startablePlans() {
         return IntStream.range(0, PLANS).filter(slot -> orders[slot].mayStart() && planAt(slot) != null)

@@ -3,14 +3,17 @@ package eu.teovidal.siliciumcraft.block.industry;
 import com.mojang.serialization.Codec;
 import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.fabrication.MountedParts;
+import eu.teovidal.siliciumcraft.fabrication.SeriesRecipe;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * Machines de la ligne de montage ({@code docs/14-INDUSTRIE.md}).
@@ -20,31 +23,41 @@ import net.minecraft.world.item.ItemStack;
  */
 public enum AssemblyKind implements StringRepresentable {
 
+    /**
+     * Bobine vide + matières → bobine pleine de composants passifs. Entrées : la céramique, puis neuf modèles, puis
+     * neuf matières ; en sortie, une bobine par modèle.
+     */
+    PASSIVES_LINE("passives_line", 3, 24.0, 360.0, 1 + 2 * SeriesRecipe.COLUMNS, SeriesRecipe.COLUMNS),
+    /** La même pour les diodes et les transistors, à partir de tranches de silicium. */
+    DISCRETES_LINE("discretes_line", 3, 48.0, 600.0, 1 + 2 * SeriesRecipe.COLUMNS, SeriesRecipe.COLUMNS),
     /** Panneau cuivré + plan → panneau gravé. Matière : le plan. */
-    ETCHING_LINE("etching_line", 3, 24.0, 360.0, 1, false),
+    ETCHING_LINE("etching_line", 3, 24.0, 360.0, 1, 1),
     /** Panneaux gravés → panneaux percés. */
-    SPINDLE_DRILL("spindle_drill", 2, 24.0, 240.0, 0, false),
+    SPINDLE_DRILL("spindle_drill", 2, 24.0, 240.0, 0, 1),
     /** Panneau percé + pâte, à travers un pochoir. Matières : la pâte, puis quatre pochoirs. */
-    SCREEN_PRINTER("screen_printer", 1, 24.0, 96.0, 5, false),
+    SCREEN_PRINTER("screen_printer", 1, 24.0, 96.0, 5, 1),
     /** Panneau pâté + composants. Matières : le plan, puis dix-huit chargeurs. */
-    PICK_AND_PLACE("pick_and_place", 2, 24.0, 240.0, 19, true),
+    PICK_AND_PLACE("pick_and_place", 2, 24.0, 240.0, 19, 2),
     /** Panneau garni → panneau soudé. */
-    REFLOW_OVEN("reflow_oven", 3, 48.0, 600.0, 0, false),
+    REFLOW_OVEN("reflow_oven", 3, 48.0, 600.0, 0, 1),
     /** Panneau soudé en surface + composants traversants. Matières : le plan, puis neuf magasins. */
-    INSERTER("inserter", 2, 24.0, 240.0, 10, false),
+    INSERTER("inserter", 2, 24.0, 240.0, 10, 1),
     /** Panneau garni de composants traversants → panneau fini. Matière : la soudure. */
-    WAVE_SOLDERER("wave_solderer", 3, 48.0, 600.0, 1, false),
+    WAVE_SOLDERER("wave_solderer", 3, 48.0, 600.0, 1, 1),
     /** Panneau fini → cartes. */
-    DEPANELER("depaneler", 1, 24.0, 96.0, 0, false);
+    DEPANELER("depaneler", 1, 24.0, 96.0, 0, 1);
 
     /** Cases de la plus longue machine. */
     public static final int MAX_CELLS = 3;
 
+    /** Panneau à travailler, ou bobines vides. */
     public static final int PANEL_SLOT = 0;
-    /** Pâte à braser, soudure, ou plan à suivre. */
+    /** Pâte à braser, soudure, plan à suivre, ou support des composants. */
     public static final int FIRST_SUPPLY_SLOT = 1;
-    /** Premier pochoir, premier chargeur ou premier magasin. */
+    /** Premier pochoir, premier chargeur, premier magasin ou premier modèle. */
     public static final int SECOND_SUPPLY_SLOT = 2;
+    /** Première matière d'une ligne de composants, après ses modèles. */
+    public static final int FIRST_MATERIAL_SLOT = SECOND_SUPPLY_SLOT + SeriesRecipe.COLUMNS;
 
     public static final Codec<AssemblyKind> CODEC = StringRepresentable.fromEnum(AssemblyKind::values);
 
@@ -53,15 +66,15 @@ public enum AssemblyKind implements StringRepresentable {
     private final double nominalV;
     private final double nominalW;
     private final int supplySlots;
-    private final boolean hasWaste;
+    private final int outputs;
 
-    AssemblyKind(String id, int cells, double nominalV, double nominalW, int supplySlots, boolean hasWaste) {
+    AssemblyKind(String id, int cells, double nominalV, double nominalW, int supplySlots, int outputs) {
         this.id = id;
         this.cells = cells;
         this.nominalV = nominalV;
         this.nominalW = nominalW;
         this.supplySlots = supplySlots;
-        this.hasWaste = hasWaste;
+        this.outputs = outputs;
     }
 
     @Override
@@ -82,7 +95,12 @@ public enum AssemblyKind implements StringRepresentable {
         return nominalW;
     }
 
-    /** @return l'emplacement du panneau fini */
+    /** @return vrai pour une ligne qui fabrique des composants, et non des cartes */
+    public boolean isSeries() {
+        return this == PASSIVES_LINE || this == DISCRETES_LINE;
+    }
+
+    /** @return l'emplacement du panneau fini, ou de la première bobine finie */
     public int outputSlot() {
         return FIRST_SUPPLY_SLOT + supplySlots;
     }
@@ -93,7 +111,29 @@ public enum AssemblyKind implements StringRepresentable {
     }
 
     public int slotCount() {
-        return outputSlot() + (hasWaste ? 2 : 1);
+        return outputSlot() + outputs;
+    }
+
+    /** @return vrai si ce qui est là sort par le bout de la ligne ; les bobines vides de la placeuse, non */
+    public boolean isProductSlot(int slot) {
+        return slot == outputSlot() || isSeries() && slot > outputSlot();
+    }
+
+    /** @return vrai pour l'emplacement d'un modèle : un composant à reproduire, jamais consommé */
+    public boolean isModelSlot(int slot) {
+        return isSeries() && slot >= SECOND_SUPPLY_SLOT && slot < FIRST_MATERIAL_SLOT;
+    }
+
+    /** @return vrai pour l'emplacement d'une matière d'une ligne de composants, support compris */
+    public boolean isMaterialSlot(int slot) {
+        return isSeries() && (slot == FIRST_SUPPLY_SLOT || slot >= FIRST_MATERIAL_SLOT && slot < outputSlot());
+    }
+
+    /** @return la même chose que {@link #accepts(int, ItemStack)}, sans deux fois le même modèle */
+    public boolean accepts(int slot, ItemStack stack, IItemHandler contents) {
+        return accepts(slot, stack) && !(isModelSlot(slot)
+                && IntStream.range(SECOND_SUPPLY_SLOT, FIRST_MATERIAL_SLOT).anyMatch(other -> other != slot
+                        && ItemStack.isSameItem(contents.getStackInSlot(other), stack)));
     }
 
     /** @return vrai si l'item peut être déposé dans cet emplacement ; une sortie n'accepte rien */
@@ -102,6 +142,10 @@ public enum AssemblyKind implements StringRepresentable {
             return false;
         }
         return switch (this) {
+            case PASSIVES_LINE, DISCRETES_LINE -> slot == PANEL_SLOT ? stack.is(ModItems.EMPTY_REEL.get())
+                    : slot == FIRST_SUPPLY_SLOT ? SeriesRecipe.isBase(this, stack)
+                    : isModelSlot(slot) ? SeriesRecipe.of(this, stack).isPresent()
+                    : SeriesRecipe.isMaterial(this, stack) && !SeriesRecipe.isBase(this, stack);
             case ETCHING_LINE -> slot == PANEL_SLOT ? stack.is(ModItems.COPPER_CLAD_PANEL.get())
                     : SupervisionStationBlockEntity.isPlan(stack);
             case SPINDLE_DRILL -> stack.is(ModItems.ETCHED_PANEL.get());
@@ -142,8 +186,8 @@ public enum AssemblyKind implements StringRepresentable {
         return switch (this) {
             case PICK_AND_PLACE -> Mounting.surface(parts, smallChipsInDip);
             case INSERTER -> Mounting.throughHole(parts, smallChipsInDip);
-            case ETCHING_LINE, SPINDLE_DRILL, SCREEN_PRINTER, REFLOW_OVEN, WAVE_SOLDERER, DEPANELER ->
-                    PartsList.EMPTY;
+            case PASSIVES_LINE, DISCRETES_LINE, ETCHING_LINE, SPINDLE_DRILL, SCREEN_PRINTER, REFLOW_OVEN,
+                 WAVE_SOLDERER, DEPANELER -> PartsList.EMPTY;
         };
     }
 
@@ -153,9 +197,9 @@ public enum AssemblyKind implements StringRepresentable {
         return this == PICK_AND_PLACE ? ChipPackage.QFP : this == INSERTER ? ChipPackage.DIP : null;
     }
 
-    /** @return nombre d'objets que tient un emplacement : une seule bobine par chargeur */
-    public int stackLimit(ItemStack stack) {
-        return stack.has(ModDataComponents.REEL) ? 1 : stack.getMaxStackSize();
+    /** @return nombre d'objets que tient un emplacement : une seule bobine par chargeur, un seul modèle */
+    public int stackLimit(int slot, ItemStack stack) {
+        return stack.has(ModDataComponents.REEL) || isModelSlot(slot) ? 1 : stack.getMaxStackSize();
     }
 
     private static boolean isChip(ItemStack stack, ChipPackage box) {

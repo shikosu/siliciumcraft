@@ -19,6 +19,7 @@ python3 make_item_textures_phase7.py
 python3 make_item_textures_phase8.py
 python3 make_item_textures_phase9.py
 python3 make_item_textures_phase10.py
+python3 make_item_textures_phase11.py
 python3 make_advancement_background.py
 python3 make_block_textures.py
 python3 make_block_textures_phase5.py
@@ -27,6 +28,9 @@ python3 make_block_textures_phase7.py
 python3 make_block_textures_phase8.py
 python3 make_block_textures_phase9.py
 python3 make_block_textures_phase10.py
+python3 make_block_textures_phase11.py
+python3 make_block_textures_phase12.py
+python3 make_block_textures_phase13.py
 python3 make_models.py
 python3 make_models_phase5.py
 python3 make_models_phase6.py
@@ -34,6 +38,9 @@ python3 make_models_phase7.py
 python3 make_models_phase8.py
 python3 make_models_phase9.py
 python3 make_models_phase10.py
+python3 make_models_phase11.py
+python3 make_models_phase12.py
+python3 make_models_phase13.py
 blender_run make_obj.py | grep make_obj
 python3 validate.py
 blender_run preview_blocks.py -- "$RENDERS" > /dev/null

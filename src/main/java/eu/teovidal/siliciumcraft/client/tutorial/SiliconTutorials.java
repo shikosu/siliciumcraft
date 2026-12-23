@@ -183,7 +183,7 @@ final class SiliconTutorials {
         shop.warn("It needs 48 V, where most machines of the chain need 24 V. Set your generator.",
                 "Il lui faut 48 V, alors que la plupart des machines de la chaîne sont en 24 V. Réglez votre générateur.");
         shop.feed("8 silicon and a clay ball, which makes the crystal P type.",
-                "8 siliciums et une boule d'argile, qui rend le cristal de type P.",
+                "8 siliciums et une motte d'argile, qui rend le cristal de type P.",
                 ModItems.RAW_SILICON.toStack(8), new ItemStack(Items.CLAY_BALL));
         shop.run();
         shop.deliver(ModItems.SILICON_INGOT,

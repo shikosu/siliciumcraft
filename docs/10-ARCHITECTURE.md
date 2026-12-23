@@ -59,6 +59,7 @@ eu.teovidal.siliciumcraft
 ├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
 │   └── industry/                 convoyeur, moteur, aiguillage, capteur, bras robotisé ; AssemblyMachineBlock
 │                                 (machines de ligne), TunnelMachineBlockEntity (celles à tapis),
+│                                 SeriesLineBlockEntity (composants en série),
 │                                 SupervisionStationBlock, SupervisionNetwork
 ├── fabrication/                  MachineProcess : ce que fait chaque machine ; MachineRecipes : le
 │                                 catalogue de leurs recettes, calculé en les faisant tourner

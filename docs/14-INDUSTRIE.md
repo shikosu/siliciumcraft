@@ -25,7 +25,7 @@ Chacune est jouable et testée avant la suivante.
 | 2 | **Montage des cartes** : panneaux, bobines, sérigraphe, placeuse, four à refusion, dépaneleuse, poste de supervision | 3 et 4 |
 | 3 | **Composants traversants** : inséreuse, soudure à la vague | 4 |
 | 4 | **Circuits nus** : gravure en continu, perceuse à plusieurs broches | 4 |
-| 5 | **Composants** en masse | à préciser avec Téo |
+| 5 | **Composants en série** : ligne de composants passifs, ligne de transistors | 4 |
 | 6 | **Semi-conducteurs** : wafers par lots, boîtes fermées, rail au plafond | à préciser avec Téo |
 
 La placeuse et le poste de supervision demandent une puce gravée par le joueur dans leur recette. Le reste de la livraison 2 demande des transistors.
@@ -220,8 +220,45 @@ Quatre plans, chacun avec sa commande : « N cartes ». Le poste consomme 12 W s
 
 Les machines du réseau doivent être sur Distance.
 
+## Composants en série (livraison 5)
+
+Deux lignes de 3 cases changent des matières brutes en **bobines pleines** de 256 composants. L'atelier et l'embobineuse restent utiles pour débuter ; relais, transformateurs et tubes restent à la bobineuse.
+
+| Machine | Alimentation | Durée d'une bobine | Composants |
+| --- | --- | --- | --- |
+| Ligne de composants passifs | 24 V, 360 W | 20 s | résistance, condensateur, condensateur haute tension, bobine, potentiomètre, interrupteur, buzzer, quartz |
+| Ligne de transistors | 48 V, 600 W | 30 s | diode, zener, DEL, NPN, PNP, NMOS, PMOS |
+
+- **Modèle.** On pose un composant dans un des neuf emplacements de modèle : la ligne le reproduit, sans jamais le consommer. Il faut donc avoir fait le premier à la main.
+- **Flux tiré.** Sous chaque modèle, la ligne garde une bobine pleine d'avance. Prendre cette bobine en relance une ; sinon, la ligne s'arrête. Les modèles se servent à tour de rôle, et celui à qui il manque une matière ne retient pas les autres.
+- **Ordres.** En Manuel, un appui fait une bobine. Par câble, `RUN` lance la ligne et `SEL` choisit un des sept premiers modèles (0 : tous). Sous un poste de supervision, elle ne fait que les composants des commandes en cours. Ses bobines ne retiennent pas une commande qui finit.
+- **Sortie.** Un bras, un entonnoir ou le bloc voisin du bout de la ligne prend les bobines pleines. Un coffre au bout de la ligne se remplit donc sans fin : pour garder le flux tiré, laisser ce bout libre et servir la placeuse avec un bras.
+- Cassée en plein travail, elle rend la bobine vide et les matières, telles qu'elle les avait prises.
+- Changer un modèle n'enlève pas l'ancienne bobine : la ligne demande de la retirer (« Bobine à retirer »).
+
+### Matières pour une bobine
+
+| Composant | Matières |
+| --- | --- |
+| Résistance | 4 argiles (céramique), 2 charbons (film résistif), 2 cuivres |
+| Condensateur ; haute tension | 8 argiles ; 16 argiles, avec 4 cuivres |
+| Bobine | 4 argiles, 4 fers (ferrite), 4 cuivres |
+| Potentiomètre | 4 argiles, 4 charbons, 4 cuivres |
+| Interrupteur | 4 argiles, 2 fers, 4 cuivres |
+| Buzzer ; quartz | 4 argiles, 8 quartz, 4 cuivres ; 4 argiles, 16 quartz, 2 cuivres |
+| Diode ; zener | 1 tranche, 2 dopants N et 2 P (zener : 4 et 4), 2 cuivres, 4 algues séchées (résine) |
+| DEL | 1 tranche, 2 dopants N et 2 P, 4 poudres de glowstone, 2 cuivres, 4 vitres |
+| NPN ; PNP | 1 tranche, 4 dopants N et 2 P (PNP : 2 et 4), 4 cuivres, 4 algues séchées |
+| NMOS ; PMOS | comme NPN ; PNP, avec 2 vitres pour l'oxyde de grille |
+
+Une tranche vierge suffit pour 256 transistors, contre 64 siliciums au four à diffusion : c'est le gain de la série.
+
 ## Sources
 
+- [Structure et fabrication d'une résistance (ROHM)](https://www.rohm.com/electronics-basics/resistors/chip-resistor-structure) : plaque d'alumine, couches sérigraphiées puis cuites, mise en bande à la fin.
+- [Tape casting (Wikipédia, en anglais)](https://en.wikipedia.org/wiki/Tape_casting) : la céramique coulée en bande des condensateurs.
+- [US7923297](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7923297) : de la tranche au boîtier, par sciage, collage, soudure des fils et moulage en résine.
+- [Pull production (Lean Enterprise Institute)](https://www.lean.org/lexicon-terms/pull/) : ne refaire que ce qui a été pris.
 - [Laser Direct Imaging (Sierra Circuits)](https://www.protoexpress.com/blog/laser-direct-imaging-sharp-precise-technology/) : le laser dessine le fichier directement sur la résine, sans film.
 - [Cupric Chloride Process (Chemcut)](https://www.ondrovo.com/a/20221020-pcb-etching/Chemcut_Bulletin_8_Cupri_Chloride_Proces.pdf) : gravure au chlorure de cuivre et régénération du bain.
 - [US6857828](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6857828) : les perceuses à plusieurs broches percent des piles de quatre ou cinq panneaux. [US6960050](https://patents.google.com/patent/US6960050) : portique sur une poutre en granit.

@@ -143,11 +143,6 @@ abstract class TunnelMachineBlockEntity extends AssemblyMachineBlockEntity {
         return panel;
     }
 
-    /** @return ce que rend la machine cassée pour ce panneau, qui n'a pas fini de la traverser */
-    List<ItemStack> refund(ItemStack panel) {
-        return List.of(panel);
-    }
-
     @Override
     void dropContents() {
         super.dropContents();

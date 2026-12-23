@@ -3,15 +3,19 @@ package eu.teovidal.siliciumcraft.client.screen;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyStatus;
 import eu.teovidal.siliciumcraft.client.tutorial.TutorialSubject;
+import eu.teovidal.siliciumcraft.design.ReelContent;
+import eu.teovidal.siliciumcraft.fabrication.SeriesRecipe;
 import eu.teovidal.siliciumcraft.menu.AssemblyMenu;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -20,6 +24,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
 /** Écran des machines de la ligne de montage : sélecteur Manuel / Distance, ordre, état et matières. */
@@ -28,6 +33,8 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
     /** Mêmes mots que pour le bras robotisé. */
     private static final String CONTROL = "screen.siliciumcraft.robotic_arm.";
     private static final String KEY = "screen.siliciumcraft.assembly.";
+    private static final String SERIES = KEY + "series.";
+    private static final int HINT_WIDTH = 180;
 
     private static final int MARGIN = 8;
     private static final int BUTTON_Y = 17;
@@ -106,6 +113,44 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        if (menu.kind().isSeries() && hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
+            String hint = hint(hoveredSlot.index);
+            if (hint != null) {
+                graphics.renderTooltip(font, font.split(Component.translatable(SERIES + hint), HINT_WIDTH), mouseX,
+                        mouseY);
+            }
+        }
+    }
+
+    /** @return ce qui se met dans cet emplacement vide d'une ligne de composants */
+    @Nullable
+    private String hint(int slot) {
+        AssemblyKind kind = menu.kind();
+        return slot == AssemblyKind.PANEL_SLOT ? "hint.reel"
+                : slot == AssemblyKind.FIRST_SUPPLY_SLOT ? "hint.base." + kind.getSerializedName()
+                : kind.isModelSlot(slot) ? "hint.model"
+                : kind.isMaterialSlot(slot) ? "hint.material"
+                : kind.isProductSlot(slot) ? "hint.product" : null;
+    }
+
+    /** Sur un modèle : ce que demande une bobine, en rouge ce qui manque. */
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = super.getTooltipFromContainerItem(stack);
+        if (hoveredSlot == null || !menu.kind().isModelSlot(hoveredSlot.index)) {
+            return lines;
+        }
+        List<Component> all = new ArrayList<>(lines);
+        SeriesRecipe.of(menu.kind(), stack).ifPresent(recipe -> {
+            all.add(Component.translatable(SERIES + "needs", ReelContent.CAPACITY).withStyle(ChatFormatting.GRAY));
+            for (SeriesRecipe.Material material : recipe.materials()) {
+                all.add(Component.translatable(SERIES + "material", material.count(),
+                                material.choices().get().getFirst().getHoverName())
+                        .withStyle(menu.owned(material) < material.count() ? ChatFormatting.RED
+                                : ChatFormatting.GREEN));
+            }
+        });
+        return all;
     }
 
     @Override

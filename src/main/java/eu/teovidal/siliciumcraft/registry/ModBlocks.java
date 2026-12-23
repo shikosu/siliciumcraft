@@ -167,6 +167,8 @@ public final class ModBlocks {
 
     // Ligne de montage.
     public static final DeferredBlock<MachineBlock> REEL_WINDER = fabricationMachine(MachineKind.REEL_WINDER);
+    public static final DeferredBlock<AssemblyMachineBlock> PASSIVES_LINE = assembly(AssemblyKind.PASSIVES_LINE);
+    public static final DeferredBlock<AssemblyMachineBlock> DISCRETES_LINE = assembly(AssemblyKind.DISCRETES_LINE);
     public static final DeferredBlock<AssemblyMachineBlock> ETCHING_LINE = assembly(AssemblyKind.ETCHING_LINE);
     public static final DeferredBlock<AssemblyMachineBlock> SPINDLE_DRILL = assembly(AssemblyKind.SPINDLE_DRILL);
     public static final DeferredBlock<AssemblyMachineBlock> SCREEN_PRINTER = assembly(AssemblyKind.SCREEN_PRINTER);
@@ -235,6 +237,8 @@ public final class ModBlocks {
     /** @return le bloc de cette machine de ligne */
     public static AssemblyMachineBlock assemblyOf(AssemblyKind kind) {
         return switch (kind) {
+            case PASSIVES_LINE -> PASSIVES_LINE.get();
+            case DISCRETES_LINE -> DISCRETES_LINE.get();
             case ETCHING_LINE -> ETCHING_LINE.get();
             case SPINDLE_DRILL -> SPINDLE_DRILL.get();
             case SCREEN_PRINTER -> SCREEN_PRINTER.get();

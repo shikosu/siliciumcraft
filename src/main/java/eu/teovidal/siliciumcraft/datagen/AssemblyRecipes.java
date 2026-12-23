@@ -90,6 +90,34 @@ abstract class AssemblyRecipes extends RecipeProvider {
                 .unlockedBy("has_conveyor_motor", has(ModItems.CONVEYOR_MOTOR))
                 .save(output);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.PASSIVES_LINE)
+                .pattern("GCG")
+                .pattern("VPV")
+                .pattern("FWI")
+                .define('G', Tags.Items.GLASS_PANES) // hublots
+                .define('C', ModItems.CHIP)
+                .define('V', ModItems.CONVEYOR)
+                .define('P', ModItems.SCREEN_PRINTER) // imprime les électrodes
+                .define('F', Items.BLAST_FURNACE) // cuit la céramique
+                .define('W', ModItems.REEL_WINDER)
+                .define('I', Tags.Items.INGOTS_IRON)
+                .unlockedBy("has_reel_winder", has(ModItems.REEL_WINDER))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.DISCRETES_LINE)
+                .pattern("GCG")
+                .pattern("VDV")
+                .pattern("SAW")
+                .define('G', Tags.Items.GLASS_PANES)
+                .define('C', ModItems.CHIP)
+                .define('V', ModItems.CONVEYOR)
+                .define('D', ModItems.DIFFUSION_FURNACE)
+                .define('S', ModItems.WAFER_SAW) // découpe la tranche en puces
+                .define('A', ModItems.ROBOTIC_ARM) // soude les fils
+                .define('W', ModItems.REEL_WINDER)
+                .unlockedBy("has_reel_winder", has(ModItems.REEL_WINDER))
+                .save(output);
+
         ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.ETCHING_LINE)
                 .pattern("GCG")
                 .pattern("VEV")

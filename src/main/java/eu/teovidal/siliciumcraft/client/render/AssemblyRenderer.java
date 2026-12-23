@@ -126,7 +126,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
                         (float) (SAW_AXIS_X * PX), (float) (SAW_AXIS_Y * PX), 0);
                 draw(SAW, pose, buffers, light, overlay);
             }
-            case ETCHING_LINE, REFLOW_OVEN, WAVE_SOLDERER -> { }
+            case PASSIVES_LINE, DISCRETES_LINE, ETCHING_LINE, REFLOW_OVEN, WAVE_SOLDERER -> { }
         }
         pose.popPose();
     }

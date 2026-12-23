@@ -114,6 +114,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ROBOTIC_ARM);
                         output.accept(ModItems.TEACH_PENDANT);
                         output.accept(ModItems.REEL_WINDER);
+                        output.accept(ModItems.PASSIVES_LINE);
+                        output.accept(ModItems.DISCRETES_LINE);
                         output.accept(ModItems.ETCHING_LINE);
                         output.accept(ModItems.SPINDLE_DRILL);
                         output.accept(ModItems.SCREEN_PRINTER);

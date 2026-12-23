@@ -4,10 +4,12 @@ import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyStatus;
 import eu.teovidal.siliciumcraft.design.DesignRef;
+import eu.teovidal.siliciumcraft.fabrication.SeriesRecipe;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModMenus;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,6 +56,12 @@ public class AssemblyMenu extends AbstractContainerMenu {
     private static final int WASTE_X = 152;
     /** Pochoirs ou chargeurs, sous les deux lignes d'état. */
     private static final int FEEDERS_Y = 80;
+    /**
+     * Ligne de composants : les modèles, leurs bobines finies dessous, puis les matières. Sans titres : avec eux, la
+     * fenêtre dépasserait les 240 pixels que le jeu garantit ; survoler un emplacement vide dit ce qu'il attend.
+     */
+    private static final int REELS_Y = FEEDERS_Y + PlayerSlots.SPACING;
+    private static final int MATERIALS_Y = REELS_Y + PlayerSlots.SPACING + 4;
     /** Place laissée au titre de l'inventaire. */
     private static final int LABEL_HEIGHT = 14;
 
@@ -91,7 +99,7 @@ public class AssemblyMenu extends AbstractContainerMenu {
                 /** Sans cela, la limite par objet de l'inventaire est ignorée : 16 bobines dans un chargeur. */
                 @Override
                 public int getMaxStackSize(ItemStack stack) {
-                    return kind.stackLimit(stack);
+                    return kind.stackLimit(getSlotIndex(), stack);
                 }
 
                 @Override
@@ -110,7 +118,7 @@ public class AssemblyMenu extends AbstractContainerMenu {
         return new ItemStackHandler(kind.slotCount()) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return kind.accepts(slot, stack);
+                return kind.accepts(slot, stack, this);
             }
         };
     }
@@ -120,7 +128,7 @@ public class AssemblyMenu extends AbstractContainerMenu {
     }
 
     private int slotX(int slot) {
-        if (slot >= kind.outputSlot()) {
+        if (!kind.isSeries() && slot >= kind.outputSlot()) {
             return slot == kind.outputSlot() ? OUTPUT_X : WASTE_X;
         }
         return slot < AssemblyKind.SECOND_SUPPLY_SLOT ? slot == AssemblyKind.PANEL_SLOT ? PANEL_X : SUPPLY_X
@@ -129,6 +137,9 @@ public class AssemblyMenu extends AbstractContainerMenu {
     }
 
     private int slotY(int slot) {
+        if (kind.isSeries() && slot >= AssemblyKind.SECOND_SUPPLY_SLOT) {
+            return kind.isModelSlot(slot) ? FEEDERS_Y : kind.isProductSlot(slot) ? REELS_Y : MATERIALS_Y;
+        }
         return slot < AssemblyKind.SECOND_SUPPLY_SLOT || slot >= kind.outputSlot() ? TOP_SLOTS_Y
                 : FEEDERS_Y + (slot - AssemblyKind.SECOND_SUPPLY_SLOT) / PlayerSlots.COLUMNS * PlayerSlots.SPACING;
     }
@@ -138,6 +149,9 @@ public class AssemblyMenu extends AbstractContainerMenu {
     }
 
     public int playerInventoryY() {
+        if (kind.isSeries()) {
+            return MATERIALS_Y + PlayerSlots.SPACING + LABEL_HEIGHT;
+        }
         int feeders = Math.max(0, kind.outputSlot() - AssemblyKind.SECOND_SUPPLY_SLOT);
         return FEEDERS_Y + Math.ceilDiv(feeders, PlayerSlots.COLUMNS) * PlayerSlots.SPACING + LABEL_HEIGHT;
     }
@@ -218,6 +232,13 @@ public class AssemblyMenu extends AbstractContainerMenu {
 
     public int owned(int line) {
         return PartsData.owned(data, DATA_PARTS, line);
+    }
+
+    /** @return ce que la ligne de composants a de cette matière */
+    public int owned(SeriesRecipe.Material material) {
+        return IntStream.range(0, kind.outputSlot()).filter(kind::isMaterialSlot)
+                .mapToObj(slot -> slots.get(slot).getItem()).filter(material.test())
+                .mapToInt(ItemStack::getCount).sum();
     }
 
     @Override

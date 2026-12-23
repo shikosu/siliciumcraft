@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * Tutoriels de la ligne de montage. Les machines montrent leur façade au nord, vers le spectateur : les
@@ -58,6 +59,10 @@ final class AssemblyTutorials {
                         "Putting parts on reels", "Mettre des composants en bobine",
                         Workshop.stage(ModBlocks.REEL_WINDER.get()),
                         List.of(ModBlocks.REEL_WINDER), AssemblyTutorials::reelWinder),
+                machine(AssemblyKind.PASSIVES_LINE, "Making resistors by the reel", "Des résistances à la bobine",
+                        AssemblyTutorials::passivesLine),
+                machine(AssemblyKind.DISCRETES_LINE, "Making transistors by the reel", "Des transistors à la bobine",
+                        AssemblyTutorials::discretesLine),
                 machine(AssemblyKind.ETCHING_LINE, "Etching without stopping", "Graver sans s'arrêter",
                         AssemblyTutorials::etchingLine),
                 machine(AssemblyKind.SPINDLE_DRILL, "Drilling four panels at once", "Percer quatre panneaux d'un coup",
@@ -235,6 +240,67 @@ final class AssemblyTutorials {
                 ReelContent.CAPACITY);
         shop.tip("You can take a half-filled reel out by hand, and put it back later to finish it.",
                 "Une bobine entamée se retire à la main, et se remet plus tard pour la finir.");
+    }
+
+    private static void passivesLine(Director d) {
+        BlockPos entry = open(d, AssemblyKind.PASSIVES_LINE,
+                "This line turns raw materials into resistors, capacitors, inductors… straight onto reels.",
+                "Cette ligne change des matières brutes en résistances, condensateurs, bobinages… déjà en bobine.");
+        d.sayDuring(PonderPalette.WHITE, d.top(entry),
+                "Put in one part as a model: the line copies it, and never uses it up.",
+                "Posez un composant comme modèle : la ligne le reproduit, sans jamais le consommer.",
+                () -> d.insert(ModItems.RESISTOR, entry));
+        d.sayDuring(PonderPalette.WHITE, d.top(entry),
+                "Then empty reels, clay for the ceramic, copper, coal… Hover over the model to see what it needs.",
+                "Puis des bobines vides, de l'argile, du cuivre, du charbon… Survolez le modèle : il dit ce qu'il faut.",
+                () -> d.insert(Items.CLAY_BALL, entry));
+        series(d, AssemblyKind.PASSIVES_LINE, new ItemStack(Items.CLAY_BALL), ModItems.RESISTOR.toStack());
+        d.say(d.top(entry.west(2)),
+                "Cycle makes one reel. In Remote, it keeps one full reel per model: take it, and another one is made.",
+                "Cycle fait une bobine. En Distance, elle en garde une pleine par modèle : prenez-la, elle en refait "
+                        + "une.");
+        d.tip(d.top(entry),
+                "Under a supervision station, it only makes the parts of the current orders. An arm can feed the "
+                        + "pick-and-place machine.",
+                "Sous un poste de supervision, elle ne fait que les composants des commandes en cours. Un bras peut "
+                        + "servir la placeuse.");
+    }
+
+    private static void discretesLine(Director d) {
+        BlockPos entry = open(d, AssemblyKind.DISCRETES_LINE,
+                "This line cuts silicon wafers into diodes, LEDs and transistors, straight onto reels.",
+                "Cette ligne découpe des tranches de silicium en diodes, DEL et transistors, déjà en bobine.");
+        d.sayDuring(PonderPalette.WHITE, d.top(entry),
+                "One blank wafer is enough for 256 transistors. Put one in as a model, and add empty reels.",
+                "Une tranche vierge suffit pour 256 transistors. Posez-en un comme modèle, et des bobines vides.",
+                () -> d.insert(ModItems.NMOS, entry));
+        d.say(d.top(entry),
+                "It also needs N and P dopants, copper for the pins, and dried kelp for the black package.",
+                "Il lui faut aussi les dopants N et P, du cuivre pour les pattes et de l'algue séchée pour le boîtier.");
+        series(d, AssemblyKind.DISCRETES_LINE, ModItems.WAFER.toStack(), ModItems.NMOS.toStack());
+        d.tip(d.top(entry.west(2)),
+                "Through a signal cable, RUN starts it, and SEL picks one of the first seven models. 0 takes them all "
+                        + "in turn.",
+                "Par un câble de signal, RUN la lance et SEL choisit un des sept premiers modèles. 0 les prend tous à "
+                        + "tour de rôle.");
+    }
+
+    /** Une matière arrive, des pièces défilent, une bobine sort. */
+    private static void series(Director d, AssemblyKind kind, ItemStack material, ItemStack part) {
+        BlockPos entry = d.at(ENTRY_X, 1, ROW_Z);
+        BlockPos in = d.at(ENTRY_X + 1, 1, ROW_Z);
+        BlockPos out = d.at(ENTRY_X - kind.cells(), 1, ROW_Z);
+        d.run(true, in, out);
+        Shown arriving = d.ride(material, in, entry);
+        d.pause(TICKS_PER_SECOND / 2);
+        d.stop(arriving);
+        Shown current = d.current(Wire.COPPER, 3, d.at(ENTRY_X, 1, ROW_Z + 3), entry);
+        d.process(part, OVEN_TICKS, cells(d, kind, ENTRY_X, 1, ROW_Z));
+        d.stop(current);
+        Shown leaving = d.ride(ComponentReelItem.of(new ReelContent(part.getItem(), ReelContent.CAPACITY)),
+                d.at(ENTRY_X - kind.cells() + 1, 1, ROW_Z), out);
+        d.pause(TICKS_PER_SECOND);
+        d.stop(leaving);
     }
 
     private static void etchingLine(Director d) {

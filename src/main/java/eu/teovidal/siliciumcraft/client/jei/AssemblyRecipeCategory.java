@@ -15,17 +15,31 @@ import net.minecraft.world.item.ItemStack;
 final class AssemblyRecipeCategory extends AbstractRecipeCategory<AssemblyRecipe> {
 
     private static final int WIDTH = 160;
-    private static final int HEIGHT = 54;
     private static final int SLOT_SPACING = 18;
+    /** Entrées par rangée, à gauche de la flèche. */
+    private static final int COLUMNS = 3;
+    /** Trois lignes de texte. */
+    private static final int TEXT_HEIGHT = 32;
     private static final int SLOT_Y = 1;
     private static final int ARROW_X = 62;
     private static final int OUTPUT_X = 94;
     private static final int ARROW_TICKS = 60;
-    private static final int TEXT_Y = 23;
+    /** Sous la dernière rangée. */
+    private static final int TEXT_MARGIN = 4;
     private static final int TEXT_COLOR = 0xFF505050;
 
+    /** Rangées d'entrées, sur la page la plus fournie de cette machine. */
+    private final int rows;
+
     AssemblyRecipeCategory(AssemblyMachineBlock machine, IGuiHelper helper) {
-        super(type(machine), machine.getName(), helper.createDrawableItemLike(machine), WIDTH, HEIGHT);
+        this(machine, helper, AssemblyRecipe.all().stream().filter(recipe -> recipe.kind() == machine.kind())
+                .mapToInt(recipe -> Math.ceilDiv(recipe.inputs().size(), COLUMNS)).max().orElse(1));
+    }
+
+    private AssemblyRecipeCategory(AssemblyMachineBlock machine, IGuiHelper helper, int rows) {
+        super(type(machine), machine.getName(), helper.createDrawableItemLike(machine), WIDTH,
+                rows * SLOT_SPACING + TEXT_MARGIN + TEXT_HEIGHT);
+        this.rows = rows;
     }
 
     static RecipeType<AssemblyRecipe> type(AssemblyMachineBlock machine) {
@@ -35,7 +49,8 @@ final class AssemblyRecipeCategory extends AbstractRecipeCategory<AssemblyRecipe
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, AssemblyRecipe recipe, IFocusGroup focuses) {
         for (int i = 0; i < recipe.inputs().size(); i++) {
-            MachineRecipeCategory.addInput(builder, recipe.inputs().get(i), 1 + i * SLOT_SPACING, SLOT_Y);
+            MachineRecipeCategory.addInput(builder, recipe.inputs().get(i), 1 + i % COLUMNS * SLOT_SPACING,
+                    SLOT_Y + i / COLUMNS * SLOT_SPACING);
         }
         for (int i = 0; i < recipe.results().size(); i++) {
             ItemStack result = recipe.results().get(i);
@@ -47,6 +62,7 @@ final class AssemblyRecipeCategory extends AbstractRecipeCategory<AssemblyRecipe
     @Override
     public void createRecipeExtras(IRecipeExtrasBuilder builder, AssemblyRecipe recipe, IFocusGroup focuses) {
         builder.addAnimatedRecipeArrowWidget(ARROW_TICKS).setPosition(ARROW_X, SLOT_Y);
-        builder.addText(recipe.note(), WIDTH, HEIGHT - TEXT_Y).setPosition(0, TEXT_Y).setColor(TEXT_COLOR);
+        builder.addText(recipe.note(), WIDTH, TEXT_HEIGHT).setPosition(0, rows * SLOT_SPACING + TEXT_MARGIN)
+                .setColor(TEXT_COLOR);
     }
 }

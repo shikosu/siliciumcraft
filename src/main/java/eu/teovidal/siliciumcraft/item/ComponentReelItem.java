@@ -28,6 +28,12 @@ public class ComponentReelItem extends Item {
         return reel;
     }
 
+    /** @return vrai si cette bobine, même entamée, porte ce composant */
+    public static boolean isReelOf(ItemStack stack, Item part) {
+        ReelContent content = stack.get(ModDataComponents.REEL);
+        return content != null && content.item() == part;
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         ReelContent content = stack.get(ModDataComponents.REEL);

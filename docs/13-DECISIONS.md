@@ -112,6 +112,9 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D104 | 2026-12-23 | **La perceuse multibroche perce une pile de quatre panneaux identiques** en 10 s, comme un seul | Les vraies percent des piles de quatre ou cinq. Derrière la ligne de gravure, le débit s'équilibre sans réglage |
 | D105 | 2026-12-23 | **La première machine qui prend un panneau pour une commande le compte et le marque de l'identité de cette commande** (data component `order`, un UUID). Remplace la règle « panneau percé = début de ligne » | Avec la gravure en tête, un panneau percé peut être au milieu de la ligne. Un panneau en réserve ne compte plus comme lancé. Une simple marque oui/non mélangeait deux commandes du même plan et bloquait des panneaux |
 | D106 | 2026-12-23 | **Un panneau entièrement traversant le porte écrit dès la gravure** (`through_hole_only`) ; sérigraphe, placeuse et four le laissent passer | Une seule ligne pour toutes les cartes, relais et tubes compris |
+| D107 | 2026-12-23 | **Deux lignes de composants en série** (passifs en 24 V, transistors en 48 V) : des matières brutes à la bobine pleine de 256. Régulateur et AOP viennent des wafers ; relais, transformateurs et tubes, de la bobineuse et de la pompe | Tout ce que pose la placeuse se fabrique en série. L'embobineuse seule laissait la fabrication à la main |
+| D108 | 2026-12-23 | **Un composant posé sert de modèle, et la ligne garde une bobine d'avance par modèle** (flux tiré) ; sous un poste, seulement ce que demandent les commandes en cours | Aucun nouvel écran de réglage, et le stock ne déborde jamais. Il faut avoir fait un composant à la main avant de l'industrialiser |
+| D109 | 2026-12-23 | **Aucune fenêtre ne dépasse 240 pixels de haut**, vérifié par un test | C'est la hauteur que le jeu garantit à la plus grande échelle d'interface |
 
 ## Questions ouvertes
 

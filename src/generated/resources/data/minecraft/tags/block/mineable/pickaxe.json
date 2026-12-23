@@ -45,6 +45,8 @@
     "siliciumcraft:optical_sensor",
     "siliciumcraft:robotic_arm",
     "siliciumcraft:reel_winder",
+    "siliciumcraft:passives_line",
+    "siliciumcraft:discretes_line",
     "siliciumcraft:etching_line",
     "siliciumcraft:spindle_drill",
     "siliciumcraft:screen_printer",

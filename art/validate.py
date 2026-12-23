@@ -49,11 +49,18 @@ BLOCK_STATES = {
     "depaneler": {"facing": FACING, "lit": BOOLEAN},
     "supervision_station": {"facing": FACING, "lit": BOOLEAN},
     "reel_winder": {"facing": FACING, "lit": BOOLEAN},
+    "inserter": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
+    "wave_solderer": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
+    "etching_line": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
+    "spindle_drill": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
+    "passives_line": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
+    "discretes_line": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
     "network_cable": {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")},
 }
 # Pièces mobiles sans blockstate, tournées par le code : elles peuvent dépasser du bloc.
 PART_MODELS = tuple(f"robotic_arm_{part}" for part in ("turret", "lower", "upper", "tool")) + (
-    "screen_printer_squeegee", "pick_and_place_head", "depaneler_saw")
+    "screen_printer_squeegee", "pick_and_place_head", "depaneler_saw", "inserter_head",
+    "spindle_drill_gantry")
 # Blocs contrôlés contre les faces confondues (phases 5 à 7).
 NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
               "wafer_stepper", "excimer_scanner", "process_station", "chip_tester",
@@ -62,7 +69,9 @@ NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw",
               "coil_winder", "vacuum_pump", "contactor",
               "lead_battery", "circuit_breaker", "wire_drawer",
               "conveyor", "conveyor_sorter", "conveyor_motor", "optical_sensor", "robotic_arm",
-              "screen_printer", "pick_and_place", "reflow_oven", "depaneler", "supervision_station", "reel_winder")
+              "screen_printer", "pick_and_place", "reflow_oven", "depaneler", "supervision_station", "reel_winder",
+              "inserter", "wave_solderer", "etching_line", "spindle_drill",
+              "passives_line", "discretes_line")
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES. Les cylindres faits
 # de tranches coûtent plus cher que les pavés des premières machines.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400,
@@ -74,7 +83,9 @@ TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workb
                     "wire_drawer": 900,
                     "conveyor_motor": 900, "robotic_arm": 600,
                     "screen_printer": 900, "pick_and_place": 900, "reflow_oven": 600, "depaneler": 700,
-                    "supervision_station": 500, "reel_winder": 600}
+                    "supervision_station": 500, "reel_winder": 600,
+                    "inserter": 900, "wave_solderer": 700, "etching_line": 900, "spindle_drill": 900,
+                    "passives_line": 900, "discretes_line": 900}
 ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet",
          "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos",
          "laminate", "copper_clad", "etched_board", "drilled_board",
@@ -85,7 +96,8 @@ ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "
          "relay", "transformer", "vacuum_diode", "triode", "zener", "led", "potentiometer", "capacitor_hv",
          "buzzer", "tube_grid", "regulator", "op_amp", "teach_pendant",
          "laminate_panel", "copper_clad_panel", "etched_panel", "drilled_panel", "pasted_panel",
-         "populated_panel", "assembled_panel", "stencil", "solder_paste", "empty_reel", "component_reel", "chip_qfp")
+         "populated_panel", "assembled_panel", "stencil", "solder_paste", "empty_reel", "component_reel", "chip_qfp",
+         "inserted_panel", "wave_soldered_panel", "solder_bar")
 # Calques d'armure : lus par le jeu d'après le matériau, aucun modèle ne les cite.
 ARMOR_LAYERS = ("clean_suit_layer_1", "clean_suit_layer_2")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
@@ -107,7 +119,10 @@ def triangles(quads):
 
 # Textures découpées : les pavés qui les portent ne cachent pas ce qui est derrière.
 SEE_THROUGH = ("machine_quartz", "machine_mask", "machine_discs", "rom_burner_reel", "vacuum_pump_gauge", "vacuum_pump_gauge_on",
-               "line_glass", "printer_stencil", "reel_face", "depaneler_disc")
+               "line_glass", "printer_stencil", "inserter_tube", "reel_face", "depaneler_disc",
+               "etch_spray_on", "etch_water_on",
+               "discrete_quartz", "passive_pane", "passive_reel", "passive_reel_on", "discrete_reel", "discrete_reel_on",
+               "discrete_disc", "discrete_disc_on")
 
 
 def solid_boxes(model):

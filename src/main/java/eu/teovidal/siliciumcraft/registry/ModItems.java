@@ -296,6 +296,10 @@ public final class ModItems {
     public static final DeferredItem<ComponentReelItem> COMPONENT_REEL =
             ITEMS.registerItem("component_reel", ComponentReelItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<BlockItem> REEL_WINDER = ITEMS.registerSimpleBlockItem(ModBlocks.REEL_WINDER);
+    public static final DeferredItem<BlockItem> PASSIVES_LINE =
+            ITEMS.registerSimpleBlockItem(ModBlocks.PASSIVES_LINE);
+    public static final DeferredItem<BlockItem> DISCRETES_LINE =
+            ITEMS.registerSimpleBlockItem(ModBlocks.DISCRETES_LINE);
     public static final DeferredItem<BlockItem> ETCHING_LINE = ITEMS.registerSimpleBlockItem(ModBlocks.ETCHING_LINE);
     public static final DeferredItem<BlockItem> SPINDLE_DRILL =
             ITEMS.registerSimpleBlockItem(ModBlocks.SPINDLE_DRILL);

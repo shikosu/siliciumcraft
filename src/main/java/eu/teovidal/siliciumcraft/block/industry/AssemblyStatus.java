@@ -36,8 +36,19 @@ public enum AssemblyStatus {
     CHECKING(false),
     /** Ligne de gravure sans plan ni poste. */
     PLAN_NEEDED(true),
-    /** Tout est là, mais aucune commande du poste ne demande ce panneau. */
-    AWAITING_ORDER(false);
+    /** Tout est là, mais aucune commande du poste ne le demande. */
+    AWAITING_ORDER(false),
+    /** Ligne de composants sans modèle à reproduire. */
+    NO_MODEL(true),
+    NO_REEL(true),
+    /** Une matière manque pour le modèle choisi. */
+    MISSING_MATERIALS(true),
+    /** Chaque bobine demandée est prête. */
+    STOCKED(false),
+    /** {@code SEL} désigne une colonne sans modèle. */
+    EMPTY_COLUMN(true),
+    /** La bobine sous un modèle porte un autre composant. */
+    OTHER_REEL(true);
 
     private final boolean fault;
 
@@ -67,7 +78,8 @@ public enum AssemblyStatus {
     /** @return un texte court, sans valeurs, pour la liste du poste de supervision */
     public Component shortText() {
         return switch (this) {
-            case NO_POWER, REFUSED, THROUGH_HOLE, SURFACE_PARTS, PLAN_NEEDED, AWAITING_ORDER ->
+            case NO_POWER, REFUSED, THROUGH_HOLE, SURFACE_PARTS, PLAN_NEEDED, AWAITING_ORDER,
+                 NO_MODEL, MISSING_MATERIALS, STOCKED, EMPTY_COLUMN, OTHER_REEL ->
                     Component.translatable(key() + ".short");
             default -> text();
         };

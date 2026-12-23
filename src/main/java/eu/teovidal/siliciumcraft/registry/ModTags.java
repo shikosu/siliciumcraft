@@ -11,7 +11,7 @@ public final class ModTags {
 
     /** Dopants de type N : la poudre d'os (phosphore). */
     public static final TagKey<Item> N_DOPANTS = item("dopants/n");
-    /** Dopants de type P : la boule d'argile (aluminium). */
+    /** Dopants de type P : la motte d'argile (aluminium). */
     public static final TagKey<Item> P_DOPANTS = item("dopants/p");
 
     private ModTags() {

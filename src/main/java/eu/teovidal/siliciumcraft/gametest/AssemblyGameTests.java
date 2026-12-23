@@ -61,11 +61,13 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 public final class AssemblyGameTests {
 
     /** Façade au sud : les panneaux vont vers l'est, et la prise de courant est au nord. */
-    private static final Direction FRONT = Direction.SOUTH;
+    static final Direction FRONT = Direction.SOUTH;
     static final int Z = 4;
     static final BlockPos ENTRY = new BlockPos(5, 2, Z);
     /** Cartes d'un panneau pour un petit plan. */
     static final int BOARDS = 8;
+    /** Hauteur que le jeu garantit à une fenêtre, à la plus grande échelle d'interface, en pixels. */
+    private static final int SCREEN_HEIGHT = 240;
     /** Four prêt à l'emploi : le chauffer prendrait une minute à chaque test. */
     private static final double HOT_C = 245;
 
@@ -88,7 +90,7 @@ public final class AssemblyGameTests {
         return place(helper, kind, ENTRY, (int) kind.nominalV());
     }
 
-    private static void power(GameTestHelper helper, BlockPos cable, int volts) {
+    static void power(GameTestHelper helper, BlockPos cable, int volts) {
         BlockPos source = cable.north();
         helper.setBlock(cable, ModBlocks.COPPER_CABLE.get());
         helper.setBlock(source, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), FRONT));
@@ -931,6 +933,7 @@ public final class AssemblyGameTests {
             AssemblyMenu client = new AssemblyMenu(1, inventory, buffer);
             helper.assertValueEqual(client.slots.size(), server.slots.size(), "emplacements de " + kind);
             helper.assertValueEqual(client.kind(), kind, "machine");
+            helper.assertTrue(client.height() <= SCREEN_HEIGHT, "fenêtre trop haute : " + kind);
             for (int part = 0; part < kind.cells(); part++) {
                 helper.setBlock(ENTRY.east(part), Blocks.AIR);
             }

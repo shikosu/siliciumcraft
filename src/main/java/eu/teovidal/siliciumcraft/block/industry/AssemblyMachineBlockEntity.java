@@ -108,12 +108,12 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         this.items = new ItemStackHandler(stacks) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return kind.accepts(slot, stack);
+                return kind.accepts(slot, stack, this);
             }
 
             @Override
             protected int getStackLimit(int slot, ItemStack stack) {
-                return kind.stackLimit(stack);
+                return kind.stackLimit(slot, stack);
             }
 
             @Override
@@ -126,6 +126,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
     /** Crée la BlockEntity d'une machine : appelée par le jeu à la pose et au chargement. */
     public static AssemblyMachineBlockEntity create(BlockPos pos, BlockState state) {
         return switch (((AssemblyMachineBlock) state.getBlock()).kind()) {
+            case PASSIVES_LINE, DISCRETES_LINE -> new SeriesLineBlockEntity(pos, state);
             case ETCHING_LINE -> new EtchingLineBlockEntity(pos, state);
             case SPINDLE_DRILL -> new SpindleDrillBlockEntity(pos, state);
             case SCREEN_PRINTER -> new ScreenPrinterBlockEntity(pos, state);
@@ -299,7 +300,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             terminalChanged();
         }
         show(AssemblyMachineBlock.LIT, isShining());
-        publish(status.isReady(), isBusy(), !stack(kind.outputSlot()).isEmpty(), status.isFault());
+        publish(status.isReady(), isBusy(), hasProduct(), status.isFault());
         if (status != before || viewChanged || Math.abs(speed - sentSpeed) > SPEED_STEP) {
             sync();
         } else if (isBusy()) {
@@ -312,8 +313,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
      * Deux machines côte à côte n'ont donc besoin de rien entre elles.
      */
     private void deliver() {
-        ItemStack finished = stack(kind.outputSlot());
-        if (finished.isEmpty() || level.getGameTime() < deliverAt) {
+        if (level.getGameTime() < deliverAt || !hasProduct()) {
             return;
         }
         deliverAt = level.getGameTime() + IDLE_PERIOD_TICKS;
@@ -322,10 +322,46 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         if (next == null) {
             return;
         }
-        ItemStack rest = ItemPorts.insert(next, finished.copy(), false);
-        if (rest.getCount() != finished.getCount()) {
-            items.setStackInSlot(kind.outputSlot(), rest);
+        for (int slot = kind.outputSlot(); slot < items.getSlots(); slot++) {
+            ItemStack finished = kind.isProductSlot(slot) ? stack(slot) : ItemStack.EMPTY;
+            ItemStack rest = finished.isEmpty() ? finished : ItemPorts.insert(next, finished.copy(), false);
+            if (rest.getCount() != finished.getCount()) {
+                items.setStackInSlot(slot, rest);
+            }
         }
+    }
+
+    /** @return vrai si une pièce finie attend de sortir */
+    private boolean hasProduct() {
+        for (int slot = kind.outputSlot(); slot < items.getSlots(); slot++) {
+            if (kind.isProductSlot(slot) && !stack(slot).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Commence un travail. @param ticks sa durée à puissance nominale */
+    final void begin(ItemStack work, double ticks) {
+        inside = work;
+        progress = 0;
+        duration = ticks;
+        viewChanged();
+    }
+
+    /** Vide la machine : son travail est fini, et déjà rangé. */
+    final void end() {
+        inside = ItemStack.EMPTY;
+        speed = 0;
+        viewChanged();
+    }
+
+    /**
+     * @param result ce que la machine vient de faire
+     * @return vrai si le travail en cours est fini
+     */
+    final boolean isDone(AssemblyStatus result) {
+        return progress + EPSILON_TICKS >= duration && result == AssemblyStatus.WORKING;
     }
 
     /** À appeler quand un panneau entre, sort, ou s'arrête. */
@@ -360,17 +396,13 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
                 boolean awaiting = ready == AssemblyStatus.READY && remote && supervisor.get(level) != null;
                 return awaiting ? AssemblyStatus.AWAITING_ORDER : ready;
             }
-            inside = launch(items.extractItem(AssemblyKind.PANEL_SLOT, next.getCount(), false));
-            progress = 0;
-            duration = passes(inside) ? PASS_TICKS : start(inside);
-            viewChanged();
+            ItemStack panel = launch(items.extractItem(AssemblyKind.PANEL_SLOT, next.getCount(), false));
+            begin(panel, passes(panel) ? PASS_TICKS : start(panel));
         }
         AssemblyStatus result = passes(inside) ? advance(duration) : process(inside);
-        if (progress + EPSILON_TICKS >= duration && result == AssemblyStatus.WORKING) {
+        if (isDone(result)) {
             store(kind.outputSlot(), passes(inside) ? inside : finish(inside));
-            inside = ItemStack.EMPTY;
-            speed = 0;
-            viewChanged();
+            end();
         }
         return result;
     }
@@ -530,8 +562,15 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             drop(stack(slot).copy());
             items.setStackInSlot(slot, ItemStack.EMPTY);
         }
-        drop(inside);
+        if (!inside.isEmpty()) {
+            refund(inside).forEach(this::drop);
+        }
         inside = ItemStack.EMPTY;
+    }
+
+    /** @return ce que rend la machine cassée pour cette pièce, qui n'est pas finie */
+    List<ItemStack> refund(ItemStack work) {
+        return List.of(work);
     }
 
     final void drop(ItemStack stack) {
@@ -574,7 +613,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            boolean finished = slot == kind.outputSlot() || !exit && slot > kind.outputSlot();
+            boolean finished = kind.isProductSlot(slot) || !exit && slot > kind.outputSlot();
             return finished ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
         }
 

@@ -1,10 +1,14 @@
 package eu.teovidal.siliciumcraft.fabrication;
 
 import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
+import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipe.Input;
+import eu.teovidal.siliciumcraft.item.ComponentReelItem;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.Mounting;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -31,7 +35,7 @@ public record AssemblyRecipe(AssemblyKind kind, List<Input> inputs, List<ItemSta
                 .filter(stack -> stack.is(ModItems.COMPONENT_REEL.get())).toList();
         List<ItemStack> throughHole = ModItems.components().stream()
                 .filter(item -> Mounting.isThroughHole(item.getId().getPath())).map(DeferredItem::toStack).toList();
-        return List.of(
+        List<AssemblyRecipe> boards = List.of(
                 recipe(AssemblyKind.ETCHING_LINE,
                         List.of(used(ModItems.COPPER_CLAD_PANEL.toStack()), new Input(plans, true)),
                         ModItems.ETCHED_PANEL.toStack()),
@@ -57,6 +61,15 @@ public record AssemblyRecipe(AssemblyKind kind, List<Input> inputs, List<ItemSta
                 recipe(AssemblyKind.DEPANELER, List.of(new Input(List.of(ModItems.ASSEMBLED_PANEL.toStack(),
                                 ModItems.WAVE_SOLDERED_PANEL.toStack()), false)),
                         ModItems.PCB.toStack()));
+        return Stream.concat(SeriesRecipe.all().stream().map(AssemblyRecipe::series), boards.stream()).toList();
+    }
+
+    private static AssemblyRecipe series(SeriesRecipe recipe) {
+        List<Input> inputs = new ArrayList<>(List.of(new Input(List.of(new ItemStack(recipe.product())), true),
+                used(ModItems.EMPTY_REEL.toStack())));
+        recipe.materials().forEach(material -> inputs.add(new Input(material.choices().get(), false)));
+        return recipe(recipe.line(), inputs,
+                ComponentReelItem.of(new ReelContent(recipe.product(), ReelContent.CAPACITY)));
     }
 
     private static AssemblyRecipe recipe(AssemblyKind kind, List<Input> inputs, ItemStack... results) {

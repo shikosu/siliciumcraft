@@ -97,5 +97,5 @@ Conception et ordre des livraisons : `14-INDUSTRIE.md`.
 - [x] Livraison 2 : montage des cartes et poste de supervision
 - [x] Livraison 3 : composants traversants, soudure à la vague
 - [x] Livraison 4 : circuits nus en continu
-- [ ] Livraison 5 : composants en masse
+- [x] Livraison 5 : composants en série
 - [ ] Livraison 6 : semi-conducteurs par lots
