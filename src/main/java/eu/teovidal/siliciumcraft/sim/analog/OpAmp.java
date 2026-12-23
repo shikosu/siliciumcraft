@@ -55,7 +55,7 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
     /** Impédance différentielle de 10 MΩ et polarisation de 10 nA, qui sort des entrées. */
     private static final double DIFFERENTIAL_S = 1.0e-7;
     private static final double BIAS_A = 10.0e-9;
-    /** Une entrée plus basse que V− conduit par la diode du substrat. */
+    /** Une broche plus basse que V− conduit par la diode du substrat. */
     private static final double SUBSTRATE_V = 0.5;
     private static final double SUBSTRATE_WIDTH_V = 0.026;
     private static final double SUBSTRATE_S = 1.0e-2;
@@ -175,7 +175,7 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
                 QUIESCENT_A / QUIESCENT_KNEE_V * Smooth.signSlope(x), 0.0, 0.0);
     }
 
-    /** Diode du substrat d'une entrée à la tension {@code v}, de V− vers l'entrée. */
+    /** Diode du substrat d'une broche à la tension {@code v}, de V− vers la broche. */
     private static double substrateA(double v) {
         return SUBSTRATE_S * Smooth.ramp(-SUBSTRATE_V - v, SUBSTRATE_WIDTH_V);
     }
@@ -189,11 +189,13 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
         stamp(system, positive, negative, quiescent(at));
         // Pas de G_min sur le nœud de compensation : elle doublerait presque sa fuite, donc réduirait le gain.
         system.stampConductance(comp, negative, 0.0);
-        system.stampConductance(positive, negative, Junction.GMIN_S);
         system.stampConductance(out, negative, Junction.GMIN_S);
         system.stampConductance(plus, minus, DIFFERENTIAL_S);
-        stampPin(system, plus, at.p);
-        stampPin(system, minus, at.n);
+        stampSubstrate(system, plus, at.p);
+        stampSubstrate(system, minus, at.n);
+        stampSubstrate(system, positive, at.s); // alimentation branchée à l'envers
+        system.stampCurrentSource(negative, plus, BIAS_A);
+        system.stampCurrentSource(negative, minus, BIAS_A);
     }
 
     private void stamp(MnaSystem system, Node from, Node to, Slopes slopes) {
@@ -205,11 +207,10 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
         system.stampCurrentSource(from, to, slopes.interceptA(at));
     }
 
-    /** Polarisation et diode du substrat d'une entrée. */
-    private void stampPin(MnaSystem system, Node pin, double v) {
+    private void stampSubstrate(MnaSystem system, Node pin, double v) {
         double siemens = SUBSTRATE_S * Smooth.step(-SUBSTRATE_V - v, SUBSTRATE_WIDTH_V);
         system.stampConductance(pin, negative, siemens + Junction.GMIN_S);
-        system.stampCurrentSource(negative, pin, substrateA(v) + siemens * v + BIAS_A);
+        system.stampCurrentSource(negative, pin, substrateA(v) + siemens * v);
     }
 
     private Point pointOf(Solution solution) {
@@ -244,8 +245,9 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
         double sourceA = source(v).currentA();
         double sinkA = sink(v).currentA();
         double powerW = v.s * quiescent(v).currentA() + (v.s - v.o) * sourceA + v.o * sinkA
-                - Math.min(0.0, v.p) * substrateA(v.p) - Math.min(0.0, v.n) * substrateA(v.n);
-        return new Stress(powerW, Math.max(Math.max(sourceA, sinkA), Math.max(substrateA(v.p), substrateA(v.n))),
+                - v.p * substrateA(v.p) - v.n * substrateA(v.n) - v.s * substrateA(v.s);
+        double substrateA = Math.max(substrateA(v.s), Math.max(substrateA(v.p), substrateA(v.n)));
+        return new Stress(powerW, Math.max(substrateA, Math.max(sourceA, sinkA)),
                 Math.abs(v.s), Math.max(Math.abs(v.p - v.n), Math.max(Math.abs(v.p), Math.abs(v.n))));
     }
 }

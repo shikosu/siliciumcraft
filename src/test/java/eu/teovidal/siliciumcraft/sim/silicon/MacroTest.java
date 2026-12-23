@@ -22,7 +22,8 @@ class MacroTest {
     private static final MacroSpec CPU = MacroSpec.cpu(10_000, 20_000, 50_000_000);
 
     private static List<MacroSpec> all() {
-        return List.of(MacroSpec.memory(MacroKind.RAM), MacroSpec.memory(MacroKind.ROM), CPU);
+        return List.of(MacroSpec.memory(MacroKind.RAM), MacroSpec.memory(MacroKind.ROM), CPU,
+                MacroSpec.fixed(MacroKind.REGULATOR), MacroSpec.fixed(MacroKind.OP_AMP));
     }
 
     @Test
@@ -91,5 +92,10 @@ class MacroTest {
         List<GateModel> full = new java.util.ArrayList<>(owned);
         full.add(gate(GateType.XOR, 99_000, cmos));
         assertEquals(CPU, MacroUnlock.unlock(MacroKind.CPU, full).orElseThrow());
+        for (MacroKind analog : List.of(MacroKind.REGULATOR, MacroKind.OP_AMP)) {
+            assertTrue(MacroUnlock.unlock(analog, List.of(gate(GateType.NOT, 1, cmos))).isEmpty());
+            assertEquals(MacroSpec.fixed(analog),
+                    MacroUnlock.unlock(analog, List.of(gate(GateType.NOT, 1, rtl))).orElseThrow());
+        }
     }
 }

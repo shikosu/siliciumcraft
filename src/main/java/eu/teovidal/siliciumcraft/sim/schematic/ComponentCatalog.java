@@ -15,9 +15,11 @@ import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
 import eu.teovidal.siliciumcraft.sim.analog.Diode;
 import eu.teovidal.siliciumcraft.sim.analog.Inductor;
+import eu.teovidal.siliciumcraft.sim.analog.LinearRegulator;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.MosfetModel;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
+import eu.teovidal.siliciumcraft.sim.analog.OpAmp;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
@@ -171,6 +173,15 @@ public final class ComponentCatalog {
     private static final ParamSpec WIDTH = new ParamSpec("width", "s", 5.0e-4, 0.0, 100.0);
     private static final ParamSpec PERIOD = new ParamSpec("period", "s", 1.0e-3, 1.0e-12, 100.0);
 
+    /** µA7805 (TI SLVS056P, §7.1) : 35 V à l'entrée. Sa protection thermique remplace toute limite de puissance. */
+    private static final Ratings REGULATOR_RATINGS =
+            new Ratings(UNLIMITED, UNLIMITED, 35.0, UNLIMITED, SMALL_CASE_S);
+    /**
+     * LM321, un amplificateur de LM358 (TI SLOS068AB) : 40 V d'alimentation, 32 V sur les entrées (§5.1), et
+     * (150 − 25)/80,9 = 1,5 W en boîtier DIP (§5.4). Une entrée sous V− ne doit pas fournir plus de 50 mA.
+     */
+    private static final Ratings OP_AMP_RATINGS = new Ratings(1.5, 50.0e-3, 40.0, 32.0, SMALL_CASE_S);
+
     /**
      * Position de l'armature d'un relais, de 0 à 1, pour le dessin seulement : ce n'est pas un réglage.
      * L'éditeur la pose sur une copie du composant affiché ; un schéma qui la contient est refusé.
@@ -201,6 +212,22 @@ public final class ComponentCatalog {
             Node junction = nodes.get(2);
             return List.of(new Diode(nodes.get(0), junction, LED_SATURATION_A, LED_EMISSION),
                     new Resistor(junction, nodes.get(1), LED_SERIES_OHM));
+        }
+    };
+
+    /** AOP : l'amplificateur et son condensateur de compensation, sur un nœud propre au modèle. */
+    private static final SimModel OP_AMP = new SimModel() {
+        @Override
+        public int internalNodes() {
+            return 1;
+        }
+
+        @Override
+        public List<eu.teovidal.siliciumcraft.sim.analog.Component> build(Part part, List<Node> nodes) {
+            Node negative = nodes.get(4);
+            Node compensation = nodes.get(5);
+            return List.of(new OpAmp(nodes.get(0), nodes.get(1), nodes.get(2), nodes.get(3), negative, compensation),
+                    new Capacitor(compensation, negative, OpAmp.COMPENSATION_F, 0.0, REACTIVE_SERIES_OHM));
         }
     };
 
@@ -378,6 +405,20 @@ public final class ComponentCatalog {
                         interelectrode(pins.get(1), pins.get(0), TRIODE_GRID_PLATE_F),
                         interelectrode(pins.get(0), pins.get(2), TRIODE_PLATE_CATHODE_F)),
                 TRIODE_RATINGS));
+        // ---- Circuits intégrés analogiques. ----
+        add(new ComponentKind("regulator", "U", Role.CIRCUIT,
+                List.of(new Pin("IN", -2, 0), new Pin("GND", 0, 2), new Pin("OUT", 2, 0)), List.of(),
+                fixed(line(-1.3, -0.9, 1.3, -0.9, 1.3, 0.9, -1.3, 0.9, -1.3, -0.9), line(-2, 0, -1.3, 0),
+                        line(1.3, 0, 2, 0), line(0, 0.9, 0, 2), new Stroke.Text(0, 0, "7805")),
+                (part, pins) -> List.of(new LinearRegulator(pins.get(0), pins.get(2), pins.get(1))),
+                REGULATOR_RATINGS));
+        add(new ComponentKind("op_amp", "U", Role.CIRCUIT,
+                List.of(new Pin("+", -2, 1), new Pin("-", -2, -1), new Pin("OUT", 2, 0), new Pin("V+", 0, -2),
+                        new Pin("V-", 0, 2)), List.of(),
+                fixed(line(-1.3, -1.7, 1.5, 0, -1.3, 1.7, -1.3, -1.7), line(-2, 1, -1.3, 1), line(-2, -1, -1.3, -1),
+                        line(1.5, 0, 2, 0), line(0, -2, 0, -0.91), line(0, 2, 0, 0.91),
+                        line(-1.05, -1, -0.55, -1), line(-1.05, 1, -0.55, 1), line(-0.8, 0.75, -0.8, 1.25)),
+                OP_AMP, OP_AMP_RATINGS));
 
         // ---- Générateurs et mesure ----
         add(source("dc_source", List.of(VOLTS), List.of(),

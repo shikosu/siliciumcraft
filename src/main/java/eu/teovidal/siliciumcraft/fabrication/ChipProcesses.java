@@ -189,7 +189,7 @@ public final class ChipProcesses {
         if (!boxes.is(box) || boxes.getCount() < dies) {
             return Attempt.stopped(MachineStatus.MISSING);
         }
-        ItemStack chip = chip(die, report, tier);
+        ItemStack chip = die.chip(report, tier);
         // La place est prévue pour les deux extrêmes : tout bon, ou tout raté.
         return new Attempt.Run("test " + report.fingerprint() + " " + state.defects(),
                 machine.kind().durationTicks() + TEST_TICKS_PER_DIE * dies,
@@ -201,9 +201,4 @@ public final class ChipProcesses {
                 });
     }
 
-    private static ItemStack chip(Die die, DieReport report, Lithography tier) {
-        ItemStack chip = ModItems.CHIP.toStack();
-        die.stamp(chip, report, tier);
-        return chip;
-    }
 }

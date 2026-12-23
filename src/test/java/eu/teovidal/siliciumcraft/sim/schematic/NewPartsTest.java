@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
 import eu.teovidal.siliciumcraft.sim.analog.Circuit;
@@ -137,6 +138,45 @@ class NewPartsTest {
         assertTrue(bench.stress.destroyed().isEmpty());
     }
 
+    @Test
+    @DisplayName("Régulateur du catalogue : 5 V sous 12 V, claqué au-dessus de 35 V")
+    void regulator() {
+        for (double inputV : new double[] {12.0, 40.0}) {
+            Bench bench = new Bench();
+            Node supply = bench.node();
+            Node out = bench.node();
+            bench.add(new VoltageSource(supply, Node.GROUND, inputV));
+            int first = bench.part("regulator", Map.of(), supply, Node.GROUND, out);
+            bench.part("resistor", Map.of("ohms", 1.0e3), out, Node.GROUND);
+            assertEquals(5.0, bench.run(1.0, 0.01).voltage(out), 0.05);
+            assertEquals(inputV > 35.0 ? OptionalInt.of(first) : OptionalInt.empty(), bench.stress.destroyed());
+        }
+    }
+
+    @Test
+    @DisplayName("AOP du catalogue : gain de 3 sous 12 V, grillé si l'alimentation est inversée")
+    void opAmp() {
+        Bench bench = new Bench();
+        Node supply = bench.node();
+        Node input = bench.node();
+        Node feedback = bench.node();
+        Node out = bench.node();
+        bench.add(new VoltageSource(supply, Node.GROUND, 12.0));
+        bench.add(new VoltageSource(input, Node.GROUND, 1.5));
+        bench.part("op_amp", Map.of(), input, feedback, out, supply, Node.GROUND);
+        bench.part("resistor", Map.of("ohms", 20.0e3), out, feedback);
+        bench.part("resistor", Map.of("ohms", 10.0e3), feedback, Node.GROUND);
+        assertEquals(4.5, bench.run(1.0, 0.01).voltage(out), 4.5e-3);
+        assertTrue(bench.stress.destroyed().isEmpty());
+
+        Bench reversed = new Bench();
+        Node plus = reversed.node();
+        reversed.add(new VoltageSource(plus, Node.GROUND, 9.0));
+        int first = reversed.part("op_amp", Map.of(), Node.GROUND, Node.GROUND, reversed.node(), Node.GROUND, plus);
+        reversed.run(30.0, 0.05);
+        assertEquals(OptionalInt.of(first), reversed.stress.destroyed());
+    }
+
     /** @return le montage VCC, résistance, LED, masse, après 30 s */
     private static Bench ledOn(double supplyV, double ohms) {
         Bench bench = new Bench();
@@ -254,6 +294,9 @@ class NewPartsTest {
                 new Stress(0.0, 0.0, 7.0, 0.0));
         assertBurns("potentiometer", new Stress(1.1, 0.0, 0.0, 0.0), new Stress(0.0, 0.15, 0.0, 0.0));
         assertBurns("capacitor_hv", new Stress(0.0, 0.0, 460.0, 0.0));
+        assertBurns("regulator", new Stress(0.0, 0.0, 36.0, 0.0));
+        assertBurns("op_amp", new Stress(3.2, 0.0, 0.0, 0.0), new Stress(0.0, 0.08, 0.0, 0.0),
+                new Stress(0.0, 0.0, 41.0, 0.0), new Stress(0.0, 0.0, 0.0, 33.0));
         assertBurns("buzzer", new Stress(0.6, 0.0, 0.0, 0.0), new Stress(0.0, 0.0, 31.0, 0.0));
         // 250 V claquent le condensateur ordinaire, pas le haute tension.
         Stress high = new Stress(0.0, 0.0, 250.0, 0.0);
@@ -275,6 +318,8 @@ class NewPartsTest {
         assertRefused("relay", InventionReport.Reason.TRANSISTORS_REQUIRED, 5);
         assertRefused("triode", InventionReport.Reason.TRANSISTORS_REQUIRED, 3);
         assertRefused("vacuum_diode", InventionReport.Reason.TRANSISTORS_REQUIRED, 2);
+        assertRefused("regulator", InventionReport.Reason.TRANSISTORS_REQUIRED, 3);
+        assertRefused("op_amp", InventionReport.Reason.TRANSISTORS_REQUIRED, 6); // un nœud interne
         assertRefused("transformer", InventionReport.Reason.UNSUPPORTED_COMPONENT, 4);
     }
 

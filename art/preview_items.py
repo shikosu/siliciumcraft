@@ -21,7 +21,7 @@ SHEETS = {
                      "logic_plan"],
     "items_phase7": ["relay", "transformer", "vacuum_diode", "triode", "tube_grid",
                      "zener", "led", "potentiometer", "capacitor_hv", "buzzer",
-                     "diode", "capacitor"],
+                     "diode", "capacitor", "regulator", "op_amp"],
 }
 COLUMNS = 5
 ZOOM = 16

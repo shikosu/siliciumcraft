@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.sim.silicon;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
@@ -10,13 +11,14 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 
 /**
  * Ce qu'il faut avoir inventé pour recevoir le plan d'une puce à structure régulière : pas de saut d'ère par
- * craft ({@code docs/02-PROGRESSION.md}). Seules les portes CMOS comptent, puisque le silicium ne grave que
- * des NMOS et des PMOS.
+ * craft ({@code docs/02-PROGRESSION.md}). Pour les puces numériques, seules les portes CMOS comptent, puisque
+ * le silicium ne grave que des NMOS et des PMOS.
  *
  * <ul>
  * <li>RAM : une mémoire (verrou SR, verrou D ou bascule D) ;</li>
  * <li>ROM : une porte NAND ou NOR ;</li>
- * <li>CPU : NAND, XOR et bascule D. Sa vitesse vient de la NAND et de la bascule les plus rapides.</li>
+ * <li>CPU : NAND, XOR et bascule D. Sa vitesse vient de la NAND et de la bascule les plus rapides ;</li>
+ * <li>régulateur et AOP : une porte à transistors bipolaires, comme les vraies puces.</li>
  * </ul>
  */
 public final class MacroUnlock {
@@ -37,7 +39,14 @@ public final class MacroUnlock {
             case ROM -> cmos.stream().anyMatch(gate -> gate.type() == GateType.NAND || gate.type() == GateType.NOR)
                     ? Optional.of(MacroSpec.memory(kind)) : Optional.empty();
             case CPU -> cpu(cmos);
+            case REGULATOR, OP_AMP -> inventions.stream().anyMatch(MacroUnlock::isBipolar)
+                    ? Optional.of(MacroSpec.fixed(kind)) : Optional.empty();
         };
+    }
+
+    private static boolean isBipolar(GateModel gate) {
+        Set<String> parts = gate.bom().counts().keySet();
+        return parts.contains("npn") || parts.contains("pnp");
     }
 
     private static Optional<MacroSpec> cpu(List<GateModel> cmos) {

@@ -5,8 +5,8 @@ Usage : python3 art/make_models_phase8.py
 Mêmes conventions que make_models.py : pixels, façade au nord ; vu de face, les
 x élevés sont à gauche.
 """
-from make_models import (ALL_FACES, FACING_ROTATION, GLOWING, block_model, box, bus_cable, face, lamp_box,
-                         patch, region, solid, tex, write)
+from make_models import (ALL_FACES, FACING_ROTATION, GLOWING, MOD, block_model, box, bus_cable, face,
+                         lamp_box, patch, region, solid, tex, write)
 from make_models_phase5 import cylinder, silicon_machine
 from make_models_phase7 import terminal_block
 
@@ -211,6 +211,9 @@ def wire_drawer():
 def main():
     for build in (lead_battery, circuit_breaker, power_cable, wire_drawer):
         build()
+    for name in ("regulator", "op_amp"):
+        write(f"models/item/{name}", {"parent": "minecraft:item/generated",
+                                      "textures": {"layer0": f"{MOD}:item/{name}"}})
 
 
 if __name__ == "__main__":

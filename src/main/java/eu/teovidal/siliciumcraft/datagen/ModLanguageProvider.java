@@ -418,6 +418,8 @@ class ModLanguageProvider extends LanguageProvider {
             case "buzzer" -> text(key, "Buzzer", "Buzzer");
             case "vacuum_diode" -> text(key, "Vacuum diode", "Diode à vide");
             case "triode" -> text(key, "Triode", "Triode");
+            case "regulator" -> text(key, "5 V regulator (7805)", "Régulateur 5 V (7805)");
+            case "op_amp" -> text(key, "Operational amplifier (LM321)", "Amplificateur opérationnel (LM321)");
             case "nmos" -> text(key, "N-channel MOSFET", "MOSFET canal N");
             case "pmos" -> text(key, "P-channel MOSFET", "MOSFET canal P");
             case "npn" -> text(key, "NPN transistor", "Transistor NPN");

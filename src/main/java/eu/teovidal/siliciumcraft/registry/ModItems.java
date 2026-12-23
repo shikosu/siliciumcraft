@@ -67,13 +67,18 @@ public final class ModItems {
     public static final DeferredItem<Item> CAPACITOR_HV = ITEMS.registerSimpleItem("capacitor_hv");
     public static final DeferredItem<Item> BUZZER = ITEMS.registerSimpleItem("buzzer");
 
+    // Circuits intégrés analogiques : ils sortent de la chaîne du silicium, comme une RAM.
+    public static final DeferredItem<Item> REGULATOR = ITEMS.registerSimpleItem("regulator");
+    public static final DeferredItem<Item> OP_AMP = ITEMS.registerSimpleItem("op_amp");
+
     /** Grille enroulée d'une triode : une pièce pour la pompe à vide, pas un composant d'éditeur. */
     public static final DeferredItem<Item> TUBE_GRID = ITEMS.registerSimpleItem("tube_grid");
 
     /** Les nouveaux types vont à la fin : le menu des machines désigne un composant par son rang. */
     private static final List<DeferredItem<Item>> COMPONENT_ITEMS =
             List.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS, QUARTZ_CRYSTAL,
-                    RELAY, TRANSFORMER, VACUUM_DIODE, TRIODE, ZENER, LED, POTENTIOMETER, CAPACITOR_HV, BUZZER);
+                    RELAY, TRANSFORMER, VACUUM_DIODE, TRIODE, ZENER, LED, POTENTIOMETER, CAPACITOR_HV, BUZZER,
+                    REGULATOR, OP_AMP);
 
     /** Item de chaque composant : son identifiant est celui de son type dans une nomenclature. */
     private static final Map<String, DeferredItem<Item>> COMPONENTS =

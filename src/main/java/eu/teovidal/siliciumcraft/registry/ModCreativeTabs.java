@@ -65,6 +65,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.POTENTIOMETER);
                         output.accept(ModItems.CAPACITOR_HV);
                         output.accept(ModItems.BUZZER);
+                        output.accept(ModItems.REGULATOR);
+                        output.accept(ModItems.OP_AMP);
                         output.accept(ModItems.ELECTRONIC_WORKBENCH);
                         output.accept(ModItems.TEST_BENCH);
                         output.accept(ModItems.SCHEMATIC_PLAN);
@@ -124,6 +126,8 @@ public final class ModCreativeTabs {
                         output.accept(macroPlan(MacroSpec.memory(MacroKind.ROM)));
                         output.accept(macroPlan(MacroSpec.cpu(CREATIVE_GATE_PS, CREATIVE_REGISTER_PS,
                                 CREATIVE_GATE_AJ)));
+                        output.accept(macroPlan(MacroSpec.fixed(MacroKind.REGULATOR)));
+                        output.accept(macroPlan(MacroSpec.fixed(MacroKind.OP_AMP)));
                     })
                     .build());
 

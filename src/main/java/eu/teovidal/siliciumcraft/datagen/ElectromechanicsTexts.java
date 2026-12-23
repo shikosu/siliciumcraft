@@ -25,7 +25,9 @@ final class ElectromechanicsTexts {
             new Text(ITEM + "led", "LED", "DEL"),
             new Text(ITEM + "potentiometer", "Potentiometer", "Potentiomètre"),
             new Text(ITEM + "capacitor_hv", "High-Voltage Capacitor", "Condensateur haute tension"),
-            new Text(ITEM + "buzzer", "Buzzer", "Buzzer"));
+            new Text(ITEM + "buzzer", "Buzzer", "Buzzer"),
+            new Text(ITEM + "regulator", "5 V Regulator", "Régulateur 5 V"),
+            new Text(ITEM + "op_amp", "Operational Amplifier", "Amplificateur opérationnel"));
 
     private ElectromechanicsTexts() {
         // Classe utilitaire : pas d'instance.

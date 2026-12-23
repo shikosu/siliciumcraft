@@ -334,11 +334,12 @@ public final class ComputerGameTests {
         ItemStack plan = ModItems.MACRO_PLAN.toStack();
         MacroPlans.write(player, plan);
         helper.assertTrue(!plan.has(ModDataComponents.MACRO), "plan écrit sans invention");
-        // Une bascule à résistances ne suffit pas : le silicium ne grave que du CMOS.
+        // Une bascule bipolaire ne donne que les circuits analogiques : une mémoire veut du CMOS.
         player.setData(ModAttachments.INVENTIONS, PlayerInventions.EMPTY.with(invention(GateType.D_LATCH,
                 GateSpecs.clocked(1, 1, 0, 0, 1), Map.of("npn", 4, "resistor", 4))));
         MacroPlans.write(player, plan);
-        helper.assertTrue(!plan.has(ModDataComponents.MACRO), "plan écrit avec une bascule RTL");
+        helper.assertValueEqual(plan.get(ModDataComponents.MACRO), MacroSpec.fixed(MacroKind.REGULATOR),
+                "plan d'une bascule RTL");
         player.setData(ModAttachments.INVENTIONS, PlayerInventions.EMPTY.with(invention(GateType.D_LATCH,
                 GateSpecs.clocked(1, 1, 0, 0, 1), Map.of("nmos", 8, "pmos", 8))));
         MacroPlans.write(player, plan);

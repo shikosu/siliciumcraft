@@ -1,10 +1,13 @@
 package eu.teovidal.siliciumcraft.fabrication;
 
+import java.util.Locale;
+
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.item.MacroPlanItem;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
@@ -55,12 +58,15 @@ public sealed interface Die {
     /** @return vrai si cette puce vient de ces données ; les comparer par référence suffit (immuables) */
     boolean isFrom(ItemStack stack);
 
-    /** Écrit sur une puce neuve ce qu'elle est. */
-    void stamp(ItemStack chip, DieReport report, Lithography tier);
+    /** @return une puce neuve, à la sortie du testeur */
+    ItemStack chip(DieReport report, Lithography tier);
 
-    private static void identify(ItemStack chip, DieReport report, Lithography tier) {
+    /** @return une puce de silicium qui porte son identité */
+    private static ItemStack identified(DieReport report, Lithography tier) {
+        ItemStack chip = ModItems.CHIP.toStack();
         chip.set(ModDataComponents.SILICON_CHIP, new SiliconChip(
                 new ChipKey(report.fingerprint(), tier), report.transistors(), report.pins()));
+        return chip;
     }
 
     /**
@@ -89,16 +95,17 @@ public sealed interface Die {
         }
 
         @Override
-        public void stamp(ItemStack chip, DieReport report, Lithography tier) {
+        public ItemStack chip(DieReport report, Lithography tier) {
+            ItemStack chip = identified(report, tier);
             chip.set(ModDataComponents.LOGIC, design);
-            identify(chip, report, tier);
             if (!name().isBlank()) {
                 chip.set(DataComponents.ITEM_NAME, Component.literal(name()));
             }
+            return chip;
         }
     }
 
-    /** Plan d'une mémoire ou du processeur de référence : toujours intégrable. */
+    /** Plan d'une mémoire, du processeur de référence ou d'un circuit analogique : toujours intégrable. */
     record Macro(MacroSpec spec) implements Die {
 
         @Override
@@ -123,10 +130,15 @@ public sealed interface Die {
         }
 
         @Override
-        public void stamp(ItemStack chip, DieReport report, Lithography tier) {
+        public ItemStack chip(DieReport report, Lithography tier) {
+            if (spec.kind().isAnalog()) {
+                // Un composant ordinaire : un 7805 est le même, quelle que soit la finesse de gravure.
+                return ModItems.forComponent(name().toLowerCase(Locale.ROOT)).orElseThrow().getDefaultInstance();
+            }
+            ItemStack chip = identified(report, tier);
             chip.set(ModDataComponents.MACRO, spec);
-            identify(chip, report, tier);
             chip.set(DataComponents.ITEM_NAME, Component.translatable(MacroPlanItem.chipNameKey(spec.kind())));
+            return chip;
         }
     }
 }

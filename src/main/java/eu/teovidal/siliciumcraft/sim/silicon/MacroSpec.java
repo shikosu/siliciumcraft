@@ -25,10 +25,10 @@ import eu.teovidal.siliciumcraft.sim.cpu.RomImage;
  * une puce T1 occuperait 6 cm² et presque aucune ne serait bonne.
  *
  * @param kind         sorte de puce
- * @param gateDelayPs  t_pd de la porte NAND du joueur, en picosecondes ; 0 pour une mémoire
- * @param registerPs   t_clk→q + t_setup de sa bascule D, en picosecondes ; 0 pour une mémoire
- * @param gateEnergyAj énergie d'une commutation de sa porte NAND, en attojoules (10⁻¹⁸ J) ; 0 pour une
- *                     mémoire. Des entiers : deux puces du même plan doivent être égales pour s'empiler
+ * @param gateDelayPs  t_pd de la porte NAND du joueur, en picosecondes ; 0 si la puce n'est pas un processeur
+ * @param registerPs   t_clk→q + t_setup de sa bascule D, en picosecondes ; 0 sinon
+ * @param gateEnergyAj énergie d'une commutation de sa porte NAND, en attojoules (10⁻¹⁸ J) ; 0 sinon.
+ *                     Des entiers : deux puces du même plan doivent être égales pour s'empiler
  */
 public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long gateEnergyAj) {
 
@@ -51,6 +51,14 @@ public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long 
     public static final int CPU_TRANSISTORS = 30_000;
     /** Cycles par instruction du processeur de référence, multicycle. */
     public static final int CPU_CYCLES_PER_INSTRUCTION = 4;
+
+    /** Ordre de grandeur des schémas équivalents des fiches µA7805 et LM321. */
+    private static final int REGULATOR_TRANSISTORS = 20;
+    private static final int OP_AMP_TRANSISTORS = 25;
+    /** Entrée, commun, sortie. */
+    private static final int REGULATOR_PINS = 3;
+    /** Deux entrées, une sortie, deux alimentations. */
+    private static final int OP_AMP_PINS = 5;
 
     private static final int DATA_PINS = 8;
     /** VCC et masse. */
@@ -83,30 +91,35 @@ public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long 
         }
     }
 
+    /** @return le plan d'une puce dont tout est fixé d'avance : mémoire ou circuit analogique, pas le processeur */
+    public static MacroSpec fixed(MacroKind kind) {
+        return new MacroSpec(kind, 0, 0, 0);
+    }
+
     /** @return le plan d'une mémoire ({@link MacroKind#RAM} ou {@link MacroKind#ROM}) */
     public static MacroSpec memory(MacroKind kind) {
-        return new MacroSpec(kind, 0, 0, 0);
+        return fixed(kind);
     }
 
     public static MacroSpec cpu(long gateDelayPs, long registerPs, long gateEnergyAj) {
         return new MacroSpec(MacroKind.CPU, gateDelayPs, registerPs, gateEnergyAj);
     }
 
-    /** @return la capacité d'une puce mémoire, en octets ; 0 pour un processeur */
+    /** @return la capacité d'une puce mémoire, en octets ; 0 pour une autre puce */
     public int bytes(Lithography tier) {
         return switch (kind) {
             case RAM -> RAM_BYTES[tier.ordinal()];
             case ROM -> ROM_BYTES[tier.ordinal()];
-            case CPU -> 0;
+            case CPU, REGULATOR, OP_AMP -> 0;
         };
     }
 
-    /** @return le temps d'accès d'une puce mémoire, en picosecondes ; 0 pour un processeur */
+    /** @return le temps d'accès d'une puce mémoire, en picosecondes ; 0 pour une autre puce */
     public long accessPs(Lithography tier) {
         return switch (kind) {
             case RAM -> RAM_ACCESS_PS[tier.ordinal()];
             case ROM -> ROM_ACCESS_PS[tier.ordinal()];
-            case CPU -> 0;
+            case CPU, REGULATOR, OP_AMP -> 0;
         };
     }
 
@@ -115,22 +128,27 @@ public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long 
             case RAM -> bytes(tier) * Byte.SIZE * RAM_TRANSISTORS_PER_BIT;
             case ROM -> bytes(tier) * Byte.SIZE * ROM_TRANSISTORS_PER_BIT;
             case CPU -> CPU_TRANSISTORS;
+            case REGULATOR -> REGULATOR_TRANSISTORS;
+            case OP_AMP -> OP_AMP_TRANSISTORS;
         };
     }
 
     /** @return les broches du boîtier, alimentation comprise */
     public int pins(Lithography tier) {
-        int addressPins = Integer.numberOfTrailingZeros(bytes(tier));
+        int addressPins = Integer.numberOfTrailingZeros(bytes(tier)); // ne sert qu'aux mémoires
         return switch (kind) {
             case RAM -> addressPins + DATA_PINS + RAM_CONTROL_PINS + SUPPLY_PINS;
             case ROM -> addressPins + DATA_PINS + ROM_CONTROL_PINS + SUPPLY_PINS;
             case CPU -> CPU_PINS;
+            case REGULATOR -> REGULATOR_PINS;
+            case OP_AMP -> OP_AMP_PINS;
         };
     }
 
     /** @return ce qu'il faut savoir pour graver cette puce à ce tier */
     public DieReport die(Lithography tier) {
-        return new DieReport(fingerprint(), transistors(tier), pins(tier), kind == MacroKind.CPU ? 1 : MEMORY_DENSITY);
+        return new DieReport(fingerprint(), transistors(tier), pins(tier),
+                kind == MacroKind.RAM || kind == MacroKind.ROM ? MEMORY_DENSITY : 1);
     }
 
     /**

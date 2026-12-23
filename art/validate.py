@@ -63,7 +63,7 @@ ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "
          "clean_suit_helmet", "clean_suit_chestplate", "clean_suit_leggings", "clean_suit_boots",
          "cpu_card", "ram_card", "rom_card", "io_card", "power_card", "program_tape", "macro_plan",
          "relay", "transformer", "vacuum_diode", "triode", "zener", "led", "potentiometer", "capacitor_hv",
-         "buzzer", "tube_grid")
+         "buzzer", "tube_grid", "regulator", "op_amp")
 # Calques d'armure : lus par le jeu d'après le matériau, aucun modèle ne les cite.
 ARMOR_LAYERS = ("clean_suit_layer_1", "clean_suit_layer_2")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
