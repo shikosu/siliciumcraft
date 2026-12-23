@@ -12,7 +12,9 @@ public class InvalidCircuitException extends IllegalArgumentException {
         /** Deux sources (entrée, constante) sur le même nœud. */
         SHORT,
         /** Fil lu que rien ne pilote. */
-        UNDRIVEN
+        UNDRIVEN,
+        /** Sous-circuit qui se contient, ou hiérarchie ou circuit trop grands. */
+        HIERARCHY
     }
 
     private final Fault fault;

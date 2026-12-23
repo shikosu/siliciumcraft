@@ -143,9 +143,11 @@ public final class SheetCompiler {
             try {
                 library.add(new SheetCompiler(design, chip, false, budget).build(preview));
             } catch (ErcException inChip) {
-                ErcIssue issue = inChip.issue();
-                throw new ErcException(new ErcIssue(issue.code(), new GridPoint(0, 0),
-                        chip.name() + " : " + issue.detail()));
+                // La feuille regardée est elle-même dans la bibliothèque : ses positions sont les bonnes.
+                if (chip.equals(design.sheet())) {
+                    throw inChip;
+                }
+                throw new ErcException(PartPath.inChip(design, chip, inChip.issue()));
             }
         }
         SheetCompiler top = new SheetCompiler(design, design.sheet(), true, budget);
@@ -153,11 +155,23 @@ public final class SheetCompiler {
         try {
             return new CompiledLogic(NetlistCompiler.compile(circuit, library, scale), top.nets,
                     top.wiresOfNets(), top.clocks);
-        } catch (InvalidCircuitException invalid) { // récursion, taille…
-            Code code = invalid.fault() == InvalidCircuitException.Fault.SHORT ? Code.SHORTED_PORTS
-                    : Code.BAD_CIRCUIT;
-            throw new ErcException(new ErcIssue(code, new GridPoint(0, 0), invalid.getMessage()));
+        } catch (InvalidCircuitException invalid) { // court-circuit, récursion, taille, fil sans source…
+            throw new ErcException(issueOf(design, invalid));
         }
+    }
+
+    /** Le joueur ne connaît ni les noms des fils internes ni les noms aplatis : on lui montre la pièce. */
+    private static ErcIssue issueOf(LogicDesign design, InvalidCircuitException invalid) {
+        String culprit = invalid.culprit();
+        Code code = switch (invalid.fault()) {
+            case SHORT -> Code.SHORTED_PORTS;
+            case UNDRIVEN -> Code.UNDRIVEN;
+            case HIERARCHY, OTHER -> Code.BAD_CIRCUIT;
+        };
+        if (culprit.isEmpty()) {
+            return new ErcIssue(code, new GridPoint(0, 0), invalid.getMessage());
+        }
+        return new ErcIssue(code, PartPath.position(design, culprit), "", PartPath.readable(culprit));
     }
 
     // ---- Bus -----------------------------------------------------------------------

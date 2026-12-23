@@ -9,8 +9,13 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  * @param code   nature du défaut ; l'interface en tire une phrase traduite
  * @param at     position sur la feuille
  * @param detail précision affichée telle quelle : repère, nom de paramètre… (peut être vide)
+ * @param path   pièce en cause à travers les sous-circuits, « U3 › U7 » ; vide si elle est sur la feuille
  */
-public record ErcIssue(Code code, GridPoint at, String detail) {
+public record ErcIssue(Code code, GridPoint at, String detail, String path) {
+
+    public ErcIssue(Code code, GridPoint at, String detail) {
+        this(code, at, detail, "");
+    }
 
     /** Gravité d'un défaut. */
     public enum Severity {
@@ -65,7 +70,9 @@ public record ErcIssue(Code code, GridPoint at, String detail) {
         /** Verrou D ou SR : seules les bascules D peuvent mémoriser. */
         CPU_LATCH(Severity.ERROR),
         /** Boucle sans bascule qui passe par une mémoire. */
-        CPU_LOOP(Severity.ERROR);
+        CPU_LOOP(Severity.ERROR),
+        /** Entrée d'une porte ou sortie du circuit reliée à un fil que rien ne pilote. */
+        UNDRIVEN(Severity.ERROR);
 
         private final Severity severity;
 

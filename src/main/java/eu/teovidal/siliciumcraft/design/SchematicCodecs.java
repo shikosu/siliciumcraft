@@ -129,6 +129,7 @@ public final class SchematicCodecs {
             CheckedCodecs.enumStream(ErcIssue.Code.class), ErcIssue::code,
             POINT_STREAM, ErcIssue::at,
             ByteBufCodecs.stringUtf8(MAX_DETAIL_LENGTH), ErcIssue::detail,
+            ByteBufCodecs.stringUtf8(MAX_DETAIL_LENGTH), ErcIssue::path,
             ErcIssue::new);
 
     /** Au plus {@link #MAX_ISSUES} défauts : voir {@link #truncated}. */
@@ -142,9 +143,11 @@ public final class SchematicCodecs {
     /** @return les premiers défauts, en nombre et en longueur transmissibles */
     public static List<ErcIssue> truncated(List<ErcIssue> issues) {
         return issues.stream().limit(MAX_ISSUES)
-                .map(issue -> issue.detail().length() <= MAX_DETAIL_LENGTH ? issue
-                        : new ErcIssue(issue.code(), issue.at(),
-                                issue.detail().substring(0, MAX_DETAIL_LENGTH)))
+                .map(issue -> new ErcIssue(issue.code(), issue.at(), cut(issue.detail()), cut(issue.path())))
                 .toList();
+    }
+
+    private static String cut(String text) {
+        return text.length() <= MAX_DETAIL_LENGTH ? text : text.substring(0, MAX_DETAIL_LENGTH);
     }
 }

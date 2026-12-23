@@ -201,7 +201,7 @@ public final class NetlistCompiler {
      * @param die         puce de silicium qui contient ce circuit, ou {@link #DISCRETE}
      */
     private void expand(LogicCircuit circuit, String prefix, Map<String, Wire> connections, int die) {
-        checkHierarchy(circuit);
+        checkHierarchy(circuit, prefix.isEmpty() ? "" : prefix.substring(0, prefix.length() - 1));
         openCircuits.addLast(circuit.name());
 
         Wire[] flatWires = mapWires(circuit, prefix, connections);
@@ -234,20 +234,23 @@ public final class NetlistCompiler {
     }
 
     /** Refuse la récursion, une hiérarchie trop profonde et un design trop gros. */
-    private void checkHierarchy(LogicCircuit circuit) {
+    private void checkHierarchy(LogicCircuit circuit, String path) {
         if (openCircuits.contains(circuit.name())) {
             throw new InvalidCircuitException("Récursion interdite, un circuit se contient lui-même : "
-                    + String.join(" → ", openCircuits) + " → " + circuit.name());
+                    + String.join(" → ", openCircuits) + " → " + circuit.name(),
+                    InvalidCircuitException.Fault.HIERARCHY, path);
         }
         if (openCircuits.size() >= MAX_DEPTH) {
             throw new InvalidCircuitException(
-                    "Hiérarchie trop profonde (maximum : " + MAX_DEPTH + " niveaux)");
+                    "Hiérarchie trop profonde (maximum : " + MAX_DEPTH + " niveaux)",
+                    InvalidCircuitException.Fault.HIERARCHY, path);
         }
         elementCount += circuit.wires().size() + circuit.inputs().size() + circuit.outputs().size()
                 + circuit.gates().size() + circuit.subcircuits().size();
         if (elementCount > MAX_ELEMENTS) {
             throw new InvalidCircuitException(
-                    "Circuit trop grand une fois aplati (maximum : " + MAX_ELEMENTS + " éléments)");
+                    "Circuit trop grand une fois aplati (maximum : " + MAX_ELEMENTS + " éléments)",
+                    InvalidCircuitException.Fault.HIERARCHY, path);
         }
     }
 

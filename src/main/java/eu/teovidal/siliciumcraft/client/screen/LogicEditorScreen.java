@@ -45,6 +45,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSession;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicValidator;
+import eu.teovidal.siliciumcraft.sim.logicsheet.PartPath;
 import eu.teovidal.siliciumcraft.sim.logicsheet.Repeat;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicWiring;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetCompiler;
@@ -366,7 +367,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         try {
             complete = logic == null ? null : SheetCompiler.compile(editor.view(), editor.scale(), false);
         } catch (ErcException unfinished) {
-            incomplete = true; // le détail nommerait des fils internes : la barre d'état suffit
+            incomplete = true;
+            mark(unfinished.issue()); // la barre d'état dit « inachevé », la pièce montre où
         }
         if (editor.isTop()) {
             LogicValidator.validate(editor.design()).stream()
@@ -404,8 +406,21 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         }
     }
 
+    /** Signale sur sa pièce le premier manque d'un circuit inachevé. */
+    private void mark(ErcIssue issue) {
+        // « U7 », « IC3 › U7 » ou « Y[2] » : la pièce de la feuille est au début du chemin.
+        String path = issue.path();
+        if (!path.isEmpty()) {
+            partWarnings.computeIfAbsent(path.split("[ \\[]", 2)[0], ref -> new ArrayList<>()).add(issueText(issue));
+        }
+    }
+
     /** Range un avertissement sur l'élément de la feuille qui contient la porte. */
-    private void warn(Gate gate, Component text) {
+    private void warn(Gate gate, Component warning) {
+        // Au fond d'un sous-circuit : « Sortance dépassée (dans IC3 › U7) ».
+        Component text = gate.name().contains("/") ? warning.copy().append(" ")
+                .append(Component.translatable("erc.siliciumcraft.in_path", PartPath.readable(gate.name())))
+                : warning;
         List<Component> list = partWarnings.computeIfAbsent(topRef(gate), ref -> new ArrayList<>());
         if (!list.contains(text)) {
             list.add(text);
@@ -1273,8 +1288,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             drawGhost(painter, cursor, over);
             drawGesture(painter, mouseX, mouseY, cursor, over);
             for (ErcIssue issue : shownIssues()) {
-                if (issue.code().severity() == ErcIssue.Severity.ERROR
-                        && (editor.isTop() || issue.code() == ErcIssue.Code.WIDTH_MISMATCH)) {
+                // Les positions sont celles de la feuille affichée, même pour un défaut enfoui.
+                if (issue.code().severity() == ErcIssue.Severity.ERROR) {
                     drawErrorMarker(painter, issue.at());
                 }
             }

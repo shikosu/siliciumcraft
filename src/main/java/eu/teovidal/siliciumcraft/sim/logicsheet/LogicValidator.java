@@ -43,7 +43,9 @@ public final class LogicValidator {
         checkSheet(design.sheet(), true, issues);
         Set<String> names = new HashSet<>();
         for (LogicSheet chip : design.chips()) {
-            checkSheet(chip, false, issues);
+            List<ErcIssue> inside = new ArrayList<>();
+            checkSheet(chip, false, inside);
+            inside.forEach(issue -> issues.add(PartPath.inChip(design, chip, issue)));
             if (chip.name().isBlank() || !names.add(chip.name())) {
                 issues.add(new ErcIssue(Code.BAD_NAME, ORIGIN, chip.name()));
             }

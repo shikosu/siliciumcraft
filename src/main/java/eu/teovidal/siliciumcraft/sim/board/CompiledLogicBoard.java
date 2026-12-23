@@ -10,6 +10,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.CompiledLogic;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
+import eu.teovidal.siliciumcraft.sim.logicsheet.PartPath;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetCompiler;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
@@ -88,8 +89,8 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports, List<Qu
         }
         for (DesignWarning warning : NetlistChecker.check(netlist)) {
             if (warning instanceof DesignWarning.FanOutExceeded excess) {
-                throw refused(Code.FAN_OUT, excess.gate().name() + " : " + excess.load() + " > "
-                        + excess.gate().specs().fanOut());
+                throw new ErcException(PartPath.issue(design, Code.FAN_OUT, excess.gate().name(),
+                        excess.load() + " > " + excess.gate().specs().fanOut()));
             }
         }
         return new CompiledLogicBoard(netlist, BoardPort.of(design), quartz(design));
