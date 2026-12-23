@@ -84,11 +84,11 @@ i_C = C·dv/dt  ≈  C·(v(t) − v(t−Δt)) / Δt
 v_L = L·di/dt  ⇒  G_eq = Δt / L   en parallèle avec   I_eq = i_L(t−Δt)
 ```
 
-À chaque pas, on met à jour I_eq avec la solution précédente, puis on résout à nouveau. L'éditeur et le banc d'invention utilisent cette méthode, à pas fixe (`TransientSolver`).
+À chaque pas, on met à jour I_eq avec la solution précédente, puis on résout à nouveau. Le banc d'invention utilise cette méthode, à pas fixe (`TransientSolver`).
 
-### Cartes dans le monde : SDIRK2 à pas adaptatif
+### Cartes dans le monde et aperçu : SDIRK2 à pas adaptatif
 
-Euler implicite est du premier ordre : il amortit tout ce qui oscille. Les cartes posées utilisent donc une méthode de Runge-Kutta implicite en deux étapes (`AdaptiveSolver`, décision D41). Avec x l'état (v_C ou i_L), k sa dérivée, h le pas et d = 1 − 1/√2 ≈ 0,293 :
+Euler implicite est du premier ordre : il amortit tout ce qui oscille. Les cartes posées et l'aperçu de l'éditeur utilisent donc une méthode de Runge-Kutta implicite en deux étapes (`AdaptiveSolver`, décision D41). Avec x l'état (v_C ou i_L), k sa dérivée, h le pas et d = 1 − 1/√2 ≈ 0,293 :
 
 ```
 étape 1 :  x₁    = x_n + d·h·k₁                       à t + d·h

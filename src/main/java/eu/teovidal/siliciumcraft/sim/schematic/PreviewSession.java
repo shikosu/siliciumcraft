@@ -11,12 +11,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
+import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver.StepResult;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.analog.Solution;
 import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
-import eu.teovidal.siliciumcraft.sim.analog.TransientSolver;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 
@@ -26,6 +27,10 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  * <p>Vitesse : le temps réel, mais au plus une division d'oscilloscope toutes les 100 ms (décision
  * D31). À 1 µs/div, on voit donc le circuit 100 000 fois au ralenti. Si le calcul ne suit pas, la
  * simulation ralentit encore, sans jamais bloquer le jeu.
+ *
+ * <p>Le solveur est celui des cartes posées ({@link AdaptiveSolver}) : ce que montre l'aperçu est ce que
+ * fera la carte. L'oscilloscope garde un point par pas de la base de temps ; entre deux points, le solveur
+ * fait autant de pas qu'il lui en faut.
  */
 public final class PreviewSession implements AutoCloseable {
 
@@ -36,6 +41,8 @@ public final class PreviewSession implements AutoCloseable {
     private static final double NS_PER_S = 1.0e9;
     /** Première fenêtre de mesure de la charge thermique, en divisions : un demi-écran d'oscilloscope. */
     private static final int HEAT_WINDOW_DIVISIONS = TimeBase.DIVISIONS / 2;
+    /** Écart admis sur la date d'un point, en fraction de l'intervalle entre deux points : les arrondis. */
+    private static final double SAMPLE_MARGIN = 1.0e-6;
     /** Échauffement à partir duquel un composant est signalé, en fraction de sa limite. */
     private static final double WARM = 0.5;
 
@@ -88,6 +95,10 @@ public final class PreviewSession implements AutoCloseable {
         private final List<Channel> channels = new ArrayList<>();
         private final TimeBase timeBase;
         private final StressMonitor stress;
+        private final AdaptiveSolver solver;
+        private final StepResult result = new StepResult();
+        /** Points d'oscilloscope déjà enregistrés. */
+        private long samples;
 
         Run(int revision, ExtractedCircuit circuit, List<GridPoint> probes, TimeBase timeBase) {
             this.revision = revision;
@@ -95,6 +106,8 @@ public final class PreviewSession implements AutoCloseable {
             this.timeBase = timeBase;
             this.stress = new StressMonitor(circuit.ratings(),
                     HEAT_WINDOW_DIVISIONS * TimeBase.STEPS_PER_DIVISION * timeBase.timeStepS());
+            this.solver = new AdaptiveSolver(circuit.circuit().nodeCount(), circuit.circuit().components(),
+                    timeBase.timeStepS());
             for (GridPoint probe : probes) {
                 channels.add(new Channel(circuit.ammeterAt(probe).orElse(null),
                         circuit.nodeAt(probe).orElse(null)));
@@ -106,10 +119,7 @@ public final class PreviewSession implements AutoCloseable {
                 publish(0.0, 0.0, null, Optional.empty());
                 return;
             }
-            double timeStepS = timeBase.timeStepS();
-            TransientSolver solver = new TransientSolver(circuit.circuit(), timeStepS);
             double targetSpeed = Math.min(1.0, timeBase.divisionS() / MIN_DIVISION_REAL_S);
-            Solution solution = null;
             long publishedNs = System.nanoTime();
             double publishedS = 0.0;
             try {
@@ -118,11 +128,7 @@ public final class PreviewSession implements AutoCloseable {
                     double goalS = publishedS + targetSpeed * PUBLISH_PERIOD_MS / 1.0e3;
                     long deadlineNs = publishedNs + PUBLISH_PERIOD_MS * 1_000_000;
                     do {
-                        solution = solver.step();
-                        for (Channel channel : channels) {
-                            channel.record(solution);
-                        }
-                        stress.record(solver.components(), solution, timeStepS);
+                        step();
                     } while (solver.timeS() < goalS && System.nanoTime() < deadlineNs
                             && stress.destroyed().isEmpty()
                             && !Thread.currentThread().isInterrupted());
@@ -136,7 +142,7 @@ public final class PreviewSession implements AutoCloseable {
                     double simulatedS = solver.timeS() - publishedS;
                     // La simulation est au ralenti, pas la chaleur.
                     stress.hold(Math.max(0.0, elapsedS - simulatedS));
-                    publish(solver.timeS(), simulatedS / elapsedS, solution, Optional.empty());
+                    publish(solver.timeS(), simulatedS / elapsedS, result.solution(), Optional.empty());
                     if (stress.destroyed().isPresent()) {
                         return; // l'éditeur retire le composant et relance la simulation
                     }
@@ -146,9 +152,24 @@ public final class PreviewSession implements AutoCloseable {
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt(); // arrêt demandé : rien à signaler
             } catch (SingularMatrixException failure) {
-                publish(solver.timeS(), 0.0, solution, Optional.of(circuit.explain(failure)));
+                publish(solver.timeS(), 0.0, result.solution(), Optional.of(circuit.explain(failure)));
             } catch (NonConvergenceException failure) {
-                publish(solver.timeS(), 0.0, solution, Optional.of(circuit.explain(failure)));
+                publish(solver.timeS(), 0.0, result.solution(), Optional.of(circuit.explain(failure)));
+            }
+        }
+
+        /** Un pas du solveur, sans dépasser la date du prochain point d'oscilloscope. */
+        private void step() {
+            // Date calculée par un produit : les arrondis des pas ne s'accumulent pas.
+            double sampleS = (samples + 1) * timeBase.timeStepS();
+            double stepS = solver.step(sampleS - solver.timeS(), result);
+            stress.record(solver.components(), result.middle(), stepS * StepResult.MIDDLE_WEIGHT);
+            stress.record(solver.components(), result.solution(), stepS * StepResult.END_WEIGHT);
+            if (sampleS - solver.timeS() <= SAMPLE_MARGIN * timeBase.timeStepS()) {
+                samples++;
+                for (Channel channel : channels) {
+                    channel.record(result.solution());
+                }
             }
         }
 

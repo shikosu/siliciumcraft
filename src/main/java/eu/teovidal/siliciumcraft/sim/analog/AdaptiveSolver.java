@@ -54,6 +54,7 @@ public final class AdaptiveSolver {
     private List<Component> components;
     private List<VoltageSource> sources;
     private double stepS;
+    private double timeS;
     private double lastChange;
 
     /**
@@ -142,6 +143,7 @@ public final class AdaptiveSolver {
             }
 
             components = attempt.components;
+            timeS += trialS;
             lastChange = attempt.change;
             result.middle = attempt.middle;
             result.solution = attempt.end;
@@ -173,7 +175,7 @@ public final class AdaptiveSolver {
         double[] firstSlope = new double[components.size()];
 
         List<Component> next = new ArrayList<>(components);
-        Solution middle = solve(next, stageS, h, result);
+        Solution middle = solve(next, stageS, h, timeS + stageS, result);
         for (int i = 0; i < next.size(); i++) {
             if (next.get(i) instanceof ReactiveComponent start) {
                 firstSlope[i] = (start.advance(middle, stageS).state() - start.state()) / stageS;
@@ -181,7 +183,7 @@ public final class AdaptiveSolver {
             }
         }
 
-        Solution end = solve(next, stageS, h, result);
+        Solution end = solve(next, stageS, h, timeS + h, result);
         double change = 0.0;
         double error = 0.0;
         for (int i = 0; i < next.size(); i++) {
@@ -203,16 +205,16 @@ public final class AdaptiveSolver {
      * deux transistors qui se commandent l'un l'autre : au pas minimal, on suit donc le basculement
      * comme le font les capacités parasites d'un vrai montage.
      */
-    private Solution solve(List<Component> stage, double stageS, double h, StepResult result) {
+    private Solution solve(List<Component> stage, double stageS, double h, double atS, StepResult result) {
         result.attempts++;
         try {
-            return MnaSolver.solve(nodeCount, stage, sources, stageS, 0.0);
+            return MnaSolver.solve(nodeCount, stage, sources, stageS, atS);
         } catch (NonConvergenceException cycling) {
             if (h > MIN_STEP_S) {
                 throw cycling;
             }
             Solution start = result.solution == null ? MnaSolver.unpowered(nodeCount) : result.solution;
-            return MnaSolver.solveByPowerUp(nodeCount, stage, sources, stageS, 0.0, start);
+            return MnaSolver.solveByPowerUp(nodeCount, stage, sources, stageS, atS, start);
         }
     }
 
@@ -227,6 +229,11 @@ public final class AdaptiveSolver {
     /** @return les composants dans leur état courant, dans l'ordre de départ */
     public List<Component> components() {
         return Collections.unmodifiableList(components);
+    }
+
+    /** @return l'instant atteint, en secondes : c'est lui que lisent les sources variables */
+    public double timeS() {
+        return timeS;
     }
 
     /** @return la plus grande variation d'un état pendant le dernier pas, en volts ou en ampères */

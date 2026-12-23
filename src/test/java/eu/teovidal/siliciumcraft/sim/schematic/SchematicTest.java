@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -171,6 +172,30 @@ class SchematicTest {
             assertEquals(Ratings.Quantity.POWER, burn.excess().quantity());
             assertEquals(25.0, burn.excess().value(), 0.01);
             assertTrue(photo.heat().get(burn.part()) >= Ratings.DESTRUCTION);
+        }
+    }
+
+    /*
+     * 5 V → 1 mH → 1 µF : la tension du condensateur oscille entre 0 et 10 V, avec T = 2π·√(L·C) = 199 µs.
+     * Seules les résistances de 10 mΩ l'amortissent : 0,2 % par période. Euler implicite, au même pas,
+     * en perdait 10 %.
+     */
+    @Test
+    @DisplayName("Aperçu : un circuit LC oscille sans s'éteindre")
+    void previewKeepsAnOscillatorAlive() throws InterruptedException {
+        SchematicDesign design = design(List.of(part("dc_source", "V1", 0, 2),
+                part("inductor", "L1", 2, 0, Map.of("henrys", 1.0e-3)),
+                part("capacitor", "C1", 6, 0, Map.of("farads", 1.0e-6)),
+                part("ground", "GND", 8, 0), part("ground", "GND", 0, 4)), List.of(), new GridPoint(4, 0));
+        TimeBase timeBase = new TimeBase(16); // 200 µs/div
+        try (PreviewSession session = new PreviewSession()) {
+            session.start(1, CircuitExtractor.forPreview(design), design.probes(), timeBase);
+            double[] samples = await(session, s -> s.timeS() >= 10 * timeBase.divisionS())
+                    .traces().getFirst().samples();
+
+            double peak = Arrays.stream(samples, samples.length - 2 * TimeBase.STEPS_PER_DIVISION,
+                    samples.length).max().orElseThrow();
+            assertEquals(9.9, peak, 0.1);
         }
     }
 
