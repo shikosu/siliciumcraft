@@ -46,6 +46,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSession;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicValidator;
+import eu.teovidal.siliciumcraft.sim.logicsheet.ParkedSessions;
 import eu.teovidal.siliciumcraft.sim.logicsheet.PartPath;
 import eu.teovidal.siliciumcraft.sim.logicsheet.Repeat;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicWiring;
@@ -171,6 +172,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private Map<Integer, Integer> widths = Map.of();
     private CompiledLogic logic;
     private LogicSession session;
+    private final ParkedSessions parked = new ParkedSessions();
     private List<ErcIssue> issues = List.of();
     private boolean incomplete;
     private List<LogicPart> lone = List.of();
@@ -327,6 +329,9 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                 serverIssues = List.of();
                 closeConfirmed = false;
             }
+            if (session != null && design.equals(analysed)) { // seule la feuille affichée change
+                parked.park(design, analysedPath, editor.path(), new ParkedSessions.Parked(logic, session));
+            }
             analysed = design;
             analysedPath = editor.path();
             analyse();
@@ -365,8 +370,10 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         incomplete = false;
         partWarnings.clear();
         List<ErcIssue> found = new ArrayList<>();
+        Optional<ParkedSessions.Parked> left = parked.resume(editor.design(), editor.path());
         try {
-            logic = SheetCompiler.compile(editor.view(), editor.scale(), true);
+            logic = left.isPresent() ? left.get().logic()
+                    : SheetCompiler.compile(editor.view(), editor.scale(), true);
         } catch (ErcException failure) {
             found.add(failure.issue());
         }
@@ -385,18 +392,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         if (logic == null) {
             return;
         }
-        session = new LogicSession(logic);
-        for (LogicPart part : sheet.parts()) {
-            if (part.element() instanceof LogicElement.Input input) {
-                Long value = inputs.get(inputKey(part));
-                if (value != null) {
-                    session.setInput(part.ref(), input.width(), value.intValue());
-                }
-            }
-        }
-        if (!running) {
-            session.settle(EVENTS_PER_FRAME);
-        }
+        session = left.isPresent() ? left.get().session() : newSession(sheet);
         for (DesignWarning warning : NetlistChecker.check(logic.netlist())) {
             switch (warning) {
                 case DesignWarning.CombinationalLoop found2 -> found2.gates().forEach(gate ->
@@ -411,6 +407,23 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         } catch (CombinationalLoopException looped) {
             loop = true;
         }
+    }
+
+    /** Démarre la simulation de la feuille, avec les valeurs d'essai déjà données à ses entrées. */
+    private LogicSession newSession(LogicSheet sheet) {
+        LogicSession fresh = new LogicSession(logic);
+        for (LogicPart part : sheet.parts()) {
+            if (part.element() instanceof LogicElement.Input input) {
+                Long value = inputs.get(inputKey(part));
+                if (value != null) {
+                    fresh.setInput(part.ref(), input.width(), value.intValue());
+                }
+            }
+        }
+        if (!running) {
+            fresh.settle(EVENTS_PER_FRAME);
+        }
+        return fresh;
     }
 
     private Map<Integer, Integer> netWidths(LogicSheet sheet, NetMap map) {

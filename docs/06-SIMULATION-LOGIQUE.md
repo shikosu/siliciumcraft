@@ -35,6 +35,8 @@ Trois outils de vrai schéma, qui ont ramené le dessin du processeur de référ
 
 Clavier : `Ctrl+C`, `Ctrl+X`, `Ctrl+V` ; `G` ou glisser déplace en gardant les fils, `M` sans eux ; `Échap` annule. Une erreur montre la pièce fautive, même au fond d'un sous-circuit.
 
+Ouvrir une puce simule sa feuille **à part**, avec ses propres entrées d'essai. Pendant ce temps la feuille du dessus est en pause : en remontant, on retrouve l'état de ses bascules, sauf si le plan a changé.
+
 ## Simulation événementielle
 
 On ne recalcule une porte que lorsqu'une de ses entrées change.
