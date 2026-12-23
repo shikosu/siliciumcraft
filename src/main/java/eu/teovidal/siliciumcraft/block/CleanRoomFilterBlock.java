@@ -117,7 +117,7 @@ public class CleanRoomFilterBlock extends BaseEntityBlock implements GridConnect
             return Component.translatable(KEY + status.result().name().toLowerCase(Locale.ROOT));
         }
         return Component.translatable(KEY + "enclosed", CleanAir.isoClass(status.particlesPerM3()),
-                String.valueOf(Math.round(status.particlesPerM3())), status.volumeM3(), status.leaks());
+                CleanAir.readable(status.particlesPerM3()), status.volumeM3(), status.leaks());
     }
 
     @Override

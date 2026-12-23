@@ -103,11 +103,17 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int kinds = ModItems.components().size();
         for (int i = 0; i < kinds + MachineMenu.MAX_CHIP_LINES; i++) {
             if (menu.required(i) > 0) {
-                lines.add(new Line(i < kinds ? Component.literal(ModItems.components().get(i).getId().getPath())
+                lines.add(new Line(i < kinds ? kindName(ModItems.components().get(i).getId().getPath())
                         : chipName(i - kinds), menu.owned(i), menu.required(i)));
             }
         }
         return lines;
+    }
+
+    /** Les identifiants des composants sont courts et compris partout (« nmos ») ; pas celui du quartz. */
+    private static Component kindName(String kindId) {
+        return kindId.equals(PartsList.QUARTZ_KIND) ? Component.translatable("screen.siliciumcraft.logic.quartz")
+                : Component.literal(kindId);
     }
 
     private Component chipName(int index) {

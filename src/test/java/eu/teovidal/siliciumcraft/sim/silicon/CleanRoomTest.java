@@ -169,4 +169,12 @@ class CleanRoomTest {
         assertEquals(8, CleanAir.isoClass(CleanAir.evolve(CleanAir.OPEN_AIR_PER_M3, volumeM3, naked,
                 CleanAir.FILTER_FLOW_M3_PER_S, 3600)));
     }
+
+    @Test
+    @DisplayName("Concentration affichée : trois chiffres significatifs, par tranches de trois")
+    void readableConcentration() {
+        assertEquals("20 500 000", CleanAir.readable(20_549_599));
+        assertEquals("352", CleanAir.readable(352.4));
+        assertEquals("0", CleanAir.readable(0));
+    }
 }

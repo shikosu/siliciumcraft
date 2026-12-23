@@ -1,5 +1,9 @@
 package eu.teovidal.siliciumcraft.sim.silicon;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.util.Locale;
+
 /** Propreté de l'air, d'après la norme ISO 14644-1 : particules d'au moins 0,5 µm par mètre cube. */
 public final class CleanAir {
 
@@ -43,6 +47,15 @@ public final class CleanAir {
         double exact = OPEN_AIR_ISO + Math.log10(Math.max(1.0, particlesPerM3) / OPEN_AIR_PER_M3);
         // La marge évite qu'un air exactement à la limite d'une classe tombe dans la suivante.
         return (int) Math.clamp((long) Math.ceil(exact - 1.0e-9), BEST_ISO, OPEN_AIR_ISO);
+    }
+
+    /**
+     * @return la concentration à trois chiffres significatifs, par tranches de trois : « 20 500 000 ». Les
+     *         chiffres suivants changent chaque seconde et n'apprennent rien.
+     */
+    public static String readable(double particlesPerM3) {
+        long value = new BigDecimal(particlesPerM3).round(new MathContext(3)).longValue();
+        return String.format(Locale.ROOT, "%,d", value).replace(',', ' ');
     }
 
     /**
