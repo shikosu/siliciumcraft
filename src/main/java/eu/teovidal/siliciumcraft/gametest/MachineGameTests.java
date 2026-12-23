@@ -9,10 +9,12 @@ import java.util.UUID;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
+import eu.teovidal.siliciumcraft.block.MachineKind;
 import eu.teovidal.siliciumcraft.block.MachineStatus;
 import eu.teovidal.siliciumcraft.block.SolderingStationBlockEntity;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.design.DesignRef;
+import eu.teovidal.siliciumcraft.menu.MachineMenu;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
@@ -22,15 +24,23 @@ import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -38,6 +48,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /** Chaîne de fabrication des PCB : convertisseur FE → réseau, câble, machine. */
 @GameTestHolder(SiliciumCraft.MODID)
@@ -155,6 +166,29 @@ public final class MachineGameTests {
 
     private static void discardDrops(GameTestHelper helper) {
         drops(helper).forEach(ItemEntity::discard);
+    }
+
+    /** Le client reconstruit le bon menu, même ouvert par un spectateur, qui ne passe pas par le bloc. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void clientBuildsTheSameMenu(GameTestHelper helper) {
+        Inventory inventory = helper.makeMockPlayer(GameType.SPECTATOR).getInventory();
+        for (MachineKind kind : MachineKind.values()) {
+            Block block = BuiltInRegistries.BLOCK.get(
+                    ResourceLocation.fromNamespaceAndPath(SiliciumCraft.MODID, kind.getSerializedName()));
+            helper.setBlock(MACHINE, block);
+            MachineBlockEntity machine = helper.getBlockEntity(MACHINE);
+            MenuProvider provider = helper.getBlockState(MACHINE)
+                    .getMenuProvider(helper.getLevel(), helper.absolutePos(MACHINE));
+            helper.assertTrue(provider == machine, "pas de menu pour " + kind);
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                    helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+            AbstractContainerMenu server = provider.createMenu(1, inventory, inventory.player);
+            provider.writeClientSideData(server, buffer);
+            MachineMenu client = new MachineMenu(1, inventory, buffer);
+            helper.assertValueEqual(client.slots.size(), server.slots.size(), "emplacements de " + kind);
+            helper.assertValueEqual(client.kind(), kind, "machine");
+        }
+        helper.succeed();
     }
 
     /** Plan modifié entre gravure et soudure : la plaque ne lui correspond plus. */

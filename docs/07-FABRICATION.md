@@ -23,7 +23,7 @@ Il y a deux chaînes : une pour les **PCB** (ère 3 et plus) et une pour les **p
 | 3 | Scie et polisseuse | Lingot | 8 wafers polis | |
 | 4 | Photolithographie | Wafer, résine, **masques** | Wafer insolé | Une machine par tier. Elle grave aussi les masques : masques vierges + plan |
 | 5 | Station de procédé | Wafer insolé, gaz, dopants, métal | Wafer traité (une couche) | Répétée une fois par couche |
-| 6 | Testeur, découpe, mise en boîtier | Wafer fini, plan, boîtiers | Puces bonnes (DIP ou QFP), rebuts | Le rendement s'applique ici, par un tirage au sort pour chaque puce |
+| 6 | Testeur, découpe, mise en boîtier | Wafer fini, plan, boîtiers | Puces bonnes (DIP ou QFP), rebuts | Le rendement s'applique ici, par un tirage au sort pour chaque puce. Un wafer entièrement raté donne 8 rebuts, donc 1 silicium : exactement ce qu'il a coûté |
 
 ## Rendement : la contrainte qui pousse au progrès
 

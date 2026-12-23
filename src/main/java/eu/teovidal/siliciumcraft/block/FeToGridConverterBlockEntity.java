@@ -7,6 +7,7 @@ import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
 import eu.teovidal.siliciumcraft.energy.GridManager;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
+import eu.teovidal.siliciumcraft.sim.grid.PowerLimiter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -50,6 +51,7 @@ public class FeToGridConverterBlockEntity extends GridDeviceBlockEntity {
     private static final String DELIVERING_KEY = "delivering";
 
     private final FeBuffer buffer = new FeBuffer(CAPACITY_FE, MAX_RECEIVE_FE, 0, this::setChanged);
+    private final PowerLimiter limiter = new PowerLimiter(MAX_POWER_W);
     private int setpointIndex;
     private boolean delivering;
 
@@ -66,7 +68,7 @@ public class FeToGridConverterBlockEntity extends GridDeviceBlockEntity {
             return GridTerminal.OPEN;
         }
         double emfV = SETPOINTS_V[setpointIndex];
-        return new GridTerminal.Source(emfV, emfV * emfV / (4.0 * MAX_POWER_W));
+        return new GridTerminal.Source(emfV, limiter.internalOhm(emfV));
     }
 
     /** L'énergie fournie n'est prélevée dans le tampon que par le ticker. */
@@ -95,6 +97,9 @@ public class FeToGridConverterBlockEntity extends GridDeviceBlockEntity {
             // Une source plus forte peut lui imposer un courant inverse : rien n'est alors prélevé.
             double sourceW = Math.max(0.0, SETPOINTS_V[setpointIndex] * currentA());
             debtJ += sourceW * GridManager.TICK_S / FeBuffer.EFFICIENCY;
+            if (limiter.update(SETPOINTS_V[setpointIndex], currentA())) {
+                terminalChanged();
+            }
         }
         int dueFe = (int) (debtJ / FeBuffer.JOULES_PER_FE);
         int paidFe = buffer.consume(dueFe);

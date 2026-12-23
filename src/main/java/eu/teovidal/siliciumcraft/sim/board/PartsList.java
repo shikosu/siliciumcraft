@@ -96,6 +96,8 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
         /** Sous-circuits déjà comptés ; {@code null} pour ceux en cours de comptage. */
         private final Map<String, Count> known = new HashMap<>();
 
+        private final Map<String, String> fingerprints = new HashMap<>();
+
         private Counter(LogicDesign design) {
             this.design = design;
         }
@@ -151,7 +153,7 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
 
         private ChipKey keyOf(LogicPart part, String name) {
             try {
-                return new ChipKey(Fingerprint.silicon(design, name), design.silicon().get(name));
+                return new ChipKey(Fingerprint.silicon(design, name, fingerprints), design.silicon().get(name));
             } catch (IllegalArgumentException brokenHierarchy) {
                 throw refused(ErcIssue.Code.BAD_CIRCUIT, part);
             }

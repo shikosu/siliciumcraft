@@ -133,4 +133,14 @@ class SiliconTest {
         assertEquals(new GateSpecs(1_500, 0, 1, 2.0e-12, 1.0e-8, 10), Lithography.T1.scale().apply(specs));
         assertEquals(specs, GateScale.NONE.apply(specs));
     }
+
+    @Test
+    @DisplayName("Rebuts : un wafer raté rend au plus le silicium qu'il a coûté")
+    void scrapConservesMatter() {
+        for (int dies = 1; dies <= DieReport.MAX_DIES; dies++) {
+            assertEquals(ChipYield.SCRAP_PER_WAFER, ChipYield.scrap(dies, dies));
+            assertEquals(0, ChipYield.scrap(0, dies));
+        }
+        assertEquals(4, ChipYield.scrap(32, 64));
+    }
 }

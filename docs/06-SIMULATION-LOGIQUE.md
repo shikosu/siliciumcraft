@@ -12,7 +12,7 @@ L'éditeur logique est un éditeur de schéma numérique, à la Logisim ou Digit
 | Port | Entrée ou sortie du circuit, assigné plus tard à une broche du bloc |
 | Constante | 0 ou 1 |
 | Horloge | Générateur de test : sur la carte ou sur une puce, elle devient une broche d'entrée |
-| Quartz | Oscillateur soudé sur la carte, de 0,5 Hz à 200 MHz ; sur une puce, il devient une broche (D50) |
+| Quartz | Oscillateur soudé sur la carte, de 0,5 Hz à 200 MHz, 16 au plus par carte ; sur une puce, il devient une broche (D50) |
 | Sous-circuit | Un autre design du joueur, vu comme une boîte à broches |
 | Puce de silicium | Un sous-circuit gravé : plus rapide, plus sobre, et impossible à modifier (D47) |
 

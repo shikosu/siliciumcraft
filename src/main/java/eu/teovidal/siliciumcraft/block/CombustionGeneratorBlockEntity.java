@@ -5,6 +5,7 @@ import eu.teovidal.siliciumcraft.energy.GridManager;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
 import eu.teovidal.siliciumcraft.menu.CombustionGeneratorMenu;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
+import eu.teovidal.siliciumcraft.sim.grid.PowerLimiter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -61,6 +62,7 @@ public class CombustionGeneratorBlockEntity extends GridDeviceBlockEntity implem
     };
     private final IItemHandler automation = new Automation(fuel);
 
+    private final PowerLimiter limiter = new PowerLimiter(MAX_POWER_W);
     private int voltageIndex;
     /** Énergie restant dans le foyer, en joules ; négative si le dernier tick a fourni à crédit. */
     private double storedJ;
@@ -133,7 +135,7 @@ public class CombustionGeneratorBlockEntity extends GridDeviceBlockEntity implem
             return GridTerminal.OPEN;
         }
         double emfV = setpointV();
-        return new GridTerminal.Source(emfV, emfV * emfV / (4.0 * MAX_POWER_W));
+        return new GridTerminal.Source(emfV, limiter.internalOhm(emfV));
     }
 
     /** Le combustible n'est décompté que par le ticker. */
@@ -155,6 +157,9 @@ public class CombustionGeneratorBlockEntity extends GridDeviceBlockEntity implem
             // Un courant inverse, imposé par une source plus forte, ne rend pas de combustible.
             double drawnW = Math.max(IDLE_W, setpointV() * currentA());
             storedJ -= drawnW * GridManager.TICK_S;
+            if (limiter.update(setpointV(), currentA())) {
+                terminalChanged();
+            }
             markChunkUnsaved();
         }
         if (storedJ <= 0) {

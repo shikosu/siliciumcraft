@@ -16,7 +16,7 @@ Le réseau d'énergie du monde est un **circuit résistif en courant continu**, 
 | Élément | Modèle | Comportement en jeu |
 | --- | --- | --- |
 | Source (dynamo, générateur, batterie) | f.é.m. E en série avec R_int | La tension aux bornes chute quand on tire du courant |
-| Générateur à combustion | f.é.m. 12, 24 ou 48 V, R_int = E² / (4 × 800 W) | 800 W au plus ; brûle ce que brûle un four, à raison de 40 J par tick de combustion (D49) |
+| Générateur à combustion | f.é.m. 12, 24 ou 48 V, chute de 5 % à pleine puissance, puis limitation à 800 W (D54) | 800 W au plus ; brûle ce que brûle un four, à raison de 40 J par tick de combustion (D49) |
 | Câble | R = ρ·L / S | Section plus grosse = plus cher en cuivre, mais chauffe moins |
 | Charge (machine) | R_eq = U_nom² / P_nom | Sous-alimentée, elle tourne plus lentement, puisque P = U² / R |
 | Fusible, disjoncteur | Interrupteur qui s'ouvre si I > I_n | Protège le réseau |

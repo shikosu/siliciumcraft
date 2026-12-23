@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.logicsheet;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +77,15 @@ public record LogicDesign(LogicSheet sheet, List<LogicSheet> chips, List<GateMod
             }
         }
         return found;
+    }
+
+    /** @return le même plan sans les sous-circuits qui ne sont posés nulle part : des brouillons */
+    public LogicDesign placedOnly() {
+        Set<String> placed = chipsInside(sheet);
+        Map<String, Lithography> marks = new HashMap<>(silicon);
+        marks.keySet().retainAll(placed);
+        return new LogicDesign(sheet, chips.stream().filter(chip -> placed.contains(chip.name())).toList(),
+                gateModels, marks);
     }
 
     /** @return les puces de silicium et tout ce qu'elles contiennent : on ne modifie pas ce qui est gravé */

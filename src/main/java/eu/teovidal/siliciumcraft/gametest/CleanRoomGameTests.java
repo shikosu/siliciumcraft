@@ -35,18 +35,8 @@ public final class CleanRoomGameTests {
     /** Pièce de 3×3×3 à l'intérieur, filtre dans la paroi ouest, alimenté par l'extérieur. */
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 1500, skyAccess = true)
     public static void sealedRoomGetsCleanThenDirtyWhenPierced(GameTestHelper helper) {
-        for (int x = 1; x <= 5; x++) {
-            for (int y = 1; y <= 5; y++) {
-                for (int z = 1; z <= 5; z++) {
-                    boolean shell = x == 1 || x == 5 || y == 1 || y == 5 || z == 1 || z == 5;
-                    if (shell) {
-                        helper.setBlock(new BlockPos(x, y, z), z == 1 ? Blocks.GLASS : Blocks.STONE);
-                    }
-                }
-            }
-        }
-        helper.setBlock(FILTER, ModBlocks.CLEAN_ROOM_FILTER.get().defaultBlockState()
-                .setValue(CleanRoomFilterBlock.FACING, Direction.EAST));
+        buildRoom(helper);
+        placeFilter(helper, FILTER, Direction.EAST);
         helper.setBlock(SOURCE, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), Direction.SOUTH));
         helper.setBlock(new BlockPos(0, 3, 2), ModBlocks.COPPER_CABLE.get());
         helper.setBlock(new BlockPos(0, 3, 3), ModBlocks.COPPER_CABLE.get());
@@ -73,6 +63,46 @@ public final class CleanRoomGameTests {
                     helper.assertValueEqual(rooms.status(filter).result(), RoomScanner.Result.OPEN, "état");
                     helper.assertValueEqual(CleanRooms.isoClass(helper.getLevel(), helper.absolutePos(CENTER)), 9,
                             "classe après percement");
+                })
+                .thenSucceed();
+    }
+
+    private static void buildRoom(GameTestHelper helper) {
+        for (int x = 1; x <= 5; x++) {
+            for (int y = 1; y <= 5; y++) {
+                for (int z = 1; z <= 5; z++) {
+                    boolean shell = x == 1 || x == 5 || y == 1 || y == 5 || z == 1 || z == 5;
+                    if (shell) {
+                        helper.setBlock(new BlockPos(x, y, z), z == 1 ? Blocks.GLASS : Blocks.STONE);
+                    }
+                }
+            }
+        }
+    }
+
+    private static CleanRoomFilterBlockEntity placeFilter(GameTestHelper helper, BlockPos pos, Direction facing) {
+        helper.setBlock(pos, ModBlocks.CLEAN_ROOM_FILTER.get().defaultBlockState()
+                .setValue(CleanRoomFilterBlock.FACING, facing));
+        return helper.getBlockEntity(pos);
+    }
+
+    /** Boucher un filtre sur deux ne fait pas disparaître la salle, pas même un instant. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400, skyAccess = true)
+    public static void blockingOneFilterKeepsTheRoom(GameTestHelper helper) {
+        buildRoom(helper);
+        CleanRoomFilterBlockEntity first = placeFilter(helper, FILTER, Direction.EAST);
+        CleanRoomFilterBlockEntity second = placeFilter(helper, HOLE, Direction.WEST);
+        CleanRoomManager rooms = CleanRoomManager.get(helper.getLevel());
+        Runnable detected = () -> helper.assertValueEqual(rooms.status(second).result(),
+                RoomScanner.Result.ENCLOSED, "salle vue du filtre resté libre");
+        helper.startSequence()
+                .thenWaitUntil(detected)
+                .thenExecute(() -> helper.setBlock(FILTER.east(), Blocks.STONE))
+                // Plus de deux vérifications : chaque filtre a eu l'occasion de lancer la sienne.
+                .thenExecuteFor(120, detected)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(rooms.status(first).result(), RoomScanner.Result.BLOCKED, "bouché");
+                    helper.assertValueEqual(rooms.status(second).volumeM3(), 26, "volume sans la case bouchée");
                 })
                 .thenSucceed();
     }

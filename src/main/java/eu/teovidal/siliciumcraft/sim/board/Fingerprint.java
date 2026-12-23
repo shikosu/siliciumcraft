@@ -84,7 +84,12 @@ public final class Fingerprint {
 
     /** Empreinte de la puce que serait ce sous-circuit, gravé seul. */
     public static String silicon(LogicDesign design, String chipName) {
-        return silicon(design, design.chip(chipName).orElseThrow(), new HashMap<>());
+        return silicon(design, chipName, new HashMap<>());
+    }
+
+    /** @param known empreintes déjà calculées pour ce plan, complétées par cet appel */
+    static String silicon(LogicDesign design, String chipName, Map<String, String> known) {
+        return siliconOf(design, chipName, known);
     }
 
     /** @param known empreintes déjà calculées, par nom de sous-circuit ; {@code null} si en cours */

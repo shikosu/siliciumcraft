@@ -13,6 +13,7 @@ final class ScreenTexts {
     /** Machines de fabrication. */
     static final List<Text> MACHINE = List.of(
             new Text("machine.parts", "Components", "Composants"),
+            new Text("machine.more_chips", "Other chips", "Autres puces"),
             new Text("machine.status.idle", "Waiting for parts", "En attente de pièces"),
             new Text("machine.status.working", "Working", "En cours"),
             new Text("machine.status.no_power", "No power", "Pas de courant"),

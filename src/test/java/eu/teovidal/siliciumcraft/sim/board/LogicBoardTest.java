@@ -21,6 +21,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.SheetDrawing;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.silicon.DieReport;
 
 /** Tests d'une carte logique en service : broches, alimentation, sauvegarde, partage du budget. */
@@ -389,5 +390,17 @@ class LogicBoardTest {
 
     private static String fingerprint(LogicDesign design) {
         return Fingerprint.of(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
+    }
+
+    @Test
+    @DisplayName("Trop de quartz sur une carte : refusé")
+    void tooManyQuartz() {
+        List<LogicPart> parts = new ArrayList<>(COUNTER.sheet().parts());
+        for (int i = 0; i <= CompiledLogicBoard.MAX_QUARTZ; i++) {
+            parts.add(new LogicPart(new LogicElement.Clock(1_000_000, true), 200, 10 * i, Orientation.R0, "X" + i));
+        }
+        LogicDesign crowded = COUNTER.withSheet(COUNTER.sheet().withParts(parts));
+        assertEquals(Code.TOO_LARGE, assertThrows(ErcException.class,
+                () -> CompiledLogicBoard.compile(crowded)).issue().code());
     }
 }

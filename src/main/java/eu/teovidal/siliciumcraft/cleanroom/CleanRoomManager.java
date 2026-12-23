@@ -134,7 +134,17 @@ public final class CleanRoomManager {
             if (contaminated) {
                 filter.setParticlesPerM3(CleanAir.OPEN_AIR_PER_M3);
             }
-            if (room != null) {
+            if (room == null) {
+                return;
+            }
+            if (scanner.result() == RoomScanner.Result.UNLOADED) {
+                // Un chunk déchargé ne change pas : la salle reste ce qu'elle était.
+                room.nextScanTick = now + RESCAN_TICKS;
+            } else if (scanner.result() == RoomScanner.Result.BLOCKED && hasOtherFilter(room, filter)) {
+                // La case bouchée quitte la salle ; un autre filtre revérifie tout de suite le reste.
+                index.remove(scanner.start(), room);
+                room.nextScanTick = now;
+            } else {
                 dissolve(room, scanner.result(), contaminated, now);
             }
             return;
@@ -202,6 +212,12 @@ public final class CleanRoomManager {
 
     private List<CleanRoomFilterBlockEntity> filtersIn(Room room) {
         return filters.values().stream().filter(filter -> room.volume.contains(cell(filter.frontPos()))).toList();
+    }
+
+    private boolean hasOtherFilter(Room room, CleanRoomFilterBlockEntity blocked) {
+        BlockPos blockedPos = blocked.frontPos();
+        return filters.values().stream().map(CleanRoomFilterBlockEntity::frontPos)
+                .anyMatch(front -> !front.equals(blockedPos) && roomAt(front) == room);
     }
 
     private void dissolve(Room room, RoomScanner.Result reason, boolean contaminated, int now) {

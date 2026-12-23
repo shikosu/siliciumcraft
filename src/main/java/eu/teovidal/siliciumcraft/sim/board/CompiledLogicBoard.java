@@ -34,6 +34,8 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports, List<Qu
     public static final int MAX_DISCRETE_GATES = 4_096;
     /** Portes d'une carte, puces comprises : borne la mémoire et la sauvegarde. */
     public static final int MAX_GATES = 32_768;
+    /** Quartz d'une carte : chaque front les parcourt tous. */
+    public static final int MAX_QUARTZ = 16;
 
     public CompiledLogicBoard {
         ports = List.copyOf(ports);
@@ -61,6 +63,9 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports, List<Qu
      */
     static CompiledLogicBoard compile(LogicDesign design) {
         CompiledLogicBoard board = compileDie(design);
+        if (board.quartz().size() > MAX_QUARTZ) {
+            throw refused(Code.TOO_LARGE, board.quartz().size() + " > " + MAX_QUARTZ);
+        }
         int discreteGates = PartsList.of(design).discreteGates();
         if (discreteGates > MAX_DISCRETE_GATES) {
             throw refused(Code.TOO_LARGE, discreteGates + " > " + MAX_DISCRETE_GATES);
@@ -76,7 +81,8 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports, List<Qu
      * @throws ErcException comme {@link #compile}
      */
     public static CompiledLogicBoard compileDie(LogicDesign design) {
-        Netlist netlist = SheetCompiler.compile(design).netlist();
+        // Sans les brouillons : ils ne sont pas dans l'empreinte, qui sert de clé à ce résultat.
+        Netlist netlist = SheetCompiler.compile(design.placedOnly()).netlist();
         if (netlist.gates().size() > MAX_GATES) {
             throw refused(Code.TOO_LARGE, netlist.gates().size() + " > " + MAX_GATES);
         }

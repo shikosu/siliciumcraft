@@ -3,8 +3,10 @@ package eu.teovidal.siliciumcraft.sim.logicsheet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,15 +15,18 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.sim.board.CompiledLogicBoard;
 import eu.teovidal.siliciumcraft.sim.board.Fingerprint;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logic.Gate;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
+import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
 import eu.teovidal.siliciumcraft.sim.silicon.DieReport;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
@@ -55,6 +60,27 @@ class SiliconChipTest {
         assertTrue(design.chip("CNT").orElseThrow().parts().stream()
                 .noneMatch(part -> part.element() instanceof LogicElement.Clock));
         assertEquals(design, ChipLibrary.importSilicon(design, COUNTER, Lithography.T2).design());
+    }
+
+    @Test
+    @DisplayName("Brouillon jamais posé : ni importé, ni compilé, ni dans l'empreinte")
+    void ignoresDrafts() {
+        // Un fil pend entre une entrée d'un bit et une sortie de quatre : ce sous-circuit ne compile pas.
+        LogicSheet draft = new LogicSheet("BROUILLON", List.of(
+                new LogicPart(new LogicElement.Input(1), 0, 0, Orientation.R0, "A"),
+                new LogicPart(new LogicElement.Output(4), 10, 0, Orientation.R0, "Y")),
+                List.of(new WireSegment(0, 0, 10, 0)));
+        List<LogicSheet> chips = new ArrayList<>(ADDER.chips());
+        chips.add(draft);
+        LogicDesign drafted = ADDER.withChips(chips);
+
+        assertThrows(ErcException.class, () -> SheetCompiler.compile(drafted));
+        assertEquals(Fingerprint.silicon(ADDER), Fingerprint.silicon(drafted));
+        assertEquals(CompiledLogicBoard.compileDie(ADDER).netlist().gates().size(),
+                CompiledLogicBoard.compileDie(drafted).netlist().gates().size());
+        LogicDesign once = ChipLibrary.importSilicon(LogicDesign.EMPTY, drafted, Lithography.T1).design();
+        assertTrue(once.chip("BROUILLON").isEmpty());
+        assertEquals(once, ChipLibrary.importSilicon(once, drafted, Lithography.T1).design());
     }
 
     @Test

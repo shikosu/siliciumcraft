@@ -20,6 +20,12 @@ public final class ChipYield {
     /** Défauts dus aux poussières de l'air libre (ISO 9), à chaque passage au tier 1, en centièmes par cm². */
     private static final double DUST_DEFECTS = 60.0;
 
+    /**
+     * Rebuts d'un wafer entièrement raté. Il vaut un silicium (8 siliciums donnent 8 wafers), et ce nombre de
+     * rebuts en redonne un : recycler ne rapporte jamais plus que ce qu'on a mis.
+     */
+    public static final int SCRAP_PER_WAFER = 8;
+
     private ChipYield() {
         // Classe utilitaire : pas d'instance.
     }
@@ -48,6 +54,11 @@ public final class ChipYield {
      */
     public static double of(double areaCm2, int defects) {
         return Math.exp(-areaCm2 * defects * PER_CM2);
+    }
+
+    /** @return les rebuts d'un wafer de {@code dies} puces dont {@code bad} sont ratées, arrondis en dessous */
+    public static int scrap(int bad, int dies) {
+        return bad * SCRAP_PER_WAFER / dies;
     }
 
     /** @return le nombre de puces bonnes sur {@code dies}, tirées une par une */

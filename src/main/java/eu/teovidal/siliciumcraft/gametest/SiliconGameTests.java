@@ -52,8 +52,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * Four à diffusion et chaîne du silicium. Les emplacements sont préremplis, et l'avancement poussé au
@@ -360,7 +362,7 @@ public final class SiliconGameTests {
                 }).thenSucceed();
     }
 
-    /** Puces + rebuts = puces du wafer ; boîtiers consommés = puces bonnes. */
+    /** Un rebut pour huit puces ratées ; boîtiers consommés = puces bonnes. */
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)
     public static void chipTesterSortsDies(GameTestHelper helper) {
         MachineBlockEntity machine = place(helper, ModBlocks.CHIP_TESTER.get(), 24);
@@ -384,7 +386,11 @@ public final class SiliconGameTests {
                     ItemStack chips = output(machine);
                     int good = chips.getCount();
                     helper.assertTrue(good > 0 && good < 64, "puces bonnes : " + good);
-                    helper.assertValueEqual(good + in(machine, scrapSlot).getCount(), 64, "total");
+                    helper.assertValueEqual(in(machine, scrapSlot).getCount(), (64 - good) / 8, "rebuts");
+                    IItemHandler hopper = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
+                            machine.getBlockPos(), Direction.DOWN);
+                    helper.assertTrue(!hopper.extractItem(scrapSlot, 64, true).isEmpty(), "rebuts non extractibles");
+                    helper.assertTrue(hopper.extractItem(SECOND_SLOT, 1, true).isEmpty(), "plan extrait");
                     helper.assertTrue(in(machine, scrapSlot).is(ModItems.SILICON_SCRAP.get()), "rebuts");
                     helper.assertValueEqual(in(machine, THIRD_SLOT).getCount(), 64 - good, "boîtiers restants");
                     helper.assertTrue(in(machine, BOARD_SLOT).isEmpty(), "wafer gardé");

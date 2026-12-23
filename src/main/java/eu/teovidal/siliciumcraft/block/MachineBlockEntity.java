@@ -24,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.ContainerHelper;
@@ -127,7 +128,7 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return slot == outputSlot ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+            return slot >= outputSlot ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
         }
 
         @Override
@@ -352,6 +353,15 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
     @Override
     public Component getDisplayName() {
         return getBlockState().getBlock().getName();
+    }
+
+    /**
+     * Ce que le client doit savoir pour construire le même menu. Écrit ici et non dans le bloc : un
+     * spectateur ouvre le menu sans passer par {@code useWithoutItem}.
+     */
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        buffer.writeEnum(kind);
     }
 
     @Override

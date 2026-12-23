@@ -94,7 +94,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     /** Une ligne de la liste des pièces à souder. */
-    private record Line(Component name, int owned, int required) {
+    private record Line(Component name, String count, boolean missing) {
+
+        Line(Component name, int owned, int required) {
+            this(name, owned + "/" + required, owned < required);
+        }
     }
 
     /** Le serveur envoie les nombres ; les noms des puces se lisent dans le plan posé. */
@@ -106,6 +110,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 lines.add(new Line(i < kinds ? kindName(ModItems.components().get(i).getId().getPath())
                         : chipName(i - kinds), menu.owned(i), menu.required(i)));
             }
+        }
+        if (plan != null && plan.parts() != null && plan.parts().chips().size() > MachineMenu.MAX_CHIP_LINES) {
+            int hidden = plan.parts().chips().size() - MachineMenu.MAX_CHIP_LINES;
+            lines.add(new Line(Component.translatable("screen.siliciumcraft.machine.more_chips"), "+" + hidden, false));
         }
         return lines;
     }
@@ -149,12 +157,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         graphics.drawString(font, Component.translatable("screen.siliciumcraft.machine.parts"), x, y, TEXT, false);
         for (Line part : parts) {
             y += LINE_HEIGHT;
-            String count = part.owned() + "/" + part.required();
-            int countX = x + PARTS_WIDTH - 2 * MARGIN - font.width(count);
-            int lineColor = part.owned() < part.required() ? ERROR_TEXT : TEXT;
+            int countX = x + PARTS_WIDTH - 2 * MARGIN - font.width(part.count());
+            int lineColor = part.missing() ? ERROR_TEXT : TEXT;
             graphics.drawString(font, font.plainSubstrByWidth(part.name().getString(), countX - x - 2),
                     x, y, lineColor, false);
-            graphics.drawString(font, count, countX, y, lineColor, false);
+            graphics.drawString(font, part.count(), countX, y, lineColor, false);
         }
     }
 

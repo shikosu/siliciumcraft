@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.datagen;
 import java.util.concurrent.CompletableFuture;
 
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -40,7 +41,7 @@ class ModRecipeProvider extends RecipeProvider {
     private static final int MASK_BLANKS_PER_CRAFT = 2;
     private static final int DIP_PER_CRAFT = 4;
     private static final int QFP_PER_CRAFT = 2;
-    private static final int SCRAP_PER_SILICON = 8;
+    private static final int SCRAP_PER_SILICON = ChipYield.SCRAP_PER_WAFER;
     private static final int INDUCTORS_PER_CRAFT = 2;
     private static final int SWITCHES_PER_CRAFT = 2;
     private static final int LAMINATES_PER_CRAFT = 2;

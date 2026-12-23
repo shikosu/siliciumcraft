@@ -73,7 +73,8 @@ public final class ChipLibrary {
         return importSheet(target, imported, Objects.requireNonNull(tier, "tier"));
     }
 
-    private static Import importSheet(LogicDesign target, LogicDesign imported, Lithography tier) {
+    private static Import importSheet(LogicDesign target, LogicDesign source, Lithography tier) {
+        LogicDesign imported = source.placedOnly(); // un brouillon jamais posé ne fait pas partie de la puce
         LogicSheet main = imported.sheet();
         if (main.name().isBlank() || !LogicValidator.isValidName(main.name())) {
             throw failure(Code.BAD_NAME, main.name());
@@ -83,8 +84,7 @@ public final class ChipLibrary {
         }
         ChipLibrary library = new ChipLibrary(target, imported, tier);
         imported.chips().forEach(chip -> library.resolve(chip.name()));
-        LogicSheet inputsOnly = tier == null ? main
-                : main.withClocksAsInputs();
+        LogicSheet inputsOnly = tier == null ? main : main.withClocksAsInputs();
         String name = library.place(library.rewrite(inputsOnly), tier, tier != null);
         List<GateModel> models = mergeModels(target, imported);
         if (library.chips.size() > LogicLimits.MAX_CHIPS

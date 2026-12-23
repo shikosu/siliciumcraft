@@ -192,11 +192,11 @@ public final class ChipProcesses {
         // La place est prévue pour les deux extrêmes : tout bon, ou tout raté.
         return new Attempt.Run("test " + report.fingerprint() + " " + state.defects(),
                 machine.kind().durationTicks() + TEST_TICKS_PER_DIE * dies,
-                List.of(chip.copyWithCount(dies), ModItems.SILICON_SCRAP.toStack(dies)), () -> {
+                List.of(chip.copyWithCount(dies), ModItems.SILICON_SCRAP.toStack(ChipYield.SCRAP_PER_WAFER)), () -> {
                     int good = ChipYield.draw(dies, ChipYield.of(report.areaCm2(tier), state.defects()),
                             machine.random());
                     return new Attempt.Outcome(Map.of(BOARD_SLOT, 1, THIRD_SLOT, good),
-                            List.of(chip.copyWithCount(good), ModItems.SILICON_SCRAP.toStack(dies - good)));
+                            List.of(chip.copyWithCount(good), ModItems.SILICON_SCRAP.toStack(ChipYield.scrap(dies - good, dies))));
                 });
     }
 

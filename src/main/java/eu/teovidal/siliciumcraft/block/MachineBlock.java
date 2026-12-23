@@ -116,7 +116,7 @@ public class MachineBlock extends GridMachineBlock {
         // Le Menu vit sur le serveur ; le client en reçoit une copie et ouvre l'écran correspondant.
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof MachineBlockEntity machine) {
-            serverPlayer.openMenu(machine, buffer -> buffer.writeEnum(kind));
+            serverPlayer.openMenu(machine);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
