@@ -116,6 +116,27 @@ Pour que le banc puisse le piloter, le design doit exposer :
 
 La mémoire se lit sans horloge et s'écrit au front montant, comme une vraie SRAM asynchrone. Les adresses sont celles du mot : le CPU choisit lui-même l'octet ou le demi-mot.
 
+### Règles de conception
+
+Le banc refuse un plan, avec la raison, si l'une de ces règles n'est pas suivie :
+
+- **Une seule horloge.** `clk` va directement à l'entrée CLK des bascules D, et nulle part ailleurs : ni horloge divisée, ni horloge validée par une porte. Pour figer un registre, on reboucle sa sortie par un multiplexeur.
+- **Seules les bascules D mémorisent** : aucun verrou.
+- **Aucune boucle sans bascule**, mémoires comprises. En particulier, `dmem_addr`, `dmem_wdata`, `dmem_we` et `dmem_be` ne dépendent pas de `dmem_rdata` sans passer par une bascule.
+- **Reset synchrone**, maintenu pendant 4 fronts. Les registres x1 à x31 n'ont pas besoin d'être remis à zéro.
+- **Une instruction de stockage écrit une seule fois**, au plus tard dans le cycle où elle se termine (`debug_retire`). Une instruction annulée par un saut n'écrit rien.
+- **Au plus 64 cycles par instruction.**
+- Le plan doit pouvoir être gravé : portes CMOS, 208 broches au plus.
+
+L'horloge du banc est la plus rapide que permet l'analyse temporelle, avec des mémoires du même tier que la puce. Si le plan est correct, il fonctionne donc à sa f_max.
+
+### Déroulement et mesure
+
+- Les 41 programmes rv32ui, puis un **programme aléatoire** différent pour chaque puce : il attrape des fautes que rv32ui laisse passer, par exemple un `JALR` qui ne met pas le bit 0 à zéro.
+- Au premier écart, le banc donne le test, l'adresse, l'instruction, la valeur attendue et la valeur obtenue.
+- Le CPI est mesuré par famille d'instructions. Les cycles perdus après un saut pris sont comptés au saut.
+- Un processeur monocycle de 15 700 portes demande environ 6 s de calcul, sur un fil à part.
+
 ## CPU à jeu d'instructions libre (question ouverte)
 
 Un CPU au jeu d'instructions maison (façon IM-1) resterait possible, mais il ne tournerait qu'en simulation porte par porte, donc lentement. À décider plus tard.

@@ -153,7 +153,13 @@ dependencies {
 
 // Gradle doit utiliser JUnit 5 (« JUnit Platform ») pour découvrir et lancer les tests.
 test {
-    useJUnitPlatform()
+    // Les tests « slow » (certification de chaque processeur fautif depuis le début, plusieurs minutes)
+    // ne tournent qu'avec « ./gradlew test -PslowTests ».
+    useJUnitPlatform {
+        if (!project.hasProperty('slowTests')) {
+            excludeTags 'slow'
+        }
+    }
     // Affiche chaque test (réussi, ignoré, échoué) dans la console de « ./gradlew test ».
     testLogging {
         events 'passed', 'skipped', 'failed'

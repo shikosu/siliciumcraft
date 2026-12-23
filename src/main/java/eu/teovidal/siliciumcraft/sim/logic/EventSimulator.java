@@ -1,15 +1,12 @@
 package eu.teovidal.siliciumcraft.sim.logic;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
 import java.util.Set;
 
 /**
@@ -36,9 +33,17 @@ import java.util.Set;
  * même infiniment courtes.)
  *
  * <p>L'annulation est <b>paresseuse</b> : retirer un événement du milieu d'une
- * {@link PriorityQueue} coûte O(n). Il reste donc dans la file, et on l'ignore quand
+ * file à priorité coûte O(n). Il reste donc dans la file, et on l'ignore quand
  * il en sort (il compte tout de même dans le budget). Si les événements périmés
  * deviennent majoritaires, la file est purgée d'un coup : sa taille reste bornée.
+ *
+ * <h2>Budget</h2>
+ * Le budget d'un appel compte les événements, <b>et</b> les évaluations de portes au-delà de ce qu'un
+ * événement provoque d'ordinaire ({@value #FREE_EVALUATIONS_PER_EVENT} par événement, plus
+ * {@value #FREE_EVALUATIONS_PER_DATE} par date). Un petit circuit ne paie donc que ses événements ; un front
+ * d'horloge, un seul événement qui fait évaluer des milliers de bascules, paie ces bascules. Une date peut
+ * être interrompue au milieu de ses évaluations : l'appel suivant les termine avant tout autre événement,
+ * et le résultat est le même qu'avec un budget illimité.
  *
  * <h2>Éléments mémoire</h2>
  * Le retard inertiel vaut aussi pour le verrou SR : son état mémorisé est sa sortie
@@ -58,26 +63,30 @@ public final class EventSimulator {
     /** Plus grande date simulée : ~106 jours, avec la marge d'un retard maximal. */
     public static final long MAX_TIME_PS = Long.MAX_VALUE - GateSpecs.MAX_DELAY_PS;
 
+    /**
+     * Évaluations comprises dans le prix d'un événement (sans unité) : la sortance usuelle d'une porte.
+     * Une évaluation coûte plusieurs fois moins qu'un événement.
+     */
+    public static final int FREE_EVALUATIONS_PER_EVENT = 4;
+    /** Évaluations offertes à chaque date (sans unité) : un minuscule circuit démarre sans rien payer. */
+    public static final int FREE_EVALUATIONS_PER_DATE = 4;
+
     /** En dessous de ce nombre d'événements périmés, la file n'est jamais purgée. */
     private static final int MIN_STALE_EVENTS_TO_PURGE = 1_024;
 
     /**
-     * Changement à venir d'une source.
+     * Changement à venir d'une source. Un événement périmé se reconnaît à son identité ({@code ==}), pas à
+     * son contenu : deux événements égaux restent distincts.
      *
-     * @param timePs   date du changement
-     * @param sequence numéro d'ordre de création, qui départage deux dates égales
-     * @param source   indice de la source (voir {@link #sourceValues})
-     * @param value    nouvelle valeur de la source
+     * @param timePs date du changement
+     * @param source indice de la source (voir {@link #sourceValues})
+     * @param value  nouvelle valeur de la source
      */
-    private record Event(long timePs, long sequence, int source, Signal value) {
-
-        static final Comparator<Event> ORDER =
-                Comparator.comparingLong(Event::timePs).thenComparingLong(Event::sequence);
+    private record Event(long timePs, int source, Signal value) {
     }
 
     private final Netlist netlist;
-    private final PriorityQueue<Event> queue = new PriorityQueue<>(Event.ORDER);
-    private long nextSequence;
+    private final EventQueue<Event> queue = new EventQueue<>();
     private long timePs;
     /** Événements annulés encore présents dans la file. */
     private int staleEvents;
@@ -85,12 +94,24 @@ public final class EventSimulator {
     // --- Sources : tout ce qui pilote un fil -----------------------------------
     // Indices 0 … gates-1 : sorties des portes ; puis ports d'entrée ; puis constantes.
     private final Signal[] sourceValues;
-    private final Wire[] sourceWires;
+    /** Fil (nœud) piloté par chaque source. */
+    private final int[] sourceWires;
     private final Map<String, Integer> inputSources = new HashMap<>();
 
     // --- Fils (l'indice est celui du fil) ---------------------------------------
     private final Signal[] wireValues;
-    private final List<List<Integer>> wireSources;
+    private final int[][] wireSources;
+    /** Portes qui lisent chaque fil. */
+    private final int[][] wireReaders;
+    /** Date du dernier changement de valeur de chaque fil. */
+    private final long[] changedAtPs;
+
+    // --- Netlist recopiée en tableaux : aucune liste à parcourir pendant la simulation
+    private final GateType[] types;
+    private final int[][] gateInputs;
+    private final long[] delaysPs;
+    /** Tableau de travail par nombre d'entrées, pour évaluer une porte sans rien allouer. */
+    private final Signal[][] scratch = new Signal[5][];
 
     // --- Portes (l'indice est celui de la porte dans la netlist) ----------------
     /**
@@ -104,8 +125,15 @@ public final class EventSimulator {
     private final Signal[] previousClocks;
 
     // --- Travail restant pour la date en cours ----------------------------------
-    private final BitSet touchedGates = new BitSet();
+    private final GateSet touchedGates;
     private final BitSet touchedWires = new BitSet();
+
+    /** Évaluations offertes qui restent pour la date en cours. */
+    private int freeEvaluations = FREE_EVALUATIONS_PER_DATE;
+    /** Vrai si le budget s'est épuisé pendant les évaluations d'une date : à finir avant tout. */
+    private boolean evaluating;
+    /** Événements sortis de la file plus portes évaluées, depuis la création. */
+    private long workCount;
 
     // --- Statistiques -------------------------------------------------------------
     private final long[] toggleCounts;
@@ -121,18 +149,30 @@ public final class EventSimulator {
         int sourceCount = gateCount + netlist.inputs().size() + netlist.constants().size();
 
         sourceValues = new Signal[sourceCount];
-        sourceWires = new Wire[sourceCount];
+        sourceWires = new int[sourceCount];
         wireValues = new Signal[netlist.wires().size()];
-        wireSources = new ArrayList<>();
-        for (int w = 0; w < wireValues.length; w++) {
-            wireSources.add(new ArrayList<>());
-        }
+        changedAtPs = new long[wireValues.length];
         targets = filled(gateCount, Signal.X);
         previousClocks = filled(gateCount, Signal.X);
         lastLevels = filled(gateCount, Signal.X);
         pending = new Event[gateCount];
         toggleCounts = new long[gateCount];
 
+        touchedGates = new GateSet(gateCount);
+        types = new GateType[gateCount];
+        gateInputs = new int[gateCount][];
+        delaysPs = new long[gateCount];
+        for (int g = 0; g < gateCount; g++) {
+            Gate gate = gates.get(g);
+            types[g] = gate.type();
+            delaysPs[g] = gate.delayPs();
+            gateInputs[g] = gate.inputs().stream().mapToInt(wire -> netlist.node(wire).index()).toArray();
+        }
+        for (int arity = 1; arity < scratch.length; arity++) {
+            scratch[arity] = new Signal[arity];
+        }
+
+        int[] sourcesOfWire = new int[wireValues.length];
         int source = 0;
         for (Gate gate : gates) {
             connectSource(source++, gate.output(), Signal.X);
@@ -144,12 +184,29 @@ public final class EventSimulator {
         for (Constant constant : netlist.constants()) {
             connectSource(source++, constant.wire(), constant.value());
         }
+        for (int wire : sourceWires) {
+            sourcesOfWire[wire]++;
+        }
+        wireSources = new int[wireValues.length][];
+        wireReaders = new int[wireValues.length][];
+        for (int w = 0; w < wireValues.length; w++) {
+            wireSources[w] = new int[sourcesOfWire[w]];
+            wireReaders[w] = netlist.readers(netlist.wires().get(w)).stream().mapToInt(Integer::intValue)
+                    .toArray();
+        }
+        for (int s = sourceCount - 1; s >= 0; s--) {
+            wireSources[sourceWires[s]][--sourcesOfWire[sourceWires[s]]] = s;
+        }
 
         for (int w = 0; w < wireValues.length; w++) {
             wireValues[w] = resolveSources(w);
         }
-        touchedGates.set(0, gateCount); // au démarrage, toutes les portes sont à évaluer
-        touchedWires.set(0, wireValues.length);
+        touchedGates.addAll(); // au démarrage, toutes les portes sont à évaluer
+        for (int w = 0; w < wireValues.length; w++) {
+            if (wireSources[w].length > 1) {
+                touchedWires.set(w);
+            }
+        }
     }
 
     /**
@@ -193,6 +250,8 @@ public final class EventSimulator {
         }
         // Le constructeur a noté toutes les portes « à évaluer » : sans effet sur celles dont
         // les entrées n'ont pas bougé, et nécessaire si le budget s'était épuisé en pleine date.
+        // Cette réévaluation est offerte : facturée, un petit budget n'avancerait plus après une reprise.
+        freeEvaluations = gateCount;
     }
 
     /**
@@ -201,9 +260,13 @@ public final class EventSimulator {
      * @return de quoi reprendre la simulation exactement où elle en est
      */
     public SimulatorState save() {
-        List<SimulatorState.Change> changes = queue.stream()
+        if (evaluating) {
+            // Un état à moitié évalué ne se reprendrait pas à l'identique. Terminer ne change rien au
+            // résultat : le temps n'avance pas, et aucune entrée de cette date n'est encore appliquée.
+            finishCurrentDate(0, Integer.MAX_VALUE);
+        }
+        List<SimulatorState.Change> changes = queue.toList().stream()
                 .filter(event -> !isStale(event))
-                .sorted(Event.ORDER)
                 .map(event -> new SimulatorState.Change(
                         event.timePs() - timePs, event.source(), event.value()))
                 .toList();
@@ -252,7 +315,7 @@ public final class EventSimulator {
      * retard sur le temps réel (elle « rame ») au lieu de ralentir le serveur.
      *
      * @param targetPs  date à atteindre, en picosecondes
-     * @param maxEvents nombre maximal d'événements à traiter pendant cet appel
+     * @param maxEvents budget de l'appel : événements, plus évaluations en surnombre (voir la classe)
      * @return la date atteinte et l'éventuel retard
      */
     public RunResult runUntil(long targetPs, int maxEvents) {
@@ -280,6 +343,16 @@ public final class EventSimulator {
     // =========================================================================
     // Lecture
     // =========================================================================
+
+    /** @return événements sortis de la file plus portes évaluées depuis la création : le travail réel */
+    public long workCount() {
+        return workCount;
+    }
+
+    /** @return date du dernier changement de valeur de ce fil, en picosecondes ; 0 s'il n'a pas changé */
+    public long lastChangePs(Wire wire) {
+        return changedAtPs[netlist.node(wire).index()];
+    }
 
     /** @return date simulée actuelle, en picosecondes */
     public long timePs() {
@@ -314,7 +387,7 @@ public final class EventSimulator {
     public boolean isInConflict(Wire wire) {
         boolean low = false;
         boolean high = false;
-        for (int source : wireSources.get(netlist.node(wire).index())) {
+        for (int source : wireSources[netlist.node(wire).index()]) {
             low |= sourceValues[source] == Signal.LOW;
             high |= sourceValues[source] == Signal.HIGH;
         }
@@ -380,32 +453,38 @@ public final class EventSimulator {
      * événements de la date en cours appliqués. Comme un retard vaut au moins 1 ps, une
      * évaluation n'ajoute jamais d'événement à cette même date.
      *
-     * <p>Si le budget s'épuise au milieu d'une date, les portes déjà touchées restent
+     * <p>Si le budget s'épuise au milieu d'une date, les portes restant à évaluer sont
      * notées dans {@link #touchedGates} : l'appel suivant reprend sans rien perdre.
      */
     private RunResult processEvents(long targetPs, int maxEvents) {
         if (maxEvents < 1) {
             throw new IllegalArgumentException("Budget invalide (>= 1 requis) : " + maxEvents);
         }
-        int processed = 0;
+        int spent = 0;
         while (true) {
-            if (queue.isEmpty() || queue.peek().timePs() > timePs) {
-                finishCurrentDate();
-            }
             Event next = queue.peek();
-            if (next == null || next.timePs() > targetPs) {
-                return new RunResult(timePs, processed, false);
+            if (evaluating || next == null || next.timePs() > timePs) {
+                spent = finishCurrentDate(spent, maxEvents);
+                if (evaluating) {
+                    return new RunResult(timePs, spent, true);
+                }
+                next = queue.peek(); // les évaluations ont pu programmer des événements
             }
-            if (processed == maxEvents) {
-                return new RunResult(timePs, processed, true);
+            if (next == null || next.timePs() > targetPs) {
+                return new RunResult(timePs, spent, false);
+            }
+            if (spent >= maxEvents) {
+                return new RunResult(timePs, spent, true);
             }
             queue.remove();
-            processed++;
+            spent++;
+            workCount++;
             if (isStale(next)) {
                 staleEvents--; // annulé : ni le temps ni les fils ne changent
                 continue;
             }
             timePs = next.timePs();
+            freeEvaluations += FREE_EVALUATIONS_PER_EVENT;
             apply(next);
         }
     }
@@ -419,19 +498,27 @@ public final class EventSimulator {
             countToggle(source, event.value());
         }
 
-        Wire wire = sourceWires[source];
-        touchedWires.set(wire.index());
-        Signal resolved = resolveSources(wire.index());
-        if (resolved != wireValues[wire.index()]) {
-            wireValues[wire.index()] = resolved;
-            for (int reader : netlist.readers(wire)) {
-                touchedGates.set(reader);
+        int wire = sourceWires[source];
+        if (wireSources[wire].length > 1) { // un seul pilote ne peut pas se court-circuiter
+            touchedWires.set(wire);
+        }
+        Signal resolved = resolveSources(wire);
+        if (resolved != wireValues[wire]) {
+            wireValues[wire] = resolved;
+            changedAtPs[wire] = timePs;
+            for (int reader : wireReaders[wire]) {
+                touchedGates.add(reader);
             }
         }
     }
 
-    /** Tous les événements de la date sont appliqués : relève les conflits et évalue les portes. */
-    private void finishCurrentDate() {
+    /**
+     * Tous les événements de la date sont appliqués : relève les conflits et évalue les portes, tant que
+     * le budget le permet.
+     *
+     * @return le budget consommé, évaluations en surnombre comprises
+     */
+    private int finishCurrentDate(int spent, int maxEvents) {
         for (int w = touchedWires.nextSetBit(0); w >= 0; w = touchedWires.nextSetBit(w + 1)) {
             Wire wire = netlist.wires().get(w);
             if (isInConflict(wire)) {
@@ -440,10 +527,22 @@ public final class EventSimulator {
         }
         touchedWires.clear();
 
-        for (int g = touchedGates.nextSetBit(0); g >= 0; g = touchedGates.nextSetBit(g + 1)) {
+        evaluating = false;
+        for (int g = touchedGates.first(); g >= 0; g = touchedGates.first()) {
+            if (freeEvaluations > 0) {
+                freeEvaluations--;
+            } else if (spent < maxEvents) {
+                spent++;
+            } else {
+                evaluating = true;
+                return spent;
+            }
+            touchedGates.remove(g);
+            workCount++;
             updateGate(g);
         }
-        touchedGates.clear();
+        freeEvaluations = FREE_EVALUATIONS_PER_DATE;
+        return spent;
     }
 
     /** Réévalue une porte et programme sa sortie selon le modèle inertiel. */
@@ -461,35 +560,38 @@ public final class EventSimulator {
             purgeStaleEvents();
         }
         if (target != sourceValues[g]) {
-            pending[g] = schedule(timePs + netlist.gates().get(g).delayPs(), g, target);
+            pending[g] = schedule(timePs + delaysPs[g], g, target);
         }
     }
 
     /** Calcule la sortie d'une porte à partir des valeurs actuelles de ses fils d'entrée. */
     private Signal evaluate(int g) {
-        Gate gate = netlist.gates().get(g);
-        Signal[] inputs = new Signal[gate.inputs().size()];
-        for (int i = 0; i < inputs.length; i++) {
-            inputs[i] = signal(gate.inputs().get(i));
-        }
+        int[] wires = gateInputs[g];
+        Signal first = wireValues[wires[0]];
         // État mémorisé : la sortie actuelle pour le verrou SR (retard inertiel), la
         // valeur capturée (targets[g]) pour le verrou D et la bascule D.
-        return switch (gate.type()) {
-            case SR_LATCH -> GateLogic.srLatch(inputs[0], inputs[1], sourceValues[g]);
-            case D_LATCH -> GateLogic.dLatch(inputs[0], inputs[1], targets[g]);
+        return switch (types[g]) {
+            case SR_LATCH -> GateLogic.srLatch(first, wireValues[wires[1]], sourceValues[g]);
+            case D_LATCH -> GateLogic.dLatch(first, wireValues[wires[1]], targets[g]);
             case D_FLIP_FLOP -> {
                 Signal previousClock = previousClocks[g];
-                previousClocks[g] = inputs[1];
-                yield GateLogic.dFlipFlop(inputs[0], previousClock, inputs[1], targets[g]);
+                Signal clock = wireValues[wires[1]];
+                previousClocks[g] = clock;
+                yield GateLogic.dFlipFlop(first, previousClock, clock, targets[g]);
             }
-            case BUFFER, NOT, NAND, NOR, AND, OR, XOR, XNOR, TRI_STATE ->
-                    GateLogic.combinational(gate.type(), inputs);
+            case BUFFER, NOT, NAND, NOR, AND, OR, XOR, XNOR, TRI_STATE -> {
+                Signal[] inputs = scratch[wires.length];
+                for (int i = 0; i < wires.length; i++) {
+                    inputs[i] = wireValues[wires[i]];
+                }
+                yield GateLogic.combinational(types[g], inputs);
+            }
         };
     }
 
     private Event schedule(long atPs, int source, Signal value) {
-        Event event = new Event(atPs, nextSequence++, source, value);
-        queue.add(event);
+        Event event = new Event(atPs, source, value);
+        queue.add(atPs, event);
         return event;
     }
 
@@ -522,8 +624,12 @@ public final class EventSimulator {
 
     /** @return valeur du fil : résolution de toutes ses sources (Z s'il n'en a aucune) */
     private Signal resolveSources(int wireIndex) {
+        int[] sources = wireSources[wireIndex];
+        if (sources.length == 1) {
+            return sourceValues[sources[0]];
+        }
         Signal result = Signal.Z;
-        for (int source : wireSources.get(wireIndex)) {
+        for (int source : sources) {
             result = result.resolve(sourceValues[source]);
         }
         return result;
@@ -531,8 +637,7 @@ public final class EventSimulator {
 
     private void connectSource(int source, Wire wire, Signal initialValue) {
         sourceValues[source] = initialValue;
-        sourceWires[source] = wire;
-        wireSources.get(wire.index()).add(source);
+        sourceWires[source] = wire.index();
     }
 
     private static void requireState(boolean consistent) {
