@@ -87,6 +87,8 @@ final class TestFixture {
     private final List<Component> staticParts = new ArrayList<>();
     /** Limites des {@link #staticParts}, dans le même ordre. */
     private final List<Ratings> staticRatings = new ArrayList<>();
+    /** Repères des {@link #staticParts}, dans le même ordre. */
+    private final List<String> staticRefs = new ArrayList<>();
     private final List<Capacitor> capacitors = new ArrayList<>();
     private int totalSteps;
 
@@ -107,25 +109,31 @@ final class TestFixture {
                 }
                 case Resistor resistor -> staticParts.add(resistor);
                 case Diode diode -> staticParts.add(diode);
-                case VoltageSource source -> throw unsupported();
-                case CurrentSource source -> throw unsupported();
                 case Zener zener -> staticParts.add(zener);
-                case Inductor inductor -> throw unsupported();
-                case Transformer transformer -> throw unsupported();
-                case Relay relay -> throw unsupported();
-                case Triode triode -> throw unsupported();
-                case VacuumDiode diode -> throw unsupported();
+                case VoltageSource source -> throw unsupported(i);
+                case CurrentSource source -> throw unsupported(i);
+                case Inductor inductor -> throw unsupported(i);
+                case Transformer transformer -> throw unsupported(i);
+                // Ni relais ni tubes dans une puce : le banc n'invente que des portes à transistors.
+                case Relay relay -> throw notATransistor(i);
+                case Triode triode -> throw notATransistor(i);
+                case VacuumDiode diode -> throw notATransistor(i);
             }
             if (staticRatings.size() < staticParts.size()) {
                 staticRatings.add(gate.ratings().get(i));
+                staticRefs.add(gate.refs().get(i));
             }
         }
         // Charge normalisée : la sortie pilote une entrée de la même porte.
         capacitors.add(new Capacitor(gate.output(), Node.GROUND, inputLoadF()));
     }
 
-    private static RejectedException unsupported() {
-        return new RejectedException(InventionReport.Reason.UNSUPPORTED_COMPONENT);
+    private RejectedException unsupported(int index) {
+        return new RejectedException(InventionReport.Reason.UNSUPPORTED_COMPONENT, gate.refs().get(index));
+    }
+
+    private RejectedException notATransistor(int index) {
+        return new RejectedException(InventionReport.Reason.TRANSISTORS_REQUIRED, gate.refs().get(index));
     }
 
     private void addInputCapacitance(Node node) {
@@ -181,7 +189,8 @@ final class TestFixture {
                 Ratings.Excess excess = staticRatings.get(i).worst(stress);
                 String unit = excess.quantity().unit();
                 throw new RejectedException(InventionReport.Reason.COMPONENT_BURNT,
-                        Double.toString(excess.value()), Double.toString(excess.limit()), unit);
+                        Double.toString(excess.value()), Double.toString(excess.limit()), unit,
+                        staticRefs.get(i));
             }
         }
     }

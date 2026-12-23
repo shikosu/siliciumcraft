@@ -40,7 +40,7 @@ public sealed interface InventionReport {
 
     /** Causes de refus, et valeurs qui les accompagnent. */
     enum Reason {
-        /** Composant que le banc ne sait pas tester (source, bobine). */
+        /** Composant que le banc ne sait pas tester (source, bobine, transformateur) : son repère. */
         UNSUPPORTED_COMPONENT,
         /** Une partie du circuit n'est reliée à rien. */
         FLOATING_PART,
@@ -71,7 +71,9 @@ public sealed interface InventionReport {
         SETUP_TOO_LONG,
         /** L'essai demande trop de pas de calcul. */
         TRIAL_TOO_LONG,
-        /** Un composant dépasse ses limites et grille pendant l'essai : valeur, limite, unité. */
-        COMPONENT_BURNT
+        /** Un composant dépasse ses limites et grille pendant l'essai : valeur, limite, unité, repère. */
+        COMPONENT_BURNT,
+        /** Relais ou tube : le banc n'accepte que des transistors. Son repère. */
+        TRANSISTORS_REQUIRED
     }
 }

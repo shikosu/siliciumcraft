@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.client.screen;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,6 +56,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     // ---- Disposition, en pixels d'interface ------------------------------------------
     private static final int PALETTE_WIDTH = 46;
     private static final int CELL_WIDTH = 22;
+    /** En dessous, les symboles de la palette sont illisibles : elle défile. */
+    private static final int MIN_CELL_HEIGHT = 18;
     /** Ordonnée du premier paramètre, sous le titre (deux lignes au plus) et le repère. */
     private static final int FIELDS_TOP = TOP + 36;
 
@@ -91,6 +94,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private List<ErcIssue> issues = List.of();
 
     private String placeKind = "";
+    /** Première rangée visible de la palette. */
+    private int paletteScroll;
     /** Aucun composant n'est retiré avant cette heure. */
     private long burnsFromMs;
     /** Composants en train de brûler : déjà retirés du schéma, encore visibles un instant. */
@@ -386,6 +391,9 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                 EditBox box = new EditBox(font, x, y + 10, PROPERTIES_WIDTH - 8, 12,
                         Component.translatable("param.siliciumcraft." + param.key()));
                 String initial = InventionReportScreen.quantity(part.value(param), "").strip();
+                if (param.unit().isEmpty()) { // une proportion s'écrit « 0.5 », pas « 500m »
+                    initial = BigDecimal.valueOf(part.value(param)).stripTrailingZeros().toPlainString();
+                }
                 box.setValue(initial);
                 box.moveCursorToStart(false);
                 fields.add(new ValueField(param, box, initial));
@@ -444,17 +452,41 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         return true;
     }
 
+    private static int paletteRows() {
+        return (ComponentCatalog.all().size() + 1) / 2;
+    }
+
     private int cellHeight() {
-        int rows = (ComponentCatalog.all().size() + 1) / 2;
-        return Math.min(CELL_WIDTH, (height - TOP - STATUS) / rows);
+        return Math.clamp((height - TOP - STATUS) / paletteRows(), MIN_CELL_HEIGHT, CELL_WIDTH);
+    }
+
+    private int visibleRows() {
+        return Math.min(paletteRows(), (height - TOP - STATUS) / cellHeight());
+    }
+
+    /** @return la première rangée affichée, ramenée dans les bornes après un redimensionnement */
+    private int firstRow() {
+        return Math.clamp(paletteScroll, 0, paletteRows() - visibleRows());
     }
 
     private int paletteIndex(double mouseX, double mouseY) {
-        if (mouseX < 1 || mouseX >= 1 + 2 * CELL_WIDTH || mouseY < TOP) {
+        if (mouseX < 1 || mouseX >= 1 + 2 * CELL_WIDTH || mouseY < TOP
+                || mouseY >= TOP + visibleRows() * cellHeight()) {
             return -1;
         }
-        int index = (int) ((mouseY - TOP) / cellHeight()) * 2 + (int) ((mouseX - 1) / CELL_WIDTH);
+        int row = firstRow() + (int) ((mouseY - TOP) / cellHeight());
+        int index = row * 2 + (int) ((mouseX - 1) / CELL_WIDTH);
         return index < ComponentCatalog.all().size() ? index : -1;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX < PALETTE_WIDTH && mouseY >= TOP && mouseY < height - STATUS) {
+            paletteScroll = Math.clamp(firstRow() - (int) Math.signum(scrollY), 0,
+                    paletteRows() - visibleRows());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
@@ -661,7 +693,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         String value = "";
         if (!kind.params().isEmpty() && kind.params().getFirst() != ComponentCatalog.CLOSED) {
             ParamSpec main = kind.params().stream()
-                    .filter(p -> p.key().equals("frequency") || p.key().equals("period"))
+                    .filter(p -> p.key().equals("frequency") || p.key().equals("period")
+                            || p.key().equals("secondary_volts"))
                     .findFirst().orElse(kind.params().getFirst());
             value = InventionReportScreen.quantity(part.value(main), main.unit()).replace(" ", "");
         }
@@ -722,9 +755,11 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         List<ComponentKind> kinds = ComponentCatalog.all();
         int cell = cellHeight();
         double s = guiScale();
-        for (int i = 0; i < kinds.size(); i++) {
+        int first = firstRow() * 2;
+        int end = Math.min(kinds.size(), first + visibleRows() * 2);
+        for (int i = first; i < end; i++) {
             int x = 1 + i % 2 * CELL_WIDTH;
-            int y = TOP + i / 2 * cell;
+            int y = TOP + (i - first) / 2 * cell;
             boolean active = tool == Tool.PLACE && kinds.get(i).id().equals(placeKind);
             graphics.fill(x, y + 1, x + CELL_WIDTH - 1, y + cell, active ? 0xFF5A5130 : SHEET);
             if (active) {
@@ -732,7 +767,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
             }
         }
         painter.draw(() -> {
-            for (int i = 0; i < kinds.size(); i++) {
+            for (int i = first; i < end; i++) {
                 String id = kinds.get(i).id();
                 Part icon = kinds.get(i).create(
                         id.equals("input") ? "A" : id.equals("output") ? "Y" : "");
@@ -741,11 +776,18 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                         (cell - 3) * s / (box.maxY() - box.minY()));
                 step = Math.min(step, 6 * s);
                 double centerX = (1 + i % 2 * CELL_WIDTH + (CELL_WIDTH - 1) / 2.0) * s;
-                double centerY = (TOP + i / 2 * cell + (cell + 1) / 2.0) * s;
+                double centerY = (TOP + (i - first) / 2 * cell + (cell + 1) / 2.0) * s;
                 painter.symbol(icon, centerX - (box.minX() + box.maxX()) / 2 * step,
                         centerY - (box.minY() + box.maxY()) / 2 * step, step, SYMBOL);
             }
         });
+        // Barre de défilement, entre la palette et la feuille.
+        if (visibleRows() < paletteRows()) {
+            int track = visibleRows() * cell;
+            int top = TOP + track * firstRow() / paletteRows();
+            graphics.fill(PALETTE_WIDTH - 1, top, PALETTE_WIDTH, top + track * visibleRows() / paletteRows(),
+                    SELECTION);
+        }
     }
 
     private void drawProperties(GuiGraphics graphics) {
@@ -786,7 +828,9 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         addRating(lines, "P", ratings.powerW(), "W");
         addRating(lines, "I", ratings.currentA(), "A");
         addRating(lines, "U", ratings.voltageV(), "V");
-        addRating(lines, shownPart.kind().endsWith("mos") ? "|V_GS|" : "V_EB", ratings.controlV(), "V");
+        String control = shownPart.kind().endsWith("mos") ? "|V_GS|"
+                : shownPart.kind().equals("triode") ? "−V_GK" : "V_EB";
+        addRating(lines, control, ratings.controlV(), "V");
         if (lines.isEmpty()) {
             return;
         }

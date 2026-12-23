@@ -99,7 +99,8 @@ public final class DesignValidator {
             try {
                 // Construit le composant à vide : seul son modèle sait si les valeurs vont ensemble.
                 List<Node> pins = new ArrayList<>();
-                for (int i = 1; i <= kind.pins().size(); i++) {
+                int nodes = kind.pins().size() + kind.model().internalNodes();
+                for (int i = 1; i <= nodes; i++) {
                     pins.add(new Node(i));
                 }
                 kind.model().build(part, pins);

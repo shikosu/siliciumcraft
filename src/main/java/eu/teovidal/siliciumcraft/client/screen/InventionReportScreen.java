@@ -117,7 +117,7 @@ public class InventionReportScreen extends Screen {
         if (refusal.reason() == InventionReport.Reason.COMPONENT_BURNT) {
             String unit = values.get(2);
             return new Object[] {quantity(Double.parseDouble(values.get(0)), unit),
-                    quantity(Double.parseDouble(values.get(1)), unit)};
+                    quantity(Double.parseDouble(values.get(1)), unit), values.get(3)};
         }
         char separator = java.text.DecimalFormatSymbols.getInstance(locale()).getDecimalSeparator();
         return values.stream().map(value -> DECIMAL.matcher(value).matches()

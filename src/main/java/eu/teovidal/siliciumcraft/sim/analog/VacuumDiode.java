@@ -11,8 +11,8 @@ import java.util.Objects;
  *   I_s = 6,8·10⁻⁴ · V^1,5      (0 si V ≤ 0)          g = 1,5 · 6,8·10⁻⁴ · √V
  * </pre>
  *
- * <p>Le filament ne chauffe ni ne refroidit encore : {@code heat} garde sa valeur de construction
- * (voir {@link EvolvingComponent}).
+ * <p>Le filament chauffe et refroidit avec une constante de temps de 10 s (voir {@code Filament}) :
+ * une diode froide ne conduit pas.
  *
  * @param anode   anode (plaque)
  * @param cathode cathode
@@ -82,16 +82,18 @@ public record VacuumDiode(Node anode, Node cathode, double heat, double heaterV,
         return new Stress(v * currentA, currentA, Math.max(0.0, -v), 0.0);
     }
 
-    // ---- Évolution : le filament ne chauffe pas encore -------------------------
+    // ---- Évolution : la température de la cathode -------------------------------
 
     @Override
     public VacuumDiode begin() {
         return this;
     }
 
+    /** La température suit son exponentielle avant chaque étape : aucun saut entre deux pas. */
     @Override
     public VacuumDiode drift(double durationS) {
-        return this;
+        double next = Filament.drift(heat, heaterV, durationS);
+        return next == heat ? this : new VacuumDiode(anode, cathode, next, heaterV, plateV);
     }
 
     @Override
@@ -111,7 +113,7 @@ public record VacuumDiode(Node anode, Node cathode, double heat, double heaterV,
 
     @Override
     public double change(EvolvingComponent start) {
-        return 0.0;
+        return Filament.change(heat, heaterV, ((VacuumDiode) start).heat);
     }
 
     @Override

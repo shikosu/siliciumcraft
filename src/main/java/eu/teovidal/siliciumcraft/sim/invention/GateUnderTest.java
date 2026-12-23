@@ -19,9 +19,10 @@ import eu.teovidal.siliciumcraft.sim.analog.Ratings;
  * @param output  broche de sortie
  * @param supply  broche VCC
  * @param ratings limites de chaque composant du circuit, dans le même ordre
+ * @param refs    repère du composant du schéma à l'origine de chacun, pour désigner la pièce d'un refus
  */
 public record GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Node supply,
-                            List<Ratings> ratings) {
+                            List<Ratings> ratings, List<String> refs) {
 
     /** Nombre maximal d'entrées d'une porte (docs/05). */
     public static final int MAX_INPUTS = 4;
@@ -32,8 +33,9 @@ public record GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Nod
         Objects.requireNonNull(supply, "supply");
         inputs = List.copyOf(inputs);
         ratings = List.copyOf(ratings);
-        if (ratings.size() != circuit.components().size()) {
-            throw new IllegalArgumentException("Il faut des limites pour chaque composant");
+        refs = List.copyOf(refs);
+        if (ratings.size() != circuit.components().size() || refs.size() != ratings.size()) {
+            throw new IllegalArgumentException("Il faut des limites et un repère pour chaque composant");
         }
         if (inputs.isEmpty() || inputs.size() > MAX_INPUTS) {
             throw new IllegalArgumentException(
@@ -46,6 +48,13 @@ public record GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Nod
             throw new IllegalArgumentException(
                     "Deux broches sont reliées entre elles, ou une broche est reliée à la masse");
         }
+    }
+
+    /** Circuit sans schéma : les composants n'ont pas de repère. */
+    public GateUnderTest(Circuit circuit, List<Node> inputs, Node output, Node supply,
+                         List<Ratings> ratings) {
+        this(circuit, inputs, output, supply, ratings,
+                Collections.nCopies(circuit.components().size(), ""));
     }
 
     /** Circuit dont les composants sont indestructibles. */

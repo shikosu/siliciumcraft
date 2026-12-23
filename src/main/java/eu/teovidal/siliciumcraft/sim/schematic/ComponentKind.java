@@ -62,9 +62,27 @@ public record ComponentKind(String id, String refPrefix, Role role, List<Pin> pi
         /** Pour les broches : c'est l'extracteur qui les alimente. */
         SimModel NONE = (part, pins) -> List.of();
 
+        /** @return le nombre de nœuds propres au modèle, que l'extracteur ajoute après ceux des broches */
+        default int internalNodes() {
+            return 0;
+        }
+
+        /**
+         * Limites d'un des composants construits. En général, ce sont celles du type, portées par le
+         * premier ; un modèle à plusieurs éléments qui chauffent les répartit autrement.
+         *
+         * @param element    rang dans la liste rendue par {@link #build}
+         * @param part       composant posé
+         * @param kindLimits limites du type
+         */
+        default Ratings limitsOf(int element, Part part, Ratings kindLimits) {
+            return element == 0 ? kindLimits : Ratings.NONE;
+        }
+
         /**
          * @param part composant posé, avec ses valeurs
-         * @param pins nœud de chaque broche, dans l'ordre de {@link ComponentKind#pins}
+         * @param pins nœud de chaque broche, dans l'ordre de {@link ComponentKind#pins}, puis les nœuds
+         *             {@link #internalNodes internes}
          * @throws IllegalArgumentException si les valeurs ne vont pas ensemble
          */
         List<Component> build(Part part, List<Node> pins);

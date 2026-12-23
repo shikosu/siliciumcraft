@@ -17,8 +17,8 @@ import java.util.Objects;
  * limite le courant d'anode selon l'échauffement du filament (voir {@code Filament}). Les capacités
  * entre électrodes ne sont pas comprises : ce sont des {@link Capacitor} à part.
  *
- * <p>Le filament ne chauffe ni ne refroidit encore : {@code heat} garde sa valeur de construction
- * (voir {@link EvolvingComponent}).
+ * <p>Le filament chauffe et refroidit avec une constante de temps de 10 s (voir {@code Filament}) :
+ * une triode froide ne conduit pas, ni par l'anode ni par la grille.
  *
  * @param anode   anode
  * @param grid    grille de commande
@@ -109,9 +109,14 @@ public record Triode(Node anode, Node grid, Node cathode, double heat, double he
         system.stampCurrentSource(anode, cathode,
                 tangent.currentA() - tangent.gpS() * plateV - tangent.gmS() * gridV);
 
-        double gridS = gridConductanceS(gridV);
-        system.stampConductance(grid, cathode, gridS + Junction.GMIN_S);
-        system.stampCurrentSource(grid, cathode, gridCurrentA(gridV) - gridS * gridV);
+        Filament.Anode gridTangent = gridAt(gridV);
+        system.stampConductance(grid, cathode, gridTangent.gmS() + Junction.GMIN_S);
+        system.stampCurrentSource(grid, cathode, gridTangent.currentA() - gridTangent.gmS() * gridV);
+    }
+
+    /** @return le courant de grille à cet échauffement, et sa pente ({@code gmS}) */
+    private Filament.Anode gridAt(double egV) {
+        return Filament.limit(gridCurrentA(egV), gridConductanceS(egV), 0.0, heat, EMISSION_A);
     }
 
     private double plateVoltageV(Solution solution) {
@@ -141,20 +146,22 @@ public record Triode(Node anode, Node grid, Node cathode, double heat, double he
         double epV = plateVoltageV(solution);
         double egV = gridVoltageV(solution);
         double currentA = anodeAt(epV, egV).currentA();
-        return new Stress(epV * currentA + egV * gridCurrentA(egV), currentA, Math.abs(epV),
+        return new Stress(epV * currentA + egV * gridAt(egV).currentA(), currentA, Math.abs(epV),
                 Math.max(0.0, -egV));
     }
 
-    // ---- Évolution : le filament ne chauffe pas encore -------------------------
+    // ---- Évolution : la température de la cathode -------------------------------
 
     @Override
     public Triode begin() {
         return this;
     }
 
+    /** La température suit son exponentielle avant chaque étape : aucun saut entre deux pas. */
     @Override
     public Triode drift(double durationS) {
-        return this;
+        double next = Filament.drift(heat, heaterV, durationS);
+        return next == heat ? this : new Triode(anode, grid, cathode, next, heaterV, plateV, gridV);
     }
 
     @Override
@@ -174,7 +181,7 @@ public record Triode(Node anode, Node grid, Node cathode, double heat, double he
 
     @Override
     public double change(EvolvingComponent start) {
-        return 0.0;
+        return Filament.change(heat, heaterV, ((Triode) start).heat);
     }
 
     @Override
