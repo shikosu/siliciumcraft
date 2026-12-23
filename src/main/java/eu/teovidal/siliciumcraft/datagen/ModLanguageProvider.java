@@ -98,6 +98,7 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.TERMINAL.get().getDescriptionId(), "Serial Terminal", "Terminal série");
         ComputerTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         CertificationTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
+        RecipeBookTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         ModAdvancements.steps().forEach(step -> {
             text(step.titleKey(), step.englishTitle(), step.frenchTitle());
             text(step.descriptionKey(), step.english(), step.french());

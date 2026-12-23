@@ -71,7 +71,7 @@ public class InventionReportScreen extends Screen {
     }
 
     /** @return la locale de la langue choisie dans le jeu, pour le séparateur décimal */
-    static Locale locale() {
+    public static Locale locale() {
         String code = Minecraft.getInstance().getLanguageManager().getSelected();
         return Locale.forLanguageTag(code.replace('_', '-'));
     }

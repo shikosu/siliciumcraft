@@ -84,5 +84,6 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 - [x] Relais (électroaimant, contacts, rebonds), cartes à relais, contacteur de puissance
 - [x] Tubes à vide (diode, triode), 250 V sur la carte, transformateur
 - [x] Bobineuse, pompe à vide, zener, LED, potentiomètre, buzzer
+- [x] Recettes des machines dans JEI (D85)
 
 Ce sont les ères les plus simples à simuler, mais les moins critiques pour valider le concept.

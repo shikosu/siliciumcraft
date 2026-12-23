@@ -3,9 +3,7 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
-import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
-import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
-import net.minecraft.world.item.ItemStack;
+import eu.teovidal.siliciumcraft.fabrication.MacroSamples;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -20,11 +18,6 @@ public final class ModCreativeTabs {
 
     /** Clé de traduction du titre de l'onglet. */
     public static final String MAIN_TITLE_KEY = "itemGroup.siliciumcraft.main";
-
-    /** Portes du processeur du plan créatif : 10 ns, 20 ns et 50 pJ, comme une bonne NAND discrète. */
-    private static final long CREATIVE_GATE_PS = 10_000;
-    private static final long CREATIVE_REGISTER_PS = 20_000;
-    private static final long CREATIVE_GATE_AJ = 50_000_000;
 
     public static final Supplier<CreativeModeTab> MAIN = CREATIVE_TABS.register("main",
             () -> CreativeModeTab.builder()
@@ -121,21 +114,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CERTIFICATION_BENCH);
                         output.accept(ModItems.PROGRAM_TAPE);
                         output.accept(ModItems.MACRO_PLAN);
-                        // Plans déjà écrits, pour le mode créatif : un processeur aux portes de 10 ns.
-                        output.accept(macroPlan(MacroSpec.memory(MacroKind.RAM)));
-                        output.accept(macroPlan(MacroSpec.memory(MacroKind.ROM)));
-                        output.accept(macroPlan(MacroSpec.cpu(CREATIVE_GATE_PS, CREATIVE_REGISTER_PS,
-                                CREATIVE_GATE_AJ)));
-                        output.accept(macroPlan(MacroSpec.fixed(MacroKind.REGULATOR)));
-                        output.accept(macroPlan(MacroSpec.fixed(MacroKind.OP_AMP)));
+                        // Plans déjà écrits, pour le mode créatif.
+                        MacroSamples.all().forEach(spec -> output.accept(MacroSamples.plan(spec)));
                     })
                     .build());
-
-    private static ItemStack macroPlan(MacroSpec macro) {
-        ItemStack plan = ModItems.MACRO_PLAN.toStack();
-        plan.set(ModDataComponents.MACRO, macro);
-        return plan;
-    }
 
     private ModCreativeTabs() {
         // Classe utilitaire : pas d'instance.

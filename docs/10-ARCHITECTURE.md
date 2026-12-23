@@ -54,7 +54,8 @@ eu.teovidal.siliciumcraft
 │   ├── DesignRef                 nom + empreinte (pour masques, plaques, wafers)
 │   └── SiliconCodecs             MaskSet, WaferState, SiliconChip
 ├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
-├── fabrication/                  MachineProcess : ce que fait chaque machine
+├── fabrication/                  MachineProcess : ce que fait chaque machine ; MachineRecipes : le
+│                                 catalogue de leurs recettes, calculé en les faisant tourner
 ├── certification/                registre des processeurs certifiés (SavedData), fil de calcul des essais
 ├── cleanroom/                    CleanRoomManager, détection des pièces et état de l'air
 ├── energy/                       GridNetwork, pont FE (IEnergyStorage)
@@ -63,7 +64,8 @@ eu.teovidal.siliciumcraft
 ├── menu/                         AbstractContainerMenu des machines
 ├── client/                       ⚠ chargé côté client seulement
 │   ├── screen/                   écrans des machines, ElectronicEditorScreen, LogicEditorScreen
-│   └── render/                   BlockEntityRenderers
+│   ├── render/                   BlockEntityRenderers
+│   └── jei/                      greffon JEI ; aucune autre classe ne doit importer ce paquetage (D85)
 └── datagen/                      recettes, modèles, traductions, loot tables
 ```
 

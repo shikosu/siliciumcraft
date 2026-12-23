@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.client.screen;
 import eu.teovidal.siliciumcraft.menu.CombustionGeneratorMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -21,6 +22,8 @@ public class CombustionGeneratorScreen extends AbstractContainerScreen<Combustio
     private static final int BAR_Y = 34;
     private static final int BAR_WIDTH = 100;
     private static final int BAR_HEIGHT = 8;
+    /** Barre de combustible, depuis le coin de la fenêtre. */
+    public static final Rect2i FUEL_BAR = new Rect2i(BAR_X, BAR_Y, BAR_WIDTH, BAR_HEIGHT);
     private static final int OUTPUT_Y = 52;
 
     public CombustionGeneratorScreen(CombustionGeneratorMenu menu, Inventory inventory, Component title) {

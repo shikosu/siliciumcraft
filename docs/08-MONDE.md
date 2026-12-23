@@ -70,6 +70,7 @@ Le châssis a **6 emplacements libres**, et accepte au plus une carte de chaque 
 ## Interaction avec les autres mods
 
 - **Énergie** : par le pont FE (`03-ENERGIE.md`).
+- **JEI** (facultatif, D85) : une page par machine, avec les quantités, la durée, la tension et la puissance ; le montage des cartes ; une page d'aide pour les plans, la fiche d'invention, la bande et le wafer. Un clic sur la barre de progression d'une machine ouvre ses recettes.
 - **Contrôle de machines** : hors du périmètre actuel (question ouverte). Une carte E/S pourrait plus tard exposer une capability pour piloter Create ou CC:Tweaked.
 
 ## Implémentation (pistes)

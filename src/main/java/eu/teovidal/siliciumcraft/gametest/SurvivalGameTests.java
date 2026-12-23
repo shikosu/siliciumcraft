@@ -2,30 +2,24 @@ package eu.teovidal.siliciumcraft.gametest;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import javax.annotation.Nullable;
-
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.MachineKind;
-import eu.teovidal.siliciumcraft.fabrication.Attempt;
-import eu.teovidal.siliciumcraft.fabrication.Die;
-import eu.teovidal.siliciumcraft.fabrication.MachineView;
-import eu.teovidal.siliciumcraft.fabrication.Plan;
+import eu.teovidal.siliciumcraft.fabrication.MachineRecipe;
+import eu.teovidal.siliciumcraft.fabrication.MachineRecipes;
 import eu.teovidal.siliciumcraft.registry.ModItems;
-import eu.teovidal.siliciumcraft.design.BlobRef;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.ItemLike;
@@ -44,63 +38,30 @@ public final class SurvivalGameTests {
     /**
      * Une opération de machine.
      *
-     * @param uses  tout ce qu'il faut avoir, machine comprise
+     * @param uses  tout ce qu'il faut avoir, machine comprise ; pour chaque besoin, les items au choix
      * @param makes ce qui en sort
      */
-    private record Operation(Set<Item> uses, Set<Item> makes) {
+    private record Operation(List<Set<Item>> uses, Set<Item> makes) {
+
+        boolean isPossible(Set<Item> known) {
+            return uses.stream().allMatch(choices -> choices.stream().anyMatch(known::contains));
+        }
     }
+
+    /** Machines dont les étapes s'enchaînent par les données d'un wafer, que l'item seul ne montre pas. */
+    private static final Set<MachineKind> CHIP_MACHINES = EnumSet.of(MachineKind.CONTACT_ALIGNER,
+            MachineKind.WAFER_STEPPER, MachineKind.EXCIMER_SCANNER, MachineKind.PROCESS_STATION,
+            MachineKind.CHIP_TESTER, MachineKind.ROM_BURNER);
 
     private SurvivalGameTests() {
     }
 
-    /** Fait tourner le vrai procédé de la machine avec ces piles ; {@code null} laisse un emplacement vide. */
-    private static Operation run(MachineKind kind, ItemStack... stacks) {
-        MachineView view = new MachineView() {
-            @Override
-            public MachineKind kind() {
-                return kind;
-            }
-
-            @Override
-            public ItemStack stack(int slot) {
-                return slot < stacks.length && stacks[slot] != null ? stacks[slot] : ItemStack.EMPTY;
-            }
-
-            @Override
-            @Nullable
-            public Plan plan() {
-                return null;
-            }
-
-            @Override
-            @Nullable
-            public Die die() {
-                return null;
-            }
-
-            @Override
-            public boolean isStored(BlobRef file) {
-                return false;
-            }
-
-            @Override
-            public int isoClass() {
-                return 9;
-            }
-
-            @Override
-            public RandomGenerator random() {
-                return RandomGenerator.getDefault();
-            }
-        };
-        if (!(kind.process().attempt(view) instanceof Attempt.Run work)) {
-            throw new IllegalStateException(kind + " refuse " + Arrays.toString(stacks));
-        }
-        Set<Item> uses = Arrays.stream(stacks).filter(stack -> stack != null).map(ItemStack::getItem)
-                .collect(Collectors.toCollection(HashSet::new));
-        uses.add(machine(kind));
-        return new Operation(uses, work.outcome().get().results().stream().map(ItemStack::getItem)
-                .collect(Collectors.toSet()));
+    private static Operation operation(MachineRecipe recipe) {
+        List<Set<Item>> uses = recipe.inputs().stream().filter(input -> !input.isEmpty())
+                .map(input -> input.choices().stream().map(ItemStack::getItem).collect(Collectors.toSet()))
+                .collect(Collectors.toCollection(ArrayList::new));
+        uses.add(Set.of(machine(recipe.kind())));
+        return new Operation(uses, recipe.results().stream().map(ItemStack::getItem).collect(Collectors.toSet()));
     }
 
     private static Item machine(MachineKind kind) {
@@ -108,58 +69,17 @@ public final class SurvivalGameTests {
                 kind.getSerializedName()));
     }
 
-    /** Opération qui demande un plan : ses vraies étapes sont dans {@link SiliconChainGameTests}. */
+    /** Opération résumée : ses vraies étapes sont dans {@link SiliconChainGameTests}. */
     private static Operation planned(MachineKind kind, List<ItemLike> uses, ItemLike... makes) {
         return new Operation(Stream.concat(uses.stream().map(ItemLike::asItem), Stream.of(machine(kind)))
-                .collect(Collectors.toSet()),
+                .map(Set::of).toList(),
                 Arrays.stream(makes).map(ItemLike::asItem).collect(Collectors.toSet()));
     }
 
-    private static ItemStack stack(ItemLike item) {
-        return new ItemStack(item, 16);
-    }
-
     private static List<Operation> operations() {
-        ItemStack wire = stack(ModItems.COPPER_WIRE);
-        ItemStack silicon = stack(ModItems.RAW_SILICON);
-        ItemStack n = stack(Items.BONE_MEAL);
-        ItemStack p = stack(Items.CLAY_BALL);
-        ItemStack glass = stack(Items.GLASS_PANE);
-        MachineKind furnace = MachineKind.DIFFUSION_FURNACE;
-        List<Operation> all = new ArrayList<>(List.of(
-                run(MachineKind.WIRE_DRAWER, stack(Items.COPPER_INGOT)),
-                run(MachineKind.WIRE_DRAWER, stack(Items.COPPER_INGOT), stack(Items.PAPER)),
-                run(MachineKind.COIL_WINDER, stack(Items.IRON_NUGGET), wire),
-                run(MachineKind.COIL_WINDER, stack(Items.IRON_INGOT), wire, stack(Items.GOLD_NUGGET)),
-                run(MachineKind.COIL_WINDER, stack(Items.IRON_INGOT), wire),
-                run(MachineKind.VACUUM_PUMP, stack(Items.GLASS_BOTTLE), null, stack(Items.IRON_NUGGET),
-                        stack(Items.CHARCOAL), wire),
-                run(MachineKind.VACUUM_PUMP, stack(Items.GLASS_BOTTLE), stack(ModItems.TUBE_GRID),
-                        stack(Items.IRON_NUGGET), stack(Items.CHARCOAL), wire),
-                run(MachineKind.ARC_FURNACE, stack(Items.QUARTZ), stack(Items.COAL)),
-                run(furnace, n, p, n, silicon, wire), run(furnace, p, n, p, silicon, wire),
-                run(MachineKind.CRYSTAL_PULLER, silicon, p),
-                run(MachineKind.CRYSTAL_PULLER, stack(ModItems.SILICON_INGOT)),
-                run(MachineKind.WAFER_SAW, stack(ModItems.SILICON_INGOT)),
-                run(MachineKind.LAMINATING_PRESS, stack(ModItems.LAMINATE), stack(Items.COPPER_INGOT))));
-        // Les autres empilements : toutes les combinaisons de couches que le four accepte.
-        List<ItemStack> layers = Arrays.asList(null, n, p, glass, stack(Items.GLOWSTONE_DUST));
-        for (ItemStack top : layers) {
-            for (ItemStack middle : layers) {
-                for (ItemStack bottom : layers) {
-                    try {
-                        all.add(run(furnace, top, middle, bottom, silicon, wire));
-                    } catch (IllegalStateException unknownStack) {
-                        // Cet empilement ne donne rien.
-                    }
-                }
-            }
-        }
-        all.add(planned(MachineKind.ETCHING_STATION,
-                List.of(ModItems.COPPER_CLAD, ModItems.SCHEMATIC_PLAN), ModItems.ETCHED_BOARD));
-        all.add(planned(MachineKind.CNC_DRILL, List.of(ModItems.ETCHED_BOARD), ModItems.DRILLED_BOARD));
-        all.add(planned(MachineKind.SOLDERING_STATION,
-                List.of(ModItems.DRILLED_BOARD, ModItems.SCHEMATIC_PLAN, ModItems.RESISTOR), ModItems.PCB));
+        List<Operation> all = MachineRecipes.all().stream()
+                .filter(recipe -> !CHIP_MACHINES.contains(recipe.kind())).map(SurvivalGameTests::operation)
+                .collect(Collectors.toCollection(ArrayList::new));
         all.add(planned(MachineKind.CONTACT_ALIGNER,
                 List.of(ModItems.MASK_BLANK, ModItems.MACRO_PLAN), ModItems.MASK_SET));
         // Un plan de puce tout fait reste vierge tant qu'aucune porte n'est inventée : il faut des transistors.
@@ -188,7 +108,7 @@ public final class SurvivalGameTests {
                     found.add(recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem());
                 }
             }
-            operations.stream().filter(operation -> known.containsAll(operation.uses()))
+            operations.stream().filter(operation -> operation.isPossible(known))
                     .forEach(operation -> found.addAll(operation.makes()));
             found.removeIf(item -> known.contains(item) || forbidden.contains(item) || !isOurs(item));
             if (found.isEmpty()) {

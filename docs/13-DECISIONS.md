@@ -90,6 +90,7 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D82 | 2026-12-23 | **Les entrées d'une carte consomment** : leur puissance est prise au réseau par la carte. Sur une carte trop lente, **la chaleur ralentit avec le circuit** | Une bobine pilotée par la redstone avait une énergie gratuite. Chauffer en temps réel a été essayé puis retiré : un simple appel de courant de condensateur grillait une résistance saine |
 | D83 | 2026-12-23 | **Les machines à puces demandent un transistor** (NPN ou NMOS) au lieu de redstone | `02` interdit les sauts d'ère par craft, et elles se fabriquaient avec du fer et du cuivre dès la première heure |
 | D84 | 2026-12-23 | **Un entonnoir ne donne qu'un emplacement à chaque matière** d'une machine | Un entonnoir de fil prenait toutes les places, et la machine attendait pour toujours la matière suivante |
+| D85 | 2026-12-23 | **JEI** (licence MIT) comme livre de recettes, en dépendance **facultative** : on compile avec son API seule, et le mod se lance sans lui. Les fiches des machines se calculent : le vrai procédé tourne dans une machine fictive, et on note ce qu'il consomme et ce qu'il rend. Font exception la gravure, le perçage, la soudure et le test d'une puce du joueur, qui dépendent de son plan. Le bouton « + » range les ingrédients, mais jamais un plan ni des masques | Les recettes de machine sont du code Java : JEI ne peut pas les deviner, et une copie écrite à la main finirait par mentir. JEI ne sait pas quel plan choisir, et graver le mauvais gâcherait des matières |
 
 ## Questions ouvertes
 
@@ -98,7 +99,7 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | Q05 | **CPU à jeu d'instructions libre** en plus de RV32I ? | Oui (lent) · Non | `09-CPU-RV32I.md` |
 | Q08 | **Licence** et plateformes de publication | MIT · LGPL · GPL ; Modrinth, CurseForge | `README.md` |
 | Q09 | **Graphismes** : seul ou avec un collaborateur ? | — | — |
-| Q10 | **Compatibilité** : JEI ou EMI ; interaction avec Create, CC:Tweaked ? | — | `08-MONDE.md` |
+| Q10 | **Compatibilité** : interaction avec Create, CC:Tweaked ? | — | `08-MONDE.md` |
 
 ## Modèle d'entrée
 

@@ -37,6 +37,19 @@ On part du **MDK officiel NeoForge 1.21.1 avec ModDevGradle**, le **JDK 21** et 
 
 8. Copier `CLAUDE.md`, `README.md` et `docs/` à la racine du dépôt, puis faire le premier commit.
 
+## JEI
+
+`runClient` et `runServer` chargent **JEI** (Just Enough Items) sans rien installer : Gradle le télécharge (`localRuntime` dans `build.gradle`, version dans `gradle.properties`). Notre jar ne le contient pas. Dans une installation normale, le joueur ajoute lui-même JEI **19.51 ou plus récent** pour 1.21.1, avec les bibliothèques que JEI réclame (Mezz Config pour la version 19.76). Sur un serveur, JEI doit aussi être installé côté serveur pour que le bouton « + » marche.
+
+Pour vérifier que le mod se passe de JEI, ranger ces lignes dans un fichier `sans-jei.gradle`, puis lancer `./gradlew -I sans-jei.gradle runGameTestServer` :
+
+```groovy
+allprojects { afterEvaluate {
+    configurations.localRuntime.exclude group: 'mezz.jei'
+    configurations.localRuntime.exclude group: 'net.mezzdev.config'
+} }
+```
+
 ## Java pour un développeur C#
 
 | C# | Java | Remarque |

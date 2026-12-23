@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.client.screen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 
 import javax.annotation.Nullable;
@@ -17,6 +18,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
@@ -41,6 +43,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private static final int BAR_Y = 27;
     private static final int BAR_WIDTH = 58;
     private static final int BAR_HEIGHT = 8;
+    /** Barre de progression, depuis le coin de la fenêtre. */
+    public static final Rect2i PROGRESS_BAR = new Rect2i(BAR_X, BAR_Y, BAR_WIDTH, BAR_HEIGHT);
     private static final int STATUS_Y = 45;
     private static final int MARGIN = 6;
     private static final int LINE_HEIGHT = 10;
@@ -82,11 +86,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, BAR_BACKGROUND);
         int filled = Math.round(Math.min(1.0F, menu.progress()) * (BAR_WIDTH - 2));
         graphics.fill(x + 1, y + 1, x + 1 + filled, y + BAR_HEIGHT - 1, BAR_FILL);
+        partsPanel().ifPresent(area ->
+                panel(graphics, area.getX(), area.getY(), area.getWidth(), area.getHeight()));
+    }
+
+    /** @return le volet des pièces à souder, à droite de la fenêtre ; vide quand il n'est pas affiché */
+    public Optional<Rect2i> partsPanel() {
         int lines = lines().size();
-        if (lines > 0) {
-            panel(graphics, leftPos + imageWidth + PARTS_GAP, topPos, PARTS_WIDTH,
-                    (lines + 1) * LINE_HEIGHT + 2 * MARGIN);
-        }
+        return lines == 0 ? Optional.empty()
+                : Optional.of(new Rect2i(leftPos + imageWidth + PARTS_GAP, topPos, PARTS_WIDTH,
+                        (lines + 1) * LINE_HEIGHT + 2 * MARGIN));
     }
 
     private static void panel(GuiGraphics graphics, int x, int y, int width, int height) {
