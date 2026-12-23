@@ -65,17 +65,13 @@ public final class InventionBench {
         } catch (RejectedException rejected) {
             return rejected.report();
         } catch (SingularMatrixException noSolution) {
-            return new InventionReport.Rejected(Reason.NO_SOLUTION, switch (noSolution.kind()) {
-                case FLOATING_NODES -> "Une partie du circuit n'est reliée à rien : cherchez une"
-                        + " broche en l'air.";
-                case VOLTAGE_SOURCE_LOOP -> "Court-circuit : une broche est reliée directement à"
-                        + " une autre ou à la masse.";
-                case NUMERICAL -> "Les valeurs des composants sont trop éloignées les unes des"
-                        + " autres pour être calculées.";
-            });
+            return new InventionReport.Rejected(switch (noSolution.kind()) {
+                case FLOATING_NODES -> Reason.FLOATING_PART;
+                case VOLTAGE_SOURCE_LOOP -> Reason.SHORT_CIRCUIT;
+                case NUMERICAL -> Reason.BAD_SCALE;
+            }, List.of());
         } catch (NonConvergenceException notConverged) {
-            return new InventionReport.Rejected(Reason.NOT_CONVERGED,
-                    "La simulation ne converge pas : le circuit est peut-être instable.");
+            return new InventionReport.Rejected(Reason.NOT_CONVERGED, List.of());
         }
     }
 
@@ -88,7 +84,7 @@ public final class InventionBench {
         }
         TruthTable table = measureTruthTable();
         GateType type = table.recognize().orElseThrow(() -> new RejectedException(
-                Reason.UNKNOWN_FUNCTION, "Aucune porte connue n'a cette table de vérité : " + table));
+                Reason.UNKNOWN_FUNCTION, table.toString()));
 
         // NM = niveau garanti en sortie, comparé au niveau encore compris en entrée.
         double noiseMarginLowV = highestLowInput(table) - family.maxOutputLowV();
@@ -106,9 +102,8 @@ public final class InventionBench {
     }
 
     static RejectedException noNoiseMargin(double lowV, double highV) {
-        return new RejectedException(Reason.NO_NOISE_MARGIN, String.format("Marge de bruit insuffisante :"
-                + " NM_L = %.2f V, NM_H = %.2f V. Une porte doit régénérer ses niveaux : ajoutez par"
-                + " exemple deux inverseurs en sortie.", lowV, highV));
+        return new RejectedException(Reason.NO_NOISE_MARGIN,
+                RejectedException.volts(lowV), RejectedException.volts(highV));
     }
 
     /** @return la durée en picosecondes, au moins 1 */
@@ -134,10 +129,10 @@ public final class InventionBench {
             } else if (family.isHigh(pulledUpV) && family.isLow(pulledDownV)) {
                 highImpedance |= 1 << row;
             } else if (!(family.isLow(pulledUpV) && family.isLow(pulledDownV))) {
-                throw new RejectedException(Reason.INVALID_LEVEL, String.format(
-                        "Entrées %s : la sortie vaut %.2f V. En %s, il faut moins de %.2f V ou plus de %.2f V.",
-                        shape.rowName(row), pulledDownV, family.name(),
-                        family.maxOutputLowV(), family.minOutputHighV()));
+                throw new RejectedException(Reason.INVALID_LEVEL, shape.rowName(row),
+                        RejectedException.volts(pulledDownV), family.name(),
+                        RejectedException.volts(family.maxOutputLowV()),
+                        RejectedException.volts(family.minOutputHighV()));
             }
         }
         return new TruthTable(inputCount, ones, highImpedance);
@@ -249,8 +244,7 @@ public final class InventionBench {
             }
         }
         if (good == 0) {
-            throw new RejectedException(Reason.NO_FAN_OUT,
-                    "La sortie est trop faible pour piloter une seule entrée de la même porte.");
+            throw new RejectedException(Reason.NO_FAN_OUT);
         }
         return good;
     }
@@ -301,8 +295,7 @@ public final class InventionBench {
                 Response response = fixture.settle(fixture.measure(from), to);
                 double endV = response.end().outputV();
                 if (!(table.isHigh(to) ? family.isHigh(endV) : family.isLow(endV))) {
-                    throw new RejectedException(Reason.TOO_SLOW, "La sortie n'est pas stable une"
-                            + " seconde après un changement d'entrée.");
+                    throw new RejectedException(Reason.TOO_SLOW);
                 }
                 worstDelayS = Math.max(worstDelayS, response.crossingS());
                 switchings.add(response);

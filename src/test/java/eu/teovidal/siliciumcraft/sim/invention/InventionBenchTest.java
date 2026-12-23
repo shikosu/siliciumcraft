@@ -268,8 +268,9 @@ class InventionBenchTest {
                 board.vcc, List.of(quarterWatt, smallDiode, smallDiode)), LogicFamily.TTL_5V);
 
         assertRejected(Reason.COMPONENT_BURNT, report);
-        assertTrue(report.toString().contains("1,7") || report.toString().contains("1,8")
-                || report.toString().contains("1.7") || report.toString().contains("1.8"), report.toString());
+        List<String> values = ((Rejected) report).values();
+        assertEquals(1.75, Double.parseDouble(values.get(0)), 0.1, report.toString());
+        assertEquals(List.of("0.25", "W"), values.subList(1, 3));
     }
 
     // ---- Circuits instables ------------------------------------------------
@@ -290,7 +291,7 @@ class InventionBenchTest {
         ring(beside, beside.inputs.get(0));
         Node inverted = beside.not(beside.inputs.get(0));
 
-        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> assertRejected(Reason.TOO_SLOW,
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> assertRejected(Reason.OSCILLATES,
                 beside.test(inverted, LogicFamily.CMOS_5V)));
     }
 
@@ -332,7 +333,7 @@ class InventionBenchTest {
 
         // Grille interne en l'air : le circuit n'a pas de solution.
         Board floating = new Board(1);
-        assertRejected(Reason.NO_SOLUTION,
+        assertRejected(Reason.FLOATING_PART,
                 floating.test(floating.not(floating.circuit.addNode()), LogicFamily.CMOS_5V));
 
         Board powered = new Board(1);

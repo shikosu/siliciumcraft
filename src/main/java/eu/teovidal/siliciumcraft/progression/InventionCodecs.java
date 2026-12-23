@@ -26,7 +26,8 @@ import net.minecraft.network.codec.StreamCodec;
 public final class InventionCodecs {
 
     private static final int MAX_FAMILY_LENGTH = 16;
-    private static final int MAX_MESSAGE_LENGTH = 1024;
+    private static final int MAX_VALUE_LENGTH = 1024;
+    private static final int MAX_VALUES = 8;
 
     // ---- Disque ---------------------------------------------------------
 
@@ -100,7 +101,8 @@ public final class InventionCodecs {
 
     private static final StreamCodec<ByteBuf, InventionReport.Rejected> REJECTED_STREAM = StreamCodec.composite(
             CheckedCodecs.enumStream(InventionReport.Reason.class), InventionReport.Rejected::reason,
-            ByteBufCodecs.stringUtf8(MAX_MESSAGE_LENGTH), InventionReport.Rejected::message,
+            ByteBufCodecs.stringUtf8(MAX_VALUE_LENGTH).apply(ByteBufCodecs.list(MAX_VALUES)),
+            InventionReport.Rejected::values,
             InventionReport.Rejected::new);
 
     /** Un booléen (accepté ou refusé), puis le cas correspondant. */

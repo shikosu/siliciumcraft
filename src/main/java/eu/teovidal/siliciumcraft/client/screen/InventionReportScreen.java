@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import javax.annotation.Nullable;
 
@@ -37,6 +38,8 @@ public class InventionReportScreen extends Screen {
     private final String designName;
     private final List<ErcIssue> issues;
     private final Optional<InventionReport> report;
+    private static final Pattern DECIMAL = Pattern.compile("-?\\d+\\.\\d+");
+
     /** Lignes de la fiche : intitulé et valeur, ou texte libre (valeur {@code null}). */
     private final List<Line> lines = new ArrayList<>();
     private Component verdict;
@@ -98,8 +101,7 @@ public class InventionReportScreen extends Screen {
                 case InventionReport.Rejected refusal -> {
                     verdict = Component.translatable("screen.siliciumcraft.report.rejected");
                     text(Component.translatable("bench.siliciumcraft."
-                            + refusal.reason().name().toLowerCase(Locale.ROOT)));
-                    text(Component.literal(refusal.message()));
+                            + refusal.reason().name().toLowerCase(Locale.ROOT), arguments(refusal)));
                     issues.forEach(issue -> text(issueText(issue)));
                 }
             }
@@ -107,6 +109,19 @@ public class InventionReportScreen extends Screen {
         cardHeight = Math.min(height - 36, 40 + lines.size() * ROW + PADDING);
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width / 2 - 50, (height + cardHeight - 24) / 2 + 4, 100, 20).build());
+    }
+
+    /** @return les valeurs du refus, écrites comme dans la langue du jeu */
+    private static Object[] arguments(InventionReport.Rejected refusal) {
+        List<String> values = refusal.values();
+        if (refusal.reason() == InventionReport.Reason.COMPONENT_BURNT) {
+            String unit = values.get(2);
+            return new Object[] {quantity(Double.parseDouble(values.get(0)), unit),
+                    quantity(Double.parseDouble(values.get(1)), unit)};
+        }
+        char separator = java.text.DecimalFormatSymbols.getInstance(locale()).getDecimalSeparator();
+        return values.stream().map(value -> DECIMAL.matcher(value).matches()
+                ? value.replace('.', separator) : value).toArray();
     }
 
     private void accept(InventionReport.Accepted result) {

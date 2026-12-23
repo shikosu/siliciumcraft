@@ -186,16 +186,14 @@ final class MemoryBench {
         for (Phase phase : phases) {
             fixture.requireSurvival(phase.end());
             if (!family.isLow(phase.outputV()) && !family.isHigh(phase.outputV())) {
-                throw new RejectedException(Reason.INVALID_LEVEL, String.format(
-                        "Pendant la séquence, la sortie vaut %.2f V. En %s, il faut moins de %.2f V ou"
-                                + " plus de %.2f V.", phase.outputV(), family.name(),
-                        family.maxOutputLowV(), family.minOutputHighV()));
+                throw new RejectedException(Reason.INVALID_LEVEL_IN_SEQUENCE,
+                        RejectedException.volts(phase.outputV()), family.name(),
+                        RejectedException.volts(family.maxOutputLowV()),
+                        RejectedException.volts(family.minOutputHighV()));
             }
         }
         Hypothesis memory = Hypothesis.ALL.stream().filter(h -> matches(h, phases)).findFirst()
-                .orElseThrow(() -> new RejectedException(Reason.UNKNOWN_FUNCTION,
-                        "Ce circuit a une mémoire, mais ce n'est ni un verrou SR actif à 1, ni un"
-                                + " verrou D, ni une bascule D sur front montant."));
+                .orElseThrow(() -> new RejectedException(Reason.UNKNOWN_MEMORY));
 
         requireStatic(phases);
         double noiseMarginLowV = highestLowInput(memory) - family.maxOutputLowV();
@@ -222,9 +220,7 @@ final class MemoryBench {
             double heldV = fixture.respond(phase.end(), phase.row(), fixture.nominalLevels(),
                     OutputLoad.NONE, fixture.leakageS()).end().outputV();
             if (!(high ? family.isHigh(heldV) : family.isLow(heldV))) {
-                throw new RejectedException(Reason.UNKNOWN_FUNCTION, "La mémoire s'efface toute seule :"
-                        + " son état n'est qu'une charge dans un condensateur. Rebouclez la sortie pour"
-                        + " qu'il s'entretienne.");
+                throw new RejectedException(Reason.FORGETFUL_MEMORY);
             }
         }
     }
@@ -343,8 +339,7 @@ final class MemoryBench {
             tooShortS = enoughS;
             enoughS *= SETUP_GROWTH;
             if (enoughS > TestFixture.SETTLE_S) {
-                throw new RejectedException(Reason.TOO_SLOW,
-                        "D doit rester stable plus d'une seconde avant l'horloge.");
+                throw new RejectedException(Reason.SETUP_TOO_LONG);
             }
         }
         // Une picoseconde suffit parfois : inutile de chercher plus court.

@@ -102,9 +102,9 @@ final class TestFixture {
                 }
                 case Resistor resistor -> staticParts.add(resistor);
                 case Diode diode -> staticParts.add(diode);
-                case VoltageSource source -> throw unsupported("une source de tension");
-                case CurrentSource source -> throw unsupported("une source de courant");
-                case Inductor inductor -> throw unsupported("une bobine");
+                case VoltageSource source -> throw unsupported();
+                case CurrentSource source -> throw unsupported();
+                case Inductor inductor -> throw unsupported();
             }
             if (staticRatings.size() < staticParts.size()) {
                 staticRatings.add(gate.ratings().get(i));
@@ -114,10 +114,8 @@ final class TestFixture {
         capacitors.add(new Capacitor(gate.output(), Node.GROUND, inputLoadF()));
     }
 
-    private static RejectedException unsupported(String what) {
-        return new RejectedException(InventionReport.Reason.UNSUPPORTED_COMPONENT,
-                "Le circuit contient " + what + " : le banc fournit déjà l'alimentation et les"
-                        + " signaux, et ne teste que résistances, condensateurs, diodes et transistors.");
+    private static RejectedException unsupported() {
+        return new RejectedException(InventionReport.Reason.UNSUPPORTED_COMPONENT);
     }
 
     private void addInputCapacitance(Node node) {
@@ -172,9 +170,8 @@ final class TestFixture {
             if (staticRatings.get(i).isDestroyedBy(stress)) {
                 Ratings.Excess excess = staticRatings.get(i).worst(stress);
                 String unit = excess.quantity().unit();
-                throw new RejectedException(InventionReport.Reason.COMPONENT_BURNT, String.format(
-                        "Un composant grille : %.3g %s, pour %.3g %s au plus.",
-                        excess.value(), unit, excess.limit(), unit));
+                throw new RejectedException(InventionReport.Reason.COMPONENT_BURNT,
+                        Double.toString(excess.value()), Double.toString(excess.limit()), unit);
             }
         }
     }
@@ -233,11 +230,10 @@ final class TestFixture {
             throw new CancellationException("Essai interrompu");
         }
         if (responseSteps >= MAX_RESPONSE_STEPS) {
-            throw new UnstableException("Le circuit oscille : ses tensions ne se stabilisent jamais.");
+            throw new UnstableException();
         }
         if (++totalSteps > MAX_TOTAL_STEPS) {
-            throw new RejectedException(InventionReport.Reason.TOO_SLOW,
-                    "L'essai est trop long : le circuit met trop de temps à se stabiliser.");
+            throw new RejectedException(InventionReport.Reason.TRIAL_TOO_LONG);
         }
     }
 

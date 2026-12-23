@@ -337,23 +337,52 @@ class ModLanguageProvider extends LanguageProvider {
     private void addReason(InventionReport.Reason reason) {
         String key = "bench.siliciumcraft." + reason.name().toLowerCase(Locale.ROOT);
         switch (reason) {
-            case UNSUPPORTED_COMPONENT -> text(key, "The bench cannot test one of these components",
-                    "Le banc ne sait pas tester l'un de ces composants");
-            case NO_SOLUTION -> text(key, "No solution: floating part or short circuit",
-                    "Pas de solution : partie en l'air ou court-circuit");
+            case UNSUPPORTED_COMPONENT -> text(key,
+                    "The bench already provides power and signals: it only tests resistors, capacitors, diodes"
+                            + " and transistors",
+                    "Le banc fournit déjà l'alimentation et les signaux : il ne teste que résistances,"
+                            + " condensateurs, diodes et transistors");
+            case FLOATING_PART -> text(key, "Part of the circuit is not connected to anything: look for a"
+                    + " floating pin", "Une partie du circuit n'est reliée à rien : cherchez une broche en l'air");
+            case SHORT_CIRCUIT -> text(key, "Short circuit: a pin is wired directly to another one, or to ground",
+                    "Court-circuit : une broche est reliée directement à une autre ou à la masse");
+            case BAD_SCALE -> text(key, "The component values are too far apart to be computed",
+                    "Les valeurs des composants sont trop éloignées les unes des autres pour être calculées");
             case NOT_CONVERGED -> text(key, "The simulation does not converge: the circuit may be unstable",
                     "La simulation ne converge pas : le circuit est peut-être instable");
-            case INVALID_LEVEL -> text(key, "An output level is neither a valid 0 nor a valid 1",
-                    "Une sortie n'est ni un 0 ni un 1 valable pour la famille");
-            case UNKNOWN_FUNCTION -> text(key, "No known gate has this truth table",
-                    "Aucune porte connue n'a cette table de vérité");
-            case NO_NOISE_MARGIN -> text(key, "Not enough noise margin", "Marge de bruit insuffisante");
+            case INVALID_LEVEL -> text(key,
+                    "Inputs %1$s: the output is at %2$s V. In %3$s, it must be below %4$s V or above %5$s V",
+                    "Entrées %1$s : la sortie vaut %2$s V. En %3$s, il faut moins de %4$s V ou plus de %5$s V");
+            case INVALID_LEVEL_IN_SEQUENCE -> text(key,
+                    "During the sequence, the output is at %1$s V. In %2$s, it must be below %3$s V or above %4$s V",
+                    "Pendant la séquence, la sortie vaut %1$s V. En %2$s, il faut moins de %3$s V ou plus de"
+                            + " %4$s V");
+            case UNKNOWN_FUNCTION -> text(key, "No known gate has this truth table: %1$s",
+                    "Aucune porte connue n'a cette table de vérité : %1$s");
+            case UNKNOWN_MEMORY -> text(key, "This circuit has a memory, but it is neither an active-high SR"
+                            + " latch, nor a D latch, nor a rising-edge D flip-flop",
+                    "Ce circuit a une mémoire, mais ce n'est ni un verrou SR actif à 1, ni un verrou D, ni une"
+                            + " bascule D sur front montant");
+            case FORGETFUL_MEMORY -> text(key, "The memory fades: its state is only the charge of a capacitor."
+                            + " Feed the output back so that it sustains itself",
+                    "La mémoire s'efface toute seule : son état n'est qu'une charge dans un condensateur."
+                            + " Rebouclez la sortie pour qu'il s'entretienne");
+            case NO_NOISE_MARGIN -> text(key, "Not enough noise margin: NM_L = %1$s V, NM_H = %2$s V. A gate must"
+                            + " restore its levels: for example, add two inverters at the output",
+                    "Marge de bruit insuffisante : NM_L = %1$s V, NM_H = %2$s V. Une porte doit régénérer ses"
+                            + " niveaux : ajoutez par exemple deux inverseurs en sortie");
             case NO_FAN_OUT -> text(key, "The output cannot even drive one input of the same gate",
                     "La sortie ne peut pas piloter une seule entrée de la même porte");
-            case TOO_SLOW -> text(key, "The output does not settle in time",
-                    "La sortie ne se stabilise pas à temps");
-            case COMPONENT_BURNT -> text(key, "A component exceeds its ratings and burns",
-                    "Un composant dépasse ses limites et grille");
+            case OSCILLATES -> text(key, "The circuit oscillates: its voltages never settle",
+                    "Le circuit oscille : ses tensions ne se stabilisent jamais");
+            case TOO_SLOW -> text(key, "The output is still moving one second after an input change",
+                    "La sortie n'est pas stable une seconde après un changement d'entrée");
+            case SETUP_TOO_LONG -> text(key, "D must be stable for more than one second before the clock",
+                    "D doit rester stable plus d'une seconde avant l'horloge");
+            case TRIAL_TOO_LONG -> text(key, "The trial takes too long: the circuit is too slow to settle",
+                    "L'essai est trop long : le circuit met trop de temps à se stabiliser");
+            case COMPONENT_BURNT -> text(key, "A component burns: %1$s, for %2$s at most",
+                    "Un composant grille : %1$s, pour %2$s au plus");
         }
     }
 

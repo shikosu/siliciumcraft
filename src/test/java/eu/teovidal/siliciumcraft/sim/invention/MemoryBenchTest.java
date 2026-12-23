@@ -153,11 +153,11 @@ class MemoryBenchTest {
         Node notQ = activeLow.circuit.addNode();
         Node q = activeLow.nand(List.of(activeLow.inputs.get(0), notQ));
         feedBack(activeLow, activeLow.nand(List.of(activeLow.inputs.get(1), q)), notQ);
-        assertUnknown(activeLow.test(q, LogicFamily.CMOS_5V));
+        assertRejected(Reason.UNKNOWN_MEMORY, activeLow.test(q, LogicFamily.CMOS_5V));
 
         Board falling = new Board(2);
         Node output = flipFlop(falling, falling.inputs.get(0), falling.not(falling.inputs.get(1)));
-        assertUnknown(falling.test(output, LogicFamily.CMOS_5V));
+        assertRejected(Reason.UNKNOWN_MEMORY, falling.test(output, LogicFamily.CMOS_5V));
     }
 
     /** Porte de transmission : relie x et y quand {@code on} = 1 et {@code off} = 0. */
@@ -176,7 +176,8 @@ class MemoryBenchTest {
             transmissionGate(board, board.inputs.get(0), stored, enable, board.not(enable));
             board.circuit.add(new Capacitor(stored, Node.GROUND, farads));
 
-            assertUnknown(board.test(board.not(board.not(stored)), LogicFamily.CMOS_5V));
+            assertRejected(Reason.FORGETFUL_MEMORY,
+                    board.test(board.not(board.not(stored)), LogicFamily.CMOS_5V));
         }
     }
 
@@ -194,8 +195,8 @@ class MemoryBenchTest {
         assertEquals(GateType.D_LATCH, accepted(board.test(q, LogicFamily.CMOS_5V)).type());
     }
 
-    private static void assertUnknown(InventionReport report) {
-        assertEquals(Reason.UNKNOWN_FUNCTION, assertInstanceOf(Rejected.class, report,
+    private static void assertRejected(Reason expected, InventionReport report) {
+        assertEquals(expected, assertInstanceOf(Rejected.class, report,
                 report::toString).reason(), report.toString());
     }
 }

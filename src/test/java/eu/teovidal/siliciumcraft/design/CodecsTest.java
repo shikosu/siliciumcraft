@@ -180,7 +180,7 @@ class CodecsTest {
     void benchReportRoundTrips() {
         for (Optional<InventionReport> report : List.of(Optional.<InventionReport>of(INVENTION.result()),
                 Optional.<InventionReport>of(new InventionReport.Rejected(
-                        InventionReport.Reason.TOO_SLOW, "trop lent")),
+                        InventionReport.Reason.NO_NOISE_MARGIN, List.of("-0.20", "1.30"))),
                 Optional.<InventionReport>empty())) {
             BenchReportPayload payload = new BenchReportPayload("a",
                     List.of(new ErcIssue(ErcIssue.Code.NO_GROUND, new GridPoint(-3, 4), "R1.2")), report);
