@@ -56,7 +56,16 @@ public record ErcIssue(Code code, GridPoint at, String detail) {
         /** Porte qui n'est pas faite uniquement de NMOS et de PMOS. */
         NOT_CMOS(Severity.ERROR),
         /** Trop de broches, ou puce plus grande que le wafer. */
-        DIE_TOO_LARGE(Severity.ERROR);
+        DIE_TOO_LARGE(Severity.ERROR),
+        // ---- Certification d'un processeur. Ajouter à la fin : les menus envoient le rang du code. ----
+        /** Les ports ne sont pas ceux imposés à un processeur. */
+        CPU_PORTS(Severity.ERROR),
+        /** « clk » ne va pas directement, et seulement, à l'horloge des bascules. */
+        CPU_CLOCK(Severity.ERROR),
+        /** Verrou D ou SR : seules les bascules D peuvent mémoriser. */
+        CPU_LATCH(Severity.ERROR),
+        /** Boucle sans bascule qui passe par une mémoire. */
+        CPU_LOOP(Severity.ERROR);
 
         private final Severity severity;
 

@@ -317,6 +317,14 @@ class ModLanguageProvider extends LanguageProvider {
                     "Seules les portes CMOS (des NMOS et des PMOS, rien d'autre) se gravent dans le silicium");
             case DIE_TOO_LARGE -> text(key, "Too many pins, or larger than the wafer",
                     "Trop de broches, ou plus grande que le wafer");
+            case CPU_PORTS -> text(key, "These are not the ports of a processor",
+                    "Ces ports ne sont pas ceux d'un processeur");
+            case CPU_CLOCK -> text(key, "clk must drive the flip-flop clocks directly, and nothing else",
+                    "clk doit aller directement aux horloges des bascules, et nulle part ailleurs");
+            case CPU_LATCH -> text(key, "A processor may only store data in D flip-flops",
+                    "Un processeur ne peut mémoriser que dans des bascules D");
+            case CPU_LOOP -> text(key, "A path through a memory has no flip-flop",
+                    "Une boucle passant par une mémoire ne traverse aucune bascule");
         }
     }
 
