@@ -42,6 +42,14 @@ SHEETS = {
        for block in ("coil_winder", "vacuum_pump")},
     "contactor": [f"contactor{state}__{view}" for view in ("avant", "profil", "arriere")
                   for state in ("", "_closed")],
+    "lead_battery": [f"lead_battery{c}__{view}" for view in ("avant", "face")
+                     for c in ("", "_1", "_2", "_3", "_4")] + [f"lead_battery_4__{view}" for view in
+                     ("arriere", "profil", "dessus")] + ["lead_battery__inventaire"] * 2,
+    **{block: [f"{block}{state}__{view}" for view in ("avant", "face", "profil", "dessus", "arriere")
+               for state in ("", suffix)] + [f"{block}__inventaire"] * 2
+       for block, suffix in (("circuit_breaker", "_closed"), ("wire_drawer", "_lit"))},
+    "power_cable": [f"power_cable_{c}__{view}" for c in ("droit", "angle", "complet", "isole")
+                    for view in ("avant", "arriere")] + ["power_cable__inventaire"],
 }
 COLUMNS = 3
 GAP = 6
@@ -55,7 +63,7 @@ def main():
             continue                                  # rendu partiel
         images = [Image.open(source / f"{name}.png").convert("RGB") for name in names]
         w, h = images[0].size
-        columns = 2 if len(images) in (2, 4) or sheet == "contactor" else 4 if len(images) == 12 else COLUMNS
+        columns = 5 if sheet == "lead_battery" else 2 if sheet in ("circuit_breaker", "wire_drawer") else 2 if len(images) in (2, 4) or sheet == "contactor" else 4 if len(images) == 12 else COLUMNS
         rows = -(-len(images) // columns)
         board = Image.new("RGB", (columns * (w + GAP) - GAP, rows * (h + GAP) - GAP), (30, 30, 34))
         for i, image in enumerate(images):
@@ -63,7 +71,8 @@ def main():
         board.save(PREVIEWS_DIR / f"{sheet}.png", optimize=True)
     for name in ("scene", "scene_dos", "scene_phase2", "scene_phase3", "scene_phase4", "scene_phase5", "scene_phase5_lit",
                  "scene_phase6", "scene_phase6_lit", "scene_phase6_cables",
-                 "scene_phase7", "scene_phase7_lit"):
+                 "scene_phase7", "scene_phase7_lit",
+                 "scene_phase8", "scene_phase8_lit", "scene_phase8_dos", "scene_phase8_lit_dos"):
         if not (source / f"{name}.png").is_file():
             continue
         Image.open(source / f"{name}.png").convert("RGB").save(PREVIEWS_DIR / f"{name}.png", optimize=True)

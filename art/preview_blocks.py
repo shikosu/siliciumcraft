@@ -389,6 +389,51 @@ def shoot_phase7(out):
         render(out / f"{name}.png", (0.6, 3.4, -2.9), (2.3, 0.3, 2.2), lens=42, size=(1100, 680))
 
 
+PHASE8_STATES = {
+    "lead_battery": [(f"lead_battery_{c}" if c else "lead_battery", {"charge": str(c)}) for c in range(5)],
+    "circuit_breaker": [("circuit_breaker", {"closed": "false"}), ("circuit_breaker_closed", {"closed": "true"})],
+    "wire_drawer": [("wire_drawer", {"lit": "false"}), ("wire_drawer_lit", {"lit": "true"})],
+}
+
+
+def shoot_phase8(out):
+    """Chaque état sous trois angles, le câble de puissance, puis les raccordements."""
+    for block, states in PHASE8_STATES.items():
+        for label, state in states:
+            state = {"facing": "north", **state}
+            shoot_block(out, label, block, state)
+            shoot_front(out, label, block, state)
+            render(out / f"{label}__profil.png", (-3, 0.5, 0.5), (0.5, 0.5, 0.5), ortho=1.2)
+            render(out / f"{label}__dessus.png", (0.5, 3, 0.499), (0.5, 0.5, 0.5), ortho=1.2)
+        shoot_gui(out, block, block)
+    for label, connected in (("droit", ("north", "south")), ("angle", ("north", "west")),
+                             ("complet", DIRECTIONS), ("isole", ())):
+        shoot_block(out, f"power_cable_{label}", "power_cable", cable_state(*connected))
+    shoot_gui(out, "power_cable", "power_cable")
+
+    # Dynamo → câble de cuivre → câble de puissance → disjoncteur → batterie,
+    # puis contacteur → tréfileuse. De face, +x est à gauche.
+    for name, on in (("scene_phase8", False), ("scene_phase8_lit", True)):
+        clear()
+        floor(-2, 8, -1, 6)
+        lit = "true" if on else "false"
+        place("hand_crank_dynamo", {"facing": "north"}, 5, 0, 1)
+        place("copper_cable", cable_state("north", "south"), 5, 0, 2)
+        place("power_cable", cable_state("north", "east", "west"), 5, 0, 3)
+        place("copper_cable", cable_state("west"), 6, 0, 3)
+        place("circuit_breaker", {"facing": "west", "closed": lit}, 4, 0, 3)
+        place("power_cable", cable_state("west", "east"), 3, 0, 3)
+        place("power_cable", cable_state("west", "east", "north"), 2, 0, 3)
+        place("lead_battery", {"facing": "north", "charge": "3" if on else "1"}, 2, 0, 2)
+        place("contactor", {"facing": "west", "closed": lit}, 1, 0, 3)
+        place("power_cable", cable_state("east", "north"), 0, 0, 3)
+        place("wire_drawer", {"facing": "north", "lit": lit}, 0, 0, 2)
+        place("power_cable", cable_state("up", "south"), -1, 0, 3)
+        place("power_cable", cable_state("down"), -1, 1, 3)
+        render(out / f"{name}.png", (2.9, 5.6, -4.4), (2.8, 0.3, 2.2), lens=36, size=(1200, 700))
+        render(out / f"{name}_dos.png", (4.6, 4.2, 8.4), (2.5, 0.2, 2.4), lens=36, size=(1200, 700))
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
@@ -398,6 +443,9 @@ def main():
         return
     if "phase7" in sys.argv:                  # seulement la phase 7, pour itérer
         shoot_phase7(out)
+        return
+    if "phase8" in sys.argv:                  # seulement la phase 8, pour itérer
+        shoot_phase8(out)
         return
     for block in ("hand_crank_dynamo", "fe_to_grid_converter", "grid_to_fe_converter"):
         shoot_block(out, block, block, {"facing": "north"})
@@ -421,6 +469,7 @@ def main():
     shoot_phase5(out)
     shoot_phase6(out)
     shoot_phase7(out)
+    shoot_phase8(out)
 
 
 if __name__ == "__main__":
