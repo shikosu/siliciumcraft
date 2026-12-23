@@ -11,9 +11,14 @@
     "P": {
       "item": "siliciumcraft:multimeter"
     },
-    "R": {
-      "tag": "c:dusts/redstone"
-    }
+    "R": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ]
   },
   "pattern": [
     "CRC",

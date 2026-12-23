@@ -11,9 +11,14 @@
     "P": {
       "item": "minecraft:brewing_stand"
     },
-    "R": {
-      "tag": "c:dusts/redstone"
-    }
+    "R": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ]
   },
   "pattern": [
     "CRC",

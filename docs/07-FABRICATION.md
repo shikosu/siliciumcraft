@@ -25,6 +25,8 @@ Il y a deux chaînes : une pour les **PCB** (ère 3 et plus) et une pour les **p
 | 5 | Station de procédé | Wafer insolé, gaz, dopants, métal | Wafer traité (une couche) | Répétée une fois par couche |
 | 6 | Testeur, découpe, mise en boîtier | Wafer fini, plan, boîtiers | Puces bonnes (DIP ou QFP), rebuts | Le rendement s'applique ici, par un tirage au sort pour chaque puce. Un wafer entièrement raté donne 8 rebuts, donc 1 silicium : exactement ce qu'il a coûté |
 
+Les machines 2 à 6 ont une commande à transistor (NPN ou NMOS) dans leur recette : elles ne se fabriquent pas avant l'ère 3. Le four à arc reste accessible, car le four à diffusion a besoin de silicium. `SurvivalGameTests` vérifie que tout s'obtient en survie, et dans l'ordre des ères.
+
 ## Rendement : la contrainte qui pousse au progrès
 
 Le modèle de Poisson, utilisé dans l'industrie pour une première estimation :

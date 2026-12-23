@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
+import net.minecraft.advancements.Criterion;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -13,6 +14,7 @@ import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.Tags;
 
@@ -289,11 +291,11 @@ class ModRecipeProvider extends RecipeProvider {
     private void buildSiliconRecipes(RecipeOutput output) {
         fabricationMachine(output, ModItems.DIFFUSION_FURNACE, Items.FURNACE);
         fabricationMachine(output, ModItems.ARC_FURNACE, Items.BLAST_FURNACE);
-        fabricationMachine(output, ModItems.CRYSTAL_PULLER, Items.CAULDRON); // creuset
-        fabricationMachine(output, ModItems.WAFER_SAW, Items.STONECUTTER);
-        fabricationMachine(output, ModItems.CONTACT_ALIGNER, Items.SPYGLASS); // optique
-        fabricationMachine(output, ModItems.PROCESS_STATION, Items.BREWING_STAND); // chimie
-        fabricationMachine(output, ModItems.CHIP_TESTER, ModItems.MULTIMETER);
+        chipMachine(output, ModItems.CRYSTAL_PULLER, Items.CAULDRON); // creuset
+        chipMachine(output, ModItems.WAFER_SAW, Items.STONECUTTER);
+        chipMachine(output, ModItems.CONTACT_ALIGNER, Items.SPYGLASS); // optique
+        chipMachine(output, ModItems.PROCESS_STATION, Items.BREWING_STAND); // chimie
+        chipMachine(output, ModItems.CHIP_TESTER, ModItems.MULTIMETER);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.WAFER_STEPPER)
                 .pattern("NSN")
@@ -372,15 +374,27 @@ class ModRecipeProvider extends RecipeProvider {
     }
 
     private void fabricationMachine(RecipeOutput output, ItemLike machine, ItemLike part) {
+        machine(output, machine, part, Ingredient.of(Tags.Items.DUSTS_REDSTONE), "has_copper_ingot",
+                has(Tags.Items.INGOTS_COPPER));
+    }
+
+    /** Machine de l'ère 4 : sa commande est à transistor, donc elle ne se fabrique pas avant l'ère 3. */
+    private void chipMachine(RecipeOutput output, ItemLike machine, ItemLike part) {
+        machine(output, machine, part, Ingredient.of(ModItems.NPN, ModItems.NMOS), "has_raw_silicon",
+                has(ModItems.RAW_SILICON));
+    }
+
+    private static void machine(RecipeOutput output, ItemLike machine, ItemLike part, Ingredient control,
+                                String criterion, Criterion<?> unlock) {
         ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, machine)
                 .pattern("CRC")
                 .pattern("IPI")
                 .pattern("III")
                 .define('C', Tags.Items.INGOTS_COPPER)
-                .define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('R', control)
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('P', part)
-                .unlockedBy("has_copper_ingot", has(Tags.Items.INGOTS_COPPER))
+                .unlockedBy(criterion, unlock)
                 .save(output);
     }
 
