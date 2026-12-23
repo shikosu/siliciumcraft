@@ -39,7 +39,7 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 
 | Ère | Composants (éditeur électronique) | Tension typique | Machines clés | Débloque |
 | --- | --- | --- | --- | --- |
-| 0 · Électricité | Résistance, interrupteur, source (pile), voltmètre, ampèremètre. Dans le monde : dynamo, câble, lampe | 12 V | Dynamo à manivelle, tréfileuse (fil de cuivre) | Éditeur électronique (version basique) |
+| 0 · Électricité | Résistance, interrupteur, source (pile), voltmètre, ampèremètre. Dans le monde : dynamo, câble, lampe | 12 V | Dynamo à manivelle, tréfileuse (fil de cuivre, câble de puissance), accumulateur, disjoncteur | Éditeur électronique (version basique) |
 | 1 · Relais | Bobine, relais inverseur, condensateur, buzzer | 12 V | Bobineuse | Automatismes : temporisation, mémoire, oscillateur, contacteur de puissance |
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension | 250 V, fabriqués sur la carte à partir du 12 V | Pompe à vide | Amplification, redressement |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre | 5 V | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |

@@ -74,6 +74,11 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D66 | 2026-12-23 | **5 V partout**, des ères 3 à 5 : les 3,3 V annoncés dans les docs 02 et 03 sont retirés | Une porte est caractérisée au banc sous 5 V ; deux tensions demanderaient deux caractérisations et des adaptateurs de niveau, sans rien apprendre de plus au joueur |
 | D67 | 2026-12-23 | **Terminal** : écran 80 × 24 tenu par le serveur, sous-ensemble de l'ANSI, texte en UTF-8 | C'est ce qu'émet un programme C compilé sur un PC d'aujourd'hui |
 | D68 | 2026-12-23 | **Programmes** : rangés hors des items, dans un dossier par joueur de 8 Mio ; plein, il efface ses fichiers les moins récemment utilisés | Sans effacement, un serveur finirait par refuser tout enregistrement ; avec un quota commun, un joueur pourrait effacer les programmes des autres |
+| D69 | 2026-12-23 | **Accumulateur au plomb** : 4 × 12 V / 7 Ah, chargeur et sortie régulée intégrés ; soit charge, soit source, avec des seuils qui empêchent un accumulateur d'en recharger un autre | Une batterie posée telle quelle sur un réseau de même tension ne se chargerait jamais (14,5 V nécessaires), et prendrait toute la charge des générateurs |
+| D70 | 2026-12-23 | **Disjoncteur et câbles** : (1) courbe C, calibres 6, 10, 16 et 32 A, réarmement à la main ; (2) refroidissement d'un câble proportionnel à son échauffement, au lieu d'être constant : il tient 1,67·I_max en permanence | (2) Avec l'ancienne règle, un câble de 16 A fondait un jour sous 17 A, et aucun disjoncteur ne pouvait le protéger. La vraie règle (IEC 60364-4-43) suppose qu'un câble supporte 1,45·I_n |
+| D71 | 2026-12-23 | **Câble de puissance** 6 mm² / 40 A et **tréfileuse** (1 lingot de cuivre = 8 fils). Les câbles de 0,5 mm² et haute tension sont abandonnés | Le réseau ne dépasse pas 48 V |
+| D72 | 2026-12-23 | **Éditeur logique** : étiquettes, tranches de bus, copies ×1 à ×32, passage direct d'une entrée à une sortie, erreurs localisées, copier-coller (syntaxe dans `06`) | Dessiner un processeur bit à bit demandait 10 000 segments |
+| D73 | 2026-12-23 | **Empreinte d'une puce** : elle ne dépend plus du dessin, des étiquettes ni des noms, seulement du circuit. Les puces et masques gravés avant sont à regraver | Déplacer une porte ne doit pas faire perdre un jeu de masques ou un certificat |
 
 ## Questions ouvertes
 

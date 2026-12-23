@@ -8,13 +8,32 @@ L'éditeur logique est un éditeur de schéma numérique, à la Logisim ou Digit
 | --- | --- |
 | Porte inventée | Instance d'une fiche d'invention (avec son t_pd, sa puissance, sa sortance) |
 | Fil | 1 bit |
-| Bus | N bits (1 à 32), avec des éclateurs et des regroupeurs |
+| Bus | N bits (1 à 32), avec des éclateurs et des assembleurs par **tranches** (voir plus bas) |
+| Étiquette | Un nom posé sur un fil : deux fils de même nom sont reliés, sans trait |
+| Copies | Une porte ou une puce peut être répétée 1 à 32 fois (voir plus bas) |
 | Port | Entrée ou sortie du circuit, assigné plus tard à une broche du bloc |
 | Constante | 0 ou 1 |
 | Horloge | Générateur de test : sur la carte ou sur une puce, elle devient une broche d'entrée |
 | Quartz | Oscillateur soudé sur la carte, de 0,5 Hz à 200 MHz, 16 au plus par carte ; sur une puce, il devient une broche (D50) |
 | Sous-circuit | Un autre design du joueur, vu comme une boîte à broches |
 | Puce de silicium | Un sous-circuit gravé : plus rapide, plus sobre, et impossible à modifier (D47) |
+
+## Dessiner de grands circuits
+
+Trois outils de vrai schéma, qui ont ramené le dessin du processeur de référence de 9 958 à 3 736 segments :
+
+- **Étiquette** (`L`) : 1 à 32 caractères ; elle prend la largeur du fil touché. Deux largeurs différentes sous le même nom sont une erreur. Une étiquette seule s'affiche en orange.
+- **Tranches** d'un éclateur : une broche par tranche, dans l'ordre écrit, `haut:bas` ou un seul bit, 32 broches au plus. `F` le retourne en assembleur.
+
+  | Écrit | Broches obtenues |
+  | --- | --- |
+  | `31:20, 19:15, 7` | 12 bits, 5 bits, 1 bit |
+  | `31:12×1` | les bits 31 à 12, tous reliés à un seul fil (`x` et `*` marchent aussi) : utile pour étendre un signe |
+  | rien | un bit par broche |
+
+- **Copies** : une porte ×32 travaille sur des bus de 32 bits. Chaque entrée est répartie (◇, un bit par copie) ou commune (◆, la même pour toutes, par exemple l'horloge).
+
+Clavier : `Ctrl+C`, `Ctrl+X`, `Ctrl+V` ; `G` ou glisser déplace en gardant les fils, `M` sans eux ; `Échap` annule. Une erreur montre la pièce fautive, même au fond d'un sous-circuit.
 
 ## Simulation événementielle
 

@@ -30,6 +30,7 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 - [x] Réseau d'énergie DC (`GridNetwork`) avec chute de tension et fusion des câbles
 - [x] Multimètre (item) : affiche U et I sur un câble
 - [x] Pont FE (convertisseurs)
+- [x] Accumulateur, disjoncteur, câble de puissance, tréfileuse
 
 ## Phase 2 — Éditeur électronique et invention
 
@@ -44,6 +45,7 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 
 - [x] Modèle `LogicDesign` + Codec, sous-circuits
 - [x] Écran d'édition logique, bus
+- [x] Étiquettes, tranches de bus, copies multiples, copier-coller
 - [x] `EventSimulator` (0, 1, X, Z)
 - [x] `TimingAnalyzer` : chemin critique, f_max
 - [x] Détection des boucles combinatoires et de la récursion
