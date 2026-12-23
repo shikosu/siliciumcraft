@@ -314,7 +314,7 @@
   "screen.siliciumcraft.logic.value": "Value",
   "screen.siliciumcraft.logic.width": "Width (bits)",
   "screen.siliciumcraft.logic.wire": "Wire: %s",
-  "screen.siliciumcraft.machine.more_chips": "Other chips",
+  "screen.siliciumcraft.machine.more_chips": "Others",
   "screen.siliciumcraft.machine.parts": "Components",
   "screen.siliciumcraft.machine.status.already_exposed": "Already exposed: use the process station",
   "screen.siliciumcraft.machine.status.bad_plan": "The ports do not fit on a board",

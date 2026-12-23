@@ -314,7 +314,7 @@
   "screen.siliciumcraft.logic.value": "Valeur",
   "screen.siliciumcraft.logic.width": "Largeur (bits)",
   "screen.siliciumcraft.logic.wire": "Fil : %s",
-  "screen.siliciumcraft.machine.more_chips": "Autres puces",
+  "screen.siliciumcraft.machine.more_chips": "Autres",
   "screen.siliciumcraft.machine.parts": "Composants",
   "screen.siliciumcraft.machine.status.already_exposed": "Déjà insolé : passez-le à la station de procédé",
   "screen.siliciumcraft.machine.status.bad_plan": "Les ports ne tiennent pas sur une carte",
