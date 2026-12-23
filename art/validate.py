@@ -30,23 +30,28 @@ BLOCK_STATES = {
                  "clean_room_filter", "combustion_generator")},
     **{c: {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")}
        for c in ("signal_cable", "bus_cable_8", "bus_cable_16", "bus_cable_32")},
+    **{m: {"facing": FACING, "lit": BOOLEAN}
+       for m in ("chassis", "terminal", "rom_burner", "certification_bench")},
 }
-# Blocs contrôlés contre les faces confondues (phase 5).
+# Blocs contrôlés contre les faces confondues (phases 5 et 6).
 NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
               "wafer_stepper", "excimer_scanner", "process_station", "chip_tester",
-              "clean_room_filter", "combustion_generator")
+              "clean_room_filter", "combustion_generator",
+              "chassis", "terminal", "rom_burner", "certification_bench")
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES. Les cylindres faits
 # de tranches coûtent plus cher que les pavés des premières machines.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400,
                     "diffusion_furnace": 900, "arc_furnace": 700, "crystal_puller": 700, "wafer_saw": 700,
                     "contact_aligner": 700, "wafer_stepper": 700, "process_station": 900,
-                    "combustion_generator": 700}
+                    "combustion_generator": 700,
+                    "chassis": 500, "certification_bench": 600}
 ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet",
          "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos",
          "laminate", "copper_clad", "etched_board", "drilled_board",
          "raw_silicon", "silicon_ingot", "refined_silicon_ingot", "wafer", "photoresist", "process_gas",
          "mask_blank", "mask_set", "dip_package", "qfp_package", "chip", "silicon_scrap", "quartz_crystal",
-         "clean_suit_helmet", "clean_suit_chestplate", "clean_suit_leggings", "clean_suit_boots")
+         "clean_suit_helmet", "clean_suit_chestplate", "clean_suit_leggings", "clean_suit_boots",
+         "cpu_card", "ram_card", "rom_card", "io_card", "power_card", "program_tape", "macro_plan")
 # Calques d'armure : lus par le jeu d'après le matériau, aucun modèle ne les cite.
 ARMOR_LAYERS = ("clean_suit_layer_1", "clean_suit_layer_2")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
@@ -67,7 +72,7 @@ def triangles(quads):
 
 
 # Textures découpées : les pavés qui les portent ne cachent pas ce qui est derrière.
-SEE_THROUGH = ("machine_quartz", "machine_mask", "machine_discs")
+SEE_THROUGH = ("machine_quartz", "machine_mask", "machine_discs", "rom_burner_reel")
 
 
 def solid_boxes(model):
