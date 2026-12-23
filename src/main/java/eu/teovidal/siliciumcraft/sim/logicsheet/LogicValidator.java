@@ -108,8 +108,8 @@ public final class LogicValidator {
                 case LogicElement.Label label -> isValidLabel(label.name()) && isValidWidth(label.width());
                 // Dans un sous-circuit, une horloge serait une source cachée : elle doit être un port.
                 case LogicElement.Clock clock -> top && clock.isValid();
-                case LogicElement.Gate gate -> true;
-                case LogicElement.Chip chip -> true;
+                case LogicElement.Gate gate -> gate.repeat().isValid();
+                case LogicElement.Chip chip -> chip.repeat().isValid();
             };
             if (!valid) {
                 issues.add(new ErcIssue(Code.BAD_VALUE, part.origin(), part.ref()));

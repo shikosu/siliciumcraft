@@ -133,7 +133,7 @@ public final class ChipLibrary {
     /** @return la feuille, dont les puces portent leur nom définitif */
     private LogicSheet rewrite(LogicSheet sheet) {
         return sheet.withParts(sheet.parts().stream().map(part -> switch (part.element()) {
-            case LogicElement.Chip chip -> new LogicPart(new LogicElement.Chip(resolve(chip.sheetName())),
+            case LogicElement.Chip chip -> new LogicPart(new LogicElement.Chip(resolve(chip.sheetName()), chip.repeat()),
                     part.x(), part.y(), part.orientation(), part.ref());
             // Dans une puce, une horloge serait une source cachée : voir LogicValidator.
             case LogicElement.Clock clock ->

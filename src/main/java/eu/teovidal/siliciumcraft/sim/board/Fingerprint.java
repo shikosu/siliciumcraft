@@ -20,6 +20,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Repeat;
 import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
@@ -166,7 +167,7 @@ public final class Fingerprint {
             out.writeUTF(part.orientation().name());
             out.writeUTF(part.ref());
             switch (part.element()) {
-                case LogicElement.Gate gate -> out.writeUTF("gate " + gate.modelId());
+                case LogicElement.Gate gate -> out.writeUTF("gate " + gate.modelId() + suffix(gate.repeat()));
                 case LogicElement.Input input -> out.writeUTF("input " + input.width());
                 case LogicElement.Output output -> out.writeUTF("output " + output.width());
                 case LogicElement.Constant constant ->
@@ -177,10 +178,16 @@ public final class Fingerprint {
                 case LogicElement.Slicer slicer ->
                         out.writeUTF("slicer " + slicer.width() + " " + Slice.format(slicer.slices()));
                 case LogicElement.Label label -> out.writeUTF("label " + label.width() + " " + label.name());
-                case LogicElement.Chip chip -> out.writeUTF("chip " + chipId.apply(chip.sheetName()));
+                case LogicElement.Chip chip ->
+                        out.writeUTF("chip " + chipId.apply(chip.sheetName()) + suffix(chip.repeat()));
             }
         }
         writeWires(out, sheet.wires());
+    }
+
+    /** Rien sans répétition : les empreintes déjà calculées restent valables. */
+    private static String suffix(Repeat repeat) {
+        return repeat.equals(Repeat.ONCE) ? "" : " x" + repeat.copies() + " " + repeat.common();
     }
 
     private static void writeModel(DataOutputStream out, GateModel model) throws IOException {

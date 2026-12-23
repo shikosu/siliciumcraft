@@ -9,6 +9,7 @@ import static eu.teovidal.siliciumcraft.sim.logicsheet.LogicLimits.MAX_WIDTH;
 import static eu.teovidal.siliciumcraft.sim.logicsheet.LogicLimits.MAX_WIRES;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.mojang.serialization.Codec;
@@ -23,6 +24,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Repeat;
 import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
@@ -64,6 +66,12 @@ public final class LogicCodecs {
 
     // ---- Disque ---------------------------------------------------------
 
+    /** Absents d'un élément non répété : les plans d'avant la répétition s'écrivent comme avant. */
+    private static final MapCodec<Integer> COPIES =
+            Codec.intRange(1, Repeat.MAX_COPIES).optionalFieldOf("copies", 1);
+    private static final MapCodec<List<String>> COMMON = Codec.sizeLimitedString(MAX_REF_LENGTH)
+            .listOf(0, MAX_PARTS).optionalFieldOf("common", List.of());
+
     private static final Codec<Slice> SLICE = RecordCodecBuilder.create(instance -> instance.group(
             BIT.fieldOf("high").forGetter(Slice::high),
             BIT.fieldOf("low").forGetter(Slice::low),
@@ -72,8 +80,12 @@ public final class LogicCodecs {
 
     private static MapCodec<? extends LogicElement> codecOf(Kind kind) {
         return switch (kind) {
-            case GATE -> UUIDUtil.CODEC.fieldOf("model")
-                    .xmap(LogicElement.Gate::new, LogicElement.Gate::modelId);
+            case GATE -> RecordCodecBuilder.<LogicElement.Gate>mapCodec(instance -> instance.group(
+                    UUIDUtil.CODEC.fieldOf("model").forGetter(LogicElement.Gate::modelId),
+                    COPIES.forGetter(gate -> gate.repeat().copies()),
+                    COMMON.forGetter(gate -> gate.repeat().common())
+            ).apply(instance, (model, copies, common) ->
+                    new LogicElement.Gate(model, new Repeat(copies, common))));
             case INPUT -> WIDTH.fieldOf("width").xmap(LogicElement.Input::new, LogicElement.Input::width);
             case OUTPUT -> WIDTH.fieldOf("width").xmap(LogicElement.Output::new, LogicElement.Output::width);
             case CONSTANT -> RecordCodecBuilder.<LogicElement.Constant>mapCodec(instance -> instance.group(
@@ -86,7 +98,12 @@ public final class LogicCodecs {
             ).apply(instance, LogicElement.Clock::new));
             case SPLITTER -> WIDTH.fieldOf("width")
                     .xmap(LogicElement.Splitter::new, LogicElement.Splitter::width);
-            case CHIP -> NAME.fieldOf("sheet").xmap(LogicElement.Chip::new, LogicElement.Chip::sheetName);
+            case CHIP -> RecordCodecBuilder.<LogicElement.Chip>mapCodec(instance -> instance.group(
+                    NAME.fieldOf("sheet").forGetter(LogicElement.Chip::sheetName),
+                    COPIES.forGetter(chip -> chip.repeat().copies()),
+                    COMMON.forGetter(chip -> chip.repeat().common())
+            ).apply(instance, (sheet, copies, common) ->
+                    new LogicElement.Chip(sheet, new Repeat(copies, common))));
             case LABEL -> RecordCodecBuilder.<LogicElement.Label>mapCodec(instance -> instance.group(
                     NAME.fieldOf("name").forGetter(LogicElement.Label::name),
                     WIDTH.fieldOf("width").forGetter(LogicElement.Label::width)
@@ -157,9 +174,25 @@ public final class LogicCodecs {
             ByteBufCodecs.BOOL, Slice::tied,
             Slice::new);
 
+    private static final StreamCodec<ByteBuf, Repeat> REPEAT_STREAM = StreamCodec.composite(
+            CheckedCodecs.guarded(ByteBufCodecs.VAR_INT.map(LogicCodecs::checkCopies, copies -> copies)),
+            Repeat::copies,
+            ByteBufCodecs.stringUtf8(MAX_REF_LENGTH).apply(ByteBufCodecs.list(MAX_PARTS)), Repeat::common,
+            Repeat::new);
+
+    private static int checkCopies(int copies) {
+        if (copies < 1 || copies > Repeat.MAX_COPIES) {
+            throw new IllegalArgumentException("Nombre de copies hors limites : " + copies);
+        }
+        return copies;
+    }
+
     private static StreamCodec<ByteBuf, ? extends LogicElement> streamOf(Kind kind) {
         return switch (kind) {
-            case GATE -> UUIDUtil.STREAM_CODEC.map(LogicElement.Gate::new, LogicElement.Gate::modelId);
+            case GATE -> StreamCodec.composite(
+                    UUIDUtil.STREAM_CODEC, LogicElement.Gate::modelId,
+                    REPEAT_STREAM, LogicElement.Gate::repeat,
+                    LogicElement.Gate::new);
             case INPUT -> WIDTH_STREAM.map(LogicElement.Input::new, LogicElement.Input::width);
             case OUTPUT -> WIDTH_STREAM.map(LogicElement.Output::new, LogicElement.Output::width);
             case CONSTANT -> StreamCodec.composite(
@@ -171,7 +204,10 @@ public final class LogicCodecs {
                     ByteBufCodecs.BOOL, LogicElement.Clock::quartz,
                     LogicElement.Clock::new);
             case SPLITTER -> WIDTH_STREAM.map(LogicElement.Splitter::new, LogicElement.Splitter::width);
-            case CHIP -> NAME_STREAM.map(LogicElement.Chip::new, LogicElement.Chip::sheetName);
+            case CHIP -> StreamCodec.composite(
+                    NAME_STREAM, LogicElement.Chip::sheetName,
+                    REPEAT_STREAM, LogicElement.Chip::repeat,
+                    LogicElement.Chip::new);
             case LABEL -> StreamCodec.composite(
                     NAME_STREAM, LogicElement.Label::name,
                     WIDTH_STREAM, LogicElement.Label::width,

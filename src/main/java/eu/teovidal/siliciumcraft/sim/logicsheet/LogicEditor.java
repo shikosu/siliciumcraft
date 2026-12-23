@@ -164,7 +164,7 @@ public final class LogicEditor implements SheetEditing {
     private static LogicSheet renamed(LogicSheet sheet, String old, String name) {
         return sheet.withParts(sheet.parts().stream().map(part ->
                 part.element() instanceof LogicElement.Chip chip && chip.sheetName().equals(old)
-                        ? with(part, new LogicElement.Chip(name)) : part).toList());
+                        ? with(part, new LogicElement.Chip(name, chip.repeat())) : part).toList());
     }
 
     /** Remplace tout le plan (puce importée, par exemple) ; annulable. */
@@ -468,7 +468,23 @@ public final class LogicEditor implements SheetEditing {
             return false;
         }
         parts.set(index, new LogicPart(part.element(), part.x(), part.y(), part.orientation(), ref));
-        return commit(withSheet(sheet().withParts(parts), design().gateModels()));
+        LogicDesign next = withSheet(sheet().withParts(parts), design().gateModels());
+        if (!path.isEmpty() && part.element() instanceof LogicElement.Input) {
+            next = renamedCommon(next, path.getLast(), part.ref(), ref);
+        }
+        return commit(next);
+    }
+
+    /** Un port renommé reste commun sur les copies de sa puce. */
+    private static LogicDesign renamedCommon(LogicDesign design, String chipName, String old, String name) {
+        UnaryOperator<LogicSheet> follow = sheet -> sheet.withParts(sheet.parts().stream().map(part ->
+                part.element() instanceof LogicElement.Chip chip && chip.sheetName().equals(chipName)
+                        && chip.repeat().common().contains(old)
+                        ? with(part, new LogicElement.Chip(chipName, new Repeat(chip.repeat().copies(),
+                                chip.repeat().common().stream().map(c -> c.equals(old) ? name : c).toList())))
+                        : part).toList());
+        return design.withSheet(follow.apply(design.sheet()))
+                .withChips(design.chips().stream().map(follow).toList());
     }
 
     /**
@@ -495,9 +511,24 @@ public final class LogicEditor implements SheetEditing {
             case LogicElement.Slicer slicer -> isWidth(slicer.width(), 2) && LogicValidator.isValidSlices(slicer);
             case LogicElement.Clock clock -> isTop() && clock.isValid();
             case LogicElement.Label label -> isWidth(label.width(), 1) && LogicValidator.isValidLabel(label.name());
-            case LogicElement.Gate gate -> true;
-            case LogicElement.Chip chip -> true;
+            case LogicElement.Gate gate -> design().gateModel(gate.modelId()).isPresent() && isValidRepeat(gate);
+            case LogicElement.Chip chip -> design().chip(chip.sheetName()).isPresent() && isValidRepeat(chip);
         };
+    }
+
+    /** Les copies tiennent sur les bus, et seules des entrées sont communes. */
+    private boolean isValidRepeat(LogicElement element) {
+        Repeat repeat = element.repeat();
+        List<LogicPin> base = LogicSymbols.basePins(element, design());
+        Set<String> inputs = new HashSet<>();
+        for (int i = 0; i < base.size(); i++) {
+            if (LogicSymbols.isInput(base.get(i))) {
+                inputs.add(LogicSymbols.pinKey(base.get(i), i));
+            }
+        }
+        return repeat.isValid() && inputs.containsAll(repeat.common())
+                && LogicSymbols.pins(element, design()).stream()
+                        .allMatch(pin -> pin.width() <= LogicLimits.MAX_WIDTH || repeat.copies() == 1);
     }
 
     private static boolean isWidth(int width, int min) {

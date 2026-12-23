@@ -72,10 +72,17 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
         private final Map<ChipKey, Chips> chips = new TreeMap<>(KEY_ORDER);
         private int gates;
 
-        private void add(Count inside) {
-            inside.parts.forEach(this::add);
-            inside.chips.values().forEach(this::add);
-            gates = capped(gates, inside.gates);
+        /** Ajoute {@code copies} fois le contenu d'un sous-circuit. */
+        private void add(Count inside, int copies) {
+            inside.parts.forEach((kind, count) -> add(kind, times(count, copies)));
+            inside.chips.values().forEach(chip ->
+                    add(new Chips(chip.key(), chip.name(), times(chip.count(), copies))));
+            gates = capped(gates, times(inside.gates, copies));
+        }
+
+        /** Nombre de copies hors bornes : plafonné, ce n'est pas ici qu'on le refuse. */
+        private static int times(int count, int copies) {
+            return (int) Math.clamp((long) count * copies, 0, Bom.MAX_COUNT);
         }
 
         private void add(String kind, int count) {
@@ -112,10 +119,11 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
                         if (bom.isEmpty()) {
                             throw refused(ErcIssue.Code.NO_BOM, part);
                         }
-                        bom.counts().forEach(total::add);
-                        total.gates = Count.capped(total.gates, 1);
+                        int copies = gate.repeat().copies();
+                        bom.counts().forEach((kind, count) -> total.add(kind, Count.times(count, copies)));
+                        total.gates = Count.capped(total.gates, copies);
                     }
-                    case LogicElement.Chip chip -> total.add(count(part, chip.sheetName()));
+                    case LogicElement.Chip chip -> total.add(count(part, chip.sheetName()), chip.repeat().copies());
                     case LogicElement.Input input -> { }
                     case LogicElement.Output output -> { }
                     case LogicElement.Constant constant -> { }

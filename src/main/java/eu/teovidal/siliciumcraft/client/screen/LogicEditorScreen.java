@@ -40,10 +40,12 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicEditor;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicLimits;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPin;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSession;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicValidator;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Repeat;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicWiring;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetCompiler;
 import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
@@ -146,6 +148,9 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private EditBox testBox;
     private boolean focusTestBox;
     private Component sliceFault;
+    /** Ordonnée du titre « Entrées communes », ou 0 ; et page des boutons. */
+    private int commonTitle;
+    private int commonPage;
     private EditBox labelBox;
     private boolean focusLabelBox;
     /** Dernière étiquette réglée : la suivante posée porte le même nom, donc s'y relie. */
@@ -408,7 +413,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     }
 
     private static String topRef(Gate gate) {
-        return gate.name().split("/", 2)[0];
+        // « IC3[2]/U1 » : la puce IC3 de la feuille, quelle que soit la copie.
+        return gate.name().split("[/\\[]", 2)[0];
     }
 
     private String inputKey(LogicPart part) {
@@ -730,6 +736,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             widgetLabels.clear();
             testBox = null;
             labelBox = null;
+            commonTitle = 0;
             infoTop = TOP + 26;
             if (part != null) {
                 buildProperties(single.getAsInt(), part);
@@ -854,6 +861,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                 widthField(index, label.width(), w -> new LogicElement.Label(label.name(), w));
             }
             case LogicElement.Chip chip -> {
+                repeatFields(index, chip, repeat -> new LogicElement.Chip(chip.sheetName(), repeat));
                 add(Button.builder(Component.translatable("screen.siliciumcraft.logic.open_chip"), b -> {
                     editor.openChip(chip.sheetName());
                     setFocused(null);
@@ -861,8 +869,68 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                 }).bounds(canvasRight() + 4, infoTop + 2, PROPERTIES_WIDTH - 8, 14).build(), null);
                 infoTop += 20;
             }
-            case LogicElement.Gate gate -> {
+            case LogicElement.Gate gate ->
+                    repeatFields(index, gate, repeat -> new LogicElement.Gate(gate.modelId(), repeat));
+        }
+    }
+
+    /** Nombre de copies, puis un bouton par entrée pour la dire commune à toutes les copies. */
+    private void repeatFields(int index, LogicElement element, Function<Repeat, LogicElement> with) {
+        Repeat repeat = element.repeat();
+        field("screen.siliciumcraft.logic.copies", Integer.toString(repeat.copies()),
+                "screen.siliciumcraft.logic.bad_copies", text -> {
+                    OptionalLong copies = number(text, 6);
+                    return copies.isPresent() && copies.getAsLong() >= 1
+                            && editor.setElement(index, with.apply(new Repeat((int) copies.getAsLong(),
+                                    repeat.common())));
+                });
+        if (repeat.copies() == 1) {
+            return;
+        }
+        List<LogicPin> base = LogicSymbols.basePins(element, editor.design());
+        List<String> pins = new ArrayList<>();
+        for (int i = 0; i < base.size(); i++) {
+            if (LogicSymbols.isInput(base.get(i))) {
+                pins.add(LogicSymbols.pinKey(base.get(i), i));
             }
+        }
+        commonTitle = infoTop;
+        infoTop += 10;
+        // Deux colonnes, et des pages si les entrées dépassent la hauteur du panneau.
+        int rows = Math.max(1, (height - STATUS - infoTop - 50) / 14);
+        int perPage = rows * 2;
+        int pages = Math.max(1, (pins.size() + perPage - 1) / perPage);
+        commonPage = Math.floorMod(commonPage, pages);
+        List<String> shown = pins.subList(commonPage * perPage, Math.min(pins.size(), (commonPage + 1) * perPage));
+        int width = (PROPERTIES_WIDTH - 10) / 2;
+        for (int i = 0; i < shown.size(); i++) {
+            String pin = shown.get(i);
+            boolean common = repeat.common().contains(pin);
+            Component label = Component.literal((common ? "◆ " : "◇ ") + pin);
+            add(Button.builder(label, b -> {
+                List<String> next = new ArrayList<>(repeat.common());
+                if (!next.remove(pin)) {
+                    next.add(pin);
+                }
+                if (!editor.setElement(index, with.apply(new Repeat(repeat.copies(), next)))) {
+                    say(Component.translatable("screen.siliciumcraft.logic.bad_copies"), ERROR);
+                }
+                setFocused(null);
+                refresh();
+            }).bounds(canvasRight() + 4 + (i % 2) * (width + 2), infoTop + (i / 2) * 14, width, 13)
+                    .tooltip(Tooltip.create(Component.translatable(common
+                            ? "screen.siliciumcraft.logic.pin_common" : "screen.siliciumcraft.logic.pin_per_copy", pin)))
+                    .build(), null);
+        }
+        infoTop += (shown.size() + 1) / 2 * 14 + 2;
+        if (pages > 1) {
+            add(Button.builder(Component.literal((commonPage + 1) + "/" + pages + " ▶"), b -> {
+                commonPage++;
+                shownKey = null;
+                setFocused(null);
+                refresh();
+            }).bounds(canvasRight() + 4, infoTop, PROPERTIES_WIDTH - 8, 13).build(), null);
+            infoTop += 15;
         }
     }
 
@@ -1404,6 +1472,11 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                 graphics.drawString(font, font.plainSubstrByWidth(label.getString(), wrap), x,
                         widget.getY() - 9, TEXT, false);
             }
+        }
+        if (commonTitle > 0) {
+            graphics.drawString(font, font.plainSubstrByWidth(
+                    Component.translatable("screen.siliciumcraft.logic.common").getString(), wrap), x, commonTitle,
+                    TEXT, false);
         }
         if (namingChip) {
             graphics.drawString(font, Component.translatable("screen.siliciumcraft.logic.chip_name"), x,

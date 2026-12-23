@@ -9,8 +9,17 @@ import java.util.UUID;
  */
 public sealed interface LogicElement {
 
+    /** @return la répétition de l'élément ; seules les portes et les sous-circuits en ont une */
+    default Repeat repeat() {
+        return Repeat.ONCE;
+    }
+
     /** Porte inventée, désignée par l'identifiant de son {@link GateModel}. */
-    record Gate(UUID modelId) implements LogicElement {
+    record Gate(UUID modelId, Repeat repeat) implements LogicElement {
+
+        public Gate(UUID modelId) {
+            this(modelId, Repeat.ONCE);
+        }
     }
 
     /** Entrée du circuit ; le repère de l'élément est son nom. */
@@ -78,6 +87,10 @@ public sealed interface LogicElement {
     }
 
     /** Sous-circuit, désigné par le nom de sa feuille dans la bibliothèque du plan. */
-    record Chip(String sheetName) implements LogicElement {
+    record Chip(String sheetName, Repeat repeat) implements LogicElement {
+
+        public Chip(String sheetName) {
+            this(sheetName, Repeat.ONCE);
+        }
     }
 }
