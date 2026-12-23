@@ -3,12 +3,15 @@ package eu.teovidal.siliciumcraft.client;
 import java.util.ArrayList;
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.client.screen.BoardScreen;
 import eu.teovidal.siliciumcraft.client.screen.ElectronicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.InventionReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.LogicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.PinoutScreen;
 import eu.teovidal.siliciumcraft.client.screen.SheetEditorScreen;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
+import eu.teovidal.siliciumcraft.network.BoardStatusPayload;
+import eu.teovidal.siliciumcraft.network.OpenBoardPayload;
 import eu.teovidal.siliciumcraft.network.OpenEditorPayload;
 import eu.teovidal.siliciumcraft.network.OpenLogicEditorPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignPayload;
@@ -38,10 +41,12 @@ public final class ClientPayloadHandlers {
 
     /** Le schéma est déjà sur le client, dans le plan en main : le serveur ne le renvoie pas. */
     public static void openEditor(OpenEditorPayload payload, IPayloadContext context) {
-        SchematicDesign design = context.player().getItemInHand(payload.hand())
-                .getOrDefault(ModDataComponents.SCHEMATIC, SchematicDesign.EMPTY);
-        Minecraft.getInstance().setScreen(new ElectronicEditorScreen(design, edited ->
-                PacketDistributor.sendToServer(new SaveDesignPayload(payload.pos(), payload.hand(), edited))));
+        ItemStack plan = context.player().getItemInHand(payload.hand());
+        Minecraft.getInstance().setScreen(new ElectronicEditorScreen(
+                plan.getOrDefault(ModDataComponents.SCHEMATIC, SchematicDesign.EMPTY),
+                plan.getOrDefault(ModDataComponents.PINOUT, Pinout.EMPTY),
+                (edited, pinout) -> PacketDistributor.sendToServer(
+                        new SaveDesignPayload(payload.pos(), payload.hand(), edited, pinout))));
     }
 
     /** Les inventions du joueur et les plans de son inventaire sont déjà connus du client. */
@@ -65,6 +70,17 @@ public final class ClientPayloadHandlers {
                 plan.getOrDefault(ModDataComponents.PINOUT, Pinout.EMPTY), gates, importable,
                 (edited, pinout) -> PacketDistributor.sendToServer(
                         new SaveLogicPayload(payload.pos(), payload.hand(), edited, pinout))));
+    }
+
+    public static void openBoard(OpenBoardPayload payload, IPayloadContext context) {
+        Minecraft.getInstance().setScreen(new BoardScreen(payload.pos()));
+    }
+
+    /** Une réponse arrivée après la fermeture de l'écran est ignorée. */
+    public static void boardStatus(BoardStatusPayload payload, IPayloadContext context) {
+        if (Minecraft.getInstance().screen instanceof BoardScreen screen) {
+            screen.update(payload);
+        }
     }
 
     public static void saveDesignResult(SaveDesignResultPayload payload, IPayloadContext context) {

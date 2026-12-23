@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.network;
 import java.util.ArrayList;
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
@@ -48,6 +49,7 @@ public final class ServerPayloadHandlers {
         List<ErcIssue> issues = DesignValidator.validate(payload.design());
         if (issues.isEmpty()) {
             plan.set(ModDataComponents.SCHEMATIC, payload.design());
+            BoardStacks.writePinout(plan, payload.pinout(), BoardPort.of(payload.design()));
         }
         return new SaveDesignResultPayload(issues.isEmpty(), issues);
     }
@@ -73,10 +75,7 @@ public final class ServerPayloadHandlers {
         }
         if (issues.isEmpty()) {
             plan.set(ModDataComponents.LOGIC, payload.design());
-            // Le brochage du client est corrigé ici ; trop de ports : le plan reste sans brochage.
-            payload.pinout().complete(BoardPort.of(payload.design())).ifPresentOrElse(
-                    pinout -> plan.set(ModDataComponents.PINOUT, pinout),
-                    () -> plan.remove(ModDataComponents.PINOUT));
+            BoardStacks.writePinout(plan, payload.pinout(), BoardPort.of(payload.design()));
         }
         return new SaveDesignResultPayload(issues.isEmpty(), issues);
     }

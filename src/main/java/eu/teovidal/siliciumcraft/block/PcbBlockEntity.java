@@ -27,6 +27,7 @@ import eu.teovidal.siliciumcraft.sim.board.Board;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.board.BoardFace;
 import eu.teovidal.siliciumcraft.sim.board.BoardState;
+import eu.teovidal.siliciumcraft.sim.board.BoardStatus;
 import eu.teovidal.siliciumcraft.sim.board.BoardStep;
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.board.CompiledBoard;
@@ -83,8 +84,6 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
      * 50 mA, fournis par la carte qui impose le 1. En watts.
      */
     private static final double CONFLICT_W = 0.25;
-    /** Alimentation minimale pour que le voyant s'allume, en volts. */
-    private static final double LIT_V = 4.5;
     /**
      * Au chargement, la source peut être dans un chunk qui arrive plus tard. Une carte qui
      * fonctionnait attend donc le courant pendant 5 s avant de se croire coupée.
@@ -119,6 +118,8 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     /** Ce que la carte pilote sur chaque face : seule copie lue par les bus, sauvegardée elle aussi. */
     private final BusWord[] busOut = new BusWord[BoardFace.values().length];
     private final int[] redstoneIn = new int[BoardFace.values().length];
+    /** Ce que les autres cartes pilotent sur chaque face ; {@code null} si elle ne touche aucun bus. */
+    private final BusWord[] busIn = new BusWord[BoardFace.values().length];
     /** Conducteurs où une sortie de cette carte à 1 rencontre une autre sortie à 0, et l'inverse. */
     private int conflictsHigh;
     private int conflictsLow;
@@ -232,6 +233,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         for (BoardFace face : BoardFace.values()) {
             Optional<BusWord> bus = signals.read(this, face);
             BusWord others = bus.orElse(BusWord.NONE);
+            busIn[face.ordinal()] = bus.orElse(null);
             board.setBus(face, others);
             board.setRedstone(face, bus.isPresent() ? Board.NO_REDSTONE : redstoneIn[face.ordinal()]);
             conflictsHigh += Integer.bitCount(busOut[face.ordinal()].high() & others.low());
@@ -273,7 +275,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         if (!burnt.isEmpty()) {
             removeBurnt(burnt);
         }
-        setLit(Regulator.outputV(voltageV()) >= LIT_V);
+        setLit(Regulator.outputV(voltageV()) >= BoardStatus.MIN_VCC_V);
         long period = level.getGameTime() / POWER_PERIOD_TICKS;
         if (period != powerPeriod) {
             powerPeriod = period;
@@ -392,8 +394,17 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         return busOut[face.ordinal()];
     }
 
-    int redstoneOut(BoardFace face) {
+    /** @return ce que lit cette face, bus et sorties de la carte réunis ; vide si aucun bus ne la touche */
+    public Optional<BusWord> busIn(BoardFace face) {
+        return Optional.ofNullable(busIn[face.ordinal()]).map(busOut(face)::merge);
+    }
+
+    public int redstoneOut(BoardFace face) {
         return redstoneOut[face.ordinal()];
+    }
+
+    public int redstoneIn(BoardFace face) {
+        return redstoneIn[face.ordinal()];
     }
 
     void redstoneChanged() {

@@ -46,7 +46,7 @@ public final class BusGameTests {
 
     private static String probe(GameTestHelper helper, BlockPos cable) {
         return BoardManager.get(helper.getLevel()).signals().readingAt(helper.absolutePos(cable))
-                .map(reading -> reading.word().text(reading.width())).orElse("aucun réseau");
+                .map(reading -> reading.word().text(0, reading.width())).orElse("aucun réseau");
     }
 
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
@@ -249,7 +249,7 @@ public final class BusGameTests {
 
     private static String probeAt(ServerLevel level, BlockPos cable) {
         SignalNetworks signals = BoardManager.get(level).signals();
-        return signals.readingAt(cable).map(reading -> reading.word().text(reading.width())).orElse("aucun réseau");
+        return signals.readingAt(cable).map(reading -> reading.word().text(0, reading.width())).orElse("aucun réseau");
     }
 
     private static boolean isActive(ServerLevel level, BlockPos pos) {

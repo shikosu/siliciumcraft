@@ -81,6 +81,7 @@ class ModLanguageProvider extends LanguageProvider {
         addScreenTexts(ScreenTexts.SCOPE);
         addScreenTexts(ScreenTexts.REPORT);
         addScreenTexts(ScreenTexts.LOGIC);
+        addScreenTexts(ScreenTexts.BOARD);
     }
 
     /** Phase 4 : machines et plaques de la chaîne PCB. */

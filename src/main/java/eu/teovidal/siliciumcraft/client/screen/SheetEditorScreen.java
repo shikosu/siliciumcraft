@@ -2,13 +2,17 @@ package eu.teovidal.siliciumcraft.client.screen;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 import org.lwjgl.glfw.GLFW;
 
 import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
 import eu.teovidal.siliciumcraft.client.canvas.Viewport;
+import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
+import eu.teovidal.siliciumcraft.sim.board.PinoutEditor;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -25,7 +29,8 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Ce que les éditeurs de schéma ont en commun : la vue, la barre d'outils, les gestes de la souris et
- * du clavier, l'enregistrement et la barre d'état. Chaque éditeur dessine sa feuille et ses panneaux.
+ * du clavier, l'enregistrement, le brochage et la barre d'état. Chaque éditeur dessine sa feuille et ses
+ * panneaux.
  *
  * @param <D> plan édité, <b>immuable</b>
  */
@@ -63,7 +68,7 @@ public abstract class SheetEditorScreen<D> extends Screen {
     protected enum Drag { NONE, MOVE, RECT, PAN, WIRE }
 
     private final SheetEditing editing;
-    private final Consumer<D> onSave;
+    private final BiConsumer<D, Pinout> onSave;
     protected final Viewport view = new Viewport();
 
     // ---- Interaction ------------------------------------------------------------
@@ -86,6 +91,10 @@ public abstract class SheetEditorScreen<D> extends Screen {
     // ---- Enregistrement -------------------------------------------------------------
     private D savedDesign;
     private D pendingSave;
+    /** Brochage : celui que le joueur modifie, celui du plan enregistré et celui en cours d'envoi. */
+    private Pinout chosenPinout;
+    private Pinout savedPinout;
+    private Pinout sentPinout;
     protected List<ErcIssue> serverIssues = List.of();
     private Component message = Component.empty();
     private int messageColor = TEXT;
@@ -99,16 +108,26 @@ public abstract class SheetEditorScreen<D> extends Screen {
     private Button undoButton;
     private Button redoButton;
 
-    protected SheetEditorScreen(Component title, SheetEditing editing, D design, Consumer<D> onSave) {
+    /**
+     * @param pinout brochage du plan, vide s'il n'en a pas
+     * @param onSave envoie le plan et son brochage au serveur, qui répond par {@link #showSaveResult}
+     */
+    protected SheetEditorScreen(Component title, SheetEditing editing, D design, Pinout pinout,
+                                BiConsumer<D, Pinout> onSave) {
         super(title);
         this.editing = editing;
         this.onSave = onSave;
         this.savedDesign = design;
+        this.chosenPinout = pinout;
+        this.savedPinout = pinout;
     }
 
     // ---- Ce que chaque éditeur fournit -----------------------------------------
 
     protected abstract D design();
+
+    /** @return les entrées et sorties de ce plan, à placer sur les faces de sa carte */
+    protected abstract List<BoardPort> ports(D design);
 
     /** À appeler après toute action : met à jour ce qui dépend du plan. */
     protected abstract void refresh();
@@ -173,7 +192,10 @@ public abstract class SheetEditorScreen<D> extends Screen {
     public void showSaveResult(boolean saved, List<ErcIssue> found) {
         serverIssues = List.copyOf(found);
         if (saved) {
-            savedDesign = pendingSave != null ? pendingSave : savedDesign;
+            if (pendingSave != null) {
+                savedDesign = pendingSave;
+                savedPinout = sentPinout;
+            }
             say(Component.translatable("screen.siliciumcraft.editor.saved"), WIRE);
         } else {
             say(Component.translatable("screen.siliciumcraft.editor.refused"), ERROR);
@@ -186,7 +208,9 @@ public abstract class SheetEditorScreen<D> extends Screen {
         pendingSave = design();
         closeConfirmed = false;
         say(Component.translatable("screen.siliciumcraft.editor.saving"), TEXT);
-        onSave.accept(pendingSave);
+        // Seuls les ports du plan partent : un port supprimé ou renommé n'alourdit pas le paquet.
+        sentPinout = chosenPinout.complete(ports(pendingSave)).orElse(Pinout.EMPTY);
+        onSave.accept(pendingSave, sentPinout);
     }
 
     protected void say(Component text, int color) {
@@ -201,7 +225,31 @@ public abstract class SheetEditorScreen<D> extends Screen {
 
     /** @return {@code true} si quelque chose reste à enregistrer */
     protected boolean unsaved() {
-        return !design().equals(savedDesign);
+        if (!design().equals(savedDesign)) {
+            return true;
+        }
+        List<BoardPort> ports = ports(design());
+        return !chosenPinout.complete(ports).equals(savedPinout.complete(ports));
+    }
+
+    // ---- Brochage --------------------------------------------------------------------
+
+    /** Ajoute le bouton « Broches ». */
+    protected void addPinoutButton(int x) {
+        button(x, 48, Component.translatable("screen.siliciumcraft.pinout.button"),
+                "screen.siliciumcraft.pinout.button_tip", this::openPinout);
+    }
+
+    private void openPinout() {
+        Optional<PinoutEditor> pinout = PinoutEditor.of(chosenPinout, ports(design()));
+        if (pinout.isEmpty()) {
+            say(Component.translatable("screen.siliciumcraft.pinout.too_many"), ERROR);
+            return;
+        }
+        minecraft.setScreen(new PinoutScreen(this, pinout.get(), changed -> {
+            chosenPinout = changed;
+            closeConfirmed = false;
+        }));
     }
 
     // ---- Barre d'outils -----------------------------------------------------------

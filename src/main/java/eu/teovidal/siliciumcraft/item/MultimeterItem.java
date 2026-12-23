@@ -45,7 +45,7 @@ public class MultimeterItem extends Item {
             if (context.getPlayer() instanceof ServerPlayer player) {
                 BoardManager.get(player.serverLevel()).signals().readingAt(context.getClickedPos())
                         .ifPresent(bus -> player.displayClientMessage(Component.translatable(BUS_KEY,
-                                bus.word().text(bus.width())), true));
+                                bus.word().text(0, bus.width())), true));
             }
             return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
         }

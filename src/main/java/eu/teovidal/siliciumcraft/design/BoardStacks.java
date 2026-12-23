@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.design;
 
+import java.util.List;
 import java.util.Optional;
 
 import javax.annotation.Nullable;
@@ -48,6 +49,18 @@ public final class BoardStacks {
                     .map(full -> new BoardDesign.Analog(schematic, full));
         }
         return Optional.empty();
+    }
+
+    /**
+     * Range sur un plan le brochage envoyé par un éditeur, adapté aux ports du plan : ce que dit le
+     * client n'est pas cru tel quel.
+     *
+     * @param ports ports du plan ; s'ils sont trop nombreux pour une carte, le plan reste sans brochage
+     */
+    public static void writePinout(ItemStack plan, Pinout chosen, List<BoardPort> ports) {
+        chosen.complete(ports).ifPresentOrElse(
+                pinout -> plan.set(ModDataComponents.PINOUT, pinout),
+                () -> plan.remove(ModDataComponents.PINOUT));
     }
 
     public static void write(ItemStack stack, BoardDesign design) {

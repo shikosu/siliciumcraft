@@ -322,6 +322,41 @@ final class ScreenTexts {
                     "Click: place, select\nDrag: move\nClick pin: wire\nW wire\nR rotate · F flip\nDel: delete\nCtrl+D copy\nCtrl+Z / Y: undo\nWheel: zoom\nRight drag: pan\nDouble click:\ntoggle input,\nopen chip\nSpace: run/pause\nN: next edge",
                     "Clic : poser, choisir\nGlisser : déplacer\nClic broche : fil\nW fil\nR tourner · F retourner\nSuppr : effacer\nCtrl+D copier\nCtrl+Z / Y : annuler\nMolette : zoom\nClic droit : vue\nDouble clic :\nbasculer une entrée,\nouvrir une puce\nEspace : marche/arrêt\nN : front suivant"));
 
+    /** Écran d'une carte posée. */
+    static final List<Text> BOARD = List.of(
+            new Text("board.title", "Circuit board", "Carte électronique"),
+            new Text("board.loading", "Reading the board…", "Lecture de la carte…"),
+            new Text("board.no_circuit", "Board without circuit", "Carte sans circuit"),
+            new Text("board.state.no_circuit", "There is nothing to run.", "Il n'y a rien à faire fonctionner."),
+            new Text("board.state.running", "Running", "En marche"),
+            new Text("board.state.compiling", "Compiling…", "Compilation en cours…"),
+            new Text("board.state.no_power", "No power (VCC below %s)", "Pas d'alimentation (VCC < %s)"),
+            new Text("board.state.overvoltage", "Supply voltage too high (above %s)",
+                    "Tension trop élevée (plus de %s)"),
+            new Text("board.state.refused", "Design refused: %s", "Plan refusé : %s"),
+            new Text("board.supply", "Supply: grid %s → VCC %s", "Alimentation : réseau %s → VCC %s"),
+            new Text("board.consumption", "Power: %s · current from the grid: %s",
+                    "Puissance : %s · courant pris au réseau : %s"),
+            new Text("board.speed", "Speed: %s%%", "Vitesse : %s %%"),
+            new Text("board.speed_unknown", "Speed: —", "Vitesse : —"),
+            new Text("board.late", "%s: the computation cannot keep up", "%s : le calcul ne suit pas"),
+            new Text("board.slowdown", "Slow by", "Ralenti"),
+            new Text("board.less_slow", "Less slow motion (÷10)", "Moins de ralenti (÷10)"),
+            new Text("board.more_slow", "More slow motion (×10)", "Plus de ralenti (×10)"),
+            new Text("board.real_time", "Real time", "Temps réel"),
+            new Text("board.equivalence.second", "1 simulated s = %s s real", "1 s simulée = %s s réelles"),
+            new Text("board.equivalence.minute", "1 simulated s = %s min real",
+                    "1 s simulée = %s min réelles"),
+            new Text("board.equivalence.hour", "1 simulated s = %s h real", "1 s simulée = %s h réelles"),
+            new Text("board.equivalence.day", "1 simulated s = %s days real", "1 s simulée = %s jours réels"),
+            new Text("board.equivalence.year", "1 simulated s = %s years real", "1 s simulée = %s ans réels"),
+            new Text("board.column.port", "Port", "Port"),
+            new Text("board.column.direction", "I/O", "E/S"),
+            new Text("board.column.face", "Face", "Face"),
+            new Text("board.column.rank", "Rank", "Rang"),
+            new Text("board.column.value", "Value", "Valeur"),
+            new Text("board.redstone", "redstone %s", "redstone %s"));
+
     /** Oscilloscope. */
     static final List<Text> SCOPE = List.of(
             new Text("scope.value", "CH%s %s", "CH%s %s"),

@@ -8,7 +8,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetworking {
 
     /** Version du protocole : à changer si le format d'un paquet change. */
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     private ModNetworking() {
         // Classe utilitaire : pas d'instance.
@@ -20,6 +20,10 @@ public final class ModNetworking {
                 ServerPayloadHandlers::saveDesign);
         registrar.playToServer(SaveLogicPayload.TYPE, SaveLogicPayload.STREAM_CODEC,
                 ServerPayloadHandlers::saveLogic);
+        registrar.playToServer(WatchBoardPayload.TYPE, WatchBoardPayload.STREAM_CODEC,
+                BoardPayloadHandlers::watch);
+        registrar.playToServer(SetSlowdownPayload.TYPE, SetSlowdownPayload.STREAM_CODEC,
+                BoardPayloadHandlers::setSlowdown);
         // Des lambdas et non des références de méthode : un serveur dédié ne charge ainsi jamais
         // la classe client.
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,
@@ -30,5 +34,9 @@ public final class ModNetworking {
                 (payload, context) -> ClientPayloadHandlers.saveDesignResult(payload, context));
         registrar.playToClient(BenchReportPayload.TYPE, BenchReportPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.benchReport(payload, context));
+        registrar.playToClient(OpenBoardPayload.TYPE, OpenBoardPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.openBoard(payload, context));
+        registrar.playToClient(BoardStatusPayload.TYPE, BoardStatusPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.boardStatus(payload, context));
     }
 }

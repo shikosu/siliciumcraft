@@ -8,12 +8,14 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
 import eu.teovidal.siliciumcraft.client.canvas.SiValue;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
+import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
@@ -101,13 +103,19 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private final List<ValueField> fields = new ArrayList<>();
     private Part shownPart;
 
-    public ElectronicEditorScreen(SchematicDesign design, Consumer<SchematicDesign> onSave) {
-        this(new SchematicEditor(design), design, onSave);
+    /**
+     * @param design le plan à modifier
+     * @param pinout son brochage, vide s'il n'en a pas
+     * @param onSave envoie le plan au serveur, qui répond par {@link #showSaveResult}
+     */
+    public ElectronicEditorScreen(SchematicDesign design, Pinout pinout,
+                                  BiConsumer<SchematicDesign, Pinout> onSave) {
+        this(new SchematicEditor(design), design, pinout, onSave);
     }
 
-    private ElectronicEditorScreen(SchematicEditor editor, SchematicDesign design,
-                                   Consumer<SchematicDesign> onSave) {
-        super(Component.translatable("screen.siliciumcraft.editor.title"), editor, design, onSave);
+    private ElectronicEditorScreen(SchematicEditor editor, SchematicDesign design, Pinout pinout,
+                                   BiConsumer<SchematicDesign, Pinout> onSave) {
+        super(Component.translatable("screen.siliciumcraft.editor.title"), editor, design, pinout, onSave);
         this.editor = editor;
     }
 
@@ -140,7 +148,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         int x = addToolButtons(132);
         probeButton = button(x, 38, Component.translatable("screen.siliciumcraft.editor.probe"),
                 "screen.siliciumcraft.editor.tip.probe", () -> setTool(Tool.PROBE));
-        addHistoryButtons(x + 42);
+        addPinoutButton(addHistoryButtons(x + 42) + 4);
 
         int scopeHeight = Math.clamp(height * 36 / 100, 84, 180);
         scope.setBounds(PALETTE_WIDTH, height - STATUS - scopeHeight,
@@ -185,6 +193,11 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     @Override
     protected SchematicDesign design() {
         return editor.design();
+    }
+
+    @Override
+    protected List<BoardPort> ports(SchematicDesign design) {
+        return BoardPort.of(design);
     }
 
     @Override

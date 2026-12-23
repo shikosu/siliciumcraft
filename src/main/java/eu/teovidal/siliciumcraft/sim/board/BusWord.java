@@ -15,6 +15,8 @@ import eu.teovidal.siliciumcraft.sim.logic.Signal;
  */
 public record BusWord(int low, int high, int unknown) {
 
+    private static final int DIGIT_BITS = 4;
+
     /** Personne ne pilote rien. */
     public static final BusWord NONE = new BusWord(0, 0, 0);
 
@@ -29,18 +31,22 @@ public record BusWord(int low, int high, int unknown) {
     }
 
     /**
-     * @return la valeur en texte : « 1 » pour un conducteur, « 0x3F » pour un bus. Un chiffre
-     *         hexadécimal dont un bit manque devient Z si personne ne le pilote, X sinon.
+     * @param firstRank conducteur du bit 0
+     * @param width     nombre de conducteurs, de 1 à 32
+     * @return « 1 » pour un conducteur, « 0x3F » pour un bus. Un chiffre hexadécimal vaut Z si aucun de
+     *         ses bits n'est piloté, et X dès qu'un autre de ses bits n'est ni 0 ni 1.
      */
-    public String text(int width) {
+    public String text(int firstRank, int width) {
         if (width == 1) {
-            return signal(0).toString();
+            return signal(firstRank).toString();
         }
         StringBuilder text = new StringBuilder("0x");
-        for (int digit = (width - 1) / 4; digit >= 0; digit--) {
-            int ranks = 0xF << 4 * digit;
+        for (int digit = (width - 1) / DIGIT_BITS; digit >= 0; digit--) {
+            int bits = Math.min(DIGIT_BITS, width - digit * DIGIT_BITS);
+            int shift = firstRank + digit * DIGIT_BITS;
+            int ranks = ((1 << bits) - 1) << shift;
             if (((low ^ high) & ~unknown & ranks) == ranks) { // chaque bit est à 0 ou à 1, sans conflit
-                text.append(Character.toUpperCase(Character.forDigit(high >>> 4 * digit & 0xF, 16)));
+                text.append(Character.toUpperCase(Character.forDigit((high & ranks) >>> shift, 16)));
             } else {
                 text.append(((low | high | unknown) & ranks) == 0 ? 'Z' : 'X');
             }
