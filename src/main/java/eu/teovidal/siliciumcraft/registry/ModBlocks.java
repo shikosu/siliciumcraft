@@ -16,6 +16,7 @@ import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.MachineBlock;
 import eu.teovidal.siliciumcraft.block.MachineKind;
 import eu.teovidal.siliciumcraft.block.PcbBlock;
+import eu.teovidal.siliciumcraft.block.TerminalBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -84,6 +85,9 @@ public final class ModBlocks {
     public static final DeferredBlock<PcbBlock> PCB =
             BLOCKS.registerBlock("pcb", PcbBlock::new, BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GREEN).strength(0.3F).sound(SoundType.METAL).noOcclusion());
+
+    public static final DeferredBlock<TerminalBlock> TERMINAL =
+            BLOCKS.registerBlock("terminal", TerminalBlock::new, machine().lightLevel(TerminalBlock::lightLevel));
 
     // Machines de fabrication : des blocs d'une même classe.
     public static final DeferredBlock<MachineBlock> LAMINATING_PRESS = fabricationMachine(MachineKind.LAMINATING_PRESS);

@@ -7,6 +7,7 @@ import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
 import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.energy.GridManager;
+import eu.teovidal.siliciumcraft.network.TerminalSession;
 import eu.teovidal.siliciumcraft.progression.PlayerInventions;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.IEventBus;
@@ -45,6 +46,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<BlobStore>> BLOB_STORE =
             ATTACHMENT_TYPES.register("blob_store", () -> AttachmentType.builder(holder ->
                     BlobStore.open(((ServerLevel) holder).getServer())).build());
+
+    /** Terminal regardé et envoi en cours d'un joueur ; non sauvegardé. */
+    public static final Supplier<AttachmentType<TerminalSession>> TERMINAL_SESSION =
+            ATTACHMENT_TYPES.register("terminal_session",
+                    () -> AttachmentType.builder(() -> new TerminalSession()).build());
 
     /**
      * Inventions d'un joueur : sauvegardées avec lui, conservées à sa mort, et envoyées à son

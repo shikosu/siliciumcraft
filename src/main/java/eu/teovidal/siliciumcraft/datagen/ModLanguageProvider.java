@@ -92,6 +92,9 @@ class ModLanguageProvider extends LanguageProvider {
         addScreenTexts(ProgramTexts.all());
         addScreenTexts(ScreenTexts.LOGIC);
         addScreenTexts(ScreenTexts.BOARD);
+        addScreenTexts(TerminalTexts.ALL);
+        text(ModItems.TERMINAL.get().getDescriptionId(), "Serial Terminal", "Terminal série");
+        text(ModItems.PROGRAM_TAPE.get().getDescriptionId(), "Program Tape", "Bande de programme");
     }
 
     /** Phase 4 : machines et plaques de la chaîne PCB. */

@@ -106,6 +106,16 @@ class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
                 .save(output);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.TERMINAL)
+                .pattern("IGI")
+                .pattern("IRI")
+                .pattern("WWW")
+                .define('I', Tags.Items.INGOTS_IRON) // boîtier
+                .define('G', Tags.Items.GLASS_PANES) // écran
+                .define('R', Items.REDSTONE)
+                .define('W', ModItems.COPPER_WIRE) // liaison série
+                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
         ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.LAMP)
                 .pattern(" G ")
                 .pattern("GCG")

@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlockEntity;
@@ -55,6 +56,9 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PcbBlockEntity>>
             PCB = register(ModBlocks.PCB, PcbBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TerminalBlockEntity>>
+            TERMINAL = register(ModBlocks.TERMINAL, TerminalBlockEntity::new);
 
     /** Un seul type pour toutes les machines de fabrication. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineBlockEntity>>

@@ -83,6 +83,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BUS_CABLE_8);
                         output.accept(ModItems.BUS_CABLE_16);
                         output.accept(ModItems.BUS_CABLE_32);
+                        output.accept(ModItems.TERMINAL);
+                        output.accept(ModItems.PROGRAM_TAPE);
                     })
                     .build());
 
