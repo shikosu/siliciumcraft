@@ -9,7 +9,7 @@ import java.util.concurrent.Executors;
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
-import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
+import eu.teovidal.siliciumcraft.block.BoardHostBlockEntity;
 import eu.teovidal.siliciumcraft.sim.board.Board;
 import eu.teovidal.siliciumcraft.sim.board.BoardScheduler;
 import eu.teovidal.siliciumcraft.sim.board.BoardStep;
@@ -31,7 +31,7 @@ final class AnalogWorker {
     private static final int BUDGET_US = 25_000;
 
     /** Une carte et le bloc qui la porte. */
-    record Job(PcbBlockEntity pcb, Board board) {
+    record Job(BoardHostBlockEntity host, Board board) {
     }
 
     private final BoardScheduler scheduler = new BoardScheduler();
@@ -58,7 +58,7 @@ final class AnalogWorker {
         flying = List.of();
         pending = null;
         for (int i = 0; i < steps.length; i++) {
-            done.get(i).pcb().publish(done.get(i).board(), steps[i]);
+            done.get(i).host().publish(done.get(i).board(), steps[i]);
         }
         return true;
     }
@@ -75,7 +75,7 @@ final class AnalogWorker {
                 return thread;
             });
         }
-        jobs.forEach(job -> job.pcb().readInputs());
+        jobs.forEach(job -> job.host().readInputs());
         flying = List.copyOf(jobs);
         List<Board> boards = new ArrayList<>();
         jobs.forEach(job -> boards.add(job.board()));

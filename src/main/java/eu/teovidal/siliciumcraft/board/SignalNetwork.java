@@ -8,10 +8,10 @@ import java.util.Map;
 import java.util.Set;
 
 import eu.teovidal.siliciumcraft.block.ArmedCableBlock;
+import eu.teovidal.siliciumcraft.block.BoardHostBlock;
+import eu.teovidal.siliciumcraft.block.BoardHostBlockEntity;
 import eu.teovidal.siliciumcraft.block.BusCableBlock;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
-import eu.teovidal.siliciumcraft.block.PcbBlock;
-import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
 import eu.teovidal.siliciumcraft.energy.NetworkIndex;
 import eu.teovidal.siliciumcraft.sim.board.BoardFace;
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
@@ -53,7 +53,7 @@ final class SignalNetwork implements NetworkIndex.Network<BusCableBlockEntity> {
      * @param boards  cartes chargées
      */
     SignalNetwork(ServerLevel level, BusCableBlockEntity start, Map<BlockPos, BusCableBlockEntity> members,
-                  Map<BlockPos, PcbBlockEntity> boards) {
+                  Map<BlockPos, BoardHostBlockEntity> boards) {
         BusCableBlock block = (BusCableBlock) start.getBlockState().getBlock();
         this.width = block.width();
         Set<BlockPos> seen = new HashSet<>();
@@ -69,7 +69,7 @@ final class SignalNetwork implements NetworkIndex.Network<BusCableBlockEntity> {
                         nodes.add(cable);
                     }
                 } else if (boards.containsKey(pos)) {
-                    PcbBlock.faceAt(boards.get(pos).getBlockState(), side.getOpposite())
+                    BoardHostBlock.faceAt(boards.get(pos).getBlockState(), side.getOpposite())
                             .ifPresent(face -> ends.add(new End(pos, face)));
                 } else if (hasArm(node, side) && (!level.isLoaded(pos) || isExpected(level.getBlockState(pos)))) {
                     missing.add(pos);
@@ -85,7 +85,7 @@ final class SignalNetwork implements NetworkIndex.Network<BusCableBlockEntity> {
 
     /** Le bloc est là, mais sa BlockEntity ne s'inscrira qu'au prochain tick de son monde. */
     private boolean isExpected(BlockState state) {
-        return state.getBlock() instanceof PcbBlock
+        return state.getBlock() instanceof BoardHostBlock
                 || state.getBlock() instanceof BusCableBlock cable && cable.width() == width;
     }
 
@@ -119,15 +119,15 @@ final class SignalNetwork implements NetworkIndex.Network<BusCableBlockEntity> {
     }
 
     /** Relit les cartes. Ne recalcule rien si aucune n'a changé de sortie. */
-    void refresh(ServerLevel level, Map<BlockPos, PcbBlockEntity> boards) {
+    void refresh(ServerLevel level, Map<BlockPos, BoardHostBlockEntity> boards) {
         if (!missing.isEmpty()) {
             boolean unloaded = missing.stream().anyMatch(pos -> !level.isLoaded(pos));
             waitTicks = unloaded ? ARRIVAL_TICKS : Math.max(0, waitTicks - 1);
         }
         BusWord[] now = new BusWord[ends.size()];
         for (int i = 0; i < now.length; i++) {
-            PcbBlockEntity pcb = boards.get(ends.get(i).board());
-            now[i] = pcb == null ? BusWord.NONE : pcb.busOut(ends.get(i).face()).firstRanks(width);
+            BoardHostBlockEntity host = boards.get(ends.get(i).board());
+            now[i] = host == null ? BusWord.NONE : host.busOut(ends.get(i).face()).firstRanks(width);
         }
         if (Arrays.equals(now, driven)) {
             return;

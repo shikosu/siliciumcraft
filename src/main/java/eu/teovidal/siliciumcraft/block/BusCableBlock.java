@@ -46,8 +46,8 @@ public class BusCableBlock extends ArmedCableBlock {
     @Override
     protected boolean reaches(Direction side, BlockState neighbour) {
         return neighbour.is(this)
-                || neighbour.getBlock() instanceof PcbBlock
-                        && PcbBlock.faceAt(neighbour, side.getOpposite()).isPresent();
+                || neighbour.getBlock() instanceof BoardHostBlock
+                        && BoardHostBlock.faceAt(neighbour, side.getOpposite()).isPresent();
     }
 
     @Override
