@@ -366,12 +366,38 @@ def shoot_phase6(out):
         render(out / f"{name}.png", (2.6, 3.0, -3.6), (2.5, 0.35, 1.8), lens=40, size=(1200, 640))
 
 
+def shoot_phase7(out):
+    """Les deux machines et le contacteur dans leurs deux états, puis deux scènes."""
+    for block in ("coil_winder", "vacuum_pump"):
+        for label, lit in ((block, "false"), (f"{block}_lit", "true")):
+            shoot_block(out, label, block, {"facing": "north", "lit": lit})
+            shoot_front(out, label, block, {"facing": "north", "lit": lit})
+        shoot_gui(out, block, block)
+    for label, closed in (("contactor", "false"), ("contactor_closed", "true")):
+        shoot_block(out, label, "contactor", {"facing": "north", "closed": closed})
+        render(out / f"{label}__profil.png", (-3, 0.5, 0.5), (0.5, 0.5, 0.5), ortho=1.2)
+    # Contacteur entre deux câbles (les bornes doivent les prolonger) et machines alimentées.
+    for name, on in (("scene_phase7", "false"), ("scene_phase7_lit", "true")):
+        clear()
+        floor(-2, 6, -1, 6)
+        place("contactor", {"facing": "west", "closed": on}, 2, 0, 1)
+        for x in (1, 3):
+            place("copper_cable", cable_state("west", "east"), x, 0, 1)
+        for x, block in ((3, "coil_winder"), (1, "vacuum_pump")):
+            place(block, {"facing": "north", "lit": on}, x, 0, 3)
+            place("copper_cable", cable_state("north", "south"), x, 0, 4)
+        render(out / f"{name}.png", (0.6, 3.4, -2.9), (2.3, 0.3, 2.2), lens=42, size=(1100, 680))
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
     setup()
     if "phase6" in sys.argv:                  # seulement la phase 6, pour itérer
         shoot_phase6(out)
+        return
+    if "phase7" in sys.argv:                  # seulement la phase 7, pour itérer
+        shoot_phase7(out)
         return
     for block in ("hand_crank_dynamo", "fe_to_grid_converter", "grid_to_fe_converter"):
         shoot_block(out, block, block, {"facing": "north"})
@@ -394,6 +420,7 @@ def main():
     shoot_phase4(out)
     shoot_phase5(out)
     shoot_phase6(out)
+    shoot_phase7(out)
 
 
 if __name__ == "__main__":
