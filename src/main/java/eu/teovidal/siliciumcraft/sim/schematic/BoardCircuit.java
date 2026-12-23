@@ -8,9 +8,11 @@ import java.util.OptionalInt;
 import eu.teovidal.siliciumcraft.sim.analog.Circuit;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
+import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 
 /**
  * Circuit d'une carte, avec ce que la carte elle-même y ajoute :
@@ -83,5 +85,14 @@ public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ra
     /** @return la source de courant qui, avec {@link #driving}, impose cette tension à vide */
     public static CurrentSource drive(Node node, double volts) {
         return new CurrentSource(Node.GROUND, node, volts / DRIVER_OHM);
+    }
+
+    /** @return pourquoi ce circuit ne se calcule pas, avec le composant à montrer s'il est connu */
+    public ErcIssue explain(RuntimeException failure) {
+        if (failure instanceof NonConvergenceException newton) {
+            Part part = origins.get(newton.componentIndex()); // seuls ceux du joueur sont non linéaires
+            return new ErcIssue(ErcIssue.Code.NOT_CONVERGED, new GridPoint(part.x(), part.y()), part.ref());
+        }
+        return new ErcIssue(ErcIssue.Code.NUMERICAL, new GridPoint(0, 0), "");
     }
 }

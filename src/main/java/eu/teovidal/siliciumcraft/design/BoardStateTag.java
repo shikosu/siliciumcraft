@@ -19,6 +19,8 @@ public final class BoardStateTag {
 
     /** Tensions des condensateurs et courants des bobines d'une carte analogique. */
     private static final String ANALOG = "analog";
+    /** Échauffement de ses composants. */
+    private static final String HEATS = "heats";
     private static final String SOURCES = "sources";
     private static final String TARGETS = "targets";
     private static final String CLOCKS = "clocks";
@@ -33,24 +35,27 @@ public final class BoardStateTag {
     public static CompoundTag write(BoardState state) {
         return switch (state) {
             case BoardState.Logic logic -> writeSimulator(logic.simulator());
-            case BoardState.Analog analog -> writeValues(analog.values());
+            case BoardState.Analog analog -> {
+                CompoundTag tag = new CompoundTag();
+                tag.put(ANALOG, doubles(analog.values()));
+                tag.put(HEATS, doubles(analog.heats()));
+                yield tag;
+            }
         };
     }
 
-    private static CompoundTag writeValues(List<Double> values) {
-        CompoundTag tag = new CompoundTag();
+    private static ListTag doubles(List<Double> values) {
         ListTag list = new ListTag();
         values.forEach(value -> list.add(DoubleTag.valueOf(value)));
-        tag.put(ANALOG, list);
-        return tag;
+        return list;
     }
 
-    private static BoardState readValues(ListTag list) {
+    private static List<Double> doubles(ListTag list) {
         List<Double> values = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
             values.add(list.getDouble(i));
         }
-        return new BoardState.Analog(values);
+        return values;
     }
 
     private static CompoundTag writeSimulator(SimulatorState state) {
@@ -68,7 +73,8 @@ public final class BoardStateTag {
     /** @throws IllegalArgumentException si l'état est abîmé */
     public static BoardState read(CompoundTag tag) {
         if (tag.contains(ANALOG)) {
-            return readValues(tag.getList(ANALOG, Tag.TAG_DOUBLE));
+            return new BoardState.Analog(doubles(tag.getList(ANALOG, Tag.TAG_DOUBLE)),
+                    doubles(tag.getList(HEATS, Tag.TAG_DOUBLE)));
         }
         long[] delaysPs = tag.getLongArray(DELAYS_PS);
         int[] sources = tag.getIntArray(CHANGED);

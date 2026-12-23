@@ -3,16 +3,17 @@ package eu.teovidal.siliciumcraft.sim.board;
 import java.util.List;
 
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
+import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
+import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
+import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.schematic.BoardCircuit;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
 import eu.teovidal.siliciumcraft.sim.schematic.DesignValidator;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
-import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
-import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 
 /**
  * Schéma électronique prêt à fonctionner sur une carte.
@@ -21,6 +22,9 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  * @param ports   broches du schéma
  */
 public record CompiledAnalogBoard(BoardCircuit circuit, List<BoardPort> ports) implements CompiledBoard {
+
+    /** Longueur maximale d'un essai, en pas de calcul. */
+    private static final int TRIAL_STEPS = 200;
 
     public CompiledAnalogBoard {
         ports = List.copyOf(ports);
@@ -40,8 +44,8 @@ public record CompiledAnalogBoard(BoardCircuit circuit, List<BoardPort> ports) i
     }
 
     /**
-     * Vérifie le schéma, puis essaie un premier pas de calcul : une carte que le solveur ne sait pas
-     * résoudre est refusée avant d'être fabriquée.
+     * Vérifie le schéma, puis l'essaie sous tension : une carte que le solveur ne sait pas résoudre est
+     * refusée avant d'être fabriquée.
      *
      * @throws ErcException si le schéma ne peut pas devenir une carte
      */
@@ -52,15 +56,31 @@ public record CompiledAnalogBoard(BoardCircuit circuit, List<BoardPort> ports) i
         }
         BoardCircuit circuit = CircuitExtractor.forBoard(design);
         try {
-            new AdaptiveSolver(circuit.circuit().nodeCount(), circuit.circuit().components(), Board.TICK_S)
-                    .step(Board.TICK_S, new AdaptiveSolver.StepResult());
-        } catch (NonConvergenceException failure) {
-            Part part = circuit.origins().get(failure.componentIndex());
-            throw new ErcException(new ErcIssue(ErcIssue.Code.NOT_CONVERGED,
-                    new GridPoint(part.x(), part.y()), part.ref()));
-        } catch (SingularMatrixException failure) {
-            throw new ErcException(new ErcIssue(ErcIssue.Code.NUMERICAL, new GridPoint(0, 0), ""));
+            tryOut(circuit);
+        } catch (NonConvergenceException | SingularMatrixException failure) {
+            throw new ErcException(circuit.explain(failure));
         }
         return new CompiledAnalogBoard(circuit, BoardPort.of(design));
+    }
+
+    /** Mise sous tension avec toutes les entrées à 0, puis à VCC. */
+    private static void tryOut(BoardCircuit circuit) {
+        AdaptiveSolver solver = new AdaptiveSolver(circuit.circuit().nodeCount(),
+                circuit.circuit().components(), Board.TICK_S);
+        AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
+        circuit.supplyIndex().ifPresent(index -> solver.replace(index, new VoltageSource(
+                ((VoltageSource) circuit.circuit().components().get(index)).plus(), Node.GROUND,
+                Regulator.OUTPUT_V)));
+        for (double inputV : new double[] {0.0, Regulator.OUTPUT_V}) {
+            for (int index : circuit.inputs().values()) {
+                Node node = ((Resistor) circuit.circuit().components().get(index)).a();
+                solver.replace(index, BoardCircuit.driving(node));
+                solver.replace(index + 1, BoardCircuit.drive(node, inputV));
+            }
+            double doneS = 0.0;
+            for (int step = 0; step < TRIAL_STEPS && doneS < Board.TICK_S; step++) {
+                doneS += solver.step(Board.TICK_S, result);
+            }
+        }
     }
 }

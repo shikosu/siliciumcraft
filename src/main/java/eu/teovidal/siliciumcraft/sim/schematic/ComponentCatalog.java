@@ -64,6 +64,11 @@ public final class ComponentCatalog {
      */
     private static final Ratings RESISTOR_RATINGS =
             new Ratings(0.25, UNLIMITED, 250.0, UNLIMITED, 14.0);
+    /**
+     * Résistance série d'un condensateur (ESR) ou du fil d'une bobine, en ohms : ordre de grandeur d'un
+     * condensateur céramique. Négligeable devant les résistances d'un montage.
+     */
+    private static final double REACTIVE_SERIES_OHM = 1.0e-2;
     /** Condensateur céramique courant : 50 V. */
     private static final Ratings CAPACITOR_RATINGS =
             new Ratings(UNLIMITED, UNLIMITED, 50.0, UNLIMITED, SMALL_CASE_S);
@@ -131,12 +136,14 @@ public final class ComponentCatalog {
         add(twoPins("capacitor", "C", List.of(FARADS),
                 fixed(line(-2, 0, -0.25, 0), line(-0.25, -0.8, -0.25, 0.8),
                         line(0.25, -0.8, 0.25, 0.8), line(0.25, 0, 2, 0)),
-                (part, pins) -> List.of(new Capacitor(pins.get(0), pins.get(1), part.value(FARADS))),
+                (part, pins) -> List.of(new Capacitor(pins.get(0), pins.get(1), part.value(FARADS), 0.0,
+                        REACTIVE_SERIES_OHM)),
                 CAPACITOR_RATINGS));
         add(twoPins("inductor", "L", List.of(HENRYS),
                 fixed(line(-2, 0, -1.2, 0), halfTurn(-0.9), halfTurn(-0.3), halfTurn(0.3),
                         halfTurn(0.9), line(1.2, 0, 2, 0)),
-                (part, pins) -> List.of(new Inductor(pins.get(0), pins.get(1), part.value(HENRYS))),
+                (part, pins) -> List.of(new Inductor(pins.get(0), pins.get(1), part.value(HENRYS), 0.0,
+                        REACTIVE_SERIES_OHM)),
                 INDUCTOR_RATINGS));
         add(twoPins("switch", "S", List.of(CLOSED),
                 part -> List.of(line(-2, 0, -0.8, 0), new Stroke.Circle(-0.8, 0, 0.12),

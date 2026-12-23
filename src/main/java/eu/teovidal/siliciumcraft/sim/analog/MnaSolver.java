@@ -74,8 +74,18 @@ public final class MnaSolver {
             List<Component> components = new ArrayList<>(circuit.components());
             return solve(circuit.nodeCount(), components, sources, DC_TIME_STEP_S, 0.0);
         } catch (NonConvergenceException cycling) {
-            return solveByPowerUp(circuit, sources);
+            return solveByPowerUp(circuit.nodeCount(), new ArrayList<>(circuit.components()), sources,
+                    DC_TIME_STEP_S, 0.0, unpowered(circuit.nodeCount()));
         }
+    }
+
+    /** @return tous les nœuds à 0 V */
+    static Solution unpowered(int nodeCount) {
+        Map<Node, Double> zeroV = new HashMap<>();
+        for (int index = 0; index < nodeCount; index++) {
+            zeroV.put(new Node(index), 0.0);
+        }
+        return new Solution(zeroV, Map.of());
     }
 
     /**
@@ -85,23 +95,26 @@ public final class MnaSolver {
      * résultat final est donc exactement celui du circuit d'origine.
      *
      * <p>Si une étape échoue, on revient à la précédente avec un amortissement plus fort.
+     *
+     * @param target liste <b>modifiée</b>, comme par {@link #solve}
+     * @param start  tensions d'où partent les nœuds
      */
-    private static Solution solveByPowerUp(Circuit circuit, List<VoltageSource> sources) {
-        Map<Node, Double> zeroV = new HashMap<>();
-        for (int index = 0; index < circuit.nodeCount(); index++) {
-            zeroV.put(new Node(index), 0.0);
-        }
-        Solution reached = new Solution(zeroV, Map.of());
-        List<Component> components = circuit.components();
+    static Solution solveByPowerUp(int nodeCount, List<Component> target, List<VoltageSource> sources,
+                                   double timeStepS, double timeS, Solution start) {
+        Solution reached = start;
+        List<Component> components = target;
         double dampingS = FIRST_DAMPING_S;
         NonConvergenceException lastFailure = null;
 
         for (int stage = 0; stage < MAX_POWER_UP_STAGES; stage++) {
             List<Component> attempt = new ArrayList<>(components);
             try {
-                reached = newton(circuit.nodeCount(), attempt, sources, DC_TIME_STEP_S, 0.0,
+                reached = newton(nodeCount, attempt, sources, timeStepS, timeS,
                         new Damping(dampingS, reached));
                 if (dampingS == 0.0) {
+                    for (int i = 0; i < attempt.size(); i++) {
+                        target.set(i, attempt.get(i));
+                    }
                     return reached;
                 }
                 components = attempt;

@@ -32,6 +32,7 @@ import eu.teovidal.siliciumcraft.sim.board.BoardStep;
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.board.CompiledBoard;
 import eu.teovidal.siliciumcraft.sim.board.Regulator;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -190,7 +191,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
             BoardCompiler.request(design, fingerprint).ifPresent(outcome -> {
                 switch (outcome) {
                     case BoardCompiler.Ready ready -> start(ready.board());
-                    case BoardCompiler.Refused refused -> defect = refused.issue();
+                    case BoardCompiler.Refused refused -> refuse(refused.issue());
                 }
             });
         }
@@ -202,10 +203,24 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
             board = savedState == null ? compiled.start(design.pinout()) : resume(compiled, savedState);
             board.setSlowdown(slowdown);
         } catch (IllegalArgumentException bug) { // ne doit jamais arrêter le serveur
-            SiliciumCraft.LOGGER.error("La carte en {} ne démarre pas", worldPosition.toShortString(), bug);
-            defect = new ErcIssue(ErcIssue.Code.BAD_CIRCUIT, new GridPoint(0, 0), "");
+            breakDown(bug);
         }
         savedState = null;
+    }
+
+    private void refuse(ErcIssue issue) {
+        defect = issue;
+        terminalChanged(); // elle ne consomme plus rien
+    }
+
+    /** La carte ne peut plus être calculée : elle s'arrête, avec une explication si on en a une. */
+    private void breakDown(RuntimeException failure) {
+        if (failure instanceof ErcException explained) {
+            refuse(explained.issue());
+        } else {
+            SiliciumCraft.LOGGER.error("Panne de la carte en {}", worldPosition.toShortString(), failure);
+            refuse(new ErcIssue(ErcIssue.Code.BAD_CIRCUIT, new GridPoint(0, 0), ""));
+        }
     }
 
     private Board resume(CompiledBoard compiled, CompoundTag state) {
@@ -267,6 +282,10 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
             return; // cassée ou remplacée, par exemple par l'effet d'une autre carte
         }
         snapshot = null;
+        if (step.failure() != null) {
+            breakDown(step.failure());
+            return;
+        }
         simulatedPs += step.simulatedPs();
         if (step.changed()) {
             markChunkUnsaved();

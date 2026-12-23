@@ -41,7 +41,7 @@ class AdaptiveSolverTest {
     }
 
     @Test
-    @DisplayName("Au repos, un tick entier ne coûte qu'une résolution")
+    @DisplayName("Au repos, un tick entier ne coûte qu'un pas, soit deux résolutions")
     void restsInOneStep() {
         Circuit circuit = new Circuit();
         Node out = circuit.addNode();
@@ -50,7 +50,7 @@ class AdaptiveSolverTest {
         AdaptiveSolver solver = new AdaptiveSolver(circuit.nodeCount(), circuit.components(), TICK_S);
         AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
         run(solver, result, TICK_S);
-        assertEquals(1, result.attempts());
+        assertEquals(2, result.attempts());
         assertEquals(0.0, solver.lastChange());
     }
 
@@ -123,5 +123,78 @@ class AdaptiveSolverTest {
         assertEquals(5.0 * -Math.expm1(-1.0), result.solution().voltage(out), 0.05);
         assertEquals(List.of(VoltageSource.class, Resistor.class, Capacitor.class),
                 solver.components().stream().map(Object::getClass).toList());
+    }
+
+    @Test
+    @DisplayName("LC sans perte : amplitude et période gardées à 1 % pendant 100 périodes")
+    void keepsAnLcOscillating() {
+        double henrys = 0.1;
+        double farads = 1.0e-3;
+        double periodS = 2.0 * Math.PI * Math.sqrt(henrys * farads); // 62,8 ms
+        Circuit circuit = new Circuit();
+        Node top = circuit.addNode();
+        circuit.add(new Inductor(top, Node.GROUND, henrys));
+        circuit.add(new Capacitor(top, Node.GROUND, farads, 5.0));
+        AdaptiveSolver solver = new AdaptiveSolver(circuit.nodeCount(), circuit.components(), TICK_S);
+        AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
+        run(solver, result, 100.0 * periodS);
+        double volts = ((Capacitor) solver.components().get(1)).voltageV();
+        double amps = ((Inductor) solver.components().get(0)).currentA();
+        // L'énergie ½CV² + ½LI² donne l'amplitude sans dépendre de la phase.
+        double amplitudeV = Math.sqrt(volts * volts + henrys / farads * amps * amps);
+        assertEquals(5.0, amplitudeV, 5.0 * 0.01);
+        double phasePeriods = Math.atan2(amps * Math.sqrt(henrys / farads), volts) / (2.0 * Math.PI);
+        assertEquals(0.0, phasePeriods, 0.2, "100 périodes, à 0,2 % près chacune");
+        assertTrue(result.attempts() < 100 * 150, result.attempts() + " résolutions");
+    }
+
+    @Test
+    @DisplayName("Résistances série : condensateur et bobine suivent la solution exacte à 1 %")
+    void followsSeriesResistances() {
+        Circuit circuit = new Circuit();
+        Node in = circuit.addNode();
+        Node mid = circuit.addNode();
+        circuit.add(new VoltageSource(in, Node.GROUND, 5.0));
+        circuit.add(new Resistor(in, mid, 90.0));
+        circuit.add(new Capacitor(mid, Node.GROUND, 1.0e-5, 0.0, 10.0)); // τ = 100 Ω × 10 µF = 1 ms
+        circuit.add(new Inductor(in, Node.GROUND, 0.1, 0.0, 100.0));     // τ = 0,1 H / 100 Ω = 1 ms
+        AdaptiveSolver solver = new AdaptiveSolver(circuit.nodeCount(), circuit.components(), TICK_S);
+        AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
+        run(solver, result, 1.0e-3);
+        double rise = -Math.expm1(-1.0);
+        assertEquals(5.0 * rise, ((Capacitor) solver.components().get(2)).voltageV(), 0.05);
+        assertEquals(0.05 * rise, ((Inductor) solver.components().get(3)).currentA(), 5.0e-4);
+        // Aux bornes s'ajoute la chute dans l'ESR : i = (5 V − v_C) / 100 Ω.
+        assertEquals(5.0 * rise + 10.0 * 0.05 * (1.0 - rise), result.solution().voltage(mid), 0.05);
+        TransientSolver fixed = new TransientSolver(circuit, 1.0e-6);
+        Solution last = null;
+        for (int i = 0; i < 1_000; i++) {
+            last = fixed.step();
+        }
+        assertEquals(last.voltage(mid), result.solution().voltage(mid), 0.01);
+    }
+
+    @Test
+    @DisplayName("Poids des deux étapes : la charge fournie par la source est celle du condensateur")
+    void stageWeightsConserveCharge() {
+        Circuit circuit = new Circuit();
+        Node in = circuit.addNode();
+        Node out = circuit.addNode();
+        VoltageSource source = new VoltageSource(in, Node.GROUND, 5.0);
+        circuit.add(source);
+        circuit.add(new Resistor(in, out, 1.0e3));
+        circuit.add(new Capacitor(out, Node.GROUND, 1.0e-6));
+        AdaptiveSolver solver = new AdaptiveSolver(circuit.nodeCount(), circuit.components(), TICK_S);
+        AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
+        double doneS = 0.0;
+        double chargeC = 0.0;
+        while (doneS < 3.0e-3) {
+            double stepS = solver.step(3.0e-3 - doneS + 1.0e-12, result);
+            doneS += stepS;
+            chargeC -= stepS * (AdaptiveSolver.StepResult.MIDDLE_WEIGHT * result.middle().current(source)
+                    + AdaptiveSolver.StepResult.END_WEIGHT * result.solution().current(source));
+        }
+        double volts = ((Capacitor) solver.components().get(2)).voltageV();
+        assertEquals(1.0e-6 * volts, chargeC, 1.0e-12);
     }
 }

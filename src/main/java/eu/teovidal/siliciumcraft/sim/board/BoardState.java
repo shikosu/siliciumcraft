@@ -16,11 +16,13 @@ public sealed interface BoardState {
      *
      * @param values tension de chaque condensateur (V) et courant de chaque bobine (A), dans l'ordre du
      *               circuit
+     * @param heats  échauffement de chaque composant qui a des limites, dans l'ordre du circuit
      */
-    record Analog(List<Double> values) implements BoardState {
+    record Analog(List<Double> values, List<Double> heats) implements BoardState {
 
         public Analog {
             values = List.copyOf(values);
+            heats = List.copyOf(heats);
         }
     }
 }

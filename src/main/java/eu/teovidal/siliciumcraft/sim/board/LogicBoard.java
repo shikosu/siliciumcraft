@@ -181,7 +181,7 @@ public final class LogicBoard implements Board {
         measuredPs += simulatedPs;
         publish();
         return new BoardStep(simulatedPs, result.processedEvents(), result.late(),
-                result.processedEvents() > 0);
+                result.processedEvents() > 0, null);
     }
 
     /** Sans bus sur cette face, un conducteur de rang 0 lit la redstone, qui vaut au moins 0. */

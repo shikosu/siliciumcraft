@@ -126,6 +126,48 @@ public final class StressMonitor {
         destroyed = -1;
     }
 
+    /** @return les échauffements des composants qui ont des limites, dans l'ordre du circuit */
+    public List<Double> heats() {
+        List<Double> values = new ArrayList<>();
+        for (int i = 0; i < heat.length; i++) {
+            if (ratings.get(i) != Ratings.NONE) {
+                values.add(heat[i]);
+            }
+        }
+        return values;
+    }
+
+    /**
+     * Reprend les échauffements rendus par {@link #heats}.
+     *
+     * @throws IllegalArgumentException s'ils ne correspondent pas à ce circuit
+     */
+    public void restoreHeats(List<Double> values) {
+        if (values.size() != heats().size()) {
+            throw new IllegalArgumentException(values.size() + " échauffements pour " + heats().size());
+        }
+        int used = 0;
+        for (int i = 0; i < heat.length; i++) {
+            if (ratings.get(i) != Ratings.NONE) {
+                double value = values.get(used++);
+                if (!(value >= 0.0) || Double.isInfinite(value)) {
+                    throw new IllegalArgumentException("Échauffement invalide : " + value);
+                }
+                heat[i] = value;
+            }
+        }
+    }
+
+    /** @return vrai si un composant est au-delà de sa limite permanente : il finira par griller */
+    public boolean isOverheating() {
+        for (double value : heat) {
+            if (value > 1.0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** @return l'échauffement x : 1 à la limite permanente, 2 à la destruction (sans unité) */
     public double heat(int index) {
         return heat[index];

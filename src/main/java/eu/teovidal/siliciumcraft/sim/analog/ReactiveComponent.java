@@ -27,4 +27,18 @@ public sealed interface ReactiveComponent extends Component permits Capacitor, I
      * @return un composant identique dont l'état (tension ou courant) est à jour
      */
     ReactiveComponent advance(Solution solution, double timeStepS);
+
+    /** @return l'état : tension d'un condensateur en volts, courant d'une bobine en ampères */
+    double state();
+
+    /** @return un composant identique, dans cet état */
+    ReactiveComponent withState(double state);
+
+    /** @throws IllegalArgumentException si la résistance série n'est pas finie et positive ou nulle */
+    static void checkSeriesOhm(double ohms) {
+        if (!(ohms >= 0.0) || Double.isInfinite(ohms)) {
+            throw new IllegalArgumentException(
+                    "Résistance série invalide (finie et >= 0 requis) : " + ohms + " Ω");
+        }
+    }
 }

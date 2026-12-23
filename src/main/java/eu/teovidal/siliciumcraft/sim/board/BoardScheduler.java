@@ -23,7 +23,11 @@ public final class BoardScheduler {
         int remaining = budget;
         for (int served = 0; served < count; served++) {
             int index = Math.floorMod(turn + served, count);
-            steps[index] = boards.get(index).tick(Math.max(1, remaining / (count - served)));
+            try {
+                steps[index] = boards.get(index).tick(Math.max(1, remaining / (count - served)));
+            } catch (RuntimeException failure) { // une carte en panne n'arrête pas les autres
+                steps[index] = BoardStep.failed(failure);
+            }
             remaining -= steps[index].spent();
         }
         turn = count == 0 ? 0 : (turn + 1) % count;

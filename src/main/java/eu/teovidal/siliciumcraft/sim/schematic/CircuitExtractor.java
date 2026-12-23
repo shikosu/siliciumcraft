@@ -172,8 +172,7 @@ public final class CircuitExtractor {
     private void add(Component component, Part origin, Ratings limits) {
         if (startNoise && component instanceof Capacitor capacitor) {
             double fraction = (origins.size() + 1) * GOLDEN_RATIO % 1.0;
-            circuit.add(new Capacitor(capacitor.a(), capacitor.b(), capacitor.farads(),
-                    START_NOISE_V * fraction));
+            circuit.add(capacitor.withState(START_NOISE_V * fraction));
         } else {
             circuit.add(component);
         }

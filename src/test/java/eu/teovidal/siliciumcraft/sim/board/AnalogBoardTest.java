@@ -94,9 +94,13 @@ class AnalogBoardTest {
      * La méthode de Gear y est indispensable : celle des trapèzes, par défaut, oscille à chaque front.
      */
     private static SchematicDesign astable() {
+        return astable(1.0e-5);
+    }
+
+    private static SchematicDesign astable(double farads) {
         Map<String, Double> collector = Map.of("ohms", 1.0e3);
         Map<String, Double> base = Map.of("ohms", 4.7e4);
-        Map<String, Double> coupling = Map.of("farads", 1.0e-5);
+        Map<String, Double> coupling = Map.of("farads", farads);
         return design(List.of(
                 part("npn", "Q1", 0, 0), part("npn", "Q2", 20, 0),
                 part("ground", "GND", 1, 2), part("ground", "GND", 21, 2),
@@ -196,7 +200,7 @@ class AnalogBoardTest {
 
         for (List<Double> wrong : List.of(List.<Double>of(), List.of(1.0, 2.0), List.of(Double.NaN))) {
             assertThrows(IllegalArgumentException.class,
-                    () -> compiled.resume(design.pinout(), new BoardState.Analog(wrong)), wrong.toString());
+                    () -> compiled.resume(design.pinout(), new BoardState.Analog(wrong, List.of(0.0, 0.0))), wrong.toString());
         }
     }
 
@@ -249,5 +253,48 @@ class AnalogBoardTest {
         ErcException refused = assertThrows(ErcException.class,
                 () -> CompiledAnalogBoard.compile(design(List.of(parts))));
         assertEquals(expected, refused.issue().code());
+    }
+
+    @Test
+    @DisplayName("Du pF au farad : l'astable avance toujours, même si la carte doit ralentir")
+    void neverFreezesOnExtremeValues() {
+        for (double farads : new double[] {1.0e-11, 1.0e-9, 1.0e-6, 1.0e-3, 1.0}) {
+            BoardDesign.Analog design = board(astable(farads));
+            AnalogBoard board = start(design);
+            for (int tick = 0; tick < 5; tick++) {
+                assertTrue(board.tick(20_000).simulatedPs() > 1_000, farads + " F, tick " + tick);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("L'échauffement est sauvegardé : recharger la carte ne sauve pas un composant")
+    void heatSurvivesAReload() {
+        BoardDesign.Analog design = board(overloaded());
+        CompiledAnalogBoard compiled = CompiledAnalogBoard.compile(design.design());
+        AnalogBoard board = compiled.start(design.pinout());
+        int ticks = 0;
+        for (List<Part> burnt = List.of(); burnt.isEmpty() && ticks < 100; ticks++) {
+            board.setVcc(5.0);
+            assertTrue(board.tick(PLENTY_US).changed(), "à sauvegarder, au tick " + ticks);
+            burnt = board.takeBurnt();
+            board = compiled.resume(design.pinout(), burnt.isEmpty() ? board.save()
+                    : new BoardState.Analog(List.of(0.0), List.of(0.0, 0.0, 0.0, 0.0)));
+        }
+        assertEquals(0.283, ticks * Board.TICK_S, 0.06);
+    }
+
+    @Test
+    @DisplayName("Une carte en panne n'arrête pas les autres")
+    void oneFailureDoesNotStopTheOthers() {
+        BoardDesign.Analog design = board(design(lowPass(1.0e3, 1.0e-6)));
+        AnalogBoard healthy = start(design);
+        AnalogBoard broken = new AnalogBoard(CompiledAnalogBoard.compile(design.design()).circuit(),
+                BoardPort.of(design.design()), design.pinout(), () -> {
+                    throw new IllegalStateException("panne d'horloge");
+                });
+        BoardStep[] steps = new BoardScheduler().tick(List.of(broken, healthy), PLENTY_US);
+        assertEquals("panne d'horloge", steps[0].failure().getMessage());
+        assertEquals(Board.TICK_PS, steps[1].simulatedPs());
     }
 }

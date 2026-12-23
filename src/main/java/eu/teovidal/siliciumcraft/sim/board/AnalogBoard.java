@@ -7,19 +7,19 @@ import java.util.OptionalInt;
 import java.util.function.LongSupplier;
 
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
-import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
-import eu.teovidal.siliciumcraft.sim.analog.Inductor;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.ReactiveComponent;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
+import eu.teovidal.siliciumcraft.sim.analog.Solution;
 import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.logic.Signal;
 import eu.teovidal.siliciumcraft.sim.schematic.BoardCircuit;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 
 /**
@@ -50,6 +50,8 @@ public final class AnalogBoard implements Board {
     /** Reste de temps négligeable, en fraction d'un tick : arrondis de la somme des pas. */
     private static final double TIME_ROUNDING = 1.0e-9;
     private static final double PS_PER_S = 1.0e12;
+    /** Après 1 s sans pouvoir calculer un seul pas, la carte est déclarée en panne. */
+    private static final int MAX_STUCK_TICKS = 20;
 
     private record InputPin(int index, Node node, BoardFace face, int rank) {
     }
@@ -80,6 +82,7 @@ public final class AnalogBoard implements Board {
     private double vccV;
     private double suppliedV;
     private boolean asleep;
+    private int stuckTicks;
     private double measuredJ;
     private double measuredS;
     private double lastPowerW;
@@ -97,6 +100,7 @@ public final class AnalogBoard implements Board {
     AnalogBoard(BoardCircuit circuit, List<BoardPort> ports, Pinout pinout, LongSupplier nanoClock,
                 BoardState.Analog state) {
         this(circuit, ports, pinout, nanoClock, restore(circuit.circuit().components(), state.values()));
+        stress.restoreHeats(state.heats());
     }
 
     private AnalogBoard(BoardCircuit circuit, List<BoardPort> ports, Pinout pinout, LongSupplier nanoClock,
@@ -132,11 +136,7 @@ public final class AnalogBoard implements Board {
                 if (used == values.size()) {
                     throw new IllegalArgumentException("État trop court : " + values.size() + " valeurs");
                 }
-                double value = values.get(used++);
-                restored.set(i, switch (reactive) {
-                    case Capacitor c -> new Capacitor(c.a(), c.b(), c.farads(), value);
-                    case Inductor l -> new Inductor(l.a(), l.b(), l.henrys(), value);
-                });
+                restored.set(i, reactive.withState(values.get(used++)));
             }
         }
         if (used != values.size()) {
@@ -221,11 +221,13 @@ public final class AnalogBoard implements Board {
     public BoardStep tick(int budget) {
         long startNs = nanoClock.getAsLong();
         applyInputs();
-        double wantedS = TICK_S / slowdown;
+        long factor = slowdown; // lu une seule fois : le joueur peut le changer pendant le calcul
+        double wantedS = TICK_S / factor;
         if (asleep) {
-            accumulate(wantedS); // les tensions ne bougent plus, mais un composant peut encore chauffer
-            boolean changed = removeBurnt();
-            return new BoardStep(Math.round(wantedS * PS_PER_S), 1, false, changed);
+            // Les tensions ne bougent plus, mais un composant peut encore chauffer.
+            accumulate(result.solution(), wantedS);
+            boolean changed = stress.isOverheating() | removeBurnt();
+            return new BoardStep(Math.round(wantedS * PS_PER_S), 1, false, changed, null);
         }
         double doneS = 0.0;
         double largestChange = 0.0;
@@ -239,30 +241,35 @@ public final class AnalogBoard implements Board {
             try {
                 stepS = solver.step(wantedS - doneS, result);
             } catch (NonConvergenceException | SingularMatrixException stuck) {
-                late = true; // l'état n'a pas changé : on réessaiera au tick suivant
+                if (doneS == 0.0 && ++stuckTicks >= MAX_STUCK_TICKS) {
+                    throw new ErcException(circuit.explain(stuck));
+                }
+                late = true; // l'état n'a pas changé : on réessaiera, les entrées auront peut-être bougé
                 break;
             }
+            stuckTicks = 0;
             doneS += stepS;
             largestChange = Math.max(largestChange, solver.lastChange());
-            accumulate(stepS);
+            accumulate(result.middle(), stepS * AdaptiveSolver.StepResult.MIDDLE_WEIGHT);
+            accumulate(result.solution(), stepS * AdaptiveSolver.StepResult.END_WEIGHT);
             if (removeBurnt()) {
                 largestChange = Double.POSITIVE_INFINITY;
             }
         }
-        asleep = !late && slowdown == 1 && largestChange < QUIET_CHANGE;
+        asleep = !late && factor == 1 && largestChange < QUIET_CHANGE;
         if (result.solution() != null) {
             publish();
         }
         int spentUs = (int) Math.min(Integer.MAX_VALUE, (nanoClock.getAsLong() - startNs) / 1_000L + 1);
-        return new BoardStep(Math.round(doneS * PS_PER_S), spentUs, late, largestChange > 0.0);
+        return new BoardStep(Math.round(doneS * PS_PER_S), spentUs, late, largestChange > 0.0, null);
     }
 
-    /** Ajoute l'énergie et l'échauffement d'une durée passée dans l'état de la dernière solution. */
-    private void accumulate(double durationS) {
-        stress.record(solver.components(), result.solution(), durationS);
+    /** Ajoute l'énergie et l'échauffement d'une durée passée dans l'état de cette solution. */
+    private void accumulate(Solution solution, double durationS) {
+        stress.record(solver.components(), solution, durationS);
         if (circuit.supplyIndex().isPresent()) {
             // Le courant d'une source est compté entrant par sa borne + : négatif quand elle débite.
-            measuredJ -= vccV * result.solution().current(supply()) * durationS;
+            measuredJ -= vccV * solution.current(supply()) * durationS;
         }
         measuredS += durationS;
     }
@@ -328,12 +335,10 @@ public final class AnalogBoard implements Board {
     public BoardState.Analog save() {
         List<Double> values = new ArrayList<>();
         for (Component component : solver.components()) {
-            switch (component) {
-                case Capacitor capacitor -> values.add(capacitor.voltageV());
-                case Inductor inductor -> values.add(inductor.currentA());
-                default -> { }
+            if (component instanceof ReactiveComponent reactive) {
+                values.add(reactive.state());
             }
         }
-        return new BoardState.Analog(values);
+        return new BoardState.Analog(values, stress.heats());
     }
 }
