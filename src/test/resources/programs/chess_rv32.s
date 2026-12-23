@@ -331,9 +331,11 @@ pion:
 pion_un:
     bne  t4, t1, interdit
     j    permis
-# Fidèle à l'original : l'écart de colonnes n'est pas vérifié pour une prise.
+# L'original (l. 184-189, 218-223) laissait prendre à n'importe quelle colonne de distance.
 pion_prise:
     bne  t5, a3, interdit
+    li   t0, 1                      # une prise se fait sur la colonne voisine
+    bne  a2, t0, interdit
     beq  t4, t1, interdit
     j    permis
 

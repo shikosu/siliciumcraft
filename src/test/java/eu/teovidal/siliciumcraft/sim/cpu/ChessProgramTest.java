@@ -149,6 +149,21 @@ class ChessProgramTest {
     }
 
     @Test
+    @DisplayName("Un pion ne prend que sur les deux colonnes voisines")
+    void pawnsCaptureOnlyNextDoor() throws IOException {
+        start();
+        play("e2e4", "PB");
+        play("e4e5", "PB");
+        play("d7d6", "pN");
+        play("g7g6", "pN");
+        play("e5g6", "!!"); // deux colonnes d'écart : accepté par l'original
+        play("d6h5", "!!");
+        play("d6e5", "pN");
+        play("d2d4", "PB");
+        play("e5d4", "pN"); // vers le bas à gauche
+    }
+
+    @Test
     @DisplayName("Saisies absurdes, ligne vide, ligne trop longue et cases hors de l'échiquier")
     void refusesNonsense() throws IOException {
         start();

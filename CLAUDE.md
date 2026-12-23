@@ -29,9 +29,10 @@ La conception complète est dans `docs/`. En cas de doute sur un comportement, l
 | Environnement de dev | `docs/11-SETUP.md` |
 | Feuille de route | `docs/12-ROADMAP.md` |
 | Décisions et questions ouvertes | `docs/13-DECISIONS.md` |
+| Industrie, production à la chaîne | `docs/14-INDUSTRIE.md` |
 | Glossaire | `docs/GLOSSAIRE.md` |
 
-**Phase actuelle : phase 6** (processeur et châssis). Les phases 0 à 5 sont codées ; la partie de démonstration du MVP reste à jouer (voir `docs/12-ROADMAP.md`).
+**Phase actuelle : phase 8** (industrie). Les phases 0 à 7 sont codées ; l'équilibrage en survie reste à faire (voir `docs/12-ROADMAP.md`).
 
 ## Stack technique
 
