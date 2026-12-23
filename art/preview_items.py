@@ -13,6 +13,10 @@ SHEETS = {
     "items_phase3": ["schematic_plan", "logic_plan", "invention_sheet"],
     "items_phase4": ["laminate", "copper_clad", "etched_board", "drilled_board"],
     "items_components": ["resistor", "battery", "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos"],
+    "items_phase5": ["raw_silicon", "silicon_ingot", "refined_silicon_ingot", "wafer", "silicon_scrap",
+                     "photoresist", "process_gas", "mask_blank", "mask_set", "quartz_crystal",
+                     "dip_package", "qfp_package", "chip"],
+    "items_clean_suit": ["clean_suit_helmet", "clean_suit_chestplate", "clean_suit_leggings", "clean_suit_boots"],
 }
 COLUMNS = 5
 ZOOM = 16
@@ -35,9 +39,21 @@ def sheet_of(filename, items):
     sheet.convert("RGB").save(PREVIEWS_DIR / f"{filename}.png", optimize=True)
 
 
+def armor_sheet():
+    """Les deux calques d'armure agrandis, pour vérifier le dépliage."""
+    zoom = 10
+    sheet = Image.new("RGBA", (64 * zoom + 2 * MARGIN, 2 * 32 * zoom + 3 * MARGIN), SLOT_COLOR)
+    for i in (1, 2):
+        layer = Image.open(TEXTURES_DIR / "models/armor" / f"clean_suit_layer_{i}.png").convert("RGBA")
+        sheet.alpha_composite(layer.resize((64 * zoom, 32 * zoom), Image.NEAREST),
+                              (MARGIN, MARGIN + (i - 1) * (32 * zoom + MARGIN)))
+    sheet.convert("RGB").save(PREVIEWS_DIR / "clean_suit_layers.png", optimize=True)
+
+
 def main():
     for filename, items in SHEETS.items():
         sheet_of(filename, items)
+    armor_sheet()
 
 
 if __name__ == "__main__":

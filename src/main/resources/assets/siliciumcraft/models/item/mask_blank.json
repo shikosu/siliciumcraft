@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "siliciumcraft:item/laminate"
+    "layer0": "siliciumcraft:item/mask_blank"
   }
 }

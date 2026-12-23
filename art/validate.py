@@ -24,15 +24,31 @@ BLOCK_STATES = {
     "logic_workbench": {"facing": FACING},
     "pcb": {"facing": FACING, "lit": BOOLEAN},
     **{m: {"facing": FACING, "lit": BOOLEAN}
-       for m in ("laminating_press", "etching_station", "cnc_drill", "soldering_station")},
+       for m in ("laminating_press", "etching_station", "cnc_drill", "soldering_station",
+                 "diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
+                 "wafer_stepper", "excimer_scanner", "process_station", "chip_tester",
+                 "clean_room_filter", "combustion_generator")},
     **{c: {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")}
        for c in ("signal_cable", "bus_cable_8", "bus_cable_16", "bus_cable_32")},
 }
-# Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES.
-TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400}
+# Blocs contrôlés contre les faces confondues (phase 5).
+NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
+              "wafer_stepper", "excimer_scanner", "process_station", "chip_tester",
+              "clean_room_filter", "combustion_generator")
+# Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES. Les cylindres faits
+# de tranches coûtent plus cher que les pavés des premières machines.
+TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400,
+                    "diffusion_furnace": 900, "arc_furnace": 700, "crystal_puller": 700, "wafer_saw": 700,
+                    "contact_aligner": 700, "wafer_stepper": 700, "process_station": 900,
+                    "combustion_generator": 700}
 ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet",
          "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos",
-         "laminate", "copper_clad", "etched_board", "drilled_board")
+         "laminate", "copper_clad", "etched_board", "drilled_board",
+         "raw_silicon", "silicon_ingot", "refined_silicon_ingot", "wafer", "photoresist", "process_gas",
+         "mask_blank", "mask_set", "dip_package", "qfp_package", "chip", "silicon_scrap", "quartz_crystal",
+         "clean_suit_helmet", "clean_suit_chestplate", "clean_suit_leggings", "clean_suit_boots")
+# Calques d'armure : lus par le jeu d'après le matériau, aucun modèle ne les cite.
+ARMOR_LAYERS = ("clean_suit_layer_1", "clean_suit_layer_2")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}
 MAX_TRIANGLES = 500
 MAX_TEXTURE_PX = 32
@@ -48,6 +64,58 @@ def check(condition, message):
 
 def triangles(quads):
     return sum(1 if q.pos[2] == q.pos[3] else 2 for q in quads)
+
+
+# Textures découpées : les pavés qui les portent ne cachent pas ce qui est derrière.
+SEE_THROUGH = ("machine_quartz", "machine_mask", "machine_discs")
+
+
+def solid_boxes(model):
+    """Bornes (en blocs) des pavés opaques et droits du modèle."""
+    boxes = []
+    for element in model.elements or []:
+        textures = {mcmodel.texture_of(model, f["texture"]).rsplit("/", 1)[1] for f in element["faces"].values()}
+        if "rotation" not in element and not textures & set(SEE_THROUGH):
+            boxes.append(([c / 16 for c in element["from"]], [c / 16 for c in element["to"]]))
+    return boxes
+
+
+def visible_overlap(a, b, solids):
+    """Vrai si les deux faces, de même sens et dans le même plan, se recouvrent à l'air libre."""
+    normal = mcmodel.normal_of(a.pos)
+    if sum(x * y for x, y in zip(normal, mcmodel.normal_of(b.pos))) < 0.999:
+        return False
+    axis = max(range(3), key=lambda i: abs(normal[i]))
+    if abs(normal[axis]) < 0.999 or abs(a.pos[0][axis] - b.pos[0][axis]) > 1e-4:
+        return False
+    spans = []
+    for i in range(3):
+        if i == axis:
+            spans.append([a.pos[0][axis] + 1e-3 * normal[axis]])
+            continue
+        low = max(min(p[i] for p in a.pos), min(p[i] for p in b.pos))
+        high = min(max(p[i] for p in a.pos), max(p[i] for p in b.pos))
+        if high - low < 1e-4:
+            return False
+        spans.append([low + (high - low) * k / 16 for k in range(1, 16, 2)])
+    # Un point juste devant le recouvrement, hors de tout pavé : la face se voit.
+    return any(not any(all(lo[i] < p[i] < hi[i] for i in range(3)) for lo, hi in solids)
+               for p in itertools.product(*spans) if p[1] > 0)
+
+
+def check_overlaps(where, quads, solids):
+    for a, b in itertools.combinations(quads, 2):
+        if (a.texture, a.uv) != (b.texture, b.uv) and visible_overlap(a, b, solids):
+            check(False, f"{where} : faces confondues vers {mcmodel.nearest_direction(mcmodel.normal_of(a.pos))} "
+                         f"en {[round(c * 16, 2) for c in a.pos[0]]} et {[round(c * 16, 2) for c in b.pos[0]]}")
+
+
+def check_armor():
+    for name in ARMOR_LAYERS:
+        path = ASSETS_DIR / "textures/models/armor" / f"{name}.png"
+        if check(path.is_file(), f"calque d'armure absent : {name}"):
+            used_textures.add(path)
+            check(Image.open(path).size == (64, 32), f"{name} : un calque d'armure fait 64×32")
 
 
 def check_texture(identifier, where):
@@ -100,7 +168,8 @@ def main():
             check(False, f"{path} : JSON illisible ({error})")
     for path in sorted((ASSETS_DIR / "textures").rglob("*.png")):
         size = Image.open(path).size
-        check(size[0] == size[1] and size[0] in (16, MAX_TEXTURE_PX), f"{path.name} : taille {size}")
+        if path.stem not in ARMOR_LAYERS:
+            check(size[0] == size[1] and size[0] in (16, MAX_TEXTURE_PX), f"{path.name} : taille {size}")
 
     for block, properties in BLOCK_STATES.items():
         count, most = 0, 0
@@ -119,6 +188,8 @@ def main():
             quads = mcmodel.state_quads(block, state)
             check(quads, f"{block} {state} : modèle vide")
             check_quads(f"{block} {state}", quads)
+            if block in NO_OVERLAP and state.get("facing") == "north":
+                check_overlaps(f"{block} {state}", quads, solid_boxes(mcmodel.load_model(variants[0]["model"])))
             most = max(most, triangles(quads))
             count += 1
         check(most < TRIANGLE_BUDGETS.get(block, MAX_TRIANGLES), f"{block} : {most} triangles")
@@ -130,6 +201,7 @@ def main():
         check("layer0" in model.textures, f"item {item} : pas de layer0")
         print(f"{item:24} item plat")
 
+    check_armor()
     for path in sorted((ASSETS_DIR / "textures").rglob("*.png")):
         check(path in used_textures, f"texture jamais utilisée : {path.relative_to(ASSETS_DIR)}")
     for path in sorted((ASSETS_DIR / "models").rglob("*.json")):

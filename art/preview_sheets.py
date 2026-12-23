@@ -26,6 +26,14 @@ SHEETS = {
        for block in ("pcb", "laminating_press", "etching_station", "cnc_drill", "soldering_station")},
     "bus_cables": [f"{cable}{view}" for view in ("_droit__avant", "_complet__avant", "__inventaire")
                    for cable in ("signal_cable", "bus_cable_8", "bus_cable_16", "bus_cable_32")],
+    **{block: [f"{block}__avant", f"{block}_lit__avant", f"{block}__inventaire",
+               f"{block}__face", f"{block}_lit__face"]
+       for block in ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
+                     "wafer_stepper", "excimer_scanner", "process_station", "chip_tester",
+                     "combustion_generator")},
+    "clean_room_filter": ["clean_room_filter__dessous", "clean_room_filter_lit__dessous",
+                          "clean_room_filter__inventaire", "clean_room_filter__avant", "clean_room_filter_lit__avant"],
+    "clean_suit": ["clean_suit__avant", "clean_suit__arriere"],
 }
 COLUMNS = 3
 GAP = 6
@@ -37,13 +45,13 @@ def main():
     for sheet, names in SHEETS.items():
         images = [Image.open(source / f"{name}.png").convert("RGB") for name in names]
         w, h = images[0].size
-        columns = 2 if len(images) == 4 else 4 if len(images) == 12 else COLUMNS
+        columns = 2 if len(images) in (2, 4) else 4 if len(images) == 12 else COLUMNS
         rows = -(-len(images) // columns)
         board = Image.new("RGB", (columns * (w + GAP) - GAP, rows * (h + GAP) - GAP), (30, 30, 34))
         for i, image in enumerate(images):
             board.paste(image, ((i % columns) * (w + GAP), (i // columns) * (h + GAP)))
         board.save(PREVIEWS_DIR / f"{sheet}.png", optimize=True)
-    for name in ("scene", "scene_dos", "scene_phase2", "scene_phase3", "scene_phase4"):
+    for name in ("scene", "scene_dos", "scene_phase2", "scene_phase3", "scene_phase4", "scene_phase5", "scene_phase5_lit"):
         Image.open(source / f"{name}.png").convert("RGB").save(PREVIEWS_DIR / f"{name}.png", optimize=True)
 
 

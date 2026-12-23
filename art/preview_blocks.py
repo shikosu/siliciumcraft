@@ -272,6 +272,72 @@ def shoot_phase4(out):
     render(out / "scene_phase4.png", (0.75, 4.6, -4.0), (1.95, 0.2, 1.8), lens=36, size=(1100, 720))
 
 
+PHASE5 = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
+          "wafer_stepper", "excimer_scanner", "process_station", "chip_tester", "combustion_generator",
+          "clean_room_filter")
+
+
+def humanoid_quads():
+    """Mannequin du modèle d'armure humanoïde, habillé des deux calques 64×32."""
+    quads = []
+
+    def part(layer, lo, size, u, v, grow, mirror=False):
+        w, h, d = size
+        x0, y0, z0 = (c - grow for c in lo)
+        x1, y1, z1 = (c + s + grow for c, s in zip(lo, size))
+        zones = {"up": (u + d, v, w, d), "down": (u + d + w, v, w, d), "west": (u, v + d, d, h),
+                 "north": (u + d, v + d, w, h), "east": (u + d + w, v + d, d, h),
+                 "south": (u + 2 * d + w, v + d, w, h)}
+        for direction, (a, b, width, height) in zones.items():
+            pos = [tuple(((x0, y0, z0), (x1, y1, z1))[k[i]][i] / 16 for i in range(3))
+                   for k in mcmodel.FACE_VERTICES[direction]]
+            left, right = (a + width, a) if mirror else (a, a + width)
+            corners = [(left, b), (left, b + height), (right, b + height), (right, b)]
+            quads.append(mcmodel.Quad(pos, [(cu / 64, cv / 32) for cu, cv in corners],
+                                      f"siliciumcraft:models/armor/clean_suit_layer_{layer}", "minecraft:cutout"))
+
+    part(1, (4, 24, 4), (8, 8, 8), 0, 0, 0.6)                       # cagoule
+    part(1, (4, 12, 6), (8, 12, 4), 16, 16, 0.6)                    # veste
+    part(2, (4, 12, 6), (8, 12, 4), 16, 16, 0.25)                   # taille
+    for x, mirror in ((0, False), (12, True)):
+        part(1, (x, 12, 6), (4, 12, 4), 40, 16, 0.6, mirror)        # manches
+    for x, mirror in ((4, False), (8, True)):
+        part(2, (x, 0, 6), (4, 12, 4), 0, 16, 0.3, mirror)          # pantalon
+        part(1, (x, 0, 6), (4, 12, 4), 0, 16, 0.6, mirror)          # surbottes
+    return quads
+
+
+def shoot_armor(out):
+    for label, location in (("avant", (-1.6, 1.9, -3.2)), ("arriere", (2.6, 1.9, 3.4))):
+        clear()
+        add_quads("combinaison", humanoid_quads())
+        render(out / f"clean_suit__{label}.png", location, (0.5, 1.0, 0.5), lens=62)
+
+
+def shoot_phase5(out):
+    for block in PHASE5:
+        for label, lit in ((block, "false"), (f"{block}_lit", "true")):
+            shoot_block(out, label, block, {"facing": "north", "lit": lit})
+            shoot_front(out, label, block, {"facing": "north", "lit": lit})
+        shoot_gui(out, block, block)
+    # Le caisson se regarde d'en bas : c'est un bloc de plafond.
+    for label, lit in (("clean_room_filter", "false"), ("clean_room_filter_lit", "true")):
+        clear()
+        add_quads(label, mcmodel.state_quads("clean_room_filter", {"facing": "north", "lit": lit}))
+        render(out / f"{label}__dessous.png", (-0.75, -1.1, -1.75), (0.5, 0.45, 0.5), lens=62)
+    shoot_armor(out)
+    # Toute la chaîne vue d'un joueur : les machines de dos à un mur imaginaire.
+    for name, lit in (("scene_phase5", "false"), ("scene_phase5_lit", "true")):
+        clear()
+        floor(-2, 8, -1, 5)
+        for i, block in enumerate(PHASE5[:9]):
+            x, z = (6 - 1.5 * i, 2.6) if i < 5 else (5.25 - 1.5 * (i - 5), 0.6)
+            place(block, {"facing": "north", "lit": lit}, x, 0, z)
+        place("combustion_generator", {"facing": "north", "lit": lit}, -1.5, 0, 0.6)
+        place("clean_room_filter", {"facing": "north", "lit": lit}, -1.5, 1.6, 2.6)
+        render(out / f"{name}.png", (2.6, 5.2, -6.2), (2.5, 0.3, 1.8), lens=36, size=(1200, 700))
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
@@ -295,6 +361,7 @@ def main():
     shoot_scene_phase2(out)
     shoot_scene_phase3(out)
     shoot_phase4(out)
+    shoot_phase5(out)
 
 
 if __name__ == "__main__":
