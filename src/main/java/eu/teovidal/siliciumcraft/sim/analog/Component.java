@@ -12,12 +12,14 @@ package eu.teovidal.siliciumcraft.sim.analog;
  * {@code permits}, et tout {@code switch} à motifs sur {@code Component} devra
  * alors le traiter (le compilateur vérifie l'exhaustivité).
  *
- * <p>Deux familles ont un comportement en plus : {@link ReactiveComponent} (à
- * mémoire : condensateur, bobine) et {@link NonlinearComponent} (à linéariser :
- * diode, MOSFET, transistor bipolaire).
+ * <p>Trois familles ont un comportement en plus : {@link ReactiveComponent} (à
+ * mémoire : condensateur, bobine, relais, transformateur), {@link NonlinearComponent}
+ * (à linéariser : diodes, transistors, triode) et {@link EvolvingComponent} (à
+ * grandeur mécanique ou thermique : relais, tubes).
  */
 public sealed interface Component
-        permits Resistor, VoltageSource, CurrentSource, ReactiveComponent, NonlinearComponent {
+        permits Resistor, VoltageSource, CurrentSource, ReactiveComponent, NonlinearComponent,
+        EvolvingComponent {
 
     /**
      * Ajoute la contribution de ce composant à G et b.

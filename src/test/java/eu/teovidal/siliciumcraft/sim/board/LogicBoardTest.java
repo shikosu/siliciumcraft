@@ -136,14 +136,14 @@ class LogicBoardTest {
     @Test
     @DisplayName("Régulateur : 5 V de 6 à 24 V, chute sous 5,5 V, coupure au-delà de 26 V")
     void regulatorLimits() {
-        assertEquals(5.0, Regulator.outputV(6.0));
-        assertEquals(5.0, Regulator.outputV(24.0));
-        assertEquals(4.0, Regulator.outputV(4.5), 1.0e-12);
-        assertEquals(0.0, Regulator.outputV(0.2));
-        assertEquals(0.0, Regulator.outputV(48.0));
+        assertEquals(5.0, BoardSupply.LOGIC_5V.outputV(6.0));
+        assertEquals(5.0, BoardSupply.LOGIC_5V.outputV(24.0));
+        assertEquals(4.0, BoardSupply.LOGIC_5V.outputV(4.5), 1.0e-12);
+        assertEquals(0.0, BoardSupply.LOGIC_5V.outputV(0.2));
+        assertEquals(0.0, BoardSupply.LOGIC_5V.outputV(48.0));
         // 0,5 W sous 5 V : 100 mA, plus 5 mA de repos ; le même courant est pris au réseau.
-        assertEquals(0.105, 12.0 / Regulator.inputOhm(12.0, 0.5), 1.0e-9);
-        assertEquals(0.105, 24.0 / Regulator.inputOhm(24.0, 0.5), 1.0e-9);
+        assertEquals(0.105, 12.0 / BoardSupply.LOGIC_5V.inputOhm(12.0, 0.5), 1.0e-9);
+        assertEquals(0.105, 24.0 / BoardSupply.LOGIC_5V.inputOhm(24.0, 0.5), 1.0e-9);
     }
 
     @Test

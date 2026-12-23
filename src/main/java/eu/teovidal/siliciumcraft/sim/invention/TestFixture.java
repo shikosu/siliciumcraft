@@ -15,11 +15,16 @@ import eu.teovidal.siliciumcraft.sim.analog.MnaSolver;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
+import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.Solution;
 import eu.teovidal.siliciumcraft.sim.analog.Stress;
+import eu.teovidal.siliciumcraft.sim.analog.Transformer;
 import eu.teovidal.siliciumcraft.sim.analog.TransientSolver;
+import eu.teovidal.siliciumcraft.sim.analog.Triode;
+import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
+import eu.teovidal.siliciumcraft.sim.analog.Zener;
 
 /**
  * Support de test : entoure le circuit du joueur de tout ce dont il a besoin pour
@@ -104,7 +109,12 @@ final class TestFixture {
                 case Diode diode -> staticParts.add(diode);
                 case VoltageSource source -> throw unsupported("une source de tension");
                 case CurrentSource source -> throw unsupported("une source de courant");
+                case Zener zener -> staticParts.add(zener);
                 case Inductor inductor -> throw unsupported("une bobine");
+                case Transformer transformer -> throw unsupported("un transformateur");
+                case Relay relay -> throw unsupported("un relais");
+                case Triode triode -> throw unsupported("une triode");
+                case VacuumDiode diode -> throw unsupported("une diode à vide");
             }
             if (staticRatings.size() < staticParts.size()) {
                 staticRatings.add(gate.ratings().get(i));

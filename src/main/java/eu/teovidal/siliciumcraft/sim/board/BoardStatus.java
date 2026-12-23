@@ -51,10 +51,10 @@ public final class BoardStatus {
         if (refused) {
             return State.REFUSED;
         }
-        if (supplyV > Regulator.MAX_INPUT_V) {
+        if (supplyV > BoardSupply.LOGIC_5V.maxInputV()) {
             return State.OVERVOLTAGE;
         }
-        return Regulator.outputV(supplyV) < MIN_VCC_V ? State.NO_POWER : activity;
+        return BoardSupply.LOGIC_5V.outputV(supplyV) < MIN_VCC_V ? State.NO_POWER : activity;
     }
 
     /**

@@ -20,9 +20,9 @@ import eu.teovidal.siliciumcraft.sim.board.BoardFace;
 import eu.teovidal.siliciumcraft.sim.board.BoardState;
 import eu.teovidal.siliciumcraft.sim.board.BoardStatus;
 import eu.teovidal.siliciumcraft.sim.board.BoardStep;
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.board.LogicBoard;
-import eu.teovidal.siliciumcraft.sim.board.Regulator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -106,7 +106,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
     /** Faux avant le premier calcul du réseau : 0 V voudrait dire « inconnu », pas « éteint ». */
     private boolean supplyKnown;
     private int wakeUpTicks;
-    private double loadOhm = Regulator.inputOhm(0.0, 0.0);
+    private double loadOhm = BoardSupply.LOGIC_5V.inputOhm(0.0, 0.0);
 
     /** Durées de la période en cours, pour afficher la vitesse. */
     private long simulatedPs;
@@ -236,7 +236,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
     public void readInputs() {
         snapshot = board instanceof LogicBoard ? null : board.save(); // seule carte calculée sur ce fil
         board.setSlowdown(slowdown);
-        board.setVcc(Regulator.outputV(voltageV()));
+        board.setVcc(BoardSupply.LOGIC_5V.outputV(voltageV()));
         if (redstoneChanged) {
             redstoneChanged = false;
             for (BoardFace face : BoardFace.values()) {
@@ -292,7 +292,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
             markChunkUnsaved();
         }
         afterStep(board);
-        setLit(Regulator.outputV(voltageV()) >= BoardStatus.MIN_VCC_V);
+        setLit(BoardSupply.LOGIC_5V.outputV(voltageV()) >= BoardStatus.MIN_VCC_V);
         long period = level.getGameTime() / POWER_PERIOD_TICKS;
         if (period != powerPeriod) {
             powerPeriod = period;
@@ -370,7 +370,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
         speed = requestedPs == 0 ? 1.0 : Math.min(1.0, (double) simulatedPs / requestedPs);
         simulatedPs = 0;
         requestedPs = 0;
-        double ohm = Regulator.inputOhm(voltageV(), powerW);
+        double ohm = BoardSupply.LOGIC_5V.inputOhm(voltageV(), powerW);
         if (Math.abs(ohm / loadOhm - 1.0) > LOAD_TOLERANCE) {
             loadOhm = ohm;
             terminalChanged();
@@ -483,7 +483,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
                     ? new BusWord(masks[3 * i], masks[3 * i + 1], masks[3 * i + 2]) : BusWord.NONE;
         }
         double ohm = tag.getDouble(LOAD_KEY);
-        loadOhm = ohm > 0.0 && Double.isFinite(ohm) ? ohm : Regulator.inputOhm(0.0, 0.0);
+        loadOhm = ohm > 0.0 && Double.isFinite(ohm) ? ohm : BoardSupply.LOGIC_5V.inputOhm(0.0, 0.0);
         slowdown = Math.clamp(tag.getLong(SLOWDOWN_KEY), 1, Board.MAX_SLOWDOWN);
         super.loadAdditional(tag, registries); // signale au réseau la nouvelle charge
     }

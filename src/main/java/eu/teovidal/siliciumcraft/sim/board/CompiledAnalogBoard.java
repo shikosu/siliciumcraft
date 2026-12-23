@@ -70,8 +70,8 @@ public record CompiledAnalogBoard(BoardCircuit circuit, List<BoardPort> ports) i
         AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
         circuit.supplyIndex().ifPresent(index -> solver.replace(index, new VoltageSource(
                 ((VoltageSource) circuit.circuit().components().get(index)).plus(), Node.GROUND,
-                Regulator.OUTPUT_V)));
-        for (double inputV : new double[] {0.0, Regulator.OUTPUT_V}) {
+                BoardSupply.LOGIC_5V.nominalV())));
+        for (double inputV : new double[] {0.0, BoardSupply.LOGIC_5V.nominalV()}) {
             for (int index : circuit.inputs().values()) {
                 Node node = ((Resistor) circuit.circuit().components().get(index)).a();
                 solver.replace(index, BoardCircuit.driving(node));

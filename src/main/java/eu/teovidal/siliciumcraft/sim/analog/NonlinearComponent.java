@@ -14,7 +14,8 @@ package eu.teovidal.siliciumcraft.sim.analog;
  * <p>Comme pour {@link ReactiveComponent}, les composants restent immuables :
  * {@link #linearize} renvoie un nouveau record.
  */
-public sealed interface NonlinearComponent extends Component permits Diode, Mosfet, Bjt {
+public sealed interface NonlinearComponent extends Component permits Diode, Mosfet, Bjt, Triode,
+        VacuumDiode, Zener {
 
     /**
      * Calcule le composant linéarisé autour de la solution qui vient d'être trouvée.

@@ -9,6 +9,7 @@ import java.util.function.LongSupplier;
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
+import eu.teovidal.siliciumcraft.sim.analog.EvolvingComponent;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.ReactiveComponent;
@@ -99,7 +100,7 @@ public final class AnalogBoard implements Board {
      */
     AnalogBoard(BoardCircuit circuit, List<BoardPort> ports, Pinout pinout, LongSupplier nanoClock,
                 BoardState.Analog state) {
-        this(circuit, ports, pinout, nanoClock, restore(circuit.circuit().components(), state.values()));
+        this(circuit, ports, pinout, nanoClock, restore(circuit.circuit().components(), state));
         stress.restoreHeats(state.heats());
     }
 
@@ -128,9 +129,12 @@ public final class AnalogBoard implements Board {
         Arrays.fill(driven, BusWord.NONE);
     }
 
-    private static List<Component> restore(List<Component> components, List<Double> values) {
+    private static List<Component> restore(List<Component> components, BoardState.Analog state) {
+        List<Double> values = state.values();
+        List<Double> memory = state.memory();
         List<Component> restored = new ArrayList<>(components);
         int used = 0;
+        int usedMemory = 0;
         for (int i = 0; i < restored.size(); i++) {
             if (restored.get(i) instanceof ReactiveComponent reactive) {
                 if (used == values.size()) {
@@ -138,9 +142,19 @@ public final class AnalogBoard implements Board {
                 }
                 restored.set(i, reactive.withState(values.get(used++)));
             }
+            // Sans mémoire enregistrée, les composants gardent leur état initial.
+            if (!memory.isEmpty() && restored.get(i) instanceof EvolvingComponent evolving) {
+                int end = usedMemory + evolving.memory().size();
+                if (end > memory.size()) {
+                    throw new IllegalArgumentException("Mémoire trop courte : " + memory.size() + " valeurs");
+                }
+                restored.set(i, evolving.withMemory(memory.subList(usedMemory, end)));
+                usedMemory = end;
+            }
         }
-        if (used != values.size()) {
-            throw new IllegalArgumentException("État trop long : " + values.size() + " valeurs pour " + used);
+        if (used != values.size() || usedMemory != memory.size()) {
+            throw new IllegalArgumentException("État trop long : " + values.size() + " et " + memory.size()
+                    + " valeurs pour " + used + " et " + usedMemory);
         }
         return restored;
     }
@@ -332,15 +346,28 @@ public final class AnalogBoard implements Board {
         return parts;
     }
 
+    /**
+     * Sons à jouer depuis le dernier appel. Aucun composant n'en produit pour l'instant.
+     *
+     * @return les sons, dans l'ordre où ils se sont produits
+     */
+    public List<BoardSound> takeSounds() {
+        return List.of();
+    }
+
     /** L'état ne compte que les composants encore présents, comme le plan après {@link #takeBurnt}. */
     @Override
     public BoardState.Analog save() {
         List<Double> values = new ArrayList<>();
+        List<Double> memory = new ArrayList<>();
         for (Component component : solver.components()) {
             if (component instanceof ReactiveComponent reactive) {
                 values.add(reactive.state());
             }
+            if (component instanceof EvolvingComponent evolving) {
+                memory.addAll(evolving.memory());
+            }
         }
-        return new BoardState.Analog(values, stress.heats());
+        return new BoardState.Analog(values, stress.heats(), memory);
     }
 }
