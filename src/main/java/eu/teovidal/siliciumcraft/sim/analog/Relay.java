@@ -15,10 +15,15 @@ import java.util.Objects;
  * En Euler implicite de pas h, avec R' = Rp ∥ L/h : {@code e = R'·(i − iL0)}, donc la bobine est une
  * conductance {@code 1/(r + R')} en parallèle avec une source de courant {@code R'·iL0/(r + R')}.
  *
- * <p><b>Contacts</b> : de simples résistances, figées pendant un pas.
+ * <p><b>Armature</b> : sa position p va de 0 (repos) à 1 (collée) à vitesse constante, en 0,9 ms.
+ * Elle est attirée quand |iL| atteint 0,62·U_n/r, relâchée quand |iL| retombe à 0,30·U_n/r. Sous une
+ * source parfaite de tension U_n, le contact NO se ferme ainsi après 2,5 ms et le contact NC se
+ * referme 0,9 ms après la coupure (Omron G5V-1 : 2,5 ms et 0,9 ms typiques).
  *
- * <p>La position de l'armature, entre 0 (repos) et 1 (collée), n'évolue pas encore : le relais reste
- * dans l'état donné à la construction (voir {@link EvolvingComponent}).
+ * <p><b>Contacts</b> : de simples résistances, figées pendant un pas. Le contact du record est celui de
+ * la solution en cours ; celui qu'impose la nouvelle position prend effet au pas suivant. Sinon
+ * {@link #stress} lirait une résistance avec la solution d'une autre, et un contact qui vient de se
+ * fermer paraîtrait traversé par un courant énorme.
  *
  * @param coilA    début de la bobine
  * @param coilB    fin de la bobine
@@ -53,6 +58,13 @@ public record Relay(Node coilA, Node coilB, Node common, Node nc, Node no, doubl
     private static final double COIL_TIME_S = 1.7e-3;
     /** Résistance des pertes dans le fer, en multiple de r (sans unité). */
     private static final double LOSS_RATIO = 10.0;
+    /** Courant de collage puis de décollage, en fraction de U_n/r (choix de jeu, sans unité). */
+    private static final double PULL_IN = 0.62;
+    private static final double DROP_OUT = 0.30;
+    /** Durée du vol complet de l'armature, en secondes. */
+    private static final double FLIGHT_S = 0.9e-3;
+    /** Une position plus proche que ceci d'un changement de contact y est : évite des pas sans fin. */
+    private static final double SNAP = 1.0e-6;
 
     /*
      * Positions de l'armature (de 0 à 1) où un contact se ferme. À l'arrivée, chaque contact rebondit
@@ -67,6 +79,9 @@ public record Relay(Node coilA, Node coilB, Node common, Node nc, Node no, doubl
     /** En relâchant, NC se ferme de {@link #NC_OPENS} à ici, puis à partir de {@link #NC_SETTLES}. */
     private static final double NC_BOUNCE_END = 0.22;
     private static final double NC_SETTLES = 0.06;
+    /** Les changements de contact dans l'ordre où l'armature les rencontre, puis sa butée. */
+    private static final double[] PULLING = {NC_OPENS, NO_CLOSES, NO_BOUNCE_END, NO_SETTLES, 1.0};
+    private static final double[] RELEASING = {NO_CLOSES, NC_OPENS, NC_BOUNCE_END, NC_SETTLES, 0.0};
 
     public Relay {
         Objects.requireNonNull(coilA, "coilA");
@@ -186,36 +201,99 @@ public record Relay(Node coilA, Node coilB, Node common, Node nc, Node no, doubl
         return new Stress(powerW, contactA, Math.max(Math.abs(coilVoltageV), Math.max(ncV, noV)), 0.0);
     }
 
-    // ---- Évolution : l'armature ne bouge pas encore ----------------------------
+    // ---- Armature ----------------------------------------------------------------
+
+    /** @return le prochain arrêt après {@code from} dans ce sens : changement de contact ou butée */
+    private static double nextStop(double from, boolean towardsOne) {
+        for (double stop : towardsOne ? PULLING : RELEASING) {
+            if (towardsOne ? stop > from : stop < from) {
+                return stop;
+            }
+        }
+        return from; // en butée
+    }
+
+    /** @return la position après {@code durationS}, sans jamais dépasser le prochain arrêt */
+    private static double travel(double from, boolean towardsOne, double durationS) {
+        double stop = nextStop(from, towardsOne);
+        double to = from + (towardsOne ? durationS : -durationS) / FLIGHT_S;
+        boolean reached = towardsOne ? to >= stop - SNAP : to <= stop + SNAP;
+        return reached ? stop : to;
+    }
+
+    /** @return le temps de vol jusqu'au prochain changement de contact, en secondes ; +inf s'il n'y en a plus */
+    private static double timeToChange(double from, boolean towardsOne) {
+        double stop = nextStop(from, towardsOne);
+        boolean onlyTheEndStop = stop == (towardsOne ? 1.0 : 0.0);
+        return onlyTheEndStop ? Double.POSITIVE_INFINITY : Math.abs(stop - from) * FLIGHT_S;
+    }
+
+    /** @return vrai si la bobine attire l'armature avec ce courant, sachant ce qu'elle faisait avant */
+    private boolean attracts(boolean before, double coilA) {
+        double nominalA = coilV / coilOhm();
+        return before ? Math.abs(coilA) > DROP_OUT * nominalA : Math.abs(coilA) >= PULL_IN * nominalA;
+    }
+
+    /** Instant du franchissement du seuil, en interpolant |iL| sur le pas. */
+    private double crossingS(Relay start, double stepS) {
+        double thresholdA = (start.pulled ? DROP_OUT : PULL_IN) * coilV / coilOhm();
+        double fromA = Math.abs(start.currentA);
+        double spanA = Math.abs(currentA) - fromA;
+        return spanA == 0.0 ? 0.0 : stepS * Math.clamp((thresholdA - fromA) / spanA, 0.0, 1.0);
+    }
 
     @Override
     public Relay begin() {
-        return this;
+        Contact now = contactAt(position, pulled);
+        return now == contact ? this
+                : new Relay(coilA, coilB, common, nc, no, coilV, currentA, position, pulled, now);
     }
 
     @Override
     public Relay drift(double durationS) {
-        return this;
+        double to = travel(position, pulled, durationS);
+        return to == position ? this
+                : new Relay(coilA, coilB, common, nc, no, coilV, currentA, to, pulled, contact);
     }
 
     @Override
     public double nextEventS() {
-        return Double.POSITIVE_INFINITY;
+        return timeToChange(position, pulled);
     }
 
     @Override
     public double redoS(EvolvingComponent start, double stepS) {
-        return stepS;
+        Relay before = (Relay) start;
+        boolean after = attracts(before.pulled, currentA);
+        if (after == before.pulled) {
+            return stepS;
+        }
+        double crossingS = crossingS(before, stepS);
+        double there = travel(before.position, before.pulled, crossingS);
+        return Math.min(stepS, crossingS + timeToChange(there, after));
     }
 
+    /** La position repart du début du pas : le sens a pu changer en cours de route. */
     @Override
     public Relay finish(EvolvingComponent start, double stepS) {
-        return this;
+        Relay before = (Relay) start;
+        boolean after = attracts(before.pulled, currentA);
+        double to;
+        if (after == before.pulled) {
+            to = travel(before.position, before.pulled, stepS);
+        } else {
+            double crossingS = crossingS(before, stepS);
+            to = travel(travel(before.position, before.pulled, crossingS), after, stepS - crossingS);
+        }
+        return new Relay(coilA, coilB, common, nc, no, coilV, currentA, to, after, contact);
     }
 
+    /** +inf tant que l'armature vole ou qu'un contact n'a pas encore pris effet. */
     @Override
     public double change(EvolvingComponent start) {
-        return 0.0;
+        boolean still = pulled == ((Relay) start).pulled && position == (pulled ? 1.0 : 0.0)
+                && contact == contactAt(position, pulled);
+        return still ? 0.0 : Double.POSITIVE_INFINITY;
     }
 
     @Override

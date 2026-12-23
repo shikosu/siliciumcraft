@@ -26,6 +26,9 @@ import java.util.List;
  * coupé en deux moitiés, elles-mêmes recoupées si besoin, comme prévu par
  * {@code docs/04-SIMULATION-ANALOGIQUE.md} §5. L'appelant ne voit que le pas demandé.
  *
+ * <p>Les composants évolutifs ({@link EvolvingComponent} : relais, tubes) sont refusés : à pas fixe,
+ * leur armature ou leur filament ne bougerait pas. Utiliser {@link AdaptiveSolver}.
+ *
  * <p>Pour l'instant G est reconstruite et refactorisée à chaque pas. Pour un
  * circuit linéaire à pas fixe, elle est constante : factoriser une seule fois
  * est l'optimisation prévue par {@code docs/04-SIMULATION-ANALOGIQUE.md} §6.
@@ -51,11 +54,18 @@ public final class TransientSolver {
      * @param circuit   circuit à simuler ; les conditions initiales sont celles
      *                  des condensateurs et des bobines
      * @param timeStepS pas de temps Δt en secondes (fini et strictement positif)
+     * @throws IllegalArgumentException si le circuit contient un composant évolutif
      */
     public TransientSolver(Circuit circuit, double timeStepS) {
         this.nodeCount = circuit.nodeCount();
         this.sources = circuit.voltageSources();
         this.components = List.copyOf(circuit.components());
+        for (Component component : components) {
+            if (component instanceof EvolvingComponent) {
+                throw new IllegalArgumentException("TransientSolver ne simule pas les composants évolutifs ("
+                        + component.getClass().getSimpleName() + ") : utiliser AdaptiveSolver");
+            }
+        }
         setTimeStepS(timeStepS);
     }
 
