@@ -31,12 +31,19 @@ public sealed interface Attempt {
      *
      * @param job     empreinte du plan ou description de l'opération ; vide si une seule est possible
      * @param ticks   durée à puissance nominale, en ticks
-     * @param uses    unités consommées à la fin, par emplacement
      * @param largest place à prévoir dans chaque emplacement de sortie, dans l'ordre
-     * @param results ce qui sort, dans le même ordre ; demandé une seule fois, à la fin
+     * @param outcome ce qui est consommé et ce qui sort ; demandé une seule fois, à la fin
      */
-    record Run(String job, double ticks, Map<Integer, Integer> uses, List<ItemStack> largest,
-               Supplier<List<ItemStack>> results) implements Attempt {
+    record Run(String job, double ticks, List<ItemStack> largest, Supplier<Outcome> outcome) implements Attempt {
+    }
+
+    /**
+     * Fin d'une opération.
+     *
+     * @param uses    unités consommées, par emplacement
+     * @param results ce qui sort, dans l'ordre des emplacements de sortie
+     */
+    record Outcome(Map<Integer, Integer> uses, List<ItemStack> results) {
     }
 
     /** Arrêt qui abandonne le travail en cours. */
@@ -53,8 +60,8 @@ public sealed interface Attempt {
         return new Stopped(MachineStatus.REFUSED, job, refusal);
     }
 
-    /** Opération au résultat certain. */
+    /** Opération au résultat et à la consommation connus d'avance. */
     static Run run(String job, double ticks, Map<Integer, Integer> uses, ItemStack result) {
-        return new Run(job, ticks, uses, List.of(result), () -> List.of(result));
+        return new Run(job, ticks, List.of(result), () -> new Outcome(uses, List.of(result)));
     }
 }

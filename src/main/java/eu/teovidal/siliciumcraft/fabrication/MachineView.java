@@ -19,6 +19,10 @@ public interface MachineView {
     @Nullable
     Plan plan();
 
+    /** @return la puce que décrit le plan logique du deuxième emplacement ; {@code null} sans circuit */
+    @Nullable
+    Die die();
+
     /** @return classe ISO de l'air autour de la machine, de 3 (la plus propre) à 9 (air libre) */
     int isoClass();
 

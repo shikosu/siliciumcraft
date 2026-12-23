@@ -11,6 +11,7 @@ import eu.teovidal.siliciumcraft.cleanroom.CleanRooms;
 import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
 import eu.teovidal.siliciumcraft.fabrication.Attempt;
+import eu.teovidal.siliciumcraft.fabrication.Die;
 import eu.teovidal.siliciumcraft.fabrication.MachineView;
 import eu.teovidal.siliciumcraft.fabrication.Plan;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
@@ -77,6 +78,8 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
     private boolean awake = true;
     @Nullable
     private Plan plan;
+    @Nullable
+    private Die die;
 
     protected MachineBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MACHINE.get(), pos, state);
@@ -222,9 +225,9 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
         progress += speed;
         setChanged();
         if (progress + EPSILON_TICKS >= duration) {
-            List<ItemStack> results = run.results().get(); // avant de consommer : il peut lire les entrées
-            run.uses().forEach((slot, count) -> items.extractItem(slot, count, false));
-            output(results);
+            Attempt.Outcome outcome = run.outcome().get(); // avant de consommer : il peut lire les entrées
+            outcome.uses().forEach((slot, count) -> items.extractItem(slot, count, false));
+            output(outcome.results());
             progress = 0;
         }
         return speed > 0 ? MachineStatus.WORKING : MachineStatus.NO_POWER;
@@ -248,6 +251,16 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
             plan = Plan.read(stack);
         }
         return plan;
+    }
+
+    @Override
+    @Nullable
+    public Die die() {
+        ItemStack stack = stack(MachineKind.SECOND_SLOT);
+        if (die == null || !die.isFrom(stack)) {
+            die = Die.read(stack);
+        }
+        return die;
     }
 
     @Override

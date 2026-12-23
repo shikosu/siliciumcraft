@@ -5,10 +5,13 @@ import java.util.Optional;
 import com.mojang.serialization.Codec;
 
 import eu.teovidal.siliciumcraft.fabrication.BoardProcesses;
+import eu.teovidal.siliciumcraft.fabrication.ChipProcesses;
 import eu.teovidal.siliciumcraft.fabrication.MachineProcess;
 import eu.teovidal.siliciumcraft.fabrication.SiliconProcesses;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.registry.ModTags;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.Tags;
@@ -47,15 +50,15 @@ public enum MachineKind implements StringRepresentable {
     /** Lingot → wafers polis. */
     WAFER_SAW("wafer_saw", 24.0, 240.0, 400, 1, 0, 1, SiliconProcesses::saw),
     /** Lithographie de tier 1 : fait aussi les masques. */
-    CONTACT_ALIGNER("contact_aligner", 24.0, 360.0, 200, 3, 0, 1, SiliconProcesses::expose),
+    CONTACT_ALIGNER("contact_aligner", 24.0, 360.0, 200, 3, 0, 1, ChipProcesses::expose),
     /** Lithographie de tier 2. */
-    WAFER_STEPPER("wafer_stepper", 24.0, 360.0, 200, 3, 0, 1, SiliconProcesses::expose),
+    WAFER_STEPPER("wafer_stepper", 24.0, 360.0, 200, 3, 0, 1, ChipProcesses::expose),
     /** Lithographie de tier 3. */
-    EXCIMER_SCANNER("excimer_scanner", 48.0, 720.0, 200, 3, 0, 1, SiliconProcesses::expose),
+    EXCIMER_SCANNER("excimer_scanner", 48.0, 720.0, 200, 3, 0, 1, ChipProcesses::expose),
     /** Wafer insolé + matière → wafer avec une couche de plus. */
-    PROCESS_STATION("process_station", 24.0, 360.0, 200, 1, 9, 1, SiliconProcesses::process),
+    PROCESS_STATION("process_station", 24.0, 360.0, 200, 1, 9, 1, ChipProcesses::process),
     /** Wafer fini + plan (non consommé) + boîtiers → puces et rebuts. */
-    CHIP_TESTER("chip_tester", 24.0, 96.0, 100, 3, 0, 2, SiliconProcesses::test);
+    CHIP_TESTER("chip_tester", 24.0, 96.0, 100, 3, 0, 2, ChipProcesses::test);
 
     /** Emplacement de la pièce travaillée (plaque, wafer…), commun à toutes les machines. */
     public static final int BOARD_SLOT = 0;
@@ -155,9 +158,31 @@ public enum MachineKind implements StringRepresentable {
             case SOLDERING_STATION -> slot >= inputSlots
                     ? ModItems.components().stream().anyMatch(item -> stack.is(item.get()))
                     : first ? stack.is(ModItems.DRILLED_BOARD.get()) : isPlan(stack);
-            case DIFFUSION_FURNACE, ARC_FURNACE, CRYSTAL_PULLER, WAFER_SAW, CONTACT_ALIGNER, WAFER_STEPPER,
-                 EXCIMER_SCANNER, PROCESS_STATION, CHIP_TESTER -> false;
+            case DIFFUSION_FURNACE -> slot < inputSlots
+                    ? isDopant(stack) || stack.is(Tags.Items.GLASS_PANES)
+                    : stack.is(ModItems.RAW_SILICON.get()) || stack.is(ModItems.COPPER_WIRE.get());
+            case ARC_FURNACE -> first ? stack.is(Tags.Items.GEMS_QUARTZ) : stack.is(ItemTags.COALS);
+            case CRYSTAL_PULLER -> first
+                    ? stack.is(ModItems.RAW_SILICON.get()) || stack.is(ModItems.SILICON_INGOT.get())
+                    : stack.is(ModTags.P_DOPANTS);
+            case WAFER_SAW -> stack.is(ModItems.SILICON_INGOT.get()) || stack.is(ModItems.REFINED_SILICON_INGOT.get());
+            case CONTACT_ALIGNER, WAFER_STEPPER, EXCIMER_SCANNER -> switch (slot) {
+                case BOARD_SLOT -> stack.is(ModItems.MASK_BLANK.get()) || stack.is(ModItems.WAFER.get());
+                case SECOND_SLOT -> stack.is(ModItems.LOGIC_PLAN.get()) || stack.is(ModItems.MASK_SET.get());
+                default -> stack.is(ModItems.PHOTORESIST.get());
+            };
+            case PROCESS_STATION -> slot < inputSlots ? stack.is(ModItems.WAFER.get())
+                    : stack.is(ModItems.PROCESS_GAS.get()) || isDopant(stack) || stack.is(ModItems.COPPER_WIRE.get());
+            case CHIP_TESTER -> switch (slot) {
+                case BOARD_SLOT -> stack.is(ModItems.WAFER.get());
+                case SECOND_SLOT -> stack.is(ModItems.LOGIC_PLAN.get());
+                default -> stack.is(ModItems.DIP_PACKAGE.get()) || stack.is(ModItems.QFP_PACKAGE.get());
+            };
         };
+    }
+
+    private static boolean isDopant(ItemStack stack) {
+        return stack.is(ModTags.N_DOPANTS) || stack.is(ModTags.P_DOPANTS);
     }
 
     /** Une carte peut être logique ou analogique. */

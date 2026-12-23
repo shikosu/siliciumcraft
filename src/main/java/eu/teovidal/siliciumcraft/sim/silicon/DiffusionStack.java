@@ -1,0 +1,35 @@
+package eu.teovidal.siliciumcraft.sim.silicon;
+
+import java.util.Optional;
+
+/** Empilements du four à diffusion : trois couches de haut en bas donnent un semi-conducteur. */
+public final class DiffusionStack {
+
+    /** Ce que contient une couche. */
+    public enum Layer {
+        /** Silicium dopé N. */
+        N,
+        /** Silicium dopé P. */
+        P,
+        /** Oxyde de grille d'un MOSFET. */
+        OXIDE,
+        /** Rien. */
+        NONE
+    }
+
+    private DiffusionStack() {
+        // Classe utilitaire : pas d'instance.
+    }
+
+    /** @return l'identifiant de composant obtenu ; vide si cet empilement ne donne rien */
+    public static Optional<String> product(Layer top, Layer middle, Layer bottom) {
+        return Optional.ofNullable(switch (top.name() + " " + middle.name() + " " + bottom.name()) {
+            case "N P N" -> "npn";
+            case "P N P" -> "pnp";
+            case "N OXIDE N" -> "nmos";
+            case "P OXIDE P" -> "pmos";
+            case "P N NONE" -> "diode";
+            default -> null;
+        });
+    }
+}

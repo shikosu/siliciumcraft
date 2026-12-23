@@ -2,11 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "G": {
-      "tag": "c:glass_panes"
-    },
-    "N": {
-      "item": "minecraft:bone_meal"
+    "I": {
+      "tag": "c:nuggets/iron"
     },
     "Q": {
       "tag": "c:gems/quartz"
@@ -16,12 +13,11 @@
     }
   },
   "pattern": [
-    "NGN",
     " Q ",
-    "WWW"
+    "WIW"
   ],
   "result": {
-    "count": 4,
-    "id": "siliciumcraft:nmos"
+    "count": 1,
+    "id": "siliciumcraft:quartz_crystal"
   }
 }

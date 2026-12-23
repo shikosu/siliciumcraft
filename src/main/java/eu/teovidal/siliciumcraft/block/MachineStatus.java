@@ -18,5 +18,17 @@ public enum MachineStatus {
     MISMATCH,
     /** Composants à ajouter. */
     MISSING,
-    OUTPUT_FULL
+    OUTPUT_FULL,
+    /** Four à diffusion : ces trois couches ne donnent aucun composant. */
+    UNKNOWN_STACK,
+    /** Les masques sont d'un autre tier que la machine de lithographie. */
+    WRONG_TIER,
+    /** La couche suivante est déjà insolée : le wafer attend la station de procédé. */
+    ALREADY_EXPOSED,
+    /** Toutes les couches du wafer sont faites. */
+    FINISHED_WAFER,
+    /** La station de procédé attend un wafer insolé. */
+    NOT_EXPOSED,
+    /** Le testeur attend un wafer dont toutes les couches sont faites. */
+    UNFINISHED_WAFER
 }

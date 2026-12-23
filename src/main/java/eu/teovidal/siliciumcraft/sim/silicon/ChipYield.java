@@ -24,6 +24,11 @@ public final class ChipYield {
         // Classe utilitaire : pas d'instance.
     }
 
+    /** @return des défauts par cm², à partir de centièmes de défaut par cm² */
+    public static double perCm2(int defects) {
+        return defects * PER_CM2;
+    }
+
     /**
      * Défauts ajoutés par un passage dans une machine (insolation ou procédé).
      *

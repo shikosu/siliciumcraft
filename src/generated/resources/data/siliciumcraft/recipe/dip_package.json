@@ -2,26 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "N": {
-      "item": "minecraft:bone_meal"
-    },
-    "P": {
-      "item": "minecraft:clay_ball"
-    },
-    "Q": {
-      "tag": "c:gems/quartz"
+    "K": {
+      "item": "minecraft:dried_kelp"
     },
     "W": {
       "item": "siliciumcraft:copper_wire"
     }
   },
   "pattern": [
-    "NPN",
-    " Q ",
+    "WWW",
+    " K ",
     "WWW"
   ],
   "result": {
     "count": 4,
-    "id": "siliciumcraft:npn"
+    "id": "siliciumcraft:dip_package"
   }
 }

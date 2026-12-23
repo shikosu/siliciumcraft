@@ -21,10 +21,20 @@ final class ScreenTexts {
             new Text("machine.status.blank_plan", "Blank design", "Plan vierge"),
             new Text("machine.status.bad_plan", "The ports do not fit on a board",
                     "Les ports ne tiennent pas sur une carte"),
-            new Text("machine.status.mismatch", "This plate does not match the design",
-                    "Cette plaque ne correspond pas au plan"),
-            new Text("machine.status.missing", "Missing components", "Composants manquants"),
-            new Text("machine.status.output_full", "Output full", "Sortie pleine"));
+            new Text("machine.status.mismatch", "This part does not match the design",
+                    "Cette pièce ne correspond pas au plan"),
+            new Text("machine.status.missing", "Missing parts or materials", "Il manque des composants ou des matières"),
+            new Text("machine.status.output_full", "Output full", "Sortie pleine"),
+            new Text("machine.status.unknown_stack", "These layers make no component",
+                    "Ces couches ne donnent aucun composant"),
+            new Text("machine.status.wrong_tier", "Masks made for another lithography tier",
+                    "Masques d'un autre tier de lithographie"),
+            new Text("machine.status.already_exposed", "Already exposed: use the process station",
+                    "Déjà insolé : passez-le à la station de procédé"),
+            new Text("machine.status.finished_wafer", "This wafer is finished", "Ce wafer est terminé"),
+            new Text("machine.status.not_exposed", "Expose this wafer first", "Insolez d'abord ce wafer"),
+            new Text("machine.status.unfinished_wafer", "This wafer still lacks layers",
+                    "Il manque des couches à ce wafer"));
 
     /** Éditeur électronique. */
     static final List<Text> EDITOR = List.of(

@@ -72,7 +72,7 @@ public final class MachineGameTests {
     }
 
     /** Pose une source réglée à {@code volts}, un câble et la machine, prise tournée vers le câble. */
-    private static <T extends MachineBlockEntity> T place(GameTestHelper helper, Block block, int volts) {
+    static <T extends MachineBlockEntity> T place(GameTestHelper helper, Block block, int volts) {
         helper.setBlock(SOURCE, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), Direction.EAST));
         CompoundTag tag = new CompoundTag();
         tag.putInt("setpoint_v", volts);
@@ -83,15 +83,15 @@ public final class MachineGameTests {
         return helper.getBlockEntity(MACHINE);
     }
 
-    private static void put(MachineBlockEntity machine, int slot, ItemStack stack) {
+    static void put(MachineBlockEntity machine, int slot, ItemStack stack) {
         machine.items().setStackInSlot(slot, stack);
     }
 
-    private static ItemStack output(MachineBlockEntity machine) {
+    static ItemStack output(MachineBlockEntity machine) {
         return machine.items().getStackInSlot(machine.kind().outputSlot());
     }
 
-    private static void assertOutput(GameTestHelper helper, MachineBlockEntity machine, Item item) {
+    static void assertOutput(GameTestHelper helper, MachineBlockEntity machine, Item item) {
         helper.assertTrue(output(machine).is(item), "sortie attendue " + item + ", état " + machine.status()
                 + ", avancement " + machine.progressTicks() + ", " + machine.voltageV() + " V");
     }
