@@ -5,10 +5,12 @@ import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.cleanroom.WorldProbe;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
@@ -28,5 +30,7 @@ class ModBlockTagsProvider extends BlockTagsProvider {
     protected void addTags(HolderLookup.Provider registries) {
         var pickaxe = tag(BlockTags.MINEABLE_WITH_PICKAXE);
         ModBlocks.all().forEach(pickaxe::add);
+        // Les vitres pleines sont déjà des blocs pleins ; le tag les nomme pour les datapacks.
+        tag(WorldProbe.WALLS).addTag(Tags.Blocks.GLASS_BLOCKS);
     }
 }

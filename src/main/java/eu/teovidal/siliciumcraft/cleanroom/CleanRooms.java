@@ -11,8 +11,9 @@ public final class CleanRooms {
         // Classe utilitaire : pas d'instance.
     }
 
-    /** @return classe ISO de l'air à cette position */
+    /** @return classe ISO de l'air à cette position ; coût constant */
     public static int isoClass(ServerLevel level, BlockPos pos) {
-        return CleanAir.OPEN_AIR_ISO;
+        Room room = CleanRoomManager.get(level).roomAt(pos);
+        return room == null ? CleanAir.OPEN_AIR_ISO : CleanAir.isoClass(room.particlesPerM3);
     }
 }

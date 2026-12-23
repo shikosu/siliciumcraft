@@ -82,6 +82,7 @@ class ModLanguageProvider extends LanguageProvider {
         addInventionTexts();
         addFabricationTexts();
         addSiliconTexts();
+        addCleanRoomTexts();
         addScreenTexts(ScreenTexts.MACHINE);
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);
@@ -170,6 +171,27 @@ class ModLanguageProvider extends LanguageProvider {
             case P_DOPANT -> text(key, "P dopant", "dopant P");
             case METAL -> text(key, "copper wire", "fil de cuivre");
         }
+    }
+
+    /** Phase 5 : générateur et salle blanche. */
+    private void addCleanRoomTexts() {
+        text(ModItems.COMBUSTION_GENERATOR.get().getDescriptionId(), "Combustion Generator",
+                "Générateur à combustion");
+        text("screen.siliciumcraft.generator.output", "%s V  |  %s W", "%s V  |  %s W");
+        text(ModItems.CLEAN_ROOM_FILTER.get().getDescriptionId(), "Filtration Unit", "Unité de filtration");
+        text(ModItems.CLEAN_SUIT_HELMET.get().getDescriptionId(), "Cleanroom Hood", "Cagoule de salle blanche");
+        text(ModItems.CLEAN_SUIT_CHESTPLATE.get().getDescriptionId(), "Cleanroom Jacket", "Veste de salle blanche");
+        text(ModItems.CLEAN_SUIT_LEGGINGS.get().getDescriptionId(), "Cleanroom Trousers",
+                "Pantalon de salle blanche");
+        text(ModItems.CLEAN_SUIT_BOOTS.get().getDescriptionId(), "Cleanroom Boots", "Bottes de salle blanche");
+        String room = "message.siliciumcraft.clean_room.";
+        text(room + "enclosed", "ISO %s  |  %s particles/m³  |  %s m³  |  leaks: %s",
+                "ISO %s  |  %s particules/m³  |  %s m³  |  fuites : %s");
+        text(room + "scanning", "Detecting the room...", "Détection en cours…");
+        text(room + "open", "The room is open to the outside", "Pièce ouverte sur l'extérieur");
+        text(room + "too_large", "The room is too large", "Pièce trop grande");
+        text(room + "unloaded", "Part of the room is not loaded", "Une partie de la pièce n'est pas chargée");
+        text(room + "blocked", "The air outlet is blocked", "La sortie d'air est bouchée");
     }
 
     private void addScreenTexts(List<ScreenTexts.Text> texts) {

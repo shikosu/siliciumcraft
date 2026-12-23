@@ -118,6 +118,7 @@ class ModRecipeProvider extends RecipeProvider {
         buildProvisionalComponents(output);
         buildFabricationRecipes(output);
         buildSiliconRecipes(output);
+        buildCleanRoomRecipes(output);
 
         // Les deux convertisseurs : même contenu, prises inversées de haut en bas. (Un motif
         // retourné de gauche à droite serait, lui, reconnu comme la même recette.)
@@ -209,6 +210,49 @@ class ModRecipeProvider extends RecipeProvider {
                 .define('T', Items.CRAFTING_TABLE)
                 .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
                 .save(output);
+    }
+
+    /** Phase 5 : générateur, filtration et combinaison, sans aucun transistor. Provisoires. */
+    private void buildCleanRoomRecipes(RecipeOutput output) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.COMBUSTION_GENERATOR)
+                .pattern("III")
+                .pattern("WFW") // alternateur autour du foyer
+                .pattern("ICI")
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('W', ModItems.COPPER_WIRE)
+                .define('F', Items.FURNACE)
+                .define('C', ModItems.COPPER_CABLE)
+                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.CLEAN_ROOM_FILTER)
+                .pattern("IBI") // grille
+                .pattern("PPP") // média filtrant
+                .pattern("IWI") // ventilateur
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('B', Items.IRON_BARS)
+                .define('P', Items.PAPER)
+                .define('W', ModItems.COPPER_WIRE)
+                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
+
+        cleanSuit(output, ModItems.CLEAN_SUIT_HELMET, "WWW", "WGW");
+        cleanSuit(output, ModItems.CLEAN_SUIT_CHESTPLATE, "W W", "WWW", "WWW");
+        cleanSuit(output, ModItems.CLEAN_SUIT_LEGGINGS, "WWW", "W W", "W W");
+        cleanSuit(output, ModItems.CLEAN_SUIT_BOOTS, "W W", "W W");
+    }
+
+    /** En laine blanche ; la cagoule a une visière de verre. */
+    private void cleanSuit(RecipeOutput output, ItemLike piece, String... rows) {
+        ShapedRecipeBuilder builder = ShapedRecipeBuilder.shaped(RecipeCategory.MISC, piece);
+        for (String row : rows) {
+            builder.pattern(row);
+        }
+        builder.define('W', Items.WHITE_WOOL);
+        if (String.join("", rows).contains("G")) {
+            builder.define('G', Tags.Items.GLASS_PANES);
+        }
+        builder.unlockedBy("has_white_wool", has(Items.WHITE_WOOL)).save(output);
     }
 
     /** Chaîne PCB : recettes provisoires, à équilibrer. Chaque machine a son élément distinctif. */

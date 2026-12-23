@@ -373,6 +373,13 @@ def clean_room_filter():
         "grille": "clean_room_filter_grille_on" if lit else "clean_room_filter_grille",
         "front": "clean_room_filter_front_on" if lit else "clean_room_filter_front",
         "steel": "machine_steel", "white": "machine_white"}, elements, render_type=CUTOUT)
+    # Le bloc s'oriente dans les six directions ; le modèle de base souffle vers le bas.
+    turns = {"down": {}, "up": {"x": 180}, "north": {"x": 270}, "east": {"x": 270, "y": 90},
+             "south": {"x": 270, "y": 180}, "west": {"x": 270, "y": 270}}
+    write("blockstates/clean_room_filter", {"variants": {
+        f"facing={facing},lit={'true' if lit else 'false'}":
+            {"model": tex("clean_room_filter_lit" if lit else "clean_room_filter"), **turn}
+        for facing, turn in turns.items() for lit in (False, True)}})
 
 
 # ------------------------------------------------------------ groupe électrogène

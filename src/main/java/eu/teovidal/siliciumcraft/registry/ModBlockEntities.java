@@ -3,6 +3,8 @@ package eu.teovidal.siliciumcraft.registry;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
+import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlockEntity;
+import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlockEntity;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlockEntity;
@@ -44,6 +46,12 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GridToFeConverterBlockEntity>>
             GRID_TO_FE_CONVERTER = register(ModBlocks.GRID_TO_FE_CONVERTER, GridToFeConverterBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CleanRoomFilterBlockEntity>>
+            CLEAN_ROOM_FILTER = register(ModBlocks.CLEAN_ROOM_FILTER, CleanRoomFilterBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CombustionGeneratorBlockEntity>>
+            COMBUSTION_GENERATOR = register(ModBlocks.COMBUSTION_GENERATOR, CombustionGeneratorBlockEntity::new);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PcbBlockEntity>>
             PCB = register(ModBlocks.PCB, PcbBlockEntity::new);
@@ -88,5 +96,7 @@ public final class ModBlockEntities {
                 GridToFeConverterBlockEntity::energyStorage);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MACHINE.get(),
                 (machine, side) -> machine.automation());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, COMBUSTION_GENERATOR.get(),
+                (generator, side) -> generator.automation());
     }
 }

@@ -7,10 +7,12 @@ import com.mojang.logging.LogUtils;
 
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
 import eu.teovidal.siliciumcraft.board.BoardManager;
+import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
 import eu.teovidal.siliciumcraft.datagen.ModDataGenerators;
 import eu.teovidal.siliciumcraft.energy.GridManager;
 import eu.teovidal.siliciumcraft.network.ModNetworking;
 import eu.teovidal.siliciumcraft.progression.BenchService;
+import eu.teovidal.siliciumcraft.registry.ModArmorMaterials;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
@@ -57,6 +59,7 @@ public class SiliciumCraft {
      */
     public SiliciumCraft(IEventBus modEventBus, ModContainer modContainer) {
         ModBlocks.register(modEventBus);
+        ModArmorMaterials.register(modEventBus);
         ModItems.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
@@ -74,6 +77,7 @@ public class SiliciumCraft {
         NeoForge.EVENT_BUS.addListener(BoardCompiler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(CleanRoomManager::onServerTick);
     }
 
     /** Initialisation commune, déclenchée une fois que tous les registres sont remplis. */
