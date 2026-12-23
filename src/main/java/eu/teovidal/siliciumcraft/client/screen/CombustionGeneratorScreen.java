@@ -1,15 +1,18 @@
 package eu.teovidal.siliciumcraft.client.screen;
 
+import eu.teovidal.siliciumcraft.client.tutorial.TutorialSubject;
 import eu.teovidal.siliciumcraft.menu.CombustionGeneratorMenu;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.ItemLike;
 
 /** Écran du générateur à combustion, dessiné par code : foyer, jauge, tension et puissance. */
-public class CombustionGeneratorScreen extends AbstractContainerScreen<CombustionGeneratorMenu> {
+public class CombustionGeneratorScreen extends AbstractContainerScreen<CombustionGeneratorMenu> implements TutorialSubject {
 
     private static final int PANEL = 0xFFC6C6C6;
     private static final int SHADOW = 0xFF555555;
@@ -31,6 +34,11 @@ public class CombustionGeneratorScreen extends AbstractContainerScreen<Combustio
         this.imageWidth = CombustionGeneratorMenu.WIDTH;
         this.imageHeight = CombustionGeneratorMenu.HEIGHT;
         this.inventoryLabelY = CombustionGeneratorMenu.INVENTORY_Y - 11;
+    }
+
+    @Override
+    public ItemLike tutorialSubject() {
+        return ModBlocks.COMBUSTION_GENERATOR;
     }
 
     @Override

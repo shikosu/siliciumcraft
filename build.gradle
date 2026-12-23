@@ -40,6 +40,19 @@ repositories {
             includeGroup 'net.mezzdev.config' // bibliothèque de réglages exigée par JEI
         }
     }
+    // Dépôt des auteurs de Create, réservé à Ponder (tutoriels animés) et à Flywheel, dont il dépend.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'createmod.net (Ponder)'
+                url = 'https://maven.createmod.net/'
+            }
+        }
+        filter {
+            includeGroup 'net.createmod.ponder'
+            includeGroup 'dev.engine-room.flywheel'
+        }
+    }
 }
 
 base {
@@ -140,6 +153,24 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
+    // Ponder, le moteur de tutoriels animés de Create, et Flywheel, qu'il exige côté client (décision D86).
+    // jarJar : nos deux dépendances (licence MIT) voyagent dans notre jar, le joueur n'a rien à installer.
+    // Si Create est aussi présent, NeoForge ne charge que la version la plus récente.
+    implementation "net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}"
+    jarJar("net.createmod.ponder:ponder-neoforge") {
+        version {
+            strictly "[${ponder_version}+mc${minecraft_version},)"
+            prefer "${ponder_version}+mc${minecraft_version}"
+        }
+    }
+    runtimeOnly "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"
+    jarJar("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}") {
+        version {
+            strictly "[${flywheel_version},2.0)"
+            prefer flywheel_version
+        }
+    }
+
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
     // The group id is ignored when searching -- in this case, it is "blank"
@@ -185,6 +216,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             jei_min_version        : jei_min_version,
+            ponder_version         : ponder_version,
             neo_version            : neo_version,
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,

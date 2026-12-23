@@ -99,3 +99,11 @@ SiliciumCraft : réinventez l'électronique en survie, du relais jusqu'à un pro
     versionRange="[${jei_min_version},)"
     ordering="NONE"
     side="CLIENT"
+
+# Ponder joue les tutoriels animés. Il est embarqué dans notre jar (jarJar), avec Flywheel qu'il réclame lui-même.
+[[dependencies.${mod_id}]]
+    modId="ponder"
+    type="required"
+    versionRange="[${ponder_version},)"
+    ordering="AFTER"
+    side="CLIENT"

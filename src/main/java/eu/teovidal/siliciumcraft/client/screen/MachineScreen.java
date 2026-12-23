@@ -10,8 +10,10 @@ import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.block.MachineKind;
 import eu.teovidal.siliciumcraft.block.MachineStatus;
+import eu.teovidal.siliciumcraft.client.tutorial.TutorialSubject;
 import eu.teovidal.siliciumcraft.fabrication.Plan;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
@@ -25,9 +27,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 
 /** Écran des machines de fabrication, entièrement dessiné par code. */
-public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
+public class MachineScreen extends AbstractContainerScreen<MachineMenu> implements TutorialSubject {
 
     private static final int PANEL = 0xFFC6C6C6;
     private static final int LIGHT = 0xFFFFFFFF;
@@ -60,6 +63,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         this.imageWidth = MachineMenu.WIDTH;
         this.imageHeight = menu.height();
         this.inventoryLabelY = menu.playerInventoryY() - 11;
+    }
+
+    @Override
+    public ItemLike tutorialSubject() {
+        return ModBlocks.machineOf(menu.kind());
     }
 
     @Override

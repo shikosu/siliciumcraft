@@ -6,8 +6,10 @@ import java.util.Locale;
 
 import eu.teovidal.siliciumcraft.block.BenchStatus;
 import eu.teovidal.siliciumcraft.block.CertificationBenchBlockEntity;
+import eu.teovidal.siliciumcraft.client.tutorial.TutorialSubject;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.menu.CertificationBenchMenu;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.sim.cpu.CpuSpec;
 import eu.teovidal.siliciumcraft.sim.cpu.InstrClass;
@@ -26,9 +28,10 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 
 /** Écran du banc de certification, dessiné par code : l'objet et son état en haut, le verdict dessous. */
-public class CertificationBenchScreen extends AbstractContainerScreen<CertificationBenchMenu> {
+public class CertificationBenchScreen extends AbstractContainerScreen<CertificationBenchMenu> implements TutorialSubject {
 
     public static final String PREFIX = "screen.siliciumcraft.certification.";
 
@@ -59,6 +62,11 @@ public class CertificationBenchScreen extends AbstractContainerScreen<Certificat
         this.imageHeight = CertificationBenchMenu.HEIGHT;
         this.inventoryLabelX = CertificationBenchMenu.INVENTORY_X;
         this.inventoryLabelY = CertificationBenchMenu.PLAYER_INVENTORY_Y - 11;
+    }
+
+    @Override
+    public ItemLike tutorialSubject() {
+        return ModBlocks.CERTIFICATION_BENCH;
     }
 
     @Override

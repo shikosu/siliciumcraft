@@ -54,6 +54,19 @@ L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre 
 - Un bloc n'a pas de propriétaire : une étape franchie par un bloc compte pour tous les joueurs à moins de 32 blocs.
 - L'arbre et ses textes sont dans une seule table, `ModAdvancements`.
 
+## Tutoriels en jeu
+
+Chaque bloc a au moins un **tutoriel animé** : une petite scène en 3D qui se monte toute seule, avec le courant qui circule, les mesures du multimètre et des textes courts (D86). Il y en a 40, rangés en six rayons : énergie, conception, composants, cartes, silicium, ordinateur.
+
+| Pour ouvrir | Geste |
+| --- | --- |
+| depuis un item | pointer l'item et garder la touche « ponder » enfoncée (Z sur un clavier AZERTY, réglable) |
+| depuis une machine | bouton « ? » en haut à droite de sa fenêtre |
+
+- **Un tutoriel ne doit pas mentir** : tension, puissance et durée d'une machine viennent de `MachineKind`, et les circuits dessinés passent dans les vrais moteurs pendant les tests. Les autres chiffres sont écrits dans les textes : les relire quand on change une valeur du jeu.
+- Toutes les machines s'expliquent dans le même ordre : leur rôle, leur prise, ce qu'on y met, leur travail, ce qui en sort.
+- Blanc : explication. Vert : astuce. Rouge : danger ou erreur fréquente.
+
 ## Principes d'équilibrage
 
 - **Chaque ère rend la précédente obsolète en partie, pas en totalité.** Le relais reste utile pour commuter de fortes puissances, et les tubes pour les hautes tensions.

@@ -65,9 +65,19 @@ eu.teovidal.siliciumcraft
 ├── client/                       ⚠ chargé côté client seulement
 │   ├── screen/                   écrans des machines, ElectronicEditorScreen, LogicEditorScreen
 │   ├── render/                   BlockEntityRenderers
+│   ├── tutorial/                 tutoriels Ponder (D86) : les scènes, écrites avec Director ; les décors,
+│   │                             décrits par Stage ; element/ dessine courant, mesures et schémas
 │   └── jei/                      greffon JEI ; aucune autre classe ne doit importer ce paquetage (D85)
 └── datagen/                      recettes, modèles, traductions, loot tables
 ```
+
+## Écrire un tutoriel
+
+1. Ajouter un `Tutorial` à la liste d'une classe `…Tutorials` : identifiant, rayon, titres, décor (`Stage`), items concernés, script. Le premier item est le sujet principal ; les autres montrent aussi la scène, après les leurs.
+2. Écrire le script avec `Director` (`reveal`, `lay`, `current`, `meter`, `say`, `tip`, `warn`…). Il **programme** des instructions que Ponder rejoue : un élément se crée donc au moment de la lecture, jamais avant. Pour une machine, partir de `Workshop`.
+3. Lancer `./gradlew runData` : il écrit les décors (`assets/siliciumcraft/ponder/*.nbt`) et les textes des deux langues. Il refuse un texte de plus de 150 caractères et un bloc sans tutoriel.
+
+La caméra voit les faces **nord** et **ouest**. Les bulles s'ouvrent vers la droite : placer le sujet à gauche, et laisser le sol libre à sa droite. Dans un texte, écrire `%%` pour « % ».
 
 ## Flux d'un design
 

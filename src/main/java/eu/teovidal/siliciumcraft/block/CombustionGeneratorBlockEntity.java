@@ -37,7 +37,7 @@ public class CombustionGeneratorBlockEntity extends GridDeviceBlockEntity implem
 
     private static final int[] VOLTAGES_V = {12, 24, 48};
     /** Puissance maximale fournie au réseau, en watts. */
-    private static final double MAX_POWER_W = 800.0;
+    public static final double MAX_POWER_W = 800.0;
     /** Puissance consommée au ralenti, en watts. */
     private static final double IDLE_W = 0.05 * MAX_POWER_W;
     /** Énergie électrique d'un tick de combustion de four, en joules. */

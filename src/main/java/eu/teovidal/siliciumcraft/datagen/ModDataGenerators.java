@@ -44,6 +44,7 @@ public final class ModDataGenerators {
                 new ModBlockTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new ModItemTagsProvider(output, registries,
                 blockTags.contentsGetter(), event.getExistingFileHelper()));
+        generator.addProvider(event.includeClient(), new TutorialProvider(output));
         generator.addProvider(event.includeClient(), new ModLanguageProvider(output, ModLanguageProvider.ENGLISH));
         generator.addProvider(event.includeClient(), new ModLanguageProvider(output, ModLanguageProvider.FRENCH));
     }

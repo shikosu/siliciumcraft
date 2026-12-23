@@ -50,6 +50,12 @@ allprojects { afterEvaluate {
 } }
 ```
 
+## Ponder et Flywheel
+
+Les tutoriels (D86) ont besoin de **Ponder**, qui a besoin de **Flywheel**. Gradle les télécharge depuis `maven.createmod.net` ; les versions sont dans `gradle.properties`. À la différence de JEI, `./gradlew build` les **embarque** dans notre jar (`jarJar` dans `build.gradle`) : le joueur n'a rien à installer.
+
+Essayé avec Create 6.0.10, qui embarque les mêmes bibliothèques en plus ancien : NeoForge garde les nôtres, et les deux mods se lancent ensemble. Pour refaire l'essai, poser le jar de Create dans `run/mods/`.
+
 ## Java pour un développeur C#
 
 | C# | Java | Remarque |

@@ -172,6 +172,16 @@ public final class ModBlocks {
                 .toArray(MachineBlock[]::new);
     }
 
+    /** @return le bloc d'une machine de fabrication */
+    public static MachineBlock machineOf(MachineKind kind) {
+        for (MachineBlock machine : fabricationMachines()) {
+            if (machine.kind() == kind) {
+                return machine;
+            }
+        }
+        throw new IllegalArgumentException("Machine sans bloc : " + kind);
+    }
+
     /** @return tous les blocs du mod (utilisé par la génération de données) */
     public static List<Block> all() {
         return BLOCKS.getEntries().stream().<Block>map(DeferredHolder::get).toList();

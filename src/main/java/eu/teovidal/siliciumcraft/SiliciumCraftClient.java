@@ -4,7 +4,9 @@ import eu.teovidal.siliciumcraft.client.screen.CertificationBenchScreen;
 import eu.teovidal.siliciumcraft.client.screen.ChassisScreen;
 import eu.teovidal.siliciumcraft.client.screen.CombustionGeneratorScreen;
 import eu.teovidal.siliciumcraft.client.screen.MachineScreen;
+import eu.teovidal.siliciumcraft.client.tutorial.TutorialPlugin;
 import eu.teovidal.siliciumcraft.registry.ModMenus;
+import net.createmod.ponder.foundation.PonderIndex;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -31,6 +33,7 @@ public class SiliciumCraftClient {
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
         SiliciumCraft.LOGGER.info("SiliciumCraft : initialisation client");
+        PonderIndex.addPlugin(new TutorialPlugin());
     }
 
     /** Associe chaque type de menu à l'écran qui l'affiche. */

@@ -6,10 +6,12 @@ import java.util.Locale;
 
 import eu.teovidal.siliciumcraft.block.ChassisStatus;
 import eu.teovidal.siliciumcraft.block.ProgramState;
+import eu.teovidal.siliciumcraft.client.tutorial.TutorialSubject;
 import eu.teovidal.siliciumcraft.item.CardItem;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.menu.ChassisMenu;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.sim.computer.ComputerAssembler;
 import eu.teovidal.siliciumcraft.sim.cpu.CpuTrap;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,9 +22,10 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.ItemLike;
 
 /** Écran du châssis, dessiné par code : les cartes en haut, l'état de l'ordinateur dessous. */
-public class ChassisScreen extends AbstractContainerScreen<ChassisMenu> {
+public class ChassisScreen extends AbstractContainerScreen<ChassisMenu> implements TutorialSubject {
 
     public static final String PREFIX = "screen.siliciumcraft.chassis.";
 
@@ -47,6 +50,11 @@ public class ChassisScreen extends AbstractContainerScreen<ChassisMenu> {
         this.imageWidth = ChassisMenu.WIDTH;
         this.imageHeight = ChassisMenu.HEIGHT;
         this.inventoryLabelY = ChassisMenu.PLAYER_INVENTORY_Y - 11;
+    }
+
+    @Override
+    public ItemLike tutorialSubject() {
+        return ModBlocks.CHASSIS;
     }
 
     @Override

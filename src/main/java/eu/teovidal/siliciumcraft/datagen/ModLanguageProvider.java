@@ -99,6 +99,7 @@ class ModLanguageProvider extends LanguageProvider {
         ComputerTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         CertificationTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         RecipeBookTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
+        TutorialTexts.addTo(french, this::add);
         ModAdvancements.steps().forEach(step -> {
             text(step.titleKey(), step.englishTitle(), step.frenchTitle());
             text(step.descriptionKey(), step.english(), step.french());
