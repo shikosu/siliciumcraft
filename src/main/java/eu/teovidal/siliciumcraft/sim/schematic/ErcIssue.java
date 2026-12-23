@@ -72,7 +72,12 @@ public record ErcIssue(Code code, GridPoint at, String detail, String path) {
         /** Boucle sans bascule qui passe par une mémoire. */
         CPU_LOOP(Severity.ERROR),
         /** Entrée d'une porte ou sortie du circuit reliée à un fil que rien ne pilote. */
-        UNDRIVEN(Severity.ERROR);
+        UNDRIVEN(Severity.ERROR),
+        // ---- Relais et tubes ----
+        /** Le banc n'invente que des portes à transistors. */
+        TRANSISTORS_REQUIRED(Severity.ERROR),
+        /** Tube sur un schéma qui n'est pas de la technologie « tubes » : rien ne chauffe son filament. */
+        NO_HEATER(Severity.ERROR);
 
         private final Severity severity;
 

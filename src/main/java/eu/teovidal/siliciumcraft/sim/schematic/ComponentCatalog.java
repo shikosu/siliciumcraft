@@ -257,6 +257,12 @@ public final class ComponentCatalog {
 
     private static final Map<String, ComponentKind> KINDS = new LinkedHashMap<>();
 
+    /* Cathodes des tubes, à part pour pouvoir les colorer. */
+    private static final List<Stroke> TRIODE_CATHODE =
+            List.of(line(-0.7, 1, -0.7, 0.7, 0.7, 0.7, 0.7, 1), line(0, 0.7, 0, 2));
+    private static final List<Stroke> VACUUM_DIODE_CATHODE =
+            List.of(line(-0.7, 0.85, -0.7, 0.55, 0.7, 0.55, 0.7, 0.85), line(0, 0.55, 0, 2));
+
     static {
         // ---- Broches de la porte et alimentation ----
         add(new ComponentKind("ground", "GND", Role.GROUND, List.of(new Pin("GND", 0, 0)), List.of(),
@@ -390,16 +396,16 @@ public final class ComponentCatalog {
         // ---- Tubes à vide : anode en haut, cathode en bas. Le filament est chauffé par la carte. ----
         add(new ComponentKind("vacuum_diode", "V", Role.CIRCUIT,
                 List.of(new Pin("A", 0, -2), new Pin("K", 0, 2)), List.of(),
-                fixed(new Stroke.Circle(0, 0, 1.4), line(0, -2, 0, -0.6), line(-0.7, -0.6, 0.7, -0.6),
-                        line(-0.7, 0.85, -0.7, 0.55, 0.7, 0.55, 0.7, 0.85), line(0, 0.55, 0, 2)),
+                withCathode(VACUUM_DIODE_CATHODE, new Stroke.Circle(0, 0, 1.4), line(0, -2, 0, -0.6),
+                        line(-0.7, -0.6, 0.7, -0.6)),
                 // Froide : la carte la chauffe.
                 (part, pins) -> List.of(new VacuumDiode(pins.get(0), pins.get(1), 0.0)),
                 VACUUM_DIODE_RATINGS));
         add(new ComponentKind("triode", "V", Role.CIRCUIT,
                 List.of(new Pin("A", 0, -2), new Pin("G", -2, 0), new Pin("K", 0, 2)), List.of(),
-                fixed(new Stroke.Circle(0, 0, 1.4), line(0, -2, 0, -0.7), line(-0.7, -0.7, 0.7, -0.7),
-                        line(-2, 0, -0.9, 0), line(-0.6, 0, -0.3, 0), line(0, 0, 0.3, 0), line(0.6, 0, 0.9, 0),
-                        line(-0.7, 1, -0.7, 0.7, 0.7, 0.7, 0.7, 1), line(0, 0.7, 0, 2)),
+                withCathode(TRIODE_CATHODE, new Stroke.Circle(0, 0, 1.4), line(0, -2, 0, -0.7),
+                        line(-0.7, -0.7, 0.7, -0.7), line(-2, 0, -0.9, 0), line(-0.6, 0, -0.3, 0),
+                        line(0, 0, 0.3, 0), line(0.6, 0, 0.9, 0)),
                 (part, pins) -> List.of(new Triode(pins.get(0), pins.get(1), pins.get(2), 0.0),
                         interelectrode(pins.get(1), pins.get(2), TRIODE_GRID_CATHODE_F),
                         interelectrode(pins.get(1), pins.get(0), TRIODE_GRID_PLATE_F),
@@ -455,6 +461,23 @@ public final class ComponentCatalog {
         return List.copyOf(KINDS.values());
     }
 
+    /** @return vrai pour un tube à vide, dont le filament doit être chauffé par la carte */
+    public static boolean isTube(String kindId) {
+        return kindId.equals("triode") || kindId.equals("vacuum_diode");
+    }
+
+    /**
+     * @return la cathode d'un tube, seule, pour la colorer selon sa température ; vide pour un autre
+     *         composant
+     */
+    public static List<Stroke> cathodeStrokes(String kindId) {
+        return switch (kindId) {
+            case "triode" -> TRIODE_CATHODE;
+            case "vacuum_diode" -> VACUUM_DIODE_CATHODE;
+            default -> List.of();
+        };
+    }
+
     public static Optional<ComponentKind> find(String id) {
         return Optional.ofNullable(KINDS.get(id));
     }
@@ -499,6 +522,13 @@ public final class ComponentCatalog {
     private static Function<Part, List<Stroke>> fixed(Stroke... strokes) {
         List<Stroke> symbol = List.of(strokes);
         return part -> symbol;
+    }
+
+    /** Dessin fixe d'un tube : l'enveloppe et ses électrodes, puis sa cathode. */
+    private static Function<Part, List<Stroke>> withCathode(List<Stroke> cathode, Stroke... envelope) {
+        List<Stroke> symbol = new ArrayList<>(List.of(envelope));
+        symbol.addAll(cathode);
+        return fixed(symbol.toArray(Stroke[]::new));
     }
 
     /** Composant à deux broches, horizontal : la broche 1 est à gauche. */

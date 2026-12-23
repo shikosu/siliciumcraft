@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.board;
 
 import eu.teovidal.siliciumcraft.sim.analog.Triode;
+import eu.teovidal.siliciumcraft.sim.analog.Waveform;
 
 /**
  * Alimentation montée sur une carte : elle fabrique VCC à partir du réseau (6 à 24 V).
@@ -43,6 +44,14 @@ public enum BoardSupply {
     /** Niveau logique haut échangé avec les bus, en volts : aucune haute tension ne sort d'une carte. */
     private static final double BUS_V = 5.0;
 
+    /**
+     * Durée de montée de la haute tension, en secondes : le condensateur de filtrage du vibreur. Un saut
+     * instantané de 250 V claquerait la grille d'une cathode suiveuse à travers les capacités du tube.
+     */
+    private static final double HIGH_VOLTAGE_RISE_S = 2.0e-3;
+    /** Palier « sans fin » d'une rampe, en secondes. */
+    private static final double FOREVER_S = 1.0e9;
+
     private final double nominalV;
     private final double minVccV;
 
@@ -83,6 +92,16 @@ public enum BoardSupply {
                 yield VIBRATOR_EFFICIENCY * v * v / Math.max(powerW, VIBRATOR_IDLE_W * share * share);
             }
         };
+    }
+
+    /**
+     * @return la source VCC qui passe de {@code fromV} à {@code toV} à partir de l'instant {@code atS} :
+     *         d'un coup en basse tension, en 2 ms en haute tension
+     */
+    public Waveform waveform(double fromV, double toV, double atS) {
+        return this != TUBE_250V || fromV == toV ? new Waveform.Constant(toV)
+                : new Waveform.Pulse(fromV, toV, atS, HIGH_VOLTAGE_RISE_S, HIGH_VOLTAGE_RISE_S, FOREVER_S,
+                        2.0 * FOREVER_S);
     }
 
     /** @return VCC en fonctionnement normal, en volts */

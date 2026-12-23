@@ -3,7 +3,7 @@ package eu.teovidal.siliciumcraft.sim.board;
 /** Ce que l'écran d'une carte posée déduit de ses mesures. Sans Minecraft, donc testé en JUnit. */
 public final class BoardStatus {
 
-    /** Alimentation minimale des circuits, en volts : le seuil du voyant de la carte. */
+    /** Alimentation minimale des circuits logiques, en volts : le seuil du voyant d'un ordinateur. */
     public static final double MIN_VCC_V = 4.5;
 
     /** Un cran de ralenti multiplie ou divise par ce facteur (sans unité). */
@@ -45,16 +45,22 @@ public final class BoardStatus {
      * @param activity   ce que fait la carte si rien de plus grave ne l'arrête
      */
     public static State state(boolean hasCircuit, boolean refused, double supplyV, State activity) {
+        return state(hasCircuit, refused, supplyV, activity, BoardSupply.LOGIC_5V);
+    }
+
+    /** Comme {@link #state(boolean, boolean, double, State)}, pour une carte à l'alimentation donnée. */
+    public static State state(boolean hasCircuit, boolean refused, double supplyV, State activity,
+                              BoardSupply supply) {
         if (!hasCircuit) {
             return State.NO_CIRCUIT;
         }
         if (refused) {
             return State.REFUSED;
         }
-        if (supplyV > BoardSupply.LOGIC_5V.maxInputV()) {
+        if (supplyV > supply.maxInputV()) {
             return State.OVERVOLTAGE;
         }
-        return BoardSupply.LOGIC_5V.outputV(supplyV) < MIN_VCC_V ? State.NO_POWER : activity;
+        return supply.outputV(supplyV) < supply.minVccV() ? State.NO_POWER : activity;
     }
 
     /**

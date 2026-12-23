@@ -40,9 +40,16 @@ final class BackgroundBoards {
     @Nullable
     private CompletableFuture<BoardStep[]> pending;
 
-    /** @param name nom du groupe, qui sera celui du fil */
-    BackgroundBoards(String name) {
+    /** Coûts très inégaux d'une carte à l'autre : les moins gourmandes passent d'abord. */
+    private final boolean leanestFirst;
+
+    /**
+     * @param name         nom du groupe, qui sera celui du fil
+     * @param leanestFirst voir {@link BoardScheduler#tickLeanestFirst}
+     */
+    BackgroundBoards(String name, boolean leanestFirst) {
         threadName = SiliciumCraft.MODID + "-" + name;
+        this.leanestFirst = leanestFirst;
     }
 
     /**
@@ -87,7 +94,8 @@ final class BackgroundBoards {
         flying = List.copyOf(jobs);
         List<Board> boards = new ArrayList<>();
         jobs.forEach(job -> boards.add(job.board()));
-        pending = CompletableFuture.supplyAsync(() -> scheduler.tick(boards, budget), executor)
+        pending = CompletableFuture.supplyAsync(() -> leanestFirst ? scheduler.tickLeanestFirst(boards, budget)
+                        : scheduler.tick(boards, budget), executor)
                 .exceptionally(bug -> { // une erreur de calcul ne doit pas arrêter le serveur
                     SiliciumCraft.LOGGER.error("Échec du calcul sur le fil {}", threadName, bug);
                     return new BoardStep[0];

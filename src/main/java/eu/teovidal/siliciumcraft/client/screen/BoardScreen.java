@@ -9,7 +9,6 @@ import eu.teovidal.siliciumcraft.network.SetSlowdownPayload;
 import eu.teovidal.siliciumcraft.network.WatchBoardPayload;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.sim.board.BoardStatus;
-import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -179,6 +178,7 @@ public class BoardScreen extends Screen {
         drawName(graphics);
         drawState(graphics);
         drawMeasures(graphics);
+        drawWarmth(graphics);
         drawSlowdown(graphics);
         drawPorts(graphics);
     }
@@ -205,9 +205,9 @@ public class BoardScreen extends Screen {
             case REFUSED -> Component.translatable("screen.siliciumcraft.board.state.refused",
                     status.defect().map(InventionReportScreen::issueText).orElse(Component.empty()));
             case OVERVOLTAGE -> Component.translatable("screen.siliciumcraft.board.state.overvoltage",
-                    measure(BoardSupply.LOGIC_5V.maxInputV(), "V"));
+                    measure(status.supply().maxInputV(), "V"));
             case NO_POWER -> Component.translatable("screen.siliciumcraft.board.state.no_power",
-                    measure(BoardStatus.MIN_VCC_V, "V"));
+                    measure(status.supply().minVccV(), "V"));
             case COMPILING -> Component.translatable("screen.siliciumcraft.board.state.compiling");
             case WAITING -> Component.translatable("screen.siliciumcraft.board.state.waiting");
             case CONFLICT -> Component.translatable("screen.siliciumcraft.board.state.conflict");
@@ -228,7 +228,7 @@ public class BoardScreen extends Screen {
 
     private void drawMeasures(GuiGraphics graphics) {
         text(graphics, Component.translatable("screen.siliciumcraft.board.supply", measure(status.supplyV(), "V"),
-                measure(BoardSupply.LOGIC_5V.outputV(status.supplyV()), "V")), PADDING, SUPPLY_Y, TEXT);
+                measure(status.supply().outputV(status.supplyV()), "V")), PADDING, SUPPLY_Y, TEXT);
         text(graphics, Component.translatable("screen.siliciumcraft.board.consumption",
                 measure(status.powerW(), "W"), measure(status.currentA(), "A")), PADDING, SUPPLY_Y + LINE, TEXT);
         if (!status.state().isRunning()) {
@@ -242,6 +242,17 @@ public class BoardScreen extends Screen {
         boolean late = percent < 100;
         text(graphics, late ? Component.translatable("screen.siliciumcraft.board.late", speed) : speed, PADDING,
                 SPEED_Y, late ? WARNING : TEXT);
+    }
+
+    /** « Chauffe : 54 % », à droite de la ligne d'alimentation d'une carte à tubes. */
+    private void drawWarmth(GuiGraphics graphics) {
+        if (status.warmth() < 0.0) {
+            return;
+        }
+        int percent = (int) Math.round(status.warmth() * 100.0);
+        Component warmth = Component.translatable("screen.siliciumcraft.board.warmth", percent);
+        text(graphics, warmth, PANEL_WIDTH - PADDING - font.width(warmth), SUPPLY_Y,
+                percent < 100 ? WARNING : TEXT);
     }
 
     private void drawSlowdown(GuiGraphics graphics) {

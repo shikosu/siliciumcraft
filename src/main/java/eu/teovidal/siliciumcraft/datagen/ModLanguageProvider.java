@@ -226,6 +226,9 @@ class ModLanguageProvider extends LanguageProvider {
         text(PcbItem.BLANK_KEY, "Blank board", "Carte sans circuit");
         text(PcbItem.INPUTS_KEY, "Inputs: %s", "Entrées : %s");
         text(PcbItem.OUTPUTS_KEY, "Outputs: %s", "Sorties : %s");
+        text(PcbItem.RELAY_KEY, "Relay board, supplied at 12 V", "Carte à relais, alimentée en 12 V");
+        text(PcbItem.TUBE_KEY, "Tube board, 250 V inside: warms up for a few seconds",
+                "Carte à tubes, 250 V à l'intérieur : chauffe quelques secondes");
         text(LogicPlanItem.PARTS_KEY, "Elements: %s", "Éléments : %s");
         text(LogicPlanItem.CHIPS_KEY, "Subcircuits: %s", "Sous-circuits : %s");
 
@@ -337,6 +340,14 @@ class ModLanguageProvider extends LanguageProvider {
                     "Une entrée lit un fil que rien ne pilote");
             case CPU_LOOP -> text(key, "A path through a memory has no flip-flop",
                     "Une boucle passant par une mémoire ne traverse aucune bascule");
+            case TRANSISTORS_REQUIRED -> text(key,
+                    "The bench only accepts transistors (era 3): a relay or tube gate does not fit in a chip."
+                            + " This circuit can still be soldered onto a board",
+                    "Le banc n'accepte que des transistors (ère 3)\u00a0: une porte à relais ou à tubes ne tient pas"
+                            + " dans une puce. Ce circuit reste soudable sur une carte");
+            case NO_HEATER -> text(key,
+                    "A tube needs the \"Tubes\" technology: nothing else heats its filament",
+                    "Un tube exige la technologie « Tubes » : rien d'autre ne chauffe son filament");
         }
     }
 

@@ -15,9 +15,12 @@ import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver.StepResult;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
+import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.analog.Solution;
 import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
+import eu.teovidal.siliciumcraft.sim.analog.Triode;
+import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 
@@ -55,7 +58,7 @@ public final class PreviewSession implements AutoCloseable {
     /** {@code volatile} : le fil de l'écran voit toujours la dernière photo publiée. */
     private volatile PreviewSnapshot latest =
             new PreviewSnapshot(0, 0.0, 0.0, new double[0], List.of(), Map.of(),
-                    Optional.empty(), Optional.empty());
+                    Optional.empty(), Optional.empty(), Map.of());
 
     /**
      * Remplace la simulation en cours par une nouvelle, qui repart de t = 0.
@@ -183,7 +186,7 @@ public final class PreviewSession implements AutoCloseable {
             }
             if (!Thread.currentThread().isInterrupted()) {
                 latest = new PreviewSnapshot(revision, timeS, speed, netVolts,
-                        channels.stream().map(Channel::trace).toList(), warmParts(), burn(), issue);
+                        channels.stream().map(Channel::trace).toList(), warmParts(), burn(), issue, motion());
             }
         }
 
@@ -195,6 +198,20 @@ public final class PreviewSession implements AutoCloseable {
                 }
             }
             return Map.copyOf(warm);
+        }
+
+        private Map<Part, Double> motion() {
+            Map<Part, Double> moving = new HashMap<>();
+            for (int i = 0; i < circuit.origins().size(); i++) {
+                Part part = circuit.origins().get(i);
+                switch (solver.components().get(i)) {
+                    case Relay relay -> moving.put(part, relay.position());
+                    case Triode triode -> moving.put(part, Math.min(1.0, triode.heat()));
+                    case VacuumDiode diode -> moving.put(part, Math.min(1.0, diode.heat()));
+                    default -> { }
+                }
+            }
+            return Map.copyOf(moving);
         }
 
         private Optional<PreviewSnapshot.Burn> burn() {

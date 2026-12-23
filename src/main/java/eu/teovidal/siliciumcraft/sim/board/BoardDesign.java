@@ -6,6 +6,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.schematic.Technology;
 
 /** Tout ce qui définit une carte : un plan et son brochage. */
 public sealed interface BoardDesign {
@@ -22,6 +23,11 @@ public sealed interface BoardDesign {
      * @throws ErcException si une porte du plan date d'avant les nomenclatures
      */
     PartsList parts();
+
+    /** @return l'alimentation de la carte */
+    default BoardSupply supply() {
+        return BoardSupply.LOGIC_5V;
+    }
 
     /** @return ce plan, sans ces composants */
     default BoardDesign without(List<Part> burnt) {
@@ -76,6 +82,11 @@ public sealed interface BoardDesign {
         @Override
         public String fingerprint() {
             return Fingerprint.of(design, pinout);
+        }
+
+        @Override
+        public BoardSupply supply() {
+            return Technology.of(design).supply();
         }
 
         /** Un composant grillé n'est plus sur la carte. Les broches, elles, ne grillent pas. */

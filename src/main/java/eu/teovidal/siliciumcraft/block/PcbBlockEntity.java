@@ -15,8 +15,12 @@ import eu.teovidal.siliciumcraft.design.LogicCodecs;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.sim.board.AnalogBoard;
 import eu.teovidal.siliciumcraft.sim.board.Board;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
+import eu.teovidal.siliciumcraft.sim.board.BoardSound;
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
@@ -48,6 +52,13 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     private static final String PINOUT_KEY = "pinout";
     private static final List<String> DESIGN_KEYS = List.of(LOGIC_KEY, SCHEMATIC_KEY, PINOUT_KEY);
 
+    private static final double NO_TUBE = -1.0;
+    /** Débits des sons d'une carte, en ticks, et leurs volumes (sans unité). */
+    private static final int CLICK_PERIOD_TICKS = 4;
+    private static final int BUZZ_PERIOD_TICKS = 10;
+    private static final float CLICK_VOLUME = 0.35F;
+    private static final float BUZZ_VOLUME = 0.6F;
+
     @Nullable
     private BoardDesign design;
     private String fingerprint = "";
@@ -57,6 +68,13 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     /** Plan que cette version du mod ne sait pas lire : réécrit tel quel, jamais effacé. */
     @Nullable
     private CompoundTag unreadableDesign;
+    /** Recopiée après chaque calcul : la carte elle-même peut être sur un autre fil. */
+    private double warmth = NO_TUBE;
+    private long lastClickTick = -CLICK_PERIOD_TICKS;
+    private long lastBuzzTick = -BUZZ_PERIOD_TICKS;
+    @Nullable
+    private BoardSound lastSound;
+    private int soundCount;
 
     public PcbBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PCB.get(), pos, state);
@@ -98,10 +116,61 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
 
     @Override
     protected void afterStep(Board computed) {
+        if (computed instanceof AnalogBoard analog) {
+            warmth = analog.warmth().orElse(NO_TUBE);
+            play(analog.takeSounds());
+        }
         List<Part> burnt = computed.takeBurnt();
         if (!burnt.isEmpty()) {
             removeBurnt(burnt);
         }
+    }
+
+    @Override
+    public BoardSupply supply() {
+        return design == null ? BoardSupply.LOGIC_5V : design.supply();
+    }
+
+    @Override
+    protected double idlePowerW() {
+        return design instanceof BoardDesign.Analog analog ? BoardSupply.HEATER_W * analog.design().parts()
+                .stream().filter(part -> ComponentCatalog.isTube(part.kind())).count() : 0.0;
+    }
+
+    /** Joue les sons de la carte, sans dépasser un clic tous les 4 ticks et un ton tous les 10. */
+    private void play(List<BoardSound> sounds) {
+        long now = level.getGameTime();
+        for (BoardSound sound : sounds) {
+            boolean click = sound.kind() == BoardSound.Kind.CLICK;
+            if (now - (click ? lastClickTick : lastBuzzTick) < (click ? CLICK_PERIOD_TICKS : BUZZ_PERIOD_TICKS)) {
+                continue;
+            }
+            if (click) {
+                lastClickTick = now;
+            } else {
+                lastBuzzTick = now;
+            }
+            lastSound = sound;
+            soundCount++;
+            level.playSound(null, worldPosition,
+                    click ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.NOTE_BLOCK_BIT.value(),
+                    SoundSource.BLOCKS, click ? CLICK_VOLUME : BUZZ_VOLUME, sound.pitch());
+        }
+    }
+
+    /** @return la chauffe des tubes au dernier calcul, de 0 à 1 ; négatif s'il n'y en a pas */
+    public double warmth() {
+        return warmth;
+    }
+
+    /** @return le dernier son joué */
+    public Optional<BoardSound> lastSound() {
+        return Optional.ofNullable(lastSound);
+    }
+
+    /** @return le nombre de sons joués depuis la pose */
+    public int soundCount() {
+        return soundCount;
     }
 
     /** Un composant grillé part en fumée : il disparaît aussi du plan que porte cette carte. */
@@ -135,7 +204,11 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
         fingerprint = newDesign == null ? "" : newDesign.fingerprint();
         defect = null;
         unreadableDesign = null;
+        warmth = NO_TUBE;
         forgetBoard();
+        if (supply() != BoardSupply.LOGIC_5V) {
+            resetLoad();
+        }
     }
 
     // ---- Item ↔ bloc ----------------------------------------------------------------------

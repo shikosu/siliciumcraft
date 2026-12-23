@@ -22,7 +22,9 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPin;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.schematic.Pin;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -121,6 +123,36 @@ final class BoardTestKit {
                 component("output", "Y", 4, 0),
                 component("resistor", "R2", 6, 0, Map.of("ohms", 2.0e3)),
                 component("ground", "GND", 8, 0)), List.of(), List.of());
+        return new BoardDesign.Analog(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
+    }
+
+    /**
+     * Ajoute au schéma un composant dont chaque broche porte une étiquette : « 0 » pour la masse, « VCC »,
+     * « &gt;A » pour l'entrée A, « - » pour une broche laissée libre, tout autre nom pour une sortie.
+     */
+    static List<Part> wired(List<Part> sheet, String kind, String ref, Map<String, Double> values,
+                            String... nets) {
+        Part part = component(kind, ref, 12 * sheet.size(), 0, values);
+        sheet.add(part);
+        List<Pin> pins = ComponentCatalog.find(kind).orElseThrow().pins();
+        for (int i = 0; i < nets.length; i++) {
+            GridPoint at = part.positionOf(pins.get(i));
+            String net = nets[i];
+            if (net.equals("-")) {
+                continue;
+            }
+            String label = net.equals("0") ? "ground" : net.equals("VCC") ? "supply"
+                    : net.startsWith(">") ? "input" : "output";
+            sheet.add(component(label, label.equals("ground") ? "GND" : net.replace(">", ""), at.x(), at.y()));
+        }
+        return sheet;
+    }
+
+    static SchematicDesign schematic(String name, String technology, List<Part> parts) {
+        return new SchematicDesign(name, technology, parts, List.of(), List.of());
+    }
+
+    static BoardDesign analog(SchematicDesign design) {
         return new BoardDesign.Analog(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
     }
 

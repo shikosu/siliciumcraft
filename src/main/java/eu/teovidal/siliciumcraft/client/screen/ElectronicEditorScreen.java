@@ -17,7 +17,6 @@ import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
-import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
@@ -31,6 +30,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.PreviewSnapshot;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicEditor;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits;
+import eu.teovidal.siliciumcraft.sim.schematic.Technology;
 import eu.teovidal.siliciumcraft.sim.schematic.TimeBase;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
@@ -66,6 +66,9 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private static final int HIGH_VOLTS = 0xFF6B4A;
     private static final int NEGATIVE_VOLTS = 0xC060FF;
     private static final int MIDDLE_VOLTS = 0xC9CDB4;
+    /** Cathode d'un tube : grise à froid, orange à chaud. */
+    private static final int COLD_CATHODE = 0x808890;
+    private static final int HOT_CATHODE = 0xFF8A1F;
 
     /** Un composant sain est gris clair ; il rougit en chauffant. */
     private static final int WARM = 0xFFC24A;
@@ -148,7 +151,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
         addNameBox(SchematicLimits.MAX_NAME_LENGTH, editor.design().name());
 
-        familyButton = button(92, 36, Component.literal(editor.design().family()),
+        familyButton = button(92, 36, technologyName(technology()),
                 "screen.siliciumcraft.editor.tip.family", this::nextFamily);
         int x = addToolButtons(132);
         probeButton = button(x, 38, Component.translatable("screen.siliciumcraft.editor.probe"),
@@ -235,7 +238,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
             revision++;
             simulate(design);
         }
-        familyButton.setMessage(Component.literal(design.family()));
+        familyButton.setMessage(technologyName(technology()));
         if (getFocused() != nameBox && !nameBox.getValue().equals(design.name())) {
             nameBox.setValue(design.name());
         }
@@ -318,14 +321,31 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     // ---- Actions ----------------------------------------------------------------------
 
     private void nextFamily() {
-        List<LogicFamily> all = LogicFamily.ALL;
-        int current = 0;
-        for (int i = 0; i < all.size(); i++) {
-            if (all.get(i).name().equals(editor.design().family())) {
-                current = i;
-            }
-        }
-        editor.setFamily(all.get((current + 1) % all.size()).name());
+        Technology[] all = Technology.values();
+        editor.setFamily(all[(technology().ordinal() + 1) % all.length].name());
+    }
+
+    private Technology technology() {
+        return Technology.of(editor.design());
+    }
+
+    /** « CMOS », « TTL » et « RTL » ne se traduisent pas. */
+    private static Component technologyName(Technology technology) {
+        return switch (technology) {
+            case CMOS, TTL, RTL -> Component.literal(technology.name());
+            case RELAY -> Component.translatable("screen.siliciumcraft.editor.technology.relay");
+            case TUBE -> Component.translatable("screen.siliciumcraft.editor.technology.tube");
+        };
+    }
+
+    /** La tension d'alimentation de la carte, en haut à gauche de la feuille. */
+    private void drawSupply(GuiGraphics graphics) {
+        Component supply = Component.translatable("screen.siliciumcraft.editor.supply",
+                EngineeringFormat.format(technology().supply().nominalV(), "V", InventionReportScreen.locale()));
+        int x = PALETTE_WIDTH + 6;
+        int y = TOP + 4;
+        graphics.fill(x - 3, y - 2, x + font.width(supply) + 3, y + 10, 0xC0101418);
+        graphics.drawString(font, supply, x, y, TEXT, false);
     }
 
     /** Applique le nom et les valeurs saisis ; une valeur illisible ou hors bornes est signalée. */
@@ -516,6 +536,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         graphics.enableScissor(PALETTE_WIDTH, TOP, canvasRight(), canvasBottom());
         List<Component> hover = drawSheet(painter, mouseX, mouseY, photo, found, volts);
         drawVoltageKey(graphics, photo, volts);
+        drawSupply(graphics);
         graphics.disableScissor();
 
         drawPalette(graphics, painter);
@@ -537,8 +558,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
     /** @return la tension qui correspond à la couleur la plus chaude, en volts */
     private double fullScale(Optional<PreviewSnapshot> photo) {
-        double volts = LogicFamily.byName(editor.design().family()).orElse(LogicFamily.CMOS_5V)
-                .supplyV();
+        double volts = technology().supply().nominalV();
         if (photo.isPresent()) {
             for (double v : photo.get().netVolts()) {
                 if (!Double.isNaN(v)) {
@@ -644,8 +664,17 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                 Part part = sheet.parts().get(i);
                 boolean chosen = chosenParts.contains(i);
                 double heat = values.map(p -> p.heat().getOrDefault(part, 0.0)).orElse(0.0);
-                painter.symbol(part, view.screenX(part.x()), view.screenY(part.y()), step,
-                        heat > 0 ? heatColor(heat) : chosen ? SELECTION : SYMBOL);
+                int tint = heat > 0 ? heatColor(heat) : chosen ? SELECTION : SYMBOL;
+                Double motion = values.map(p -> p.motion().get(part)).orElse(null);
+                // La lame d'un relais suit la simulation, sur une copie du composant jamais enregistrée.
+                Part drawn = motion != null && part.kind().equals("relay")
+                        ? part.withValue(ComponentCatalog.ARMATURE, motion) : part;
+                painter.symbol(drawn, view.screenX(part.x()), view.screenY(part.y()), step, tint);
+                if (motion != null && ComponentCatalog.isTube(part.kind())) {
+                    painter.strokes(ComponentCatalog.cathodeStrokes(part.kind()), part.orientation(),
+                            view.screenX(part.x()), view.screenY(part.y()), step, thick,
+                            0xFF000000 | blend(COLD_CATHODE, HOT_CATHODE, motion));
+                }
                 if (heat > 1) { // au-delà de sa limite permanente
                     BurnEffect.drawSmoke(painter, view.screenX(part.x()), view.screenY(part.y()), step);
                 }

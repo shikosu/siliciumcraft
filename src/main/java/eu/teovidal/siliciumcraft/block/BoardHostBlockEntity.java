@@ -139,6 +139,27 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
     protected void afterStep(Board computed) {
     }
 
+    /** @return l'alimentation montée sur ce bloc */
+    public BoardSupply supply() {
+        return BoardSupply.LOGIC_5V;
+    }
+
+    /** @return ce que la carte consomme avant d'avoir rien calculé, en watts : les filaments */
+    protected double idlePowerW() {
+        return 0.0;
+    }
+
+    /** La carte a changé d'alimentation : sa résistance vue du réseau est à refaire. */
+    protected final void resetLoad() {
+        loadOhm = supply().inputOhm(voltageV(), idlePowerW());
+        terminalChanged();
+    }
+
+    /** @return vrai si l'alimentation donne aux circuits une tension suffisante */
+    private boolean powered() {
+        return supply().outputV(voltageV()) >= supply().minVccV();
+    }
+
     // ---- Inscription ------------------------------------------------------------------
 
     @Override
@@ -236,7 +257,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
     public void readInputs() {
         snapshot = board instanceof LogicBoard ? null : board.save(); // seule carte calculée sur ce fil
         board.setSlowdown(slowdown);
-        board.setVcc(BoardSupply.LOGIC_5V.outputV(voltageV()));
+        board.setVcc(supply().outputV(voltageV()));
         if (redstoneChanged) {
             redstoneChanged = false;
             for (BoardFace face : BoardFace.values()) {
@@ -292,7 +313,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
             markChunkUnsaved();
         }
         afterStep(board);
-        setLit(BoardSupply.LOGIC_5V.outputV(voltageV()) >= BoardStatus.MIN_VCC_V);
+        setLit(powered());
         long period = level.getGameTime() / POWER_PERIOD_TICKS;
         if (period != powerPeriod) {
             powerPeriod = period;
@@ -370,7 +391,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
         speed = requestedPs == 0 ? 1.0 : Math.min(1.0, (double) simulatedPs / requestedPs);
         simulatedPs = 0;
         requestedPs = 0;
-        double ohm = BoardSupply.LOGIC_5V.inputOhm(voltageV(), powerW);
+        double ohm = supply().inputOhm(voltageV(), powerW);
         if (Math.abs(ohm / loadOhm - 1.0) > LOAD_TOLERANCE) {
             loadOhm = ohm;
             terminalChanged();
@@ -483,7 +504,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
                     ? new BusWord(masks[3 * i], masks[3 * i + 1], masks[3 * i + 2]) : BusWord.NONE;
         }
         double ohm = tag.getDouble(LOAD_KEY);
-        loadOhm = ohm > 0.0 && Double.isFinite(ohm) ? ohm : BoardSupply.LOGIC_5V.inputOhm(0.0, 0.0);
+        loadOhm = ohm > 0.0 && Double.isFinite(ohm) ? ohm : supply().inputOhm(0.0, idlePowerW());
         slowdown = Math.clamp(tag.getLong(SLOWDOWN_KEY), 1, Board.MAX_SLOWDOWN);
         super.loadAdditional(tag, registries); // signale au réseau la nouvelle charge
     }
