@@ -464,12 +464,13 @@ def test_bench():
 GLOWING = {"shade": False, "neoforge_data": {"block_light": 13, "sky_light": 13}}
 
 
-def lit_block(name, textures, elements_of):
+def lit_block(name, textures, elements_of, render_type=None):
     """Bloc orientable à propriété « lit » : deux modèles, huit variantes."""
     for model, lit in ((name, False), (f"{name}_lit", True)):
         elements = elements_of(lit)
         used = {f["texture"][1:] for e in elements for f in e["faces"].values()}
-        block_model(model, textures={k: tex(v) for k, v in textures(lit).items() if k in used or k == "particle"},
+        block_model(model, **({"render_type": render_type} if render_type else {}),
+                    textures={k: tex(v) for k, v in textures(lit).items() if k in used or k == "particle"},
                     elements=elements)
     write(f"blockstates/{name}", {"variants": {
         f"facing={facing},lit={'true' if lit else 'false'}":

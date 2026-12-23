@@ -65,9 +65,23 @@ public class MachineBlock extends GridMachineBlock {
             case SOLDERING_STATION -> Shapes.or(Block.box(0.5, 6, 1.5, 15.5, 6.5, 12.5),
                     Block.box(9, 6.5, 8, 15, 12.5, 13), Block.box(10, 6.5, 2, 14.5, 9.5, 5),
                     Block.box(1, 6.5, 3, 9, 13, 12));
-            // Volumes provisoires, en attendant les modèles.
-            case DIFFUSION_FURNACE, ARC_FURNACE, CRYSTAL_PULLER, WAFER_SAW, CONTACT_ALIGNER, WAFER_STEPPER,
-                 EXCIMER_SCANNER, PROCESS_STATION, CHIP_TESTER -> Block.box(1, 6, 2, 15, 15, 12);
+            case DIFFUSION_FURNACE -> Shapes.or(Block.box(0, 6, 2, 9, 16, 12), Block.box(9, 6, 4, 16, 15, 10));
+            case ARC_FURNACE -> Shapes.or(Block.box(2, 6, 1, 14, 11.5, 13),
+                    Block.box(4.25, 11.5, 4.75, 11.75, 16, 10.25));
+            case CRYSTAL_PULLER -> Shapes.or(Block.box(3, 6, 2, 13, 9, 12), Block.box(0.5, 6, 6, 2.5, 15, 8),
+                    Block.box(13.5, 6, 6, 15.5, 15, 8), Block.box(3, 9, 2, 13, 16, 12));
+            case WAFER_SAW -> Shapes.or(Block.box(9, 6, 5.5, 16, 13, 11.5), Block.box(7.5, 6, 2.5, 9.5, 16, 13),
+                    Block.box(1, 6, 2.5, 7, 11, 12));
+            case CONTACT_ALIGNER -> Shapes.or(Block.box(2, 6, 1.5, 14, 9, 12), Block.box(3, 10.5, 3, 13, 16, 13),
+                    Block.box(0.5, 6, 2, 5.25, 14, 8));
+            case WAFER_STEPPER -> Shapes.or(Block.box(0.5, 6, 1.5, 15.5, 8.5, 12.5),
+                    Block.box(4, 8.5, 2, 12, 14.5, 10), Block.box(0, 6, 10, 16, 14.5, 13),
+                    Block.box(0, 14.5, 3, 16, 16, 13));
+            case EXCIMER_SCANNER -> Shapes.or(Block.box(0, 6, 1.5, 12, 13, 13), Block.box(1, 13, 3, 11, 16, 12),
+                    Block.box(12, 6, 1.5, 16, 12.5, 12.5));
+            case PROCESS_STATION -> Shapes.or(Block.box(4, 6, 1, 16, 15, 13), Block.box(0, 6, 2, 4, 14.75, 11.5));
+            case CHIP_TESTER -> Shapes.or(Block.box(0, 6, 1, 12, 7.25, 13), Block.box(2, 7.25, 3, 10, 10.75, 11),
+                    Block.box(7, 9.5, 11.25, 16, 16, 13), Block.box(12.5, 6, 2, 15.5, 9, 9.5));
         };
     }
 
