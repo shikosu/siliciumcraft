@@ -130,6 +130,12 @@ Les quatre machines se branchent sur le réseau en 24 V ; puissances et durées 
 
 La grille de tube, le buzzer, le potentiomètre et le condensateur haute tension se font à la main. Aucune recette des ères 1 et 2 ne demande de semi-conducteur.
 
+## Machines et entonnoirs
+
+Un entonnoir remplit les entrées par le haut ou les côtés, et ne reprend que la sortie. Une même matière n'occupe alors qu'**un emplacement** : un entonnoir plein de fil ne bloque pas les autres matières (D84). À la main, on range comme on veut.
+
+L'ordre d'arrivée compte quand une recette en contient une autre. Fiole, pépite, charbon et fil font une diode ; avec une grille, une triode. Il faut donc apporter **d'abord** ce qui distingue le produit voulu : la grille pour la pompe à vide, l'or pour la bobineuse.
+
 ## Masques et tracés : des items porteurs de données
 
 Le jeu de masques, la plaque gravée et le wafer portent, en data component, une **référence au design** : son nom, pour l'affichage, et son empreinte, qui seule compte. Une modification du design invalide les masques déjà faits : il faut les refaire, comme dans la réalité. Renommer le plan n'invalide rien.

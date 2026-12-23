@@ -15,6 +15,7 @@ import java.util.Map;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlockEntity;
 import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
+import eu.teovidal.siliciumcraft.block.MachineKind;
 import eu.teovidal.siliciumcraft.block.MachineStatus;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModItems;
@@ -171,6 +172,23 @@ public final class ElectromechanicsGameTests {
                             .is(ModItems.TRIODE.get()), "sortie non extraite");
                 })
                 .thenSucceed();
+    }
+
+    /** Un entonnoir plein de fil ne prend pas la place des autres matières ; à la main, tout reste permis. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void oneMaterialCannotFillTheMachine(GameTestHelper helper) {
+        for (MachineKind kind : List.of(MachineKind.VACUUM_PUMP, MachineKind.DIFFUSION_FURNACE)) {
+            MachineBlockEntity machine = place(helper, kind == MachineKind.VACUUM_PUMP
+                    ? ModBlocks.VACUUM_PUMP.get() : ModBlocks.DIFFUSION_FURNACE.get(), (int) kind.nominalV());
+            int wires = 0;
+            while (wires < 1_000 && ItemHandlerHelper.insertItem(machine.automation(), wire(1), false).isEmpty()) {
+                wires++;
+            }
+            helper.assertValueEqual(wires, 64, "fils acceptés par " + kind);
+            int second = kind.inputSlots() + 1;
+            helper.assertTrue(machine.items().insertItem(second, wire(1), false).isEmpty(), "refusé à la main");
+        }
+        helper.succeed();
     }
 
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)

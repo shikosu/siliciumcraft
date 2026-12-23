@@ -102,7 +102,7 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
                 contentsChanged();
             }
         };
-        this.automation = new Automation(items, kind.outputSlot());
+        this.automation = new Automation(items, kind.inputSlots(), kind.outputSlot());
     }
 
     /** Crée la BlockEntity d'une machine : appelée par le jeu à la pose et au chargement. */
@@ -111,8 +111,13 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
                 ? new SolderingStationBlockEntity(pos, state) : new MachineBlockEntity(pos, state);
     }
 
-    /** Vue offerte aux entonnoirs et autres mods : on insère les entrées, on ne retire que la sortie. */
-    private record Automation(ItemStackHandler items, int outputSlot) implements IItemHandler {
+    /**
+     * Vue offerte aux entonnoirs et autres mods : on insère les entrées, on ne retire que la sortie.
+     *
+     * <p>Une même matière n'occupe qu'un emplacement : un entonnoir plein de fil prendrait sinon toutes les
+     * places, et la machine attendrait pour toujours la matière qui ne peut plus entrer.
+     */
+    private record Automation(ItemStackHandler items, int materialSlot, int outputSlot) implements IItemHandler {
         @Override
         public int getSlots() {
             return items.getSlots();
@@ -125,7 +130,19 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return items.insertItem(slot, stack, simulate);
+            return isElsewhere(slot, stack) ? stack : items.insertItem(slot, stack, simulate);
+        }
+
+        private boolean isElsewhere(int slot, ItemStack stack) {
+            if (slot < materialSlot || !stack.isStackable()) {
+                return false;
+            }
+            for (int other = materialSlot; other < outputSlot; other++) {
+                if (other != slot && ItemStack.isSameItemSameComponents(items.getStackInSlot(other), stack)) {
+                    return items.getStackInSlot(slot).isEmpty(); // compléter une pile posée à la main reste permis
+                }
+            }
+            return false;
         }
 
         @Override

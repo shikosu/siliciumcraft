@@ -89,6 +89,7 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D81 | 2026-12-23 | **Arbre de progrès** qui guide sans rien donner ni bloquer ; les étapes d'un bloc comptent pour les joueurs à moins de 32 blocs | Six ères et une vingtaine de machines ne se devinent pas. Un livre-guide aurait demandé une dépendance |
 | D82 | 2026-12-23 | **Les entrées d'une carte consomment** : leur puissance est prise au réseau par la carte. Sur une carte trop lente, **la chaleur ralentit avec le circuit** | Une bobine pilotée par la redstone avait une énergie gratuite. Chauffer en temps réel a été essayé puis retiré : un simple appel de courant de condensateur grillait une résistance saine |
 | D83 | 2026-12-23 | **Les machines à puces demandent un transistor** (NPN ou NMOS) au lieu de redstone | `02` interdit les sauts d'ère par craft, et elles se fabriquaient avec du fer et du cuivre dès la première heure |
+| D84 | 2026-12-23 | **Un entonnoir ne donne qu'un emplacement à chaque matière** d'une machine | Un entonnoir de fil prenait toutes les places, et la machine attendait pour toujours la matière suivante |
 
 ## Questions ouvertes
 
