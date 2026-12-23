@@ -33,15 +33,23 @@ public sealed interface BoardState {
     /**
      * Mémoire d'une carte analogique.
      *
-     * @param values tension de chaque condensateur (V) et courant de chaque bobine (A), dans l'ordre du
-     *               circuit
+     * @param values état de chaque composant à mémoire (tension d'un condensateur en V, courant d'une
+     *               bobine en A), dans l'ordre du circuit
      * @param heats  échauffement de chaque composant qui a des limites, dans l'ordre du circuit
+     * @param memory états mécaniques et thermiques ({@code EvolvingComponent.memory()}) mis bout à bout,
+     *               dans l'ordre du circuit ; vide : état initial
      */
-    record Analog(List<Double> values, List<Double> heats) implements BoardState {
+    record Analog(List<Double> values, List<Double> heats, List<Double> memory) implements BoardState {
 
         public Analog {
             values = List.copyOf(values);
             heats = List.copyOf(heats);
+            memory = List.copyOf(memory);
+        }
+
+        /** Sans état mécanique ni thermique. */
+        public Analog(List<Double> values, List<Double> heats) {
+            this(values, heats, List.of());
         }
     }
 

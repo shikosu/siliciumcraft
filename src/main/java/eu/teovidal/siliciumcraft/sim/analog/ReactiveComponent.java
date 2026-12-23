@@ -1,7 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
 /**
- * Composant à mémoire (condensateur, bobine) : son comportement à l'instant t
+ * Composant à mémoire (condensateur, bobine, relais, transformateur) : son comportement à l'instant t
  * dépend d'un <b>état</b> hérité du pas précédent (tension aux bornes pour un
  * condensateur, courant pour une bobine).
  *
@@ -16,7 +16,8 @@ package eu.teovidal.siliciumcraft.sim.analog;
  * {@link #advance}, un nouveau record dont l'état est mis à jour. C'est l'équivalent
  * de l'expression {@code with} d'un {@code record} C# : {@code cap with { VoltageV = … }}.
  */
-public sealed interface ReactiveComponent extends Component permits Capacitor, Inductor {
+public sealed interface ReactiveComponent extends Component permits Capacitor, Inductor, Relay,
+        Transformer {
 
     /**
      * Calcule le composant à l'état suivant, à partir de la solution du pas qui

@@ -21,6 +21,8 @@ public final class BoardStateTag {
     private static final String ANALOG = "analog";
     /** Échauffement de ses composants. */
     private static final String HEATS = "heats";
+    /** États mécaniques et thermiques (relais, tubes) ; absent s'il n'y en a pas. */
+    private static final String MEMORY = "memory";
     private static final String SOURCES = "sources";
     private static final String TARGETS = "targets";
     private static final String CLOCKS = "clocks";
@@ -51,6 +53,9 @@ public final class BoardStateTag {
                 CompoundTag tag = new CompoundTag();
                 tag.put(ANALOG, doubles(analog.values()));
                 tag.put(HEATS, doubles(analog.heats()));
+                if (!analog.memory().isEmpty()) {
+                    tag.put(MEMORY, doubles(analog.memory()));
+                }
                 yield tag;
             }
         };
@@ -86,7 +91,8 @@ public final class BoardStateTag {
     public static BoardState read(CompoundTag tag) {
         if (tag.contains(ANALOG)) {
             return new BoardState.Analog(doubles(tag.getList(ANALOG, Tag.TAG_DOUBLE)),
-                    doubles(tag.getList(HEATS, Tag.TAG_DOUBLE)));
+                    doubles(tag.getList(HEATS, Tag.TAG_DOUBLE)),
+                    doubles(tag.getList(MEMORY, Tag.TAG_DOUBLE)));
         }
         if (ComputerStateTag.isComputer(tag)) {
             return new BoardState.Computer(ComputerStateTag.read(tag));

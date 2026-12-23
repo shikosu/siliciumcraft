@@ -163,8 +163,11 @@ public final class CircuitExtractor {
             };
             if (present) {
                 List<Node> pins = kind.pins().stream().map(pin -> nodeOf(part, pin)).toList();
-                kind.model().build(part, pins)
-                        .forEach(component -> add(component, part, kind.ratings()));
+                List<Component> built = kind.model().build(part, pins);
+                // Les limites sont celles du composant : elles vont au premier élément de son modèle.
+                for (int i = 0; i < built.size(); i++) {
+                    add(built.get(i), part, i == 0 ? kind.ratings() : Ratings.NONE);
+                }
             }
         });
     }

@@ -68,4 +68,15 @@ class BoardStateTagTest {
         missingLevel.putString("quartz_levels", "1");
         assertThrows(IllegalArgumentException.class, () -> BoardStateTag.read(missingLevel));
     }
+
+    @Test
+    @DisplayName("Carte analogique : sans mémoire, la sauvegarde est celle d'avant ; avec, elle est relue")
+    void analogMemory() {
+        BoardState.Analog old = new BoardState.Analog(List.of(1.5), List.of(0.25));
+        CompoundTag tag = BoardStateTag.write(old);
+        assertEquals(java.util.Set.of("analog", "heats"), tag.getAllKeys());
+        assertEquals(old, BoardStateTag.read(tag));
+        BoardState.Analog relay = new BoardState.Analog(List.of(0.01), List.of(), List.of(1.0, 1.0));
+        assertEquals(relay, BoardStateTag.read(BoardStateTag.write(relay)));
+    }
 }

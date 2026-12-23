@@ -222,6 +222,8 @@ public final class AdaptiveSolver {
         double floor = switch (component) {
             case Capacitor capacitor -> TOLERANCE_V;
             case Inductor inductor -> TOLERANCE_A;
+            case Relay relay -> TOLERANCE_A;
+            case Transformer transformer -> TOLERANCE_A;
         };
         return floor + TOLERANCE_REL * Math.max(Math.abs(component.state()), Math.abs(before));
     }

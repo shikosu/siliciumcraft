@@ -9,7 +9,7 @@ import eu.teovidal.siliciumcraft.network.SetSlowdownPayload;
 import eu.teovidal.siliciumcraft.network.WatchBoardPayload;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.sim.board.BoardStatus;
-import eu.teovidal.siliciumcraft.sim.board.Regulator;
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -205,7 +205,7 @@ public class BoardScreen extends Screen {
             case REFUSED -> Component.translatable("screen.siliciumcraft.board.state.refused",
                     status.defect().map(InventionReportScreen::issueText).orElse(Component.empty()));
             case OVERVOLTAGE -> Component.translatable("screen.siliciumcraft.board.state.overvoltage",
-                    measure(Regulator.MAX_INPUT_V, "V"));
+                    measure(BoardSupply.LOGIC_5V.maxInputV(), "V"));
             case NO_POWER -> Component.translatable("screen.siliciumcraft.board.state.no_power",
                     measure(BoardStatus.MIN_VCC_V, "V"));
             case COMPILING -> Component.translatable("screen.siliciumcraft.board.state.compiling");
@@ -228,7 +228,7 @@ public class BoardScreen extends Screen {
 
     private void drawMeasures(GuiGraphics graphics) {
         text(graphics, Component.translatable("screen.siliciumcraft.board.supply", measure(status.supplyV(), "V"),
-                measure(Regulator.outputV(status.supplyV()), "V")), PADDING, SUPPLY_Y, TEXT);
+                measure(BoardSupply.LOGIC_5V.outputV(status.supplyV()), "V")), PADDING, SUPPLY_Y, TEXT);
         text(graphics, Component.translatable("screen.siliciumcraft.board.consumption",
                 measure(status.powerW(), "W"), measure(status.currentA(), "A")), PADDING, SUPPLY_Y + LINE, TEXT);
         if (!status.state().isRunning()) {

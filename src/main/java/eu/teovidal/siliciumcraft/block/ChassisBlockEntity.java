@@ -20,8 +20,8 @@ import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.sim.board.Board;
 import eu.teovidal.siliciumcraft.sim.board.BoardState;
 import eu.teovidal.siliciumcraft.sim.board.BoardStatus;
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.board.ComputerBoard;
-import eu.teovidal.siliciumcraft.sim.board.Regulator;
 import eu.teovidal.siliciumcraft.sim.computer.CardContent;
 import eu.teovidal.siliciumcraft.sim.computer.CardKind;
 import eu.teovidal.siliciumcraft.sim.computer.CertificateLookup;
@@ -300,7 +300,7 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
         if (!assembly().ready()) {
             return ChassisStatus.INCOMPLETE;
         }
-        if (Regulator.outputV(voltageV()) < BoardStatus.MIN_VCC_V) {
+        if (BoardSupply.LOGIC_5V.outputV(voltageV()) < BoardStatus.MIN_VCC_V) {
             return ChassisStatus.NO_POWER;
         }
         if (board().isEmpty() || monitor == null) {
