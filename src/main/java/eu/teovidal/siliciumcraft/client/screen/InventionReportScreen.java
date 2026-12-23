@@ -64,8 +64,10 @@ public class InventionReportScreen extends Screen {
     static Component issueText(ErcIssue issue) {
         Component text = Component.translatable(
                 "erc.siliciumcraft." + issue.code().name().toLowerCase(Locale.ROOT));
-        return issue.detail().isEmpty() ? text
+        Component detailed = issue.detail().isEmpty() ? text
                 : Component.empty().append(text).append(" (" + issue.detail() + ")");
+        return issue.path().isEmpty() ? detailed : Component.empty().append(detailed).append(" ")
+                .append(Component.translatable("erc.siliciumcraft.in_path", issue.path()));
     }
 
     /** @return la locale de la langue choisie dans le jeu, pour le séparateur décimal */

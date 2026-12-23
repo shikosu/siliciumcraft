@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.TreeMap;
 
 import eu.teovidal.siliciumcraft.sim.UnionFind;
 
@@ -55,13 +56,23 @@ public final class NetMap {
         // Éléments à regrouper : d'abord les fils, puis les extrémités.
         UnionFind groups = new UnionFind(wires.size() + endpoints.size());
         Map<GridPoint, Integer> elementOf = new HashMap<>();
+        // Les extrémités, rangées par ligne et par colonne : chaque fil ne regarde que celles de sa droite.
+        Map<Integer, TreeMap<Integer, Integer>> rows = new HashMap<>();
+        Map<Integer, TreeMap<Integer, Integer>> columns = new HashMap<>();
         for (GridPoint point : endpoints) {
             int element = wires.size() + elementOf.size();
             elementOf.put(point, element);
-            for (int i = 0; i < wires.size(); i++) {
-                if (wires.get(i).contains(point)) {
-                    groups.join(i, element);
-                }
+            rows.computeIfAbsent(point.y(), y -> new TreeMap<>()).put(point.x(), element);
+            columns.computeIfAbsent(point.x(), x -> new TreeMap<>()).put(point.y(), element);
+        }
+        for (int i = 0; i < wires.size(); i++) {
+            WireSegment wire = wires.get(i);
+            boolean horizontal = wire.y1() == wire.y2();
+            // Les deux bouts du fil sont des extrémités : sa ligne (ou sa colonne) existe.
+            TreeMap<Integer, Integer> line = horizontal ? rows.get(wire.y1()) : columns.get(wire.x1());
+            for (int element : line.subMap(horizontal ? wire.x1() : wire.y1(), true,
+                    horizontal ? wire.x2() : wire.y2(), true).values()) {
+                groups.join(i, element);
             }
         }
         for (Collection<GridPoint> label : labels) {

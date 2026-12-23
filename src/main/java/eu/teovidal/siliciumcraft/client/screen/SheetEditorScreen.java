@@ -83,6 +83,10 @@ public abstract class SheetEditorScreen<D> extends Screen {
     protected double pressX;
     protected double pressY;
     protected boolean dragged;
+    /** Sélection prise au clavier : elle suit la souris jusqu'au clic suivant. */
+    private boolean grabbed;
+    /** Vrai pour déplacer la sélection sans ses fils (touche M). */
+    protected boolean detached;
     private int lastClickedPart = -1;
     private long lastClickMs;
     private double lastMouseX;
@@ -176,6 +180,41 @@ public abstract class SheetEditorScreen<D> extends Screen {
 
     protected Component issueText(ErcIssue issue) {
         return InventionReportScreen.issueText(issue);
+    }
+
+    /** @return {@code true} si M et G prennent la sélection */
+    protected boolean supportsGrab() {
+        return false;
+    }
+
+    /** Déplace la sélection d'un pas donné. */
+    protected boolean applyMove(int dx, int dy) {
+        return editing.move(dx, dy);
+    }
+
+    /** Prend la sélection : elle suit la souris, sans bouton enfoncé. */
+    private void grab(boolean withoutWires) {
+        if (tool != Tool.SELECT || !editing.hasSelection() || drag != Drag.NONE) {
+            return;
+        }
+        detached = withoutWires;
+        grabbed = true;
+        drag = Drag.MOVE;
+        dragged = true;
+        pressX = lastMouseX;
+        pressY = lastMouseY;
+    }
+
+    /** Repose la sélection prise au clavier, là où elle est ou là où elle était. */
+    private void release(boolean keep, double mouseX, double mouseY) {
+        GridPoint delta = moveDelta(mouseX, mouseY);
+        grabbed = false;
+        drag = Drag.NONE;
+        if (keep && (delta.x() != 0 || delta.y() != 0) && !applyMove(delta.x(), delta.y())) {
+            refused("limit");
+        }
+        detached = false;
+        refresh();
     }
 
     protected void clickProbe(GridPoint point) {
@@ -378,6 +417,10 @@ public abstract class SheetEditorScreen<D> extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         closeConfirmed = false;
+        if (grabbed) {
+            release(button == 0, mouseX, mouseY);
+            return true;
+        }
         if (!(getFocused() instanceof EditBox box && box.isMouseOver(mouseX, mouseY))) {
             commitFields();
             refresh();
@@ -507,6 +550,9 @@ public abstract class SheetEditorScreen<D> extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (grabbed) {
+            return true;
+        }
         if (drag == Drag.NONE) {
             return super.mouseDragged(mouseX, mouseY, button, dx, dy);
         }
@@ -521,13 +567,16 @@ public abstract class SheetEditorScreen<D> extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (grabbed) {
+            return true;
+        }
         Drag finished = drag;
         drag = Drag.NONE;
         switch (finished) {
             case MOVE -> {
                 GridPoint delta = moveDelta(mouseX, mouseY);
                 if (dragged && (delta.x() != 0 || delta.y() != 0)
-                        && !editing.move(delta.x(), delta.y())) {
+                        && !applyMove(delta.x(), delta.y())) {
                     refused("limit");
                 }
             }
@@ -554,6 +603,14 @@ public abstract class SheetEditorScreen<D> extends Screen {
         return true;
     }
 
+    /** @return le point de grille sous la souris, ou le centre de la feuille si elle est ailleurs */
+    protected GridPoint pasteTarget() {
+        boolean inside = inCanvas(lastMouseX, lastMouseY);
+        double x = inside ? lastMouseX : (paletteWidth() + canvasRight()) / 2.0;
+        double y = inside ? lastMouseY : (TOP + canvasBottom()) / 2.0;
+        return snap(gridX(x), gridY(y));
+    }
+
     protected GridPoint moveDelta(double mouseX, double mouseY) {
         return snap(gridX(mouseX) - gridX(pressX), gridY(mouseY) - gridY(pressY));
     }
@@ -571,6 +628,12 @@ public abstract class SheetEditorScreen<D> extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (grabbed) { // tant que la sélection est en main, seul Échap agit sur le clavier
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                release(false, lastMouseX, lastMouseY);
+            }
+            return true;
+        }
         char letter = hasControlDown() || (modifiers & GLFW.GLFW_MOD_CONTROL) != 0
                 ? layoutLetter(keyCode, scanCode) : 0;
         if (letter == 's') {
@@ -610,7 +673,7 @@ public abstract class SheetEditorScreen<D> extends Screen {
     }
 
     /** Lettre gravée sur la touche : les codes GLFW, eux, suivent la disposition américaine. */
-    private static char layoutLetter(int keyCode, int scanCode) {
+    protected static char layoutLetter(int keyCode, int scanCode) {
         String name = GLFW.glfwGetKeyName(keyCode, scanCode);
         if (name != null && name.length() == 1) {
             return Character.toLowerCase(name.charAt(0));
@@ -621,6 +684,9 @@ public abstract class SheetEditorScreen<D> extends Screen {
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
+        if (grabbed) {
+            return true;
+        }
         if (getFocused() instanceof EditBox) {
             return super.charTyped(codePoint, modifiers);
         }
@@ -653,6 +719,12 @@ public abstract class SheetEditorScreen<D> extends Screen {
                 }
             }
             case 'w' -> setTool(Tool.WIRE);
+            case 'm', 'g' -> {
+                if (!supportsGrab()) {
+                    return false;
+                }
+                grab(letter == 'm');
+            }
             default -> {
                 return false;
             }

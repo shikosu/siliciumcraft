@@ -16,12 +16,15 @@ import eu.teovidal.siliciumcraft.sim.cpu.CpuSpec;
 import eu.teovidal.siliciumcraft.sim.cpu.CpuTiming;
 import eu.teovidal.siliciumcraft.sim.cpu.CycleCosts;
 import eu.teovidal.siliciumcraft.sim.cpu.InstrClass;
+import eu.teovidal.siliciumcraft.sim.logic.DesignWarning;
 import eu.teovidal.siliciumcraft.sim.logic.Gate;
+import eu.teovidal.siliciumcraft.sim.logic.NetlistChecker;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.logic.Netlist;
 import eu.teovidal.siliciumcraft.sim.logic.Port;
 import eu.teovidal.siliciumcraft.sim.logic.TimingAnalyzer;
 import eu.teovidal.siliciumcraft.sim.logic.Wire;
+import eu.teovidal.siliciumcraft.sim.logicsheet.PartPath;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetCompiler;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
@@ -254,10 +257,31 @@ public final class CertificationRun {
                 name = design.sheet().name();
                 chip = new ChipKey(die.fingerprint(), tier);
             }
-            check(netlist);
+            try {
+                check(netlist);
+            } catch (ErcException inside) {
+                throw localized(inside);
+            }
         } catch (ErcException refused) {
             report = new CertificationReport.Refused(refused.issue());
         }
+    }
+
+    /** Une porte enfouie dans des sous-circuits se désigne par la pièce de la feuille et son chemin. */
+    private ErcException localized(ErcException refused) {
+        ErcIssue issue = refused.issue();
+        if (design == null || !issue.detail().contains("/")) {
+            return refused;
+        }
+        return new ErcException(PartPath.issue(design, issue.code(), issue.detail(), ""));
+    }
+
+    /** La boucle est nommée par une de ses portes, s'il y en a une ; sinon elle passe par une mémoire. */
+    private static ErcException loopRefusal(Netlist circuit) {
+        return refused(ErcIssue.Code.CPU_LOOP, NetlistChecker.check(circuit).stream()
+                .filter(DesignWarning.CombinationalLoop.class::isInstance)
+                .map(DesignWarning.CombinationalLoop.class::cast)
+                .map(loop -> loop.gates().getFirst().name()).findFirst().orElse(""));
     }
 
     /** Vérifie l'horloge et les mémorisations, puis calcule les chemins critiques et la période. */
@@ -267,7 +291,7 @@ public final class CertificationRun {
                 new TimingAnalyzer.AsyncMemory(bits(CpuPorts.IMEM_ADDR), bits(CpuPorts.IMEM_DATA)),
                 new TimingAnalyzer.AsyncMemory(bits(CpuPorts.DMEM_ADDR), bits(CpuPorts.DMEM_RDATA)));
         TimingAnalyzer.Arrivals arrivals = TimingAnalyzer.arrivals(circuit, memories, List.of(CpuPorts.RESET))
-                .orElseThrow(() -> refused(ErcIssue.Code.CPU_LOOP, ""));
+                .orElseThrow(() -> loopRefusal(circuit));
 
         long setupPs = arrivals.setupPs();
         long[] worst = {TimingAnalyzer.Arrivals.NONE, TimingAnalyzer.Arrivals.NONE,

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.CompiledLogicBoard;
+import eu.teovidal.siliciumcraft.sim.board.Fingerprint;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.cpu.CycleCosts;
 import eu.teovidal.siliciumcraft.sim.cpu.InstrClass;
@@ -62,6 +63,21 @@ class CpuDesignTest {
                     100 * ChipYield.of(die.areaCm2(tier), ChipYield.NEW_WAFER_DEFECTS + added),
                     100 * ChipYield.of(die.areaCm2(tier), ChipYield.REFINED_WAFER_DEFECTS + added));
         }
+    }
+
+    @Test
+    @DisplayName("L'empreinte silicium du processeur se calcule en quelques millisecondes")
+    void fingerprintIsFast() {
+        LogicDesign design = CpuDesign.build();
+        String print = Fingerprint.silicon(design);
+        long best = Long.MAX_VALUE;
+        for (int i = 0; i < 30; i++) {
+            long start = System.nanoTime();
+            assertEquals(print, Fingerprint.silicon(design));
+            best = Math.min(best, System.nanoTime() - start);
+        }
+        System.out.printf("Fingerprint.silicon : %.1f ms%n", best / 1e6);
+        assertTrue(best < 100_000_000L, "trop lent : " + best / 1e6 + " ms");
     }
 
     @Test

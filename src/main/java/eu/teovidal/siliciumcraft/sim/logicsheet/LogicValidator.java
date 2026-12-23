@@ -43,7 +43,9 @@ public final class LogicValidator {
         checkSheet(design.sheet(), true, issues);
         Set<String> names = new HashSet<>();
         for (LogicSheet chip : design.chips()) {
-            checkSheet(chip, false, issues);
+            List<ErcIssue> inside = new ArrayList<>();
+            checkSheet(chip, false, inside);
+            inside.forEach(issue -> issues.add(PartPath.inChip(design, chip, issue)));
             if (chip.name().isBlank() || !names.add(chip.name())) {
                 issues.add(new ErcIssue(Code.BAD_NAME, ORIGIN, chip.name()));
             }
@@ -103,10 +105,13 @@ public final class LogicValidator {
                 case LogicElement.Constant constant -> isValidWidth(constant.width());
                 case LogicElement.Splitter splitter ->
                         splitter.width() >= 2 && isValidWidth(splitter.width());
+                case LogicElement.Slicer slicer -> slicer.width() >= 2 && isValidWidth(slicer.width())
+                        && isValidSlices(slicer);
+                case LogicElement.Label label -> isValidLabel(label.name()) && isValidWidth(label.width());
                 // Dans un sous-circuit, une horloge serait une source cachée : elle doit être un port.
                 case LogicElement.Clock clock -> top && clock.isValid();
-                case LogicElement.Gate gate -> true;
-                case LogicElement.Chip chip -> true;
+                case LogicElement.Gate gate -> gate.repeat().isValid();
+                case LogicElement.Chip chip -> chip.repeat().isValid();
             };
             if (!valid) {
                 issues.add(new ErcIssue(Code.BAD_VALUE, part.origin(), part.ref()));
@@ -116,6 +121,16 @@ public final class LogicValidator {
 
     private static boolean isValidWidth(int width) {
         return width >= 1 && width <= LogicLimits.MAX_WIDTH;
+    }
+
+    static boolean isValidSlices(LogicElement.Slicer slicer) {
+        return !slicer.slices().isEmpty() && slicer.slices().size() <= Slice.MAX_SLICES
+                && slicer.slices().stream().allMatch(slice -> slice.fits(slicer.width()));
+    }
+
+    /** Nom d'un net : visible, sans blanc aux bouts. */
+    static boolean isValidLabel(String name) {
+        return !name.isEmpty() && name.equals(name.strip()) && isPrintable(name);
     }
 
     /** Nom de feuille : il sert dans les chemins (« fa0/xor1 ») et les noms internes (« # »). */

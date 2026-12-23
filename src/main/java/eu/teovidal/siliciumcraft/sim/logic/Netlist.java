@@ -154,11 +154,18 @@ public final class Netlist {
         }
 
         List<Wire> readWires = new ArrayList<>();
+        String culprit = "";
         for (Gate gate : gates) {
             readWires.addAll(gate.inputs());
+            if (culprit.isEmpty() && gate.inputs().stream().anyMatch(wire -> !driven[wire.index()])) {
+                culprit = gate.name();
+            }
         }
         for (Port output : outputs) {
             readWires.add(output.wire());
+            if (culprit.isEmpty() && !driven[output.wire().index()]) {
+                culprit = output.name();
+            }
         }
 
         String undriven = readWires.stream()
@@ -168,7 +175,8 @@ public final class Netlist {
                 .collect(Collectors.joining(", "));
         if (!undriven.isEmpty()) {
             throw new InvalidCircuitException(
-                    "Fil(s) lu(s) mais reliés à aucune sortie, entrée ou constante : " + undriven);
+                    "Fil(s) lu(s) mais reliés à aucune sortie, entrée ou constante : " + undriven,
+                    InvalidCircuitException.Fault.UNDRIVEN, culprit);
         }
     }
 

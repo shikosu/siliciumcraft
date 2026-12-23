@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.HashSet;
 
-import eu.teovidal.siliciumcraft.sim.UnionFind;
 import eu.teovidal.siliciumcraft.sim.logic.Gate;
 import eu.teovidal.siliciumcraft.sim.logic.GateScale;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
@@ -45,10 +44,7 @@ public final class SheetCompiler {
     private final LogicSheet sheet;
     private final Map<LogicPart, List<LogicPin>> pinsOf = new LinkedHashMap<>();
     private final NetMap nets;
-    /** Premier « emplacement de bit » de chaque équipotentielle ; le dernier élément est le total. */
-    private final int[] firstBit;
-    /** Emplacements de bit réunis par les éclateurs. */
-    private final UnionFind bits;
+    private final BitWiring bits;
     private final LogicCircuit circuit;
     /** Fil de chaque groupe d'emplacements de bit. */
     private final Map<Integer, Wire> wireOf = new HashMap<>();
@@ -74,16 +70,43 @@ public final class SheetCompiler {
         List<GridPoint> positions = new ArrayList<>();
         for (LogicPart part : sheet.parts()) {
             List<LogicPin> pins = LogicSymbols.pins(part.element(), design);
+            checkRepeat(part, pins, budget);
             budget.add(pins.size(), 0); // avant NetMap, dont le coût est en broches × fils
             pinsOf.put(part, pins);
             pins.forEach(pin -> positions.add(part.positionOf(pin)));
         }
-        this.nets = NetMap.of(positions, sheet.wires(), List.of());
-        this.firstBit = placeBits();
-        budget.add(0, firstBit[nets.netCount()]); // avant de créer un fil par bit
-        this.bits = new UnionFind(firstBit[nets.netCount()]);
-        joinSplitters();
+        checkLabelWidths();
+        this.nets = LogicWiring.netMap(sheet, positions);
+        checkWidths();
+        checkSlices();
+        this.bits = BitWiring.of(nets, pinsOf);
+        budget.add(0, bits.slotCount()); // avant de créer un fil par bit
         this.circuit = new LogicCircuit(top ? INTERNAL + "top" : sheet.name());
+    }
+
+    /**
+     * Une porte répétée compte ses N copies dans les plafonds, avant toute allocation ; et aucun de ses
+     * bus ne dépasse la largeur maximale.
+     */
+    private void checkRepeat(LogicPart part, List<LogicPin> pins, Budget budget) {
+        Repeat repeat = part.element().repeat();
+        if (repeat.equals(Repeat.ONCE)) {
+            return;
+        }
+        if (!repeat.isValid()) {
+            throw new ErcException(new ErcIssue(Code.BAD_VALUE, part.origin(), part.ref()));
+        }
+        int copyBits = 0;
+        for (LogicPin pin : pins) {
+            if (pin.width() > LogicLimits.MAX_WIDTH) {
+                throw new ErcException(new ErcIssue(Code.BAD_VALUE, part.origin(),
+                        part.ref() + " : " + pin.width() + " > " + LogicLimits.MAX_WIDTH));
+            }
+        }
+        for (LogicPin pin : LogicSymbols.basePins(part.element(), design)) {
+            copyBits += pin.width();
+        }
+        budget.add(pins.size() * (repeat.copies() - 1), copyBits * repeat.copies());
     }
 
     /**
@@ -116,9 +139,11 @@ public final class SheetCompiler {
             try {
                 library.add(new SheetCompiler(design, chip, false, budget).build(preview));
             } catch (ErcException inChip) {
-                ErcIssue issue = inChip.issue();
-                throw new ErcException(new ErcIssue(issue.code(), new GridPoint(0, 0),
-                        chip.name() + " : " + issue.detail()));
+                // La feuille regardée est elle-même dans la bibliothèque : ses positions sont les bonnes.
+                if (chip.equals(design.sheet())) {
+                    throw inChip;
+                }
+                throw new ErcException(PartPath.inChip(design, chip, inChip.issue()));
             }
         }
         SheetCompiler top = new SheetCompiler(design, design.sheet(), true, budget);
@@ -126,20 +151,47 @@ public final class SheetCompiler {
         try {
             return new CompiledLogic(NetlistCompiler.compile(circuit, library, scale), top.nets,
                     top.wiresOfNets(), top.clocks);
-        } catch (InvalidCircuitException invalid) { // récursion, taille…
-            throw new ErcException(new ErcIssue(Code.BAD_CIRCUIT, new GridPoint(0, 0),
-                    invalid.getMessage()));
+        } catch (InvalidCircuitException invalid) { // court-circuit, récursion, taille, fil sans source…
+            throw new ErcException(issueOf(design, invalid));
         }
+    }
+
+    /** Le joueur ne connaît ni les noms des fils internes ni les noms aplatis : on lui montre la pièce. */
+    private static ErcIssue issueOf(LogicDesign design, InvalidCircuitException invalid) {
+        String culprit = invalid.culprit();
+        Code code = switch (invalid.fault()) {
+            case SHORT -> Code.SHORTED_PORTS;
+            case UNDRIVEN -> Code.UNDRIVEN;
+            case HIERARCHY, OTHER -> Code.BAD_CIRCUIT;
+        };
+        if (culprit.isEmpty()) {
+            return new ErcIssue(code, new GridPoint(0, 0), invalid.getMessage());
+        }
+        return new ErcIssue(code, PartPath.position(design, culprit), "", PartPath.readable(culprit));
     }
 
     // ---- Bus -----------------------------------------------------------------------
 
+    /** Deux étiquettes de même nom désignent le même net : elles doivent avoir la même largeur. */
+    private void checkLabelWidths() {
+        Map<String, Integer> widths = new HashMap<>();
+        for (LogicPart part : sheet.parts()) {
+            if (part.element() instanceof LogicElement.Label label) {
+                Integer first = widths.putIfAbsent(label.name(), label.width());
+                if (first != null && first != label.width()) {
+                    throw new ErcException(new ErcIssue(Code.WIDTH_MISMATCH, part.origin(),
+                            label.name() + " : " + first + " ≠ " + label.width()));
+                }
+            }
+        }
+    }
+
     /** La largeur d'une équipotentielle est celle de ses broches : elles doivent être d'accord. */
-    private int[] placeBits() {
+    private void checkWidths() {
         int[] width = new int[nets.netCount()];
         pinsOf.forEach((part, pins) -> {
             for (LogicPin pin : pins) {
-                int net = netOf(part, pin);
+                int net = nets.netAt(part.positionOf(pin)).orElseThrow();
                 if (width[net] != 0 && width[net] != pin.width()) {
                     throw new ErcException(new ErcIssue(Code.WIDTH_MISMATCH, part.positionOf(pin),
                             width[net] + " ≠ " + pin.width()));
@@ -147,31 +199,19 @@ public final class SheetCompiler {
                 width[net] = pin.width();
             }
         });
-        int[] first = new int[width.length + 1];
-        for (int net = 0; net < width.length; net++) {
-            first[net + 1] = first[net] + Math.max(1, width[net]); // fil sans broche : 1 bit
-        }
-        return first;
     }
 
-    /** Un éclateur ne fait rien : il dit seulement que ce bit du bus et ce fil ne font qu'un. */
-    private void joinSplitters() {
-        pinsOf.forEach((part, pins) -> {
-            if (part.element() instanceof LogicElement.Splitter) {
-                int bus = netOf(part, pins.getFirst());
-                for (int bit = 0; bit < pins.size() - 1; bit++) {
-                    bits.join(firstBit[bus] + bit, firstBit[netOf(part, pins.get(bit + 1))]);
-                }
+    private void checkSlices() {
+        for (LogicPart part : pinsOf.keySet()) {
+            if (part.element() instanceof LogicElement.Slicer slicer
+                    && !slicer.slices().stream().allMatch(slice -> slice.fits(slicer.width()))) {
+                throw new ErcException(new ErcIssue(Code.BAD_VALUE, part.origin(), part.ref()));
             }
-        });
-    }
-
-    private int netOf(LogicPart part, LogicPin pin) {
-        return nets.netAt(part.positionOf(pin)).orElseThrow();
+        }
     }
 
     private int groupOf(LogicPart part, LogicPin pin, int bit) {
-        return bits.root(firstBit[netOf(part, pin)] + bit);
+        return bits.group(part, pin, bit);
     }
 
     /** @return le fil de ce bit, créé à la première demande */
@@ -188,8 +228,8 @@ public final class SheetCompiler {
         List<List<Wire>> wires = new ArrayList<>();
         for (int net = 0; net < nets.netCount(); net++) {
             List<Wire> ofNet = new ArrayList<>();
-            for (int bit = firstBit[net]; bit < firstBit[net + 1]; bit++) {
-                ofNet.add(wireOf.get(bits.root(bit)));
+            for (int bit = bits.firstSlot(net); bit < bits.firstSlot(net + 1); bit++) {
+                ofNet.add(wireOf.get(bits.groupOfSlot(bit)));
             }
             wires.add(List.copyOf(ofNet));
         }
@@ -201,8 +241,8 @@ public final class SheetCompiler {
     private LogicCircuit build(boolean preview) {
         // D'abord ce qui crée son propre fil (entrées, horloges, constantes), puis le reste.
         pinsOf.forEach(this::addDriver);
-        for (int bit = 0; bit < firstBit[nets.netCount()]; bit++) {
-            wireOf(bits.root(bit));
+        for (int bit = 0; bit < bits.slotCount(); bit++) {
+            wireOf(bits.groupOfSlot(bit));
         }
         pinsOf.forEach(this::addElement);
         if (preview) {
@@ -253,6 +293,8 @@ public final class SheetCompiler {
             case LogicElement.Gate gate -> { }
             case LogicElement.Output output -> { }
             case LogicElement.Splitter splitter -> { }
+            case LogicElement.Slicer slicer -> { }
+            case LogicElement.Label label -> { }
             case LogicElement.Chip chip -> { }
         }
     }
@@ -264,14 +306,30 @@ public final class SheetCompiler {
         }
     }
 
+    /** « U1 » pour une porte seule, « U1[0] », « U1[1] »… pour des copies : « [ » est interdit dans un repère. */
+    private static String copyName(LogicPart part, int copy) {
+        return part.element().repeat().copies() == 1 ? part.ref() : part.ref() + "[" + copy + "]";
+    }
+
+    /** @return le premier bit de la broche qui revient à la copie ; 0 pour une entrée commune */
+    private static int firstBitOf(Repeat repeat, LogicPin basePin, int index, int copy) {
+        return LogicSymbols.isCommon(repeat, basePin, index) ? 0 : copy * basePin.width();
+    }
+
     private void addElement(LogicPart part, List<LogicPin> pins) {
         switch (part.element()) {
             case LogicElement.Gate gate -> {
                 GateModel model = design.gateModel(gate.modelId()).orElseThrow(() -> new ErcException(
                         new ErcIssue(Code.UNKNOWN_KIND, part.origin(), part.ref())));
-                List<Wire> wires = pins.stream().map(pin -> wire(part, pin, 0)).toList();
-                circuit.addGate(new Gate(part.ref(), model.type(), model.specs(), wires.getLast(),
-                        wires.subList(0, wires.size() - 1)));
+                List<LogicPin> base = LogicSymbols.basePins(gate, design);
+                for (int copy = 0; copy < gate.repeat().copies(); copy++) {
+                    List<Wire> wires = new ArrayList<>(base.size());
+                    for (int i = 0; i < base.size(); i++) {
+                        wires.add(wire(part, pins.get(i), firstBitOf(gate.repeat(), base.get(i), i, copy)));
+                    }
+                    circuit.addGate(new Gate(copyName(part, copy), model.type(), model.specs(), wires.getLast(),
+                            wires.subList(0, wires.size() - 1)));
+                }
             }
             case LogicElement.Output output -> {
                 for (int bit = 0; bit < output.width(); bit++) {
@@ -283,21 +341,28 @@ public final class SheetCompiler {
                 if (design.chip(chip.sheetName()).isEmpty()) {
                     throw new ErcException(new ErcIssue(Code.UNKNOWN_KIND, part.origin(), part.ref()));
                 }
-                Map<String, Wire> connections = new HashMap<>();
-                for (LogicPin pin : pins) {
-                    for (int bit = 0; bit < pin.width(); bit++) {
-                        connections.put(CompiledLogic.portName(pin.name(), pin.width(), bit),
-                                wire(part, pin, bit));
-                    }
-                }
+                List<LogicPin> base = LogicSymbols.basePins(chip, design);
                 Lithography tier = design.silicon().get(chip.sheetName());
-                circuit.addSubcircuit(new Subcircuit(part.ref(), chip.sheetName(), connections,
-                        tier == null ? GateScale.NONE : tier.scale()));
+                for (int copy = 0; copy < chip.repeat().copies(); copy++) {
+                    Map<String, Wire> connections = new HashMap<>();
+                    for (int i = 0; i < base.size(); i++) {
+                        LogicPin port = base.get(i);
+                        int first = firstBitOf(chip.repeat(), port, i, copy);
+                        for (int bit = 0; bit < port.width(); bit++) {
+                            connections.put(CompiledLogic.portName(port.name(), port.width(), bit),
+                                    wire(part, pins.get(i), first + bit));
+                        }
+                    }
+                    circuit.addSubcircuit(new Subcircuit(copyName(part, copy), chip.sheetName(), connections,
+                            tier == null ? GateScale.NONE : tier.scale()));
+                }
             }
             case LogicElement.Input input -> { }
             case LogicElement.Clock clock -> { }
             case LogicElement.Constant constant -> { }
             case LogicElement.Splitter splitter -> { }
+            case LogicElement.Slicer slicer -> { }
+            case LogicElement.Label label -> { }
         }
     }
 }

@@ -259,6 +259,7 @@ class ModLanguageProvider extends LanguageProvider {
         for (GateType type : GateType.values()) {
             addGate(type);
         }
+        text("erc.siliciumcraft.in_path", "in %s", "dans %s");
         for (ErcIssue.Code code : ErcIssue.Code.values()) {
             addIssue(code);
         }
@@ -332,6 +333,8 @@ class ModLanguageProvider extends LanguageProvider {
                     "clk doit aller directement aux horloges des bascules, et nulle part ailleurs");
             case CPU_LATCH -> text(key, "A processor may only store data in D flip-flops",
                     "Un processeur ne peut mémoriser que dans des bascules D");
+            case UNDRIVEN -> text(key, "An input reads a wire that nothing drives",
+                    "Une entrée lit un fil que rien ne pilote");
             case CPU_LOOP -> text(key, "A path through a memory has no flip-flop",
                     "Une boucle passant par une mémoire ne traverse aucune bascule");
         }

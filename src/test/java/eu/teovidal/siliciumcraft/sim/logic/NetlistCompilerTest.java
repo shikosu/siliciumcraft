@@ -131,12 +131,15 @@ class NetlistCompilerTest {
     }
 
     @Test
-    @DisplayName("Sous-circuit dont une entrée est reliée directement à une sortie : refusé")
+    @DisplayName("Sous-circuit qui relie une entrée à une sortie : les deux fils du parent n'en font qu'un")
     void feedThrough() {
         LogicCircuit wireOnly = new LogicCircuit("wire_only");
         wireOnly.addOutput("out", wireOnly.addInput("in"));
-        assertInvalid(() -> NetlistCompiler.compile(chain("top", "wire_only", 1), List.of(wireOnly)),
-                "wire_only", "BUFFER");
+        Netlist netlist = NetlistCompiler.compile(chain("top", "wire_only", 3), List.of(wireOnly));
+        EventSimulator sim = new EventSimulator(netlist);
+        sim.setInput("in", Signal.HIGH);
+        sim.runUntilStable(100);
+        assertEquals(Signal.HIGH, sim.output("out"));
     }
 
     @Test

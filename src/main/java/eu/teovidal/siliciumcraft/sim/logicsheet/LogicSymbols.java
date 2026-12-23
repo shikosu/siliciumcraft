@@ -19,6 +19,10 @@ public final class LogicSymbols {
     /** Écart entre deux broches d'un même côté. */
     private static final int PIN_PITCH = 2;
     private static final int CURVE_SIDES = 10;
+    /** Abscisse des broches des tranches d'un éclateur. */
+    private static final int SLICE_X = 5;
+    /** Place d'une lettre dans un fanion d'étiquette, en pas de grille. */
+    private static final double LABEL_LETTER = 0.55;
 
     private LogicSymbols() {
     }
@@ -30,6 +34,22 @@ public final class LogicSymbols {
      * @return une liste vide si l'élément désigne une porte ou un sous-circuit absent du plan
      */
     public static List<LogicPin> pins(LogicElement element, LogicDesign design) {
+        List<LogicPin> pins = basePins(element, design);
+        Repeat repeat = element.repeat();
+        if (repeat.copies() == 1) {
+            return pins;
+        }
+        List<LogicPin> wide = new ArrayList<>(pins.size());
+        for (int i = 0; i < pins.size(); i++) {
+            LogicPin pin = pins.get(i);
+            wide.add(isCommon(repeat, pin, i) ? pin
+                    : new LogicPin(pin.name(), pin.position(), pin.width() * repeat.copies()));
+        }
+        return wide;
+    }
+
+    /** @return les broches d'une seule copie */
+    public static List<LogicPin> basePins(LogicElement element, LogicDesign design) {
         return switch (element) {
             case LogicElement.Gate gate -> design.gateModel(gate.modelId())
                     .map(LogicSymbols::gatePins).orElse(List.of());
@@ -38,9 +58,26 @@ public final class LogicSymbols {
             case LogicElement.Constant constant -> List.of(new LogicPin("", 0, 0, constant.width()));
             case LogicElement.Clock clock -> List.of(new LogicPin("", 0, 0, 1));
             case LogicElement.Splitter splitter -> splitterPins(splitter.width());
+            case LogicElement.Slicer slicer -> slicerPins(slicer);
+            case LogicElement.Label label -> List.of(new LogicPin("", 0, 0, label.width()));
             case LogicElement.Chip chip -> design.chip(chip.sheetName())
                     .map(LogicSymbols::chipPins).orElse(List.of());
         };
+    }
+
+    /** @return le nom qui désigne la broche n° {@code index} dans {@link Repeat#common} */
+    public static String pinKey(LogicPin pin, int index) {
+        return pin.name().isEmpty() ? Integer.toString(index + 1) : pin.name();
+    }
+
+    /** @return {@code true} si la broche est une entrée marquée commune à toutes les copies */
+    public static boolean isCommon(Repeat repeat, LogicPin pin, int index) {
+        return isInput(pin) && repeat.common().contains(pinKey(pin, index));
+    }
+
+    /** Sur une porte ou un sous-circuit, les entrées sont à gauche. */
+    public static boolean isInput(LogicPin pin) {
+        return pin.position().x() < 0;
     }
 
     private static List<LogicPin> gatePins(GateModel model) {
@@ -66,6 +103,29 @@ public final class LogicSymbols {
             pins.add(new LogicPin(Integer.toString(bit), 2, bit, 1));
         }
         return pins;
+    }
+
+    /** Le bus à l'origine, puis une broche par tranche, assez espacées pour écrire leurs bits. */
+    private static List<LogicPin> slicerPins(LogicElement.Slicer slicer) {
+        List<LogicPin> pins = new ArrayList<>();
+        pins.add(new LogicPin("", 0, 0, slicer.width()));
+        for (int i = 0; i < slicer.slices().size(); i++) {
+            Slice slice = slicer.slices().get(i);
+            pins.add(new LogicPin(slice.text(), SLICE_X, PIN_PITCH * i, slice.pinWidth()));
+        }
+        return pins;
+    }
+
+    private static List<Stroke> slicerSymbol(LogicElement.Slicer slicer) {
+        List<Stroke> strokes = new ArrayList<>();
+        strokes.add(line(0, 0, 1, 0));
+        strokes.add(line(1, -0.4, 1, PIN_PITCH * (slicer.slices().size() - 1) + 0.4));
+        for (int i = 0; i < slicer.slices().size(); i++) {
+            double y = PIN_PITCH * i;
+            strokes.add(line(1, y, SLICE_X, y));
+            strokes.add(new Stroke.Text((1 + SLICE_X) / 2.0, y - 0.6, slicer.slices().get(i).text()));
+        }
+        return strokes;
     }
 
     private static List<LogicPin> chipPins(LogicSheet sheet) {
@@ -97,7 +157,7 @@ public final class LogicSymbols {
     public static List<Stroke> symbol(LogicPart part, LogicDesign design) {
         return switch (part.element()) {
             case LogicElement.Gate gate -> design.gateModel(gate.modelId())
-                    .map(LogicSymbols::gateSymbol).orElseGet(LogicSymbols::unknown);
+                    .map(model -> gateSymbol(model, gate.repeat().copies())).orElseGet(LogicSymbols::unknown);
             case LogicElement.Input input -> List.of(
                     line(0, 0, -0.6, -0.6, -2.4, -0.6, -2.4, 0.6, -0.6, 0.6, 0, 0),
                     new Stroke.Text(-1.4, 0, part.ref()));
@@ -115,9 +175,19 @@ public final class LogicSymbols {
                     line(0, 0, -0.4, 0), box(-2.4, -0.8, -0.4, 0.8),
                     line(-2.1, 0.4, -1.75, 0.4, -1.75, -0.4, -1.05, -0.4, -1.05, 0.4, -0.7, 0.4));
             case LogicElement.Splitter splitter -> splitterSymbol(splitter.width());
+            case LogicElement.Slicer slicer -> slicerSymbol(slicer);
+            case LogicElement.Label label -> labelSymbol(label);
             case LogicElement.Chip chip -> design.chip(chip.sheetName())
-                    .map(LogicSymbols::chipSymbol).orElseGet(LogicSymbols::unknown);
+                    .map(sheet -> chipSymbol(sheet, chip.repeat().copies())).orElseGet(LogicSymbols::unknown);
         };
+    }
+
+    /** Fanion portant le nom du net, et sa largeur pour un bus : « addr/5 ». */
+    private static List<Stroke> labelSymbol(LogicElement.Label label) {
+        String text = label.width() == 1 ? label.name() : label.name() + "/" + label.width();
+        double right = 1.4 + LABEL_LETTER * text.length();
+        return List.of(line(0, 0, 0.6, -0.7, right, -0.7, right, 0.7, 0.6, 0.7, 0, 0),
+                new Stroke.Text((0.6 + right) / 2, 0, text));
     }
 
     private static List<Stroke> unknown() {
@@ -128,7 +198,7 @@ public final class LogicSymbols {
         return line(left, top, right, top, right, bottom, left, bottom, left, top);
     }
 
-    private static List<Stroke> gateSymbol(GateModel model) {
+    private static List<Stroke> gateSymbol(GateModel model, int copies) {
         GateType type = model.type();
         int inputs = model.inputCount();
         double half = Math.max(1.5, inputs); // demi-hauteur du corps
@@ -174,6 +244,9 @@ public final class LogicSymbols {
             } else if (type.isMemory()) {
                 strokes.add(new Stroke.Text(-1.4, y, pin.name()));
             }
+        }
+        if (copies > 1) {
+            strokes.add(new Stroke.Text(0, half + 0.8, "×" + copies));
         }
         return strokes;
     }
@@ -227,12 +300,12 @@ public final class LogicSymbols {
         return strokes;
     }
 
-    private static List<Stroke> chipSymbol(LogicSheet sheet) {
+    private static List<Stroke> chipSymbol(LogicSheet sheet, int copies) {
         int rows = Math.max(1, Math.max(sheet.inputs().size(), sheet.outputs().size()));
         double bottom = PIN_PITCH * (rows - 1) + 1;
         List<Stroke> strokes = new ArrayList<>();
         strokes.add(box(-2, -1, 2, bottom));
-        strokes.add(new Stroke.Text(0, -1.6, sheet.name()));
+        strokes.add(new Stroke.Text(0, -1.6, copies > 1 ? sheet.name() + " ×" + copies : sheet.name()));
         for (LogicPin pin : chipPins(sheet)) {
             double side = Math.signum(pin.position().x());
             double y = pin.position().y();

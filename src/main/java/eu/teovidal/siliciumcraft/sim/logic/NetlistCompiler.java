@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +24,9 @@ import java.util.stream.Stream;
  * pour chaque copie, une table « fil local → fil aplati ».
  *
  * <p>Si un sous-circuit expose un même signal interne sur deux ports reliés à deux
- * fils du parent, ces deux fils sont <b>fusionnés</b> en un nœud (simple dérivation).
+ * fils du parent, ces deux fils sont <b>fusionnés</b> en un nœud (simple dérivation) ;
+ * de même s'il relie directement une entrée à une sortie (du pur câblage). Deux sources
+ * réunies ainsi sont un court-circuit, refusé.
  *
  * <p>Les portes d'une puce de silicium prennent les caractéristiques de la gravure, sauf celles qui
  * pilotent une broche : hors de la puce, elles chargent une piste de circuit imprimé, dont la capacité est
@@ -66,6 +70,9 @@ public final class NetlistCompiler {
 
     /** Fusions de fils : indice d'un fil aplati → indice plus petit du même nœud. */
     private final Map<Integer, Integer> mergedInto = new HashMap<>();
+
+    /** Fusions nées d'un passage direct d'une entrée à une sortie : fil fusionné → chemin de la copie. */
+    private final Map<Wire, String> passThroughs = new LinkedHashMap<>();
 
     private NetlistCompiler(Collection<LogicCircuit> circuits) {
         for (LogicCircuit circuit : circuits) {
@@ -118,6 +125,7 @@ public final class NetlistCompiler {
      */
     private Netlist buildNetlist(LogicCircuit top) {
         List<Wire> nodes = wires.stream().map(this::node).toList();
+        rejectShorts(top);
         List<Set<Integer>> pinNodes = dies.stream().map(die -> die.pins().stream()
                 .map(pin -> nodes.get(pin).index()).collect(Collectors.toSet())).toList();
         List<Gate> nodeGates = new ArrayList<>(gates.size());
@@ -133,6 +141,28 @@ public final class NetlistCompiler {
         return new Netlist(wires, onNodes(top.inputs()), onNodes(top.outputs()),
                 constants.stream().map(c -> new Constant(node(c.wire()), c.value())).toList(),
                 nodeGates, nodes);
+    }
+
+    /**
+     * Un sous-circuit qui relie une entrée à une sortie soude deux fils du parent : s'ils avaient chacun
+     * leur source (entrée du circuit ou constante), c'est le court-circuit que l'on refuse aussi quand il
+     * est dessiné sur une seule feuille. Deux portes en conflit, elles, se voient à la simulation.
+     */
+    private void rejectShorts(LogicCircuit top) {
+        if (passThroughs.isEmpty()) {
+            return;
+        }
+        Map<Wire, String> welded = new HashMap<>();
+        passThroughs.forEach((wire, path) -> welded.put(node(wire), path));
+        Set<Wire> sourced = new HashSet<>();
+        Stream.concat(top.inputs().stream().map(Port::wire), constants.stream().map(Constant::wire))
+                .map(this::node).forEach(wire -> {
+                    if (!sourced.add(wire) && welded.containsKey(wire)) {
+                        String path = welded.get(wire);
+                        throw new InvalidCircuitException("Court-circuit à travers « " + path + " »",
+                                InvalidCircuitException.Fault.SHORT, path);
+                    }
+                });
     }
 
     private List<Port> onNodes(List<Port> ports) {
@@ -171,7 +201,7 @@ public final class NetlistCompiler {
      * @param die         puce de silicium qui contient ce circuit, ou {@link #DISCRETE}
      */
     private void expand(LogicCircuit circuit, String prefix, Map<String, Wire> connections, int die) {
-        checkHierarchy(circuit);
+        checkHierarchy(circuit, prefix.isEmpty() ? "" : prefix.substring(0, prefix.length() - 1));
         openCircuits.addLast(circuit.name());
 
         Wire[] flatWires = mapWires(circuit, prefix, connections);
@@ -204,20 +234,23 @@ public final class NetlistCompiler {
     }
 
     /** Refuse la récursion, une hiérarchie trop profonde et un design trop gros. */
-    private void checkHierarchy(LogicCircuit circuit) {
+    private void checkHierarchy(LogicCircuit circuit, String path) {
         if (openCircuits.contains(circuit.name())) {
             throw new InvalidCircuitException("Récursion interdite, un circuit se contient lui-même : "
-                    + String.join(" → ", openCircuits) + " → " + circuit.name());
+                    + String.join(" → ", openCircuits) + " → " + circuit.name(),
+                    InvalidCircuitException.Fault.HIERARCHY, path);
         }
         if (openCircuits.size() >= MAX_DEPTH) {
             throw new InvalidCircuitException(
-                    "Hiérarchie trop profonde (maximum : " + MAX_DEPTH + " niveaux)");
+                    "Hiérarchie trop profonde (maximum : " + MAX_DEPTH + " niveaux)",
+                    InvalidCircuitException.Fault.HIERARCHY, path);
         }
         elementCount += circuit.wires().size() + circuit.inputs().size() + circuit.outputs().size()
                 + circuit.gates().size() + circuit.subcircuits().size();
         if (elementCount > MAX_ELEMENTS) {
             throw new InvalidCircuitException(
-                    "Circuit trop grand une fois aplati (maximum : " + MAX_ELEMENTS + " éléments)");
+                    "Circuit trop grand une fois aplati (maximum : " + MAX_ELEMENTS + " éléments)",
+                    InvalidCircuitException.Fault.HIERARCHY, path);
         }
     }
 
@@ -238,13 +271,11 @@ public final class NetlistCompiler {
             int local = port.wire().index();
             if (flatWires[local] == null || flatWires[local].equals(parentWire)) {
                 flatWires[local] = parentWire;
-            } else if (!inputWires.contains(local)) {
-                merge(flatWires[local], parentWire); // une même sortie sur deux ports
             } else {
-                throw new InvalidCircuitException("Dans « " + circuit.name() + " », le fil « "
-                        + port.wire().name() + " » relie directement deux ports : il mettrait en"
-                        + " court-circuit les fils « " + flatWires[local].name() + " » et « "
-                        + parentWire.name() + " » du parent. Insérer un BUFFER entre les deux ports.");
+                merge(flatWires[local], parentWire); // un même fil sur deux ports
+                if (inputWires.contains(local)) {
+                    passThroughs.put(parentWire, prefix.substring(0, prefix.length() - 1));
+                }
             }
         }
 

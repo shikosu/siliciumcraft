@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.logicsheet;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -8,8 +9,17 @@ import java.util.UUID;
  */
 public sealed interface LogicElement {
 
+    /** @return la répétition de l'élément ; seules les portes et les sous-circuits en ont une */
+    default Repeat repeat() {
+        return Repeat.ONCE;
+    }
+
     /** Porte inventée, désignée par l'identifiant de son {@link GateModel}. */
-    record Gate(UUID modelId) implements LogicElement {
+    record Gate(UUID modelId, Repeat repeat) implements LogicElement {
+
+        public Gate(UUID modelId) {
+            this(modelId, Repeat.ONCE);
+        }
     }
 
     /** Entrée du circuit ; le repère de l'élément est son nom. */
@@ -55,7 +65,32 @@ public sealed interface LogicElement {
     record Splitter(int width) implements LogicElement {
     }
 
+    /**
+     * Éclateur à tranches : un bus d'un côté, une broche par tranche de l'autre, dans les deux sens. Comme
+     * l'éclateur bit à bit, il n'a aucune porte.
+     *
+     * @param width  largeur du bus
+     * @param slices tranches, dans l'ordre des broches
+     */
+    record Slicer(int width, List<Slice> slices) implements LogicElement {
+
+        public Slicer {
+            slices = List.copyOf(slices);
+        }
+    }
+
+    /**
+     * Étiquette de net, comme les « labels » de KiCad : toutes les étiquettes de même nom d'une même
+     * feuille sont reliées, sans fil. Le nom désigne le net ; le repère de l'élément reste unique.
+     */
+    record Label(String name, int width) implements LogicElement {
+    }
+
     /** Sous-circuit, désigné par le nom de sa feuille dans la bibliothèque du plan. */
-    record Chip(String sheetName) implements LogicElement {
+    record Chip(String sheetName, Repeat repeat) implements LogicElement {
+
+        public Chip(String sheetName) {
+            this(sheetName, Repeat.ONCE);
+        }
     }
 }
