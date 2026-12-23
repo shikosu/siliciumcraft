@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
 import eu.teovidal.siliciumcraft.fabrication.BoardProcesses;
 import eu.teovidal.siliciumcraft.fabrication.ChipProcesses;
 import eu.teovidal.siliciumcraft.fabrication.MachineProcess;
+import eu.teovidal.siliciumcraft.fabrication.RomProcesses;
 import eu.teovidal.siliciumcraft.fabrication.SiliconProcesses;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModTags;
@@ -58,7 +59,12 @@ public enum MachineKind implements StringRepresentable {
     /** Wafer insolé + matière → wafer avec une couche de plus. */
     PROCESS_STATION("process_station", 24.0, 360.0, 200, 1, 9, 1, ChipProcesses::process),
     /** Wafer fini + plan (non consommé) + boîtiers → puces et rebuts. */
-    CHIP_TESTER("chip_tester", 24.0, 96.0, 100, 3, 0, 2, ChipProcesses::test);
+    CHIP_TESTER("chip_tester", 24.0, 96.0, 100, 3, 0, 2, ChipProcesses::test),
+
+    // ---- Ordinateur ----
+
+    /** Carte ROM + bande (non consommée) → carte ROM gravée. */
+    ROM_BURNER("rom_burner", 24.0, 48.0, 200, 2, 0, 1, RomProcesses::burn);
 
     /** Emplacement de la pièce travaillée (plaque, wafer…), commun à toutes les machines. */
     public static final int BOARD_SLOT = 0;
@@ -169,17 +175,23 @@ public enum MachineKind implements StringRepresentable {
             case WAFER_SAW -> stack.is(ModItems.SILICON_INGOT.get()) || stack.is(ModItems.REFINED_SILICON_INGOT.get());
             case CONTACT_ALIGNER, WAFER_STEPPER, EXCIMER_SCANNER -> switch (slot) {
                 case BOARD_SLOT -> stack.is(ModItems.MASK_BLANK.get()) || stack.is(ModItems.WAFER.get());
-                case SECOND_SLOT -> stack.is(ModItems.LOGIC_PLAN.get()) || stack.is(ModItems.MASK_SET.get());
+                case SECOND_SLOT -> isDie(stack) || stack.is(ModItems.MASK_SET.get());
                 default -> stack.is(ModItems.PHOTORESIST.get());
             };
             case PROCESS_STATION -> slot < inputSlots ? stack.is(ModItems.WAFER.get())
                     : stack.is(ModItems.PROCESS_GAS.get()) || isDopant(stack) || stack.is(ModItems.COPPER_WIRE.get());
             case CHIP_TESTER -> switch (slot) {
                 case BOARD_SLOT -> stack.is(ModItems.WAFER.get());
-                case SECOND_SLOT -> stack.is(ModItems.LOGIC_PLAN.get());
+                case SECOND_SLOT -> isDie(stack);
                 default -> stack.is(ModItems.DIP_PACKAGE.get()) || stack.is(ModItems.QFP_PACKAGE.get());
             };
+            case ROM_BURNER -> first ? stack.is(ModItems.ROM_CARD.get()) : stack.is(ModItems.PROGRAM_TAPE.get());
         };
+    }
+
+    /** Un dessin de puce : circuit du joueur, ou plan de mémoire ou de processeur. */
+    private static boolean isDie(ItemStack stack) {
+        return stack.is(ModItems.LOGIC_PLAN.get()) || stack.is(ModItems.MACRO_PLAN.get());
     }
 
     private static boolean isDopant(ItemStack stack) {

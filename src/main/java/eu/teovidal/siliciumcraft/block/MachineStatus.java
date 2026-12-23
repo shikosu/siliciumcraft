@@ -30,5 +30,11 @@ public enum MachineStatus {
     /** La station de procédé attend un wafer insolé. */
     NOT_EXPOSED,
     /** Le testeur attend un wafer dont toutes les couches sont faites. */
-    UNFINISHED_WAFER
+    UNFINISHED_WAFER,
+    /** Graveur de ROM : la bande ne porte pas de programme. */
+    BLANK_TAPE,
+    /** La carte ROM n'a pas ses quatre puces. */
+    EMPTY_CARD,
+    /** Le programme ne tient pas dans la mémoire de la carte. */
+    PROGRAM_TOO_LARGE
 }

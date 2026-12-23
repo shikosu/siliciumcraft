@@ -17,6 +17,8 @@ SHEETS = {
                      "photoresist", "process_gas", "mask_blank", "mask_set", "quartz_crystal",
                      "dip_package", "qfp_package", "chip"],
     "items_clean_suit": ["clean_suit_helmet", "clean_suit_chestplate", "clean_suit_leggings", "clean_suit_boots"],
+    "items_phase6": ["cpu_card", "ram_card", "rom_card", "io_card", "power_card", "program_tape", "macro_plan",
+                     "logic_plan"],
 }
 COLUMNS = 5
 ZOOM = 16

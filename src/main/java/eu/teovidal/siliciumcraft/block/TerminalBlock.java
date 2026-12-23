@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -23,6 +24,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Terminal série : on l'accole à un ordinateur par n'importe quelle face sauf l'avant, où est l'écran.
@@ -33,6 +37,9 @@ public class TerminalBlock extends HorizontalDirectionalBlock implements EntityB
     public static final MapCodec<TerminalBlock> CODEC = simpleCodec(TerminalBlock::new);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     private static final int LIGHT = 5;
+    /** Clavier, pied, écran et son dos, comme dans le modèle (façade au nord). */
+    private static final FacingShapes SHAPES = new FacingShapes(Shapes.or(Block.box(1, 0, 0.5, 15, 2, 5.5),
+            Block.box(3, 0, 7.5, 13, 3, 14), Block.box(1, 3, 6, 15, 15, 14), Block.box(3, 5, 14, 13, 13, 16)));
 
     public TerminalBlock(Properties properties) {
         super(properties);
@@ -46,6 +53,11 @@ public class TerminalBlock extends HorizontalDirectionalBlock implements EntityB
     @Override
     protected MapCodec<TerminalBlock> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPES.get(state.getValue(FACING));
     }
 
     @Override

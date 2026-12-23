@@ -14,10 +14,13 @@ blender_run() {
 
 python3 make_item_textures.py
 python3 make_item_textures_phase5.py
+python3 make_item_textures_phase6.py
 python3 make_block_textures.py
 python3 make_block_textures_phase5.py
+python3 make_block_textures_phase6.py
 python3 make_models.py
 python3 make_models_phase5.py
+python3 make_models_phase6.py
 blender_run make_obj.py | grep make_obj
 python3 validate.py
 blender_run preview_blocks.py -- "$RENDERS" > /dev/null

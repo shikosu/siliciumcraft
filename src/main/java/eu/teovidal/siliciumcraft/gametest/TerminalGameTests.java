@@ -15,6 +15,10 @@ import com.mojang.authlib.GameProfile;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.SerialHost;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
+import eu.teovidal.siliciumcraft.block.MachineStatus;
+import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
+import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
 import eu.teovidal.siliciumcraft.block.TerminalBlock;
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.design.BlobRef;
@@ -334,6 +338,75 @@ public final class TerminalGameTests {
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
+    }
+
+    /** Écrit « OK> », puis renvoie chaque octet reçu. */
+    private static final String ECHO = """
+            .equ PERIPH, 0xF0000000
+                li   t0, PERIPH
+                li   a0, 'O'
+                sw   a0, 0x10(t0)
+                li   a0, 'K'
+                sw   a0, 0x10(t0)
+                li   a0, '>'
+                sw   a0, 0x10(t0)
+            attente:
+                lw   a1, 0x14(t0)       # bit 8 : un octet est arrivé
+                andi a2, a1, 0x100
+                beqz a2, attente
+                andi a1, a1, 0xff
+                sw   a1, 0x10(t0)
+                sw   zero, 0x14(t0)     # octet suivant
+                j    attente
+            """;
+
+    /**
+     * De bout en bout, avec un vrai châssis : le texte envoyé par le terminal est assemblé par le serveur sur
+     * la bande, gravé sur une carte ROM, et le programme dialogue avec le joueur.
+     */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400)
+    public static void programTypedAtTheTerminalTalksBack(GameTestHelper helper) {
+        BlockPos chassisPos = new BlockPos(3, 2, 4);
+        BlockPos terminalPos = chassisPos.above();
+        helper.setBlock(terminalPos, ModBlocks.TERMINAL.get());
+        TerminalBlockEntity terminal = helper.getBlockEntity(terminalPos);
+        BlockPos pos = helper.absolutePos(terminalPos);
+        ServerPlayer player = player(helper, pos);
+        ItemStack tape = holdTape(player);
+        watch(player, pos);
+        BlobStore store = BlobStore.get(helper.getLevel().getServer());
+        send(player, pos, store, true, ECHO.getBytes(StandardCharsets.UTF_8));
+        MachineBlockEntity burner = MachineGameTests.place(helper, ModBlocks.ROM_BURNER.get(), 24);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(tape.has(ModDataComponents.PROGRAM), "pas assemblé"))
+                .thenExecute(() -> SiliconGameTests.fill(burner, ComputerTestKit.memoryCard(helper,
+                        ModItems.ROM_CARD.toStack(), MacroKind.ROM), tape.copy()))
+                .thenWaitUntil(() -> helper.assertValueEqual(burner.status(), MachineStatus.WORKING, "graveur"))
+                .thenExecute(() -> SiliconGameTests.setProgress(helper, burner, 1.0e9))
+                .thenWaitUntil(() -> MachineGameTests.assertOutput(helper, burner, ModItems.ROM_CARD.get()))
+                .thenExecute(() -> {
+                    ChassisBlockEntity chassis = ComputerTestKit.place(helper, chassisPos);
+                    BoardTestKit.power(helper, chassisPos);
+                    ComputerTestKit.fill(helper, chassis);
+                    chassis.items().setStackInSlot(3, MachineGameTests.output(burner).copy());
+                    drain(player);
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(terminal.screen().line(0), "OK>", "accueil"))
+                .thenExecute(() -> helper.assertTrue(type(player, pos, "x"), "touche refusée"))
+                .thenWaitUntil(() -> helper.assertValueEqual(terminal.screen().line(0), "OK>x", "écho"))
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    List<CustomPacketPayload> received = drain(player);
+                    StringBuilder seen = new StringBuilder();
+                    of(received, TerminalOutputPayload.class)
+                            .forEach(output -> seen.append(new String(output.data(), StandardCharsets.ISO_8859_1)));
+                    helper.assertValueEqual(seen.toString(), "OK>x", "octets reçus par le joueur");
+                    helper.assertTrue(of(received, ComputerStatusPayload.class).stream()
+                            .anyMatch(status -> status.connected() && status.monitor().isPresent()), "pas d'état");
+                    helper.assertTrue(helper.getBlockState(terminalPos).getValue(TerminalBlock.LIT), "éteint");
+                    remove(helper, player);
+                })
+                .thenSucceed();
     }
 
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)

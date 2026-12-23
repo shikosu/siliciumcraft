@@ -68,7 +68,8 @@ public class TerminalScreen extends Screen {
     private static final int MARGIN = 4;
     private static final int GAP = 2;
 
-    private static final int BACKGROUND = 0xFF0B0E0C;
+    /** Le phosphore vert de l'écran du modèle. */
+    private static final int BACKGROUND = 0xFF06170F;
     private static final int EDGE = 0xFF3A414D;
     private static final int TITLE = 0xFFFFD54A;
     private static final int TEXT = 0xFFE0E4EA;
@@ -76,7 +77,7 @@ public class TerminalScreen extends Screen {
     private static final int OK = 0xFF7FD08A;
     private static final int WARNING = 0xFFFFA726;
     private static final int ERROR = 0xFFFF5A52;
-    private static final int DEFAULT_INK = 0xFFC8E0C8;
+    private static final int DEFAULT_INK = 0xFF8CF0A8;
     /** Les huit couleurs ANSI puis la couleur par défaut ; le noir est éclairci pour rester lisible. */
     private static final int[] INKS = {0xFF606060, 0xFFD04040, 0xFF20B060, 0xFFC8B020, 0xFF4080E0,
             0xFFB858B8, 0xFF20A8C0, 0xFFD0D0D0, DEFAULT_INK};

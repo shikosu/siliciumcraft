@@ -44,19 +44,23 @@ public class MachineBlock extends GridMachineBlock {
     private static final VoxelShape BASE = Shapes.or(Block.box(0, 0, 1, 16, 6, 16),
             Block.box(3, 6, 13, 13, 14, 16));
 
+    /** Pupitre plus bas du graveur de ROM. */
+    private static final VoxelShape DESK = Shapes.or(Block.box(0, 0, 1, 16, 5, 16),
+            Block.box(3, 5, 13, 13, 13.5, 16));
+
     private final MachineKind kind;
     private final FacingShapes shapes;
 
     public MachineBlock(MachineKind kind, Properties properties) {
         super(properties);
         this.kind = kind;
-        this.shapes = new FacingShapes(Shapes.or(BASE, tool(kind)));
+        this.shapes = new FacingShapes(shape(kind));
         registerDefaultState(defaultBlockState().setValue(LIT, false));
     }
 
-    /** Partie haute, propre à chaque machine, en pixels : voir les modèles dans {@code art/}. */
-    private static VoxelShape tool(MachineKind kind) {
-        return switch (kind) {
+    /** Meuble commun et partie haute de chaque machine, en pixels : voir les modèles dans {@code art/}. */
+    private static VoxelShape shape(MachineKind kind) {
+        VoxelShape tool = switch (kind) {
             case LAMINATING_PRESS -> Shapes.or(Block.box(0, 6, 2, 16, 14, 12), Block.box(0, 14, 5.5, 16, 16, 10.5));
             case ETCHING_STATION -> Shapes.or(Block.box(1, 6, 2, 15, 11, 11),
                     Block.box(0.5, 11, 6.5, 15.5, 15.5, 12.5));
@@ -80,9 +84,11 @@ public class MachineBlock extends GridMachineBlock {
             case EXCIMER_SCANNER -> Shapes.or(Block.box(0, 6, 1.5, 12, 13, 13), Block.box(1, 13, 3, 11, 16, 12),
                     Block.box(12, 6, 1.5, 16, 12.5, 12.5));
             case PROCESS_STATION -> Shapes.or(Block.box(4, 6, 1, 16, 15, 13), Block.box(0, 6, 2, 4, 14.75, 11.5));
+            case ROM_BURNER -> Shapes.or(Block.box(7.5, 5, 2, 15.5, 7, 8.5), Block.box(0.5, 5, 9.5, 15.5, 14, 13));
             case CHIP_TESTER -> Shapes.or(Block.box(0, 6, 1, 12, 7.25, 13), Block.box(2, 7.25, 3, 10, 10.75, 11),
                     Block.box(7, 9.5, 11.25, 16, 16, 13), Block.box(12.5, 6, 2, 15.5, 9, 9.5));
         };
+        return Shapes.or(kind == MachineKind.ROM_BURNER ? DESK : BASE, tool);
     }
 
     @Override

@@ -338,10 +338,41 @@ def shoot_phase5(out):
         render(out / f"{name}.png", (2.6, 5.2, -6.2), (2.5, 0.3, 1.8), lens=36, size=(1200, 700))
 
 
+PHASE6 = ("chassis", "terminal", "rom_burner", "certification_bench")
+
+
+def shoot_phase6(out):
+    """Chaque bloc éteint et allumé sous deux angles, puis deux scènes d'ensemble."""
+    for block in PHASE6:
+        for label, lit in ((block, "false"), (f"{block}_lit", "true")):
+            shoot_block(out, label, block, {"facing": "north", "lit": lit})
+            shoot_front(out, label, block, {"facing": "north", "lit": lit})
+        shoot_gui(out, block, block)
+    # Le châssis câblé : les bus doivent tomber au milieu de ses connecteurs.
+    clear()
+    floor(-2, 6, -1, 5)
+    place("chassis", {"facing": "north", "lit": "true"}, 1.5, 0, 1.5)
+    place("bus_cable_32", cable_state("west", "east"), 2.5, 0, 1.5)
+    place("bus_cable_8", cable_state("west", "east"), 0.5, 0, 1.5)
+    place("signal_cable", cable_state("up", "down"), 1.5, 1, 1.5)
+    render(out / "scene_phase6_cables.png", (0.4, 2.9, -2.6), (2.0, 0.6, 2.0), lens=48, size=(1100, 620))
+    for name, lit in (("scene_phase6", "false"), ("scene_phase6_lit", "true")):
+        clear()
+        floor(-2, 7, -1, 5)
+        # De face, +x est à gauche.
+        for x, block in zip((3.9, 2.6, 1.3, 0), PHASE6):
+            place(block, {"facing": "north", "lit": lit}, x, 0, 1.4)
+        place("pcb", {"facing": "north", "lit": lit}, 5.2, 0, 1.4)
+        render(out / f"{name}.png", (2.6, 3.0, -3.6), (2.5, 0.35, 1.8), lens=40, size=(1200, 640))
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
     setup()
+    if "phase6" in sys.argv:                  # seulement la phase 6, pour itérer
+        shoot_phase6(out)
+        return
     for block in ("hand_crank_dynamo", "fe_to_grid_converter", "grid_to_fe_converter"):
         shoot_block(out, block, block, {"facing": "north"})
         shoot_gui(out, block, block)
@@ -362,6 +393,7 @@ def main():
     shoot_scene_phase3(out)
     shoot_phase4(out)
     shoot_phase5(out)
+    shoot_phase6(out)
 
 
 if __name__ == "__main__":

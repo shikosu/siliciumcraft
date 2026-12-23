@@ -23,6 +23,10 @@ public final class SiliconTooltips {
         add(tooltip, TIER_KEY, tier.name());
     }
 
+    static void addDetail(List<Component> tooltip, String key, Object... arguments) {
+        tooltip.add(Component.translatable(key, arguments).withStyle(ChatFormatting.DARK_GRAY));
+    }
+
     static void add(List<Component> tooltip, String key, Object... arguments) {
         tooltip.add(Component.translatable(key, arguments).withStyle(ChatFormatting.GRAY));
     }
