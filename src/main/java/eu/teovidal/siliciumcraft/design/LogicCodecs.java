@@ -23,6 +23,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import io.netty.buffer.ByteBuf;
@@ -39,7 +40,7 @@ public final class LogicCodecs {
 
     /** Valeur de la clé « type » d'un élément. */
     private enum Kind {
-        GATE, INPUT, OUTPUT, CONSTANT, CLOCK, SPLITTER, CHIP, LABEL;
+        GATE, INPUT, OUTPUT, CONSTANT, CLOCK, SPLITTER, CHIP, LABEL, SLICER;
 
         static Kind of(LogicElement element) {
             return switch (element) {
@@ -51,6 +52,7 @@ public final class LogicCodecs {
                 case LogicElement.Splitter splitter -> SPLITTER;
                 case LogicElement.Chip chip -> CHIP;
                 case LogicElement.Label label -> LABEL;
+                case LogicElement.Slicer slicer -> SLICER;
             };
         }
     }
@@ -58,7 +60,15 @@ public final class LogicCodecs {
     private static final Codec<String> NAME = Codec.sizeLimitedString(MAX_NAME_LENGTH);
     private static final Codec<Integer> WIDTH = Codec.intRange(1, MAX_WIDTH);
 
+    private static final Codec<Integer> BIT = Codec.intRange(0, MAX_WIDTH - 1);
+
     // ---- Disque ---------------------------------------------------------
+
+    private static final Codec<Slice> SLICE = RecordCodecBuilder.create(instance -> instance.group(
+            BIT.fieldOf("high").forGetter(Slice::high),
+            BIT.fieldOf("low").forGetter(Slice::low),
+            Codec.BOOL.optionalFieldOf("tied", false).forGetter(Slice::tied)
+    ).apply(instance, Slice::new));
 
     private static MapCodec<? extends LogicElement> codecOf(Kind kind) {
         return switch (kind) {
@@ -81,6 +91,10 @@ public final class LogicCodecs {
                     NAME.fieldOf("name").forGetter(LogicElement.Label::name),
                     WIDTH.fieldOf("width").forGetter(LogicElement.Label::width)
             ).apply(instance, LogicElement.Label::new));
+            case SLICER -> RecordCodecBuilder.<LogicElement.Slicer>mapCodec(instance -> instance.group(
+                    WIDTH.fieldOf("width").forGetter(LogicElement.Slicer::width),
+                    SLICE.listOf(1, Slice.MAX_SLICES).fieldOf("slices").forGetter(LogicElement.Slicer::slices)
+            ).apply(instance, LogicElement.Slicer::new));
         };
     }
 
@@ -137,6 +151,12 @@ public final class LogicCodecs {
         return width;
     }
 
+    private static final StreamCodec<ByteBuf, Slice> SLICE_STREAM = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, Slice::high,
+            ByteBufCodecs.VAR_INT, Slice::low,
+            ByteBufCodecs.BOOL, Slice::tied,
+            Slice::new);
+
     private static StreamCodec<ByteBuf, ? extends LogicElement> streamOf(Kind kind) {
         return switch (kind) {
             case GATE -> UUIDUtil.STREAM_CODEC.map(LogicElement.Gate::new, LogicElement.Gate::modelId);
@@ -156,6 +176,10 @@ public final class LogicCodecs {
                     NAME_STREAM, LogicElement.Label::name,
                     WIDTH_STREAM, LogicElement.Label::width,
                     LogicElement.Label::new);
+            case SLICER -> StreamCodec.composite(
+                    WIDTH_STREAM, LogicElement.Slicer::width,
+                    SLICE_STREAM.apply(ByteBufCodecs.list(Slice.MAX_SLICES)), LogicElement.Slicer::slices,
+                    LogicElement.Slicer::new);
         };
     }
 

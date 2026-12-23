@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.logicsheet;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -53,6 +54,20 @@ public sealed interface LogicElement {
 
     /** Relie un bus à ses fils, dans les deux sens : éclateur ou regroupeur. */
     record Splitter(int width) implements LogicElement {
+    }
+
+    /**
+     * Éclateur à tranches : un bus d'un côté, une broche par tranche de l'autre, dans les deux sens. Comme
+     * l'éclateur bit à bit, il n'a aucune porte.
+     *
+     * @param width  largeur du bus
+     * @param slices tranches, dans l'ordre des broches
+     */
+    record Slicer(int width, List<Slice> slices) implements LogicElement {
+
+        public Slicer {
+            slices = List.copyOf(slices);
+        }
     }
 
     /**

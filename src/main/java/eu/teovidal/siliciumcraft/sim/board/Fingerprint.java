@@ -20,6 +20,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
@@ -173,6 +174,8 @@ public final class Fingerprint {
                 case LogicElement.Clock clock -> out.writeUTF(clock.quartz()
                         ? "quartz " + clock.halfPeriodPs() : "clock"); // sans quartz : simple entrée sur la carte
                 case LogicElement.Splitter splitter -> out.writeUTF("splitter " + splitter.width());
+                case LogicElement.Slicer slicer ->
+                        out.writeUTF("slicer " + slicer.width() + " " + Slice.format(slicer.slices()));
                 case LogicElement.Label label -> out.writeUTF("label " + label.width() + " " + label.name());
                 case LogicElement.Chip chip -> out.writeUTF("chip " + chipId.apply(chip.sheetName()));
             }

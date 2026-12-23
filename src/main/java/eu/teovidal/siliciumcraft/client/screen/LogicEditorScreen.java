@@ -46,6 +46,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicValidator;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicWiring;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetCompiler;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -144,6 +145,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private int infoTop;
     private EditBox testBox;
     private boolean focusTestBox;
+    private Component sliceFault;
     private EditBox labelBox;
     private boolean focusLabelBox;
     /** Dernière étiquette réglée : la suivante posée porte le même nom, donc s'y relie. */
@@ -550,6 +552,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             case LogicElement.Constant constant -> "constant";
             case LogicElement.Clock clock -> clock.quartz() ? "quartz" : "clock";
             case LogicElement.Splitter splitter -> "splitter";
+            case LogicElement.Slicer slicer -> "splitter";
             case LogicElement.Label label -> "label";
             case LogicElement.Chip chip -> "chip";
         });
@@ -694,7 +697,9 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                 shownKey = null; // le panneau reprend la valeur telle qu'enregistrée
                 return;
             }
-            say(Component.translatable(field.refusal()), ERROR);
+            // Une liste de tranches dit précisément quel morceau est faux.
+            say(sliceFault != null ? sliceFault : Component.translatable(field.refusal()), ERROR);
+            sliceFault = null;
             field.box().setValue(field.initial());
         }
     }
@@ -834,8 +839,14 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                         return seconds.isPresent() && editor.setElement(index, new LogicElement.Clock(
                                 Math.round(seconds.getAsDouble() * PS_PER_SECOND / 2)));
                     });
-            case LogicElement.Splitter splitter ->
-                    widthField(index, splitter.width(), LogicElement.Splitter::new);
+            case LogicElement.Splitter splitter -> {
+                widthField(index, splitter.width(), LogicElement.Splitter::new);
+                sliceField(index, splitter.width(), List.of());
+            }
+            case LogicElement.Slicer slicer -> {
+                widthField(index, slicer.width(), w -> new LogicElement.Slicer(w, slicer.slices()));
+                sliceField(index, slicer.width(), slicer.slices());
+            }
             case LogicElement.Label label -> {
                 labelBox = field("screen.siliciumcraft.logic.net_name", label.name(),
                         "screen.siliciumcraft.logic.bad_net_name",
@@ -853,6 +864,30 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             case LogicElement.Gate gate -> {
             }
         }
+    }
+
+    /** Tranches saisies en texte ; un champ vidé rend l'éclateur bit à bit. */
+    private void sliceField(int index, int width, List<Slice> slices) {
+        EditBox box = field("screen.siliciumcraft.logic.slices", "", "screen.siliciumcraft.logic.bad_slices",
+                text -> setSlices(index, width, text));
+        box.setMaxLength(Slice.MAX_TEXT);
+        box.setValue(Slice.format(slices));
+        box.moveCursorToStart(false);
+        box.setTooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.logic.slices_tip")));
+        fields.set(fields.size() - 1, new Field(fields.getLast().label(), box, box.getValue(),
+                fields.getLast().apply(), fields.getLast().refusal()));
+    }
+
+    private boolean setSlices(int index, int width, String text) {
+        Slice.Parsed parsed = Slice.parse(text, width);
+        sliceFault = parsed.fault() == null ? null : Component.translatable(switch (parsed.fault()) {
+            case SYNTAX -> "screen.siliciumcraft.logic.slice_syntax";
+            case ORDER -> "screen.siliciumcraft.logic.slice_order";
+            case RANGE -> "screen.siliciumcraft.logic.slice_range";
+            case TOO_MANY -> "screen.siliciumcraft.logic.slice_too_many";
+        }, parsed.token(), width - 1);
+        return sliceFault == null && editor.setElement(index, parsed.slices().isEmpty()
+                ? new LogicElement.Splitter(width) : new LogicElement.Slicer(width, parsed.slices()));
     }
 
     private boolean setLabel(int index, LogicElement.Label label) {

@@ -103,6 +103,8 @@ public final class LogicValidator {
                 case LogicElement.Constant constant -> isValidWidth(constant.width());
                 case LogicElement.Splitter splitter ->
                         splitter.width() >= 2 && isValidWidth(splitter.width());
+                case LogicElement.Slicer slicer -> slicer.width() >= 2 && isValidWidth(slicer.width())
+                        && isValidSlices(slicer);
                 case LogicElement.Label label -> isValidLabel(label.name()) && isValidWidth(label.width());
                 // Dans un sous-circuit, une horloge serait une source cachée : elle doit être un port.
                 case LogicElement.Clock clock -> top && clock.isValid();
@@ -117,6 +119,11 @@ public final class LogicValidator {
 
     private static boolean isValidWidth(int width) {
         return width >= 1 && width <= LogicLimits.MAX_WIDTH;
+    }
+
+    static boolean isValidSlices(LogicElement.Slicer slicer) {
+        return !slicer.slices().isEmpty() && slicer.slices().size() <= Slice.MAX_SLICES
+                && slicer.slices().stream().allMatch(slice -> slice.fits(slicer.width()));
     }
 
     /** Nom d'un net : visible, sans blanc aux bouts. */

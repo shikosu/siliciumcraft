@@ -25,6 +25,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -46,7 +47,8 @@ class LogicCodecsTest {
     private static final LogicDesign DESIGN = design(List.of(
             new LogicElement.Gate(NAND.id()), new LogicElement.Input(8), new LogicElement.Output(32),
             new LogicElement.Constant(4, -1), new LogicElement.Clock(500_000), new LogicElement.Clock(500_000, true),
-            new LogicElement.Splitter(8), new LogicElement.Chip("Puce"), new LogicElement.Label("adresse", 5)));
+            new LogicElement.Splitter(8), new LogicElement.Chip("Puce"), new LogicElement.Label("adresse", 5),
+            new LogicElement.Slicer(32, List.of(new Slice(31, 12, true), new Slice(11, 0, false)))));
 
     private static LogicDesign design(List<LogicElement> elements) {
         List<LogicPart> parts = new ArrayList<>();

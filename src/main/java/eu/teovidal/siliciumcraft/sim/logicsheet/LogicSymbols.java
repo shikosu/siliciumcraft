@@ -19,6 +19,8 @@ public final class LogicSymbols {
     /** Écart entre deux broches d'un même côté. */
     private static final int PIN_PITCH = 2;
     private static final int CURVE_SIDES = 10;
+    /** Abscisse des broches des tranches d'un éclateur. */
+    private static final int SLICE_X = 5;
     /** Place d'une lettre dans un fanion d'étiquette, en pas de grille. */
     private static final double LABEL_LETTER = 0.55;
 
@@ -40,6 +42,7 @@ public final class LogicSymbols {
             case LogicElement.Constant constant -> List.of(new LogicPin("", 0, 0, constant.width()));
             case LogicElement.Clock clock -> List.of(new LogicPin("", 0, 0, 1));
             case LogicElement.Splitter splitter -> splitterPins(splitter.width());
+            case LogicElement.Slicer slicer -> slicerPins(slicer);
             case LogicElement.Label label -> List.of(new LogicPin("", 0, 0, label.width()));
             case LogicElement.Chip chip -> design.chip(chip.sheetName())
                     .map(LogicSymbols::chipPins).orElse(List.of());
@@ -69,6 +72,29 @@ public final class LogicSymbols {
             pins.add(new LogicPin(Integer.toString(bit), 2, bit, 1));
         }
         return pins;
+    }
+
+    /** Le bus à l'origine, puis une broche par tranche, assez espacées pour écrire leurs bits. */
+    private static List<LogicPin> slicerPins(LogicElement.Slicer slicer) {
+        List<LogicPin> pins = new ArrayList<>();
+        pins.add(new LogicPin("", 0, 0, slicer.width()));
+        for (int i = 0; i < slicer.slices().size(); i++) {
+            Slice slice = slicer.slices().get(i);
+            pins.add(new LogicPin(slice.text(), SLICE_X, PIN_PITCH * i, slice.pinWidth()));
+        }
+        return pins;
+    }
+
+    private static List<Stroke> slicerSymbol(LogicElement.Slicer slicer) {
+        List<Stroke> strokes = new ArrayList<>();
+        strokes.add(line(0, 0, 1, 0));
+        strokes.add(line(1, -0.4, 1, PIN_PITCH * (slicer.slices().size() - 1) + 0.4));
+        for (int i = 0; i < slicer.slices().size(); i++) {
+            double y = PIN_PITCH * i;
+            strokes.add(line(1, y, SLICE_X, y));
+            strokes.add(new Stroke.Text((1 + SLICE_X) / 2.0, y - 0.6, slicer.slices().get(i).text()));
+        }
+        return strokes;
     }
 
     private static List<LogicPin> chipPins(LogicSheet sheet) {
@@ -118,6 +144,7 @@ public final class LogicSymbols {
                     line(0, 0, -0.4, 0), box(-2.4, -0.8, -0.4, 0.8),
                     line(-2.1, 0.4, -1.75, 0.4, -1.75, -0.4, -1.05, -0.4, -1.05, 0.4, -0.7, 0.4));
             case LogicElement.Splitter splitter -> splitterSymbol(splitter.width());
+            case LogicElement.Slicer slicer -> slicerSymbol(slicer);
             case LogicElement.Label label -> labelSymbol(label);
             case LogicElement.Chip chip -> design.chip(chip.sheetName())
                     .map(LogicSymbols::chipSymbol).orElseGet(LogicSymbols::unknown);

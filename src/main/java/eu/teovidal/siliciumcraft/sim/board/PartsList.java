@@ -125,6 +125,7 @@ public record PartsList(Bom discrete, List<Chips> chips, int discreteGates) {
                         }
                     }
                     case LogicElement.Splitter splitter -> { }
+                    case LogicElement.Slicer slicer -> { }
                     case LogicElement.Label label -> { }
                 }
             }

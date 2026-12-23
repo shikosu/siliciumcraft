@@ -345,6 +345,7 @@ public final class LogicEditor implements SheetEditing {
             case LogicElement.Constant constant -> "K";
             case LogicElement.Clock clock -> "CLK";
             case LogicElement.Splitter splitter -> "SP";
+            case LogicElement.Slicer slicer -> "SP";
             case LogicElement.Label label -> "L";
             case LogicElement.Chip chip -> "IC";
         };
@@ -491,6 +492,7 @@ public final class LogicEditor implements SheetEditing {
             case LogicElement.Constant constant -> isWidth(constant.width(), 1)
                     && (constant.width() == 32 || constant.value() >>> constant.width() == 0);
             case LogicElement.Splitter splitter -> isWidth(splitter.width(), 2);
+            case LogicElement.Slicer slicer -> isWidth(slicer.width(), 2) && LogicValidator.isValidSlices(slicer);
             case LogicElement.Clock clock -> isTop() && clock.isValid();
             case LogicElement.Label label -> isWidth(label.width(), 1) && LogicValidator.isValidLabel(label.name());
             case LogicElement.Gate gate -> true;

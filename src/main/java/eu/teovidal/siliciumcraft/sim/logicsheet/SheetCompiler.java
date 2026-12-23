@@ -177,8 +177,25 @@ public final class SheetCompiler {
                 for (int bit = 0; bit < pins.size() - 1; bit++) {
                     bits.join(firstBit[bus] + bit, firstBit[netOf(part, pins.get(bit + 1))]);
                 }
+            } else if (part.element() instanceof LogicElement.Slicer slicer) {
+                joinSlices(part, pins, slicer);
             }
         });
+    }
+
+    /** Le bit i d'une tranche est le bit « bas + i » du bus ; une tranche liée n'a qu'un fil. */
+    private void joinSlices(LogicPart part, List<LogicPin> pins, LogicElement.Slicer slicer) {
+        int bus = netOf(part, pins.getFirst());
+        for (int i = 0; i < slicer.slices().size(); i++) {
+            Slice slice = slicer.slices().get(i);
+            if (!slice.fits(slicer.width())) {
+                throw new ErcException(new ErcIssue(Code.BAD_VALUE, part.origin(), part.ref()));
+            }
+            int pin = firstBit[netOf(part, pins.get(i + 1))];
+            for (int bit = slice.low(); bit <= slice.high(); bit++) {
+                bits.join(firstBit[bus] + bit, pin + (slice.tied() ? 0 : bit - slice.low()));
+            }
+        }
     }
 
     private int netOf(LogicPart part, LogicPin pin) {
@@ -268,6 +285,7 @@ public final class SheetCompiler {
             case LogicElement.Gate gate -> { }
             case LogicElement.Output output -> { }
             case LogicElement.Splitter splitter -> { }
+            case LogicElement.Slicer slicer -> { }
             case LogicElement.Label label -> { }
             case LogicElement.Chip chip -> { }
         }
@@ -314,6 +332,7 @@ public final class SheetCompiler {
             case LogicElement.Clock clock -> { }
             case LogicElement.Constant constant -> { }
             case LogicElement.Splitter splitter -> { }
+            case LogicElement.Slicer slicer -> { }
             case LogicElement.Label label -> { }
         }
     }
