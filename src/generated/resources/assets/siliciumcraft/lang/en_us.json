@@ -379,7 +379,7 @@
   "screen.siliciumcraft.logic.common": "Common inputs",
   "screen.siliciumcraft.logic.conflict": "Conflict: two outputs disagree",
   "screen.siliciumcraft.logic.constant": "Constant",
-  "screen.siliciumcraft.logic.copied": "Copied: %s parts, %s wires",
+  "screen.siliciumcraft.logic.copied": "Copied (parts: %s, wires: %s)",
   "screen.siliciumcraft.logic.copies": "Copies (1-32)",
   "screen.siliciumcraft.logic.create": "Create",
   "screen.siliciumcraft.logic.fan_out": "Fan-out: %s",

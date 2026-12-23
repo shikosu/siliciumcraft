@@ -379,7 +379,7 @@
   "screen.siliciumcraft.logic.common": "Entrées communes",
   "screen.siliciumcraft.logic.conflict": "Conflit : deux sorties se contredisent",
   "screen.siliciumcraft.logic.constant": "Constante",
-  "screen.siliciumcraft.logic.copied": "Copié : %s pièces, %s fils",
+  "screen.siliciumcraft.logic.copied": "Copié (pièces : %s, fils : %s)",
   "screen.siliciumcraft.logic.copies": "Copies (1 à 32)",
   "screen.siliciumcraft.logic.create": "Créer",
   "screen.siliciumcraft.logic.fan_out": "Sortance : %s",
