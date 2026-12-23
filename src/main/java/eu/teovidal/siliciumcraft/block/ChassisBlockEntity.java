@@ -10,6 +10,7 @@ import java.util.Queue;
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.certification.CertificateRegistry;
 import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.design.CardStacks;
@@ -86,6 +87,8 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     /** Ce que permettent les cartes ; recalculé quand elles changent. */
     @Nullable
     private ComputerAssembler.Assembly assembly;
+    /** Révision du registre des certificats vue par {@link #assembly}. */
+    private int certificateRevision;
     private boolean broken;
     private ProgramState program = ProgramState.NONE;
     private int programBytes;
@@ -113,9 +116,28 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
         return true;
     }
 
-    /** @return le registre des processeurs certifiés. Aucun tant qu'il n'y a pas de banc de certification. */
-    private static CertificateLookup certificates() {
+    /** @return le registre des processeurs certifiés ; il n'existe que côté serveur */
+    private CertificateLookup certificates() {
+        if (level instanceof ServerLevel serverLevel) {
+            CertificateRegistry registry = CertificateRegistry.get(serverLevel.getServer());
+            certificateRevision = registry.revision();
+            return registry;
+        }
+        certificateRevision = -1; // sans monde, la réponse sera à redemander
         return CertificateLookup.NONE;
+    }
+
+    /** Un certificat obtenu depuis le dernier assemblage sert à une carte déjà en place. */
+    @Override
+    public void prepare() {
+        if (assembly != null && assembly.issues().contains(ComputerAssembler.Issue.NOT_CERTIFIED)
+                && CertificateRegistry.get(((ServerLevel) level).getServer()).revision() != certificateRevision) {
+            assembly = null;
+            if (assembly().ready()) {
+                terminalChanged(); // le châssis devient une charge du réseau
+            }
+        }
+        super.prepare();
     }
 
     public ItemStackHandler items() {

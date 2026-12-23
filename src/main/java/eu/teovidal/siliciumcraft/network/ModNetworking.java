@@ -8,7 +8,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetworking {
 
     /** Version du protocole : à changer si le format d'un paquet change. */
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
 
     private ModNetworking() {
         // Classe utilitaire : pas d'instance.
@@ -24,6 +24,8 @@ public final class ModNetworking {
                 BoardPayloadHandlers::watch);
         registrar.playToServer(SetSlowdownPayload.TYPE, SetSlowdownPayload.STREAM_CODEC,
                 BoardPayloadHandlers::setSlowdown);
+        registrar.playToClient(CertificationVerdictPayload.TYPE, CertificationVerdictPayload.STREAM_CODEC,
+                CertificationVerdictPayload::handle);
         // Des lambdas et non des références de méthode : un serveur dédié ne charge ainsi jamais
         // la classe client.
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,

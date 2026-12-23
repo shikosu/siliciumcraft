@@ -93,6 +93,7 @@ class ModLanguageProvider extends LanguageProvider {
         addScreenTexts(ScreenTexts.LOGIC);
         addScreenTexts(ScreenTexts.BOARD);
         ComputerTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
+        CertificationTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
     }
 
     /** Phase 4 : machines et plaques de la chaîne PCB. */

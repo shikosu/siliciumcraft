@@ -6,6 +6,7 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.ChassisBlock;
 import eu.teovidal.siliciumcraft.block.BusCableBlock;
 import eu.teovidal.siliciumcraft.block.CableBlock;
+import eu.teovidal.siliciumcraft.block.CertificationBenchBlock;
 import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlock;
 import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlock;
 import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
@@ -106,6 +107,9 @@ public final class ModBlocks {
     public static final DeferredBlock<ChassisBlock> CHASSIS =
             BLOCKS.registerBlock("chassis", ChassisBlock::new, machine());
     public static final DeferredBlock<MachineBlock> ROM_BURNER = fabricationMachine(MachineKind.ROM_BURNER);
+
+    public static final DeferredBlock<CertificationBenchBlock> CERTIFICATION_BENCH =
+            BLOCKS.registerBlock("certification_bench", CertificationBenchBlock::new, machine());
 
     // Câbles de signaux : 1, 8, 16 ou 32 conducteurs.
     public static final DeferredBlock<BusCableBlock> SIGNAL_CABLE = busCable("signal_cable", 1);

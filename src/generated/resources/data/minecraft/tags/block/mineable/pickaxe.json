@@ -26,6 +26,7 @@
     "siliciumcraft:chip_tester",
     "siliciumcraft:chassis",
     "siliciumcraft:rom_burner",
+    "siliciumcraft:certification_bench",
     "siliciumcraft:signal_cable",
     "siliciumcraft:bus_cable_8",
     "siliciumcraft:bus_cable_16",
