@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
+import eu.teovidal.siliciumcraft.block.ChassisStatus;
 import eu.teovidal.siliciumcraft.sim.cpu.CpuTrap;
 import eu.teovidal.siliciumcraft.sim.cpu.Monitor;
 import io.netty.buffer.ByteBuf;
@@ -34,10 +35,12 @@ class TerminalPayloadTest {
     void roundTrips() {
         Monitor monitor = new Monitor(0x1234, IntStream.range(0, 32).boxed().toList(),
                 Optional.of(CpuTrap.Cause.EBREAK), -1, true, 1.0e6);
-        ComputerStatusPayload status = new ComputerStatusPayload(new BlockPos(1, 2, 3), true,
+        ComputerStatusPayload status = new ComputerStatusPayload(new BlockPos(1, 2, 3),
+                Optional.of(ChassisStatus.NO_POWER),
                 Optional.of(monitor), 0.5, 0.02);
         assertEquals(status, roundTrip(ComputerStatusPayload.STREAM_CODEC, status));
-        ComputerStatusPayload alone = new ComputerStatusPayload(BlockPos.ZERO, false, Optional.empty(), 0, 0);
+        ComputerStatusPayload alone = new ComputerStatusPayload(BlockPos.ZERO, Optional.empty(), Optional.empty(),
+                0, 0);
         assertEquals(alone, roundTrip(ComputerStatusPayload.STREAM_CODEC, alone));
 
         UploadChunkPayload chunk = new UploadChunkPayload(BlockPos.ZERO, InteractionHand.OFF_HAND, "é.s", true,

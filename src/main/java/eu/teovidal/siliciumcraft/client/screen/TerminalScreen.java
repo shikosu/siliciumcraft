@@ -14,6 +14,7 @@ import java.util.Optional;
 
 import org.lwjgl.glfw.GLFW;
 
+import eu.teovidal.siliciumcraft.block.ChassisStatus;
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.client.ProgramDraft;
 import eu.teovidal.siliciumcraft.client.ProgramFolder;
@@ -573,7 +574,13 @@ public class TerminalScreen extends Screen {
                     EngineeringFormat.format(monitor.frequencyHz(), "Hz", locale),
                     (int) Math.floor(status.speed() * 100.0),
                     EngineeringFormat.format(status.powerW(), "W", locale)), y, TEXT);
-            if (monitor.stop().isPresent()) {
+            ChassisStatus state = status.status().orElseThrow(); // présent : connected() l'a vérifié
+            if (state == ChassisStatus.NO_POWER || state == ChassisStatus.WAITING) {
+                // Les registres restent affichés, mais rien ne tourne : le dire comme l'écran du châssis.
+                line(graphics, Component.translatable("screen.siliciumcraft.chassis.status."
+                        + state.name().toLowerCase(Locale.ROOT)), y + LINE,
+                        state == ChassisStatus.NO_POWER ? ERROR : WARNING);
+            } else if (monitor.stop().isPresent()) {
                 String cause = monitor.stop().get().name().toLowerCase(Locale.ROOT);
                 Component reason = Component.translatable("screen.siliciumcraft.terminal.stopped",
                         Component.translatable("screen.siliciumcraft.terminal.stop." + cause),

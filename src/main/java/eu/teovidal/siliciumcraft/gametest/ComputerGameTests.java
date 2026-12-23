@@ -212,6 +212,23 @@ public final class ComputerGameTests {
                 .thenSucceed();
     }
 
+    /** Sans courant, le terminal garde les registres : c'est l'état du châssis qui dit que rien ne tourne. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400)
+    public static void terminalKnowsThePowerIsOut(GameTestHelper helper) {
+        ChassisBlockEntity chassis = powered(helper, COUNTER);
+        BlockPos cable = CHASSIS.west();
+        helper.startSequence()
+                .thenWaitUntil(() -> assertStatus(helper, chassis, ChassisStatus.RUNNING))
+                .thenExecute(() -> helper.setBlock(cable, Blocks.AIR))
+                .thenWaitUntil(() -> assertStatus(helper, chassis, ChassisStatus.NO_POWER))
+                .thenExecute(() -> {
+                    helper.assertTrue(chassis.monitor().isPresent(), "registres perdus");
+                    helper.setBlock(cable, ModBlocks.COPPER_CABLE.get());
+                })
+                .thenWaitUntil(() -> assertStatus(helper, chassis, ChassisStatus.RUNNING))
+                .thenSucceed();
+    }
+
     /** Une carte de chaque sorte ; les entonnoirs montent et démontent, ce qui arrête l'ordinateur. */
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400)
     public static void hoppersMoveCards(GameTestHelper helper) {

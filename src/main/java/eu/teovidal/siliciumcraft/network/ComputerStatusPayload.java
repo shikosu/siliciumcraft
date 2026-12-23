@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.ChassisStatus;
 import eu.teovidal.siliciumcraft.sim.cpu.CpuTrap;
 import eu.teovidal.siliciumcraft.sim.cpu.Monitor;
 import eu.teovidal.siliciumcraft.sim.cpu.Rv32Core;
@@ -18,27 +19,39 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Serveur vers client : état de l'ordinateur accolé.
  *
- * @param connected un ordinateur touche le terminal
- * @param monitor   vide s'il n'y en a pas, ou s'il ne peut pas fonctionner
+ * @param status  ce que fait l'ordinateur ; vide si aucun ne touche le terminal
+ * @param monitor vide s'il n'y en a pas, ou s'il ne peut pas fonctionner
  */
-public record ComputerStatusPayload(BlockPos pos, boolean connected, Optional<Monitor> monitor, double speed,
-                                    double powerW) implements CustomPacketPayload {
+public record ComputerStatusPayload(BlockPos pos, Optional<ChassisStatus> status, Optional<Monitor> monitor,
+                                    double speed, double powerW) implements CustomPacketPayload {
 
     public static final Type<ComputerStatusPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(SiliciumCraft.MODID, "computer_status"));
 
     public static final StreamCodec<ByteBuf, ComputerStatusPayload> STREAM_CODEC = StreamCodec.of(
-            (buffer, status) -> {
-                BlockPos.STREAM_CODEC.encode(buffer, status.pos);
-                buffer.writeBoolean(status.connected);
-                buffer.writeBoolean(status.monitor.isPresent());
-                status.monitor.ifPresent(monitor -> write(buffer, monitor));
-                buffer.writeDouble(status.speed);
-                buffer.writeDouble(status.powerW);
+            (buffer, payload) -> {
+                BlockPos.STREAM_CODEC.encode(buffer, payload.pos);
+                buffer.writeByte(payload.status.map(Enum::ordinal).orElse(-1));
+                buffer.writeBoolean(payload.monitor.isPresent());
+                payload.monitor.ifPresent(monitor -> write(buffer, monitor));
+                buffer.writeDouble(payload.speed);
+                buffer.writeDouble(payload.powerW);
             },
-            buffer -> new ComputerStatusPayload(BlockPos.STREAM_CODEC.decode(buffer), buffer.readBoolean(),
+            buffer -> new ComputerStatusPayload(BlockPos.STREAM_CODEC.decode(buffer), readStatus(buffer),
                     buffer.readBoolean() ? Optional.of(read(buffer)) : Optional.empty(),
                     buffer.readDouble(), buffer.readDouble()));
+
+    public boolean connected() {
+        return status.isPresent();
+    }
+
+    private static Optional<ChassisStatus> readStatus(ByteBuf buffer) {
+        int status = buffer.readByte();
+        if (status >= ChassisStatus.values().length) {
+            throw new DecoderException("État d'ordinateur inconnu : " + status);
+        }
+        return status < 0 ? Optional.empty() : Optional.of(ChassisStatus.values()[status]);
+    }
 
     private static void write(ByteBuf buffer, Monitor monitor) {
         buffer.writeInt(monitor.pc());

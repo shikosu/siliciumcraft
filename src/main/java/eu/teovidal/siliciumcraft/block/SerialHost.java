@@ -16,6 +16,9 @@ public interface SerialHost {
 
     void control(Computer.Control control);
 
+    /** @return ce que fait l'ordinateur ; {@link #monitor} garde son dernier état même sans courant */
+    ChassisStatus status();
+
     /** @return le dernier état publié ; vide si l'ordinateur ne peut pas fonctionner (carte absente…) */
     Optional<Monitor> monitor();
 

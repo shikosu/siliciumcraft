@@ -21,6 +21,7 @@ import eu.teovidal.siliciumcraft.block.MachineStatus;
 import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
 import eu.teovidal.siliciumcraft.block.TerminalBlock;
+import eu.teovidal.siliciumcraft.block.ChassisStatus;
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BlobStore;
@@ -83,6 +84,11 @@ public final class TerminalGameTests {
         @Override
         public void control(Computer.Control control) {
             controls.add(control);
+        }
+
+        @Override
+        public ChassisStatus status() {
+            return ChassisStatus.RUNNING;
         }
 
         @Override

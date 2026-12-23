@@ -322,6 +322,7 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
 
     // ---- Vu par l'écran ----------------------------------------------------------------
 
+    @Override
     public ChassisStatus status() {
         if (broken) {
             return ChassisStatus.BROKEN;

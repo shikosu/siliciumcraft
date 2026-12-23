@@ -142,7 +142,7 @@ public class TerminalBlockEntity extends BlockEntity implements SerialDevice {
 
     private ComputerStatusPayload status() {
         Optional<SerialHost> host = host();
-        return new ComputerStatusPayload(worldPosition, host.isPresent(), host.flatMap(SerialHost::monitor),
+        return new ComputerStatusPayload(worldPosition, host.map(SerialHost::status), host.flatMap(SerialHost::monitor),
                 host.map(SerialHost::speed).orElse(0.0), host.map(SerialHost::powerW).orElse(0.0));
     }
 
