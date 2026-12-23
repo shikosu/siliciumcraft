@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliciumcraft:block/clean_room_filter"
+    },
+    "facing=east": {
+      "model": "siliciumcraft:block/clean_room_filter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliciumcraft:block/clean_room_filter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliciumcraft:block/clean_room_filter",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "siliciumcraft:block/clean_room_filter",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "siliciumcraft:block/clean_room_filter",
+      "x": 90
+    }
+  }
+}

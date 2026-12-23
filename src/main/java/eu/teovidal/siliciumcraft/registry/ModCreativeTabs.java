@@ -72,6 +72,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.QFP_PACKAGE);
                         output.accept(ModItems.SILICON_SCRAP);
                         output.accept(ModItems.QUARTZ_CRYSTAL);
+                        output.accept(ModItems.COMBUSTION_GENERATOR);
+                        output.accept(ModItems.CLEAN_ROOM_FILTER);
+                        output.accept(ModItems.CLEAN_SUIT_HOOD);
+                        output.accept(ModItems.CLEAN_SUIT_JACKET);
+                        output.accept(ModItems.CLEAN_SUIT_TROUSERS);
+                        output.accept(ModItems.CLEAN_SUIT_BOOTS);
                         output.accept(ModItems.SIGNAL_CABLE);
                         output.accept(ModItems.BUS_CABLE_8);
                         output.accept(ModItems.BUS_CABLE_16);

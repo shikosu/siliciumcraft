@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.menu.CombustionGeneratorMenu;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
@@ -18,6 +19,9 @@ public final class ModMenus {
     /** IMenuTypeExtension : permet au serveur d'envoyer des données à l'ouverture (le type de machine). */
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MACHINE =
             MENUS.register("machine", () -> IMenuTypeExtension.create(MachineMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<CombustionGeneratorMenu>> COMBUSTION_GENERATOR =
+            MENUS.register("combustion_generator", () -> IMenuTypeExtension.create(CombustionGeneratorMenu::new));
 
     private ModMenus() {
         // Classe utilitaire : pas d'instance.

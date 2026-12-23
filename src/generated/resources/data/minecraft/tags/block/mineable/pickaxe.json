@@ -8,6 +8,8 @@
     "siliciumcraft:electronic_workbench",
     "siliciumcraft:test_bench",
     "siliciumcraft:logic_workbench",
+    "siliciumcraft:clean_room_filter",
+    "siliciumcraft:combustion_generator",
     "siliciumcraft:pcb",
     "siliciumcraft:laminating_press",
     "siliciumcraft:etching_station",

@@ -5,6 +5,8 @@ import java.util.List;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.BusCableBlock;
 import eu.teovidal.siliciumcraft.block.CableBlock;
+import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlock;
+import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlock;
 import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlock;
@@ -69,6 +71,14 @@ public final class ModBlocks {
 
     public static final DeferredBlock<LogicWorkbenchBlock> LOGIC_WORKBENCH =
             BLOCKS.registerBlock("logic_workbench", LogicWorkbenchBlock::new, machine());
+
+    /** Bloc plein : il fait partie de la paroi de la salle. noOcclusion() à cause du modèle provisoire. */
+    public static final DeferredBlock<CleanRoomFilterBlock> CLEAN_ROOM_FILTER =
+            BLOCKS.registerBlock("clean_room_filter", CleanRoomFilterBlock::new, machine());
+
+    public static final DeferredBlock<CombustionGeneratorBlock> COMBUSTION_GENERATOR =
+            BLOCKS.registerBlock("combustion_generator", CombustionGeneratorBlock::new,
+                    machine().lightLevel(CombustionGeneratorBlock::lightLevel));
 
     /** Carte électronique : se casse à la main, comme un répéteur. */
     public static final DeferredBlock<PcbBlock> PCB =

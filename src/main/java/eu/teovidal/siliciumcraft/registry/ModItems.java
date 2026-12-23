@@ -13,6 +13,7 @@ import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
 import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
@@ -138,6 +139,27 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.PROCESS_STATION);
     public static final DeferredItem<BlockItem> CHIP_TESTER =
             ITEMS.registerSimpleBlockItem(ModBlocks.CHIP_TESTER);
+
+    public static final DeferredItem<BlockItem> CLEAN_ROOM_FILTER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CLEAN_ROOM_FILTER);
+    public static final DeferredItem<BlockItem> COMBUSTION_GENERATOR =
+            ITEMS.registerSimpleBlockItem(ModBlocks.COMBUSTION_GENERATOR);
+
+    // Combinaison de salle blanche.
+    public static final DeferredItem<ArmorItem> CLEAN_SUIT_HOOD = cleanSuit("clean_suit_hood", ArmorItem.Type.HELMET);
+    public static final DeferredItem<ArmorItem> CLEAN_SUIT_JACKET =
+            cleanSuit("clean_suit_jacket", ArmorItem.Type.CHESTPLATE);
+    public static final DeferredItem<ArmorItem> CLEAN_SUIT_TROUSERS =
+            cleanSuit("clean_suit_trousers", ArmorItem.Type.LEGGINGS);
+    public static final DeferredItem<ArmorItem> CLEAN_SUIT_BOOTS =
+            cleanSuit("clean_suit_boots", ArmorItem.Type.BOOTS);
+
+    /** Multiplicateur d'usure : celui du cuir. */
+    private static DeferredItem<ArmorItem> cleanSuit(String name, ArmorItem.Type type) {
+        return ITEMS.registerItem(name,
+                properties -> new ArmorItem(ModArmorMaterials.CLEAN_SUIT, type, properties),
+                new Item.Properties().durability(type.getDurability(5)));
+    }
 
     public static final DeferredItem<BlockItem> SIGNAL_CABLE =
             ITEMS.registerSimpleBlockItem(ModBlocks.SIGNAL_CABLE);
