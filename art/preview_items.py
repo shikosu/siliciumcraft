@@ -19,6 +19,9 @@ SHEETS = {
     "items_clean_suit": ["clean_suit_helmet", "clean_suit_chestplate", "clean_suit_leggings", "clean_suit_boots"],
     "items_phase6": ["cpu_card", "ram_card", "rom_card", "io_card", "power_card", "program_tape", "macro_plan",
                      "logic_plan"],
+    "items_phase7": ["relay", "transformer", "vacuum_diode", "triode", "tube_grid",
+                     "zener", "led", "potentiometer", "capacitor_hv", "buzzer",
+                     "diode", "capacitor"],
 }
 COLUMNS = 5
 ZOOM = 16

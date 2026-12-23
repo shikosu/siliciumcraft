@@ -37,6 +37,11 @@ SHEETS = {
     **{block: [f"{block}__avant", f"{block}_lit__avant", f"{block}__inventaire",
                f"{block}__arriere", f"{block}_lit__arriere", f"{block}_lit__face"]
        for block in ("chassis", "terminal", "rom_burner", "certification_bench")},
+    **{block: [f"{block}__avant", f"{block}_lit__avant", f"{block}__inventaire",
+               f"{block}__arriere", f"{block}_lit__arriere", f"{block}_lit__face"]
+       for block in ("coil_winder", "vacuum_pump")},
+    "contactor": [f"contactor{state}__{view}" for view in ("avant", "profil", "arriere")
+                  for state in ("", "_closed")],
 }
 COLUMNS = 3
 GAP = 6
@@ -50,14 +55,15 @@ def main():
             continue                                  # rendu partiel
         images = [Image.open(source / f"{name}.png").convert("RGB") for name in names]
         w, h = images[0].size
-        columns = 2 if len(images) in (2, 4) else 4 if len(images) == 12 else COLUMNS
+        columns = 2 if len(images) in (2, 4) or sheet == "contactor" else 4 if len(images) == 12 else COLUMNS
         rows = -(-len(images) // columns)
         board = Image.new("RGB", (columns * (w + GAP) - GAP, rows * (h + GAP) - GAP), (30, 30, 34))
         for i, image in enumerate(images):
             board.paste(image, ((i % columns) * (w + GAP), (i // columns) * (h + GAP)))
         board.save(PREVIEWS_DIR / f"{sheet}.png", optimize=True)
     for name in ("scene", "scene_dos", "scene_phase2", "scene_phase3", "scene_phase4", "scene_phase5", "scene_phase5_lit",
-                 "scene_phase6", "scene_phase6_lit", "scene_phase6_cables"):
+                 "scene_phase6", "scene_phase6_lit", "scene_phase6_cables",
+                 "scene_phase7", "scene_phase7_lit"):
         if not (source / f"{name}.png").is_file():
             continue
         Image.open(source / f"{name}.png").convert("RGB").save(PREVIEWS_DIR / f"{name}.png", optimize=True)
