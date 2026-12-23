@@ -156,6 +156,63 @@ On le linéarise avec g_m = ∂I_D/∂V_GS et g_ds = ∂I_D/∂V_DS, ce qui donn
 
 Deux diodes (base-émetteur, base-collecteur) et deux sources de courant commandées, avec β_F et β_R. Assez pour les portes RTL et TTL, et pour un amplificateur à émetteur commun.
 
+### Relais
+
+Bobine : la résistance r du fil en série avec l'inductance L, elle-même en parallèle avec R_p (pertes dans le fer). L'état est i_L.
+
+```
+r = U_n² / 0,15 W      L = 1,7 ms · r      R_p = 10 · r
+v = r·i + e            i = i_L + e / R_p   L · di_L/dt = e
+```
+
+L'**armature** a une position p, de 0 (repos) à 1 (collée), qu'elle parcourt en 0,9 ms. Elle part quand i_L atteint 0,62·U_n/r et revient quand i_L retombe à 0,30·U_n/r : cet écart (hystérésis) évite les battements. Chaque contact rebondit une fois en se fermant. Fermé, il vaut 0,1 Ω ; ouvert, 1 GΩ. Référence : Omron [G5V-1](https://files.tapr.org/product_docs/TUC52/g5v-1.pdf) (2,5 ms au collage, 0,9 ms au relâchement).
+
+Au repos, le solveur fait des pas de 50 ms : l'armature pourrait partir et arriver dans le même pas. Chaque composant de ce genre (`EvolvingComponent`) annonce donc son prochain **évènement**. Le pas s'y arrête, et il est refait une fois plus court si l'évènement n'apparaît qu'après coup. À la coupure, L impose une surtension de 10·U_n : il faut une diode de roue libre pour protéger le transistor qui commande la bobine.
+
+### Tubes
+
+La **triode** (ECC83) suit le modèle de [Koren](https://www.normankoren.com/Audio/Tubemodspice_article.html) :
+
+```
+E1  = (V_ak / 600) · ln(1 + exp(600 · (1/100 + V_gk / √(300 + V_ak²))))
+I_a = 2 · E1^1,4 / 1060                                      (0 si V_ak ≤ 0)
+```
+
+La **diode à vide** ([6X4](https://frank.pocnet.net/sheets/093/6/6X4.pdf)) suit la loi de Child-Langmuir, I = 6,8·10⁻⁴ · V^1,5 (22 V à 70 mA, p. 2).
+
+Le **filament** met plusieurs secondes à chauffer. Son échauffement x tend vers (V_h / 6,3)² avec τ = 10 s ; la température varie comme x^¼ (rayonnement), et la cathode ne peut fournir plus que le courant d'émission de Richardson. Un tube froid donne 12 % de son courant à 2 s, 54 % à 3 s, 96 % à 5 s. Le filament n'est pas câblé sur le schéma : la carte le chauffe. Dans l'aperçu, les tubes sont déjà chauds.
+
+### Transformateur
+
+Un seul état, le courant magnétisant i_m ; les fuites sont négligées. Avec n = U_2/U_1 :
+
+```
+v_1 = r_1·i_1 + e        v_2 = r_2·i_2 + n·e        (i_1 et i_2 entrants)
+i_1 + n·i_2 = i_m + e/R_fer                         L_m · di_m/dt = e
+```
+
+Puissance 5 VA, calculé pour 50 Hz. En continu, e s'annule et seul r_1 limite le courant : le transformateur grille, comme un vrai.
+
+### Zener et LED
+
+La zener ajoute à la diode un courant inverse 5 mA · exp((−v − V_z) / V_K). V_K, la raideur du coude, dépend de V_z : mou sous 6 V, raide vers 7,5 V ([BZX55](https://www.vishay.com/docs/85604/bzx55.pdf), tableau p. 2). La LED rouge est une diode de Shockley (I_S = 1,33·10⁻²⁴ A, n = 1,344) avec 10 Ω en série : 1,85 V à 10 mA ([TLUR5400](https://www.vishay.com/docs/83055/tlur540.pdf), fig. 5).
+
+### Circuits intégrés analogiques : des macromodèles
+
+Simuler les 20 transistors d'un 7805 coûterait cher pour rien. On écrit directement le comportement de la fiche.
+
+**Régulateur** `LinearRegulator` ([µA7805](https://www.ti.com/lit/ds/symlink/ua78.pdf), TI SLVS056P) : 5 V derrière 17 mΩ, chute minimale 1,7 V + 0,3 Ω·I, courant limité à 2,2 A puis replié (0,75 A en court-circuit). La puce chauffe de 19 °C/W avec τ = 10 s et réduit son courant à 150 °C : une surcharge ne la détruit pas. Plus de 35 V à l'entrée, si.
+
+**AOP** `OpAmp` ([LM358](https://www.ti.com/lit/ds/symlink/lm358.pdf), TI SLOS068AB, §5.5 ; un seul amplificateur par boîtier, comme le LM321) :
+
+```
+étage d'entrée :  I = gm · (V+ − V−), saturé        → pente maximale 0,5 V/µs
+compensation   :  C en parallèle avec R, nœud caché → gain 140 000, produit gain-bande 1,2 MHz
+sortie         :  suiveur limité à +30 / −20 mA, de V− à V+ − 1,35 V
+```
+
+La sortie ne monte donc pas jusqu'à V+ : sous 5 V, un comparateur donne 3,65 V.
+
 ## 6. Coût de calcul : la contrainte principale
 
 Une constante de temps RC de 1 kΩ × 1 µF vaut 1 ms : il faut Δt ≤ 100 µs, soit environ **500 pas par tick** de 50 ms. Pour n = 100 nœuds, une LU dense coûte ~n³/3 ≈ 3·10⁵ opérations. Avec 3 itérations de Newton par pas, cela fait de l'ordre de **5·10⁸ opérations par tick et par carte**. C'est beaucoup trop.
@@ -180,6 +237,8 @@ LU dense, matrice refactorisée à chaque itération, sans aucune des parades ci
 
 Un tick dure 50 ms, et tout le serveur le partage. Avec un budget de 1 ms par carte, on peut donc calculer environ 450 pas pour un circuit CMOS de 10 nœuds, mais 3 seulement à 100 nœuds. Les parades 1 et 2 restent nécessaires avant d'autoriser de grosses cartes analogiques dans le monde.
 
+Relais et tubes, mesurés en 2026-12 sur le même PC : au repos, une carte coûte un pas par tick puis s'endort. Un vibreur (relais qui se coupe lui-même, 295 Hz) avec son buzzer coûte 1,0 à 1,7 ms par tick. Une carte porte 16 relais au plus, et les cartes les moins gourmandes sont servies d'abord.
+
 ## 7. Composants par ère
 
 | Ère | Composants |
@@ -188,7 +247,7 @@ Un tick dure 50 ms, et tout le serveur le partage. Avec un budget de 1 ms par ca
 | 1 · Relais | Bobine, relais inverseur (COM, NC, NO), condensateur, buzzer |
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre |
-| 4 · CI | Régulateur et AOP, à venir (D51). Le quartz et les puces sont dans l'éditeur **logique** |
+| 4 · CI | Régulateur 5 V et AOP. Le quartz et les puces sont dans l'éditeur **logique** |
 
 ## 8. Outils de l'éditeur
 

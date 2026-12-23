@@ -67,7 +67,8 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 - [x] Rendement (Poisson), salle blanche
 - [x] Puces importables dans l'éditeur logique, soudées sur les cartes
 - [x] Four à diffusion, quartz, générateur à combustion
-- [ ] Régulateur, AOP et quartz analogique (reportés, D51)
+- [x] Régulateur 5 V et AOP (D79)
+- [ ] Quartz dans l'éditeur électronique (reporté, D51 ; il existe dans l'éditeur logique)
 
 ## Phase 6 — Processeur
 
@@ -80,7 +81,8 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 
 ## Phase 7 — Ères 1 et 2
 
-- [ ] Relais (électroaimant, contacts), logique à relais
-- [ ] Tubes à vide (diode, triode), hautes tensions
+- [x] Relais (électroaimant, contacts, rebonds), cartes à relais, contacteur de puissance
+- [x] Tubes à vide (diode, triode), 250 V sur la carte, transformateur
+- [x] Bobineuse, pompe à vide, zener, LED, potentiomètre, buzzer
 
 Ce sont les ères les plus simples à simuler, mais les moins critiques pour valider le concept.

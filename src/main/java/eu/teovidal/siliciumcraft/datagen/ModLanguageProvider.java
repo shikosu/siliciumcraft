@@ -341,10 +341,10 @@ class ModLanguageProvider extends LanguageProvider {
             case CPU_LOOP -> text(key, "A path through a memory has no flip-flop",
                     "Une boucle passant par une mémoire ne traverse aucune bascule");
             case TRANSISTORS_REQUIRED -> text(key,
-                    "The bench only accepts transistors (era 3): a relay or tube gate does not fit in a chip."
+                    "The bench only tests gates made of transistors: no relay, tube or finished chip."
                             + " This circuit can still be soldered onto a board",
-                    "Le banc n'accepte que des transistors (ère 3)\u00a0: une porte à relais ou à tubes ne tient pas"
-                            + " dans une puce. Ce circuit reste soudable sur une carte");
+                    "Le banc ne teste que des portes à transistors\u00a0: ni relais, ni tube, ni puce toute faite."
+                            + " Ce circuit reste soudable sur une carte");
             case NO_HEATER -> text(key,
                     "A tube needs the \"Tubes\" technology: nothing else heats its filament",
                     "Un tube exige la technologie « Tubes » : rien d'autre ne chauffe son filament");
@@ -360,10 +360,10 @@ class ModLanguageProvider extends LanguageProvider {
                     "%1$s : le banc fournit déjà l'alimentation et les signaux. Il ne teste que résistances,"
                             + " condensateurs, diodes et transistors");
             case TRANSISTORS_REQUIRED -> text(key,
-                    "%1$s: the bench only accepts transistors (era 3), a relay or tube gate does not fit in a"
-                            + " chip. This circuit can still be soldered onto a board",
-                    "%1$s : le banc n'accepte que des transistors (ère 3), une porte à relais ou à tubes ne"
-                            + " tient pas dans une puce. Ce circuit reste soudable sur une carte");
+                    "%1$s: the bench only tests gates made of transistors, no relay, tube or finished chip."
+                            + " This circuit can still be soldered onto a board",
+                    "%1$s : le banc ne teste que des portes à transistors, ni relais, ni tube, ni puce toute"
+                            + " faite. Ce circuit reste soudable sur une carte");
             case FLOATING_PART -> text(key, "Part of the circuit is not connected to anything: look for a"
                     + " floating pin", "Une partie du circuit n'est reliée à rien : cherchez une broche en l'air");
             case SHORT_CIRCUIT -> text(key, "Short circuit: a pin is wired directly to another one, or to ground",

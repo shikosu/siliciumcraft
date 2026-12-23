@@ -67,6 +67,10 @@ Quatre batteries 12 V / 7 Ah ([Yuasa NP7-12L](https://docs.rs-online.com/0504/A7
 - Si la source s'effondre, il demande deux fois moins de puissance, jusqu'à 1/32.
 - Il garde sa charge quand on le casse. Un comparateur la lit de 0 à 15.
 
+### Contacteur de puissance
+
+Un interrupteur du réseau, commandé par la redstone : sous signal, il relie le câble de devant à celui de derrière. Il attend que le signal n'ait pas bougé pendant 2 ticks, et deux manœuvres sont séparées d'au moins 4 ticks : un signal qui bat ne reconstruit pas le réseau à chaque tick.
+
 ## Pont FE (décision D24)
 
 - **1 FE = 1 J.** Comme un tick dure 50 ms, **1 FE/t = 20 W**.
@@ -81,6 +85,16 @@ Quatre batteries 12 V / 7 Ah ([Yuasa NP7-12L](https://docs.rs-online.com/0504/A7
 | 0–1 | 12 V | Dynamo ; une carte à relais reçoit la tension du réseau telle quelle |
 | 2 | 250 V, sur la carte seulement | Tubes : anode sous 250 V, filament sous 6,3 V. Le réseau reste en 12 V : la carte porte un vibreur et un transformateur élévateur, comme un autoradio des années 1950 |
 | 3–5 | 5 V | Logique ; il faut un régulateur. Une seule tension : toutes les portes inventées sont caractérisées à 5 V (D66) |
+
+La technologie choisie dans l'éditeur (CMOS, TTL, RTL, relais, tubes) fixe l'alimentation montée sur la carte (`BoardSupply`, D76) :
+
+| Alimentation | VCC | Puissance prise au réseau | Fonctionne à partir de |
+| --- | --- | --- | --- |
+| Logique | 5 V, régulateur linéaire | V·(I + 5 mA) : l'excédent part en chaleur | VCC = 4,5 V |
+| Relais | la tension du réseau | V·(I + 5 mA) | 4,5 V |
+| Tubes | 250 V, proportionnel sous 10,5 V | (P + 1,9 W par filament) / 0,7 | VCC = 225 V |
+
+Toutes se coupent au-dessus de 26 V.
 
 Une **alimentation régulée** (régulateur linéaire, puis convertisseur à découpage) devient ainsi un objet à concevoir dans l'éditeur électronique.
 

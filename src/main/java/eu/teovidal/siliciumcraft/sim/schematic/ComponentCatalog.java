@@ -414,8 +414,8 @@ public final class ComponentCatalog {
         // ---- Circuits intégrés analogiques. ----
         add(new ComponentKind("regulator", "U", Role.CIRCUIT,
                 List.of(new Pin("IN", -2, 0), new Pin("GND", 0, 2), new Pin("OUT", 2, 0)), List.of(),
-                fixed(line(-1.3, -0.9, 1.3, -0.9, 1.3, 0.9, -1.3, 0.9, -1.3, -0.9), line(-2, 0, -1.3, 0),
-                        line(1.3, 0, 2, 0), line(0, 0.9, 0, 2), new Stroke.Text(0, 0, "7805")),
+                fixed(line(-1.6, -0.9, 1.6, -0.9, 1.6, 0.9, -1.6, 0.9, -1.6, -0.9), line(-2, 0, -1.6, 0),
+                        line(1.6, 0, 2, 0), line(0, 0.9, 0, 2), new Stroke.Text(0, 0, "7805")),
                 (part, pins) -> List.of(new LinearRegulator(pins.get(0), pins.get(2), pins.get(1))),
                 REGULATOR_RATINGS));
         add(new ComponentKind("op_amp", "U", Role.CIRCUIT,

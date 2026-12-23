@@ -115,22 +115,38 @@ La classe ISO se lit sur C : 35 200 000 particules ≥ 0,5 µm par m³ pour ISO 
 
 Les quatre machines se branchent sur le réseau en 24 V ; puissances et durées dans la décision D44.
 
+## Composants des ères 1 à 3
+
+| Machine | Entrées | Produit |
+| --- | --- | --- |
+| Bobineuse (12 V) | pépite de fer + 2 fils | 2 bobines |
+| Bobineuse | lingot de fer + 4 fils + pépite d'or (contacts) | 2 relais |
+| Bobineuse | lingot de fer + 8 fils, sans or | 1 transformateur |
+| Pompe à vide (12 V) | fiole + pépite de fer (anode) + charbon (filament) + fil | 1 diode à vide |
+| Pompe à vide | les mêmes, plus une grille | 1 triode |
+| Four à diffusion | trois couches P, N, N ou P, N, poudre de glowstone | 4 zeners ou 4 LED |
+
+La grille de tube, le buzzer, le potentiomètre et le condensateur haute tension se font à la main. Aucune recette des ères 1 et 2 ne demande de semi-conducteur.
+
 ## Masques et tracés : des items porteurs de données
 
 Le jeu de masques, la plaque gravée et le wafer portent, en data component, une **référence au design** : son nom, pour l'affichage, et son empreinte, qui seule compte. Une modification du design invalide les masques déjà faits : il faut les refaire, comme dans la réalité. Renommer le plan n'invalide rien.
 
 La puce, elle, porte le circuit entier : la tenir dans son inventaire suffit pour l'importer dans l'éditeur logique.
 
-## Puces à structure régulière : RAM, ROM et CPU de référence
+## Plans tout faits : RAM, ROM, CPU de référence, régulateur et AOP
 
 Une RAM de 64 Kio compte 3 millions de transistors : la dessiner porte par porte n'aurait pas de sens. Le joueur reçoit donc un **plan de puce** tout fait, à condition d'avoir inventé la cellule de base. Il pose un `macro_plan` vierge sur l'établi logique ; des clics successifs font défiler les puces permises.
 
-| Puce | Inventions CMOS nécessaires | T1 | T2 | T3 | Transistors |
+| Puce | Inventions nécessaires (CMOS, sauf mention) | T1 | T2 | T3 | Transistors |
 | --- | --- | --- | --- | --- | --- |
 | RAM 8 bits | un verrou ou une bascule | 1 Kio, 200 ns | 8 Kio, 70 ns | 64 Kio, 10 ns | 6 par bit |
 | ROM 8 bits | NAND ou NOR | 4 Kio, 450 ns | 32 Kio, 150 ns | 256 Kio, 45 ns | 1 par bit |
 | CPU RV32I de référence | NAND, XOR et bascule D | CPI 4 | CPI 4 | CPI 4 | 30 000 |
+| Régulateur 5 V (7805) | une porte à BJT | identique | identique | identique | 20 |
+| AOP (LM321) | une porte à BJT | identique | identique | identique | 25 |
 
+- Régulateur et AOP sont des circuits bipolaires : une porte RTL ou TTL suffit. Le testeur ne sort pas une puce à monter sur une carte logique, mais un **composant** de l'éditeur électronique, le même à tous les tiers. Minuscules, ils sont presque tous bons : 64 par wafer.
 - La suite est la chaîne normale : masques, wafer, testeur, boîtier. Une matrice mémoire est 4 fois plus dense que la logique.
 - La vitesse du CPU de référence vient de la NAND et de la bascule D du joueur : 40 portes en série dans le cœur, 8 vers une mémoire. Améliorer ses portes accélère donc l'ordinateur.
 - 30 000 transistors est l'ordre de grandeur du premier ARM (environ 25 000). Avec 60 000, une puce T1 mesurerait 6 cm² et presque aucune ne serait bonne.

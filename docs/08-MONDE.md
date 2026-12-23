@@ -28,6 +28,10 @@ Une carte fabriquée s'utilise de deux façons : posée comme un **bloc à broch
 | Broche logique → redstone | 1 → niveau 15, 0 → niveau 0 |
 | Broche analogique → redstone | Niveau = arrondi de 15 × V / VCC (la redstone sert de CAN 4 bits) |
 
+Sur une **carte à tubes**, VCC est remplacé par 5 V dans ce tableau et sur les bus : aucune haute tension ne sort d'une carte. C'est au joueur d'abaisser la tension d'anode avec un pont diviseur. Sur une **carte à relais**, chaque sortie est ramenée à la masse par 1 MΩ, sinon un contact ouvert laisserait la broche en l'air.
+
+Une carte s'entend aussi : un relais claque quand son armature bouge, un buzzer sonne à la fréquence de son signal.
+
 Une carte peut ainsi remplacer un montage redstone entier, et un capteur vanilla (comparateur, capteur de lumière, détecteur) devient une entrée analogique.
 
 ## Châssis

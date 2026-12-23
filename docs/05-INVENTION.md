@@ -65,7 +65,7 @@ Un joueur peut inventer **plusieurs versions** d'une même porte (une NAND rapid
 | TTL | BJT multiémetteur, totem-pole | 3 | Rapide, consommation moyenne |
 | CMOS | MOSFET N et P | 3–4 | Puissance statique quasi nulle ; seule famille intégrable en puce : la porte ne doit contenir que des NMOS et des PMOS (D46) |
 
-> **Décision D21** : l'invention se fait à partir des transistors. Relais et tubes restent dans l'éditeur électronique ; leurs lignes dans cette table décrivent une extension possible, pas le comportement actuel.
+> **Décision D21** : l'invention se fait à partir des transistors. Relais et tubes restent dans l'éditeur électronique, et leurs circuits se soudent sur une carte ; leurs lignes dans cette table décrivent une extension possible, pas le comportement actuel. Le banc les refuse, comme le régulateur et l'AOP, en citant le repère du composant (D77).
 
 ## Multijoueur
 

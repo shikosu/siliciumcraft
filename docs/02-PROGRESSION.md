@@ -43,7 +43,7 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 | 1 · Relais | Bobine, relais inverseur, condensateur, buzzer | 12 V | Bobineuse | Automatismes : temporisation, mémoire, oscillateur, contacteur de puissance |
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension | 250 V, fabriqués sur la carte à partir du 12 V | Pompe à vide | Amplification, redressement |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre | 5 V | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
-| 4 · CI | Quartz et puces (éditeur logique) ; régulateur et AOP : à venir (D51) | 5 V | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
+| 4 · CI | Régulateur 5 V et AOP ; quartz et puces (éditeur logique) | 5 V | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
 | 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |
 
 ## Principes d'équilibrage
@@ -54,4 +54,4 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 
 ## Décision liée
 
-- Les relais et les tubes ne donnent pas de portes dans l'éditeur logique avant l'ère 3 (décision D21, `13-DECISIONS.md`).
+- Les relais et les tubes ne donnent pas de portes dans l'éditeur logique avant l'ère 3 (décision D21, `13-DECISIONS.md`). Leurs circuits se soudent sur une carte et fonctionnent dans le monde.
