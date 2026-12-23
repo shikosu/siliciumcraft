@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "L": {
+      "item": "siliciumcraft:copper_wire"
+    },
+    "M": {
+      "item": "siliciumcraft:capacitor"
+    },
+    "P": {
+      "item": "siliciumcraft:copper_clad"
+    },
+    "R": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "LMR",
+    " P "
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:ram_card"
+  }
+}

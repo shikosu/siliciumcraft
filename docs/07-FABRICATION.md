@@ -120,3 +120,18 @@ Les quatre machines se branchent sur le réseau en 24 V ; puissances et durées 
 Le jeu de masques, la plaque gravée et le wafer portent, en data component, une **référence au design** : son nom, pour l'affichage, et son empreinte, qui seule compte. Une modification du design invalide les masques déjà faits : il faut les refaire, comme dans la réalité. Renommer le plan n'invalide rien.
 
 La puce, elle, porte le circuit entier : la tenir dans son inventaire suffit pour l'importer dans l'éditeur logique.
+
+## Puces à structure régulière : RAM, ROM et CPU de référence
+
+Une RAM de 64 Kio compte 3 millions de transistors : la dessiner porte par porte n'aurait pas de sens. Le joueur reçoit donc un **plan de puce** tout fait, à condition d'avoir inventé la cellule de base. Il pose un `macro_plan` vierge sur l'établi logique ; des clics successifs font défiler les puces permises.
+
+| Puce | Inventions CMOS nécessaires | T1 | T2 | T3 | Transistors |
+| --- | --- | --- | --- | --- | --- |
+| RAM 8 bits | un verrou ou une bascule | 1 Kio, 200 ns | 8 Kio, 70 ns | 64 Kio, 10 ns | 6 par bit |
+| ROM 8 bits | NAND ou NOR | 4 Kio, 450 ns | 32 Kio, 150 ns | 256 Kio, 45 ns | 1 par bit |
+| CPU RV32I de référence | NAND, XOR et bascule D | CPI 4 | CPI 4 | CPI 4 | 30 000 |
+
+- La suite est la chaîne normale : masques, wafer, testeur, boîtier. Une matrice mémoire est 4 fois plus dense que la logique.
+- La vitesse du CPU de référence vient de la NAND et de la bascule D du joueur : 40 portes en série dans le cœur, 8 vers une mémoire. Améliorer ses portes accélère donc l'ordinateur.
+- 30 000 transistors est l'ordre de grandeur du premier ARM (environ 25 000). Avec 60 000, une puce T1 mesurerait 6 cm² et presque aucune ne serait bonne.
+- **Une salle blanche est indispensable** pour ces grandes puces. En ISO 7, calcul de Poisson : environ 32 % de RAM bonnes en T1 et 14 % en T3 ; 6 % de CPU bons en T1 et 78 % en T3.

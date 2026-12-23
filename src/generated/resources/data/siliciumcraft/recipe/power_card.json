@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "L": {
+      "item": "siliciumcraft:capacitor"
+    },
+    "M": {
+      "item": "siliciumcraft:inductor"
+    },
+    "P": {
+      "item": "siliciumcraft:copper_clad"
+    },
+    "R": {
+      "item": "siliciumcraft:diode"
+    }
+  },
+  "pattern": [
+    "LMR",
+    " P "
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:power_card"
+  }
+}

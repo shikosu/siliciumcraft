@@ -47,6 +47,20 @@ Le châssis est un bloc-machine à N emplacements, reliés par un **fond de pani
 
 C'est le format naturel de l'ordinateur RV32I en fin de jeu. Le joueur améliore sa machine carte par carte, comme un vrai rack. Le châssis expose vers l'extérieur les broches de sa carte E/S.
 
+Le châssis a **6 emplacements libres**, et accepte au plus une carte de chaque sorte :
+
+| Carte | Puces à monter | Rôle |
+| --- | --- | --- |
+| Alimentation | aucune | Obligatoire |
+| CPU | 1 processeur | Obligatoire ; fixe la fréquence avec les mémoires |
+| RAM | 4 puces RAM 8 bits identiques | Une puce par octet du bus de 32 bits |
+| ROM | 4 puces ROM 8 bits identiques | Porte le programme, écrit par le graveur de ROM |
+| E/S | aucune | Sans elle, les cinq ports restent muets |
+
+- Les puces se montent sur la carte dans la grille de fabrication. Une carte montée, placée seule dans la grille, rend ses puces ; une carte ROM y perd son programme.
+- L'horloge tourne à la plus haute fréquence que permettent le processeur et les mémoires : `T = max(cœur, cœur → ROM, cœur → RAM)`, avec 5 % de marge.
+- **Retirer ou changer une carte arrête l'ordinateur et efface sa RAM**, comme sur un vrai rack. Une coupure de courant de moins de 1 s ne l'efface pas.
+
 ## Interaction avec les autres mods
 
 - **Énergie** : par le pont FE (`03-ENERGIE.md`).

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": {
+      "item": "siliciumcraft:signal_cable"
+    },
+    "C": {
+      "item": "siliciumcraft:copper_cable"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "P": {
+      "item": "siliciumcraft:copper_clad"
+    }
+  },
+  "pattern": [
+    "IBI",
+    "CPC",
+    "IBI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:chassis"
+  }
+}

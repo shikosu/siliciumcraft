@@ -104,12 +104,22 @@ def terminal():
 
 # ------------------------------------------------------- programmateur de ROM
 
+def power_cabinet(lo, hi, material="#steel", **extra):
+    """Coffret arrière à prise réseau, au même endroit que sur les machines de la phase 4."""
+    cabinet = patch(lo, hi, material, cull=("south",), **extra)
+    # Le dos se lit à sa place dans la texture (u = x, v = 16 − y) : la prise est au centre du bloc.
+    cabinet["faces"]["south"] = region("south", lo, hi, lo[0], 16 - hi[1], "#back", "south")
+    return cabinet
+
+
 def rom_burner():
     def elements(lit):
-        # Pupitre.
-        lo, hi = (0, 0, 1), (16, 5, 15)
-        result = [patch(lo, hi, "#steel", cull=("down", "east", "west"),
-                        per={"up": (0, 0, "#top"), "north": (0, 0, "#front")})]
+        # Pupitre, puis coffret de la prise derrière le lecteur de bande.
+        lo, hi = (0, 0, 1), (16, 5, 16)
+        desk = patch(lo, hi, "#steel", cull=("down", "east", "west", "south"),
+                     per={"up": (0, 0, "#top"), "north": (0, 0, "#front")})
+        desk["faces"]["south"] = region("south", lo, hi, 0, 11, "#back", "south")
+        result = [desk, power_cabinet((3, 5, 13), (13, 13.5, 16), skip=("down", "north"))]
         # Support ZIF à gauche vu de face ; l'EPROM n'y est que pendant la gravure.
         result.append(patch((7.5, 5, 2), (14.5, 6, 8), "#black", skip=("down",), per={"up": (0, 0, "#zif")}))
         if lit:
@@ -141,7 +151,7 @@ def rom_burner():
     lit_block("rom_burner", lambda lit: {
         "particle": "rom_burner_top", "top": "rom_burner_top", "front": "rom_burner_front",
         "zif": "rom_burner_zif", "chip": "rom_burner_chip", "tape": "rom_burner_tape",
-        "tail": "rom_burner_tape_tail",
+        "tail": "rom_burner_tape_tail", "back": "machine_back",
         "reel": "rom_burner_reel", **MATERIALS}, elements, render_type=CUTOUT)
 
 
@@ -150,8 +160,13 @@ def rom_burner():
 def certification_bench():
     def elements(lit):
         # Même meuble que les établis, avec un tapis antistatique.
-        result = bench_frame()
-        result.append(patch((1, 11, 1), (15, 11.25, 14), "#mat", skip=("down",)))
+        # Le plateau s'arrête au coffret de la prise, et le contourne des deux côtés.
+        result = bench_frame()[1:]
+        for lo, hi in (((0, 9, 0), (16, 11, 13)), ((0, 9, 13), (3, 11, 16)), ((13, 9, 13), (16, 11, 16))):
+            result.append(patch(lo, hi, "#side", (0, 0), cull=("north", "south", "east", "west"),
+                                per={"up": (0, 0, "#top"), "down": (0, 0, "#top")}))
+        result.append(power_cabinet((3, 3, 13), (13, 13.5, 16), skip=()))
+        result.append(patch((1, 11, 1), (15, 11.25, 13), "#mat", skip=("down",)))
         # Oscilloscope à gauche vu de face : coffret, écran, trois boutons.
         result.append(solid((6.5, 11.25, 9), (15.5, 16, 14), "steel", cull=("up",)))
         result.append(solid((8.75, 11.5, 8.75), (15.25, 15.75, 9), "black", skip=("south",)))
@@ -184,7 +199,8 @@ def certification_bench():
         "particle": "electronic_workbench_top", "top": "electronic_workbench_top",
         "side": "electronic_workbench_side", "mat": "soldering_station_mat", "dut": "certification_bench_board",
         "result": "certification_bench_lamp", "result_on": "certification_bench_lamp_on",
-        "scope": "certification_bench_scope_on" if lit else "certification_bench_scope", **MATERIALS}, elements)
+        "scope": "certification_bench_scope_on" if lit else "certification_bench_scope", "back": "machine_back",
+        **MATERIALS}, elements)
 
 
 # --------------------------------------------------------------------------- items

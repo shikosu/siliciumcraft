@@ -14,6 +14,8 @@ import com.mojang.serialization.JsonOps;
 
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.NbtOps;
@@ -40,6 +42,19 @@ class SiliconCodecsTest {
                     SiliconCodecs.WAFER.encodeStart(NbtOps.INSTANCE, wafer).getOrThrow()).getOrThrow());
         }
         assertEquals(0, buffer.readableBytes());
+    }
+
+    @Test
+    @DisplayName("Plan de puce : aller-retour, et plan impossible refusé")
+    void macros() {
+        ByteBuf buffer = Unpooled.buffer();
+        for (MacroSpec macro : List.of(MacroSpec.memory(MacroKind.ROM), MacroSpec.cpu(10_000, 20_000, 7))) {
+            SiliconCodecs.MACRO_STREAM.encode(buffer, macro);
+            assertEquals(macro, SiliconCodecs.MACRO_STREAM.decode(buffer));
+            assertEquals(macro, SiliconCodecs.MACRO.parse(NbtOps.INSTANCE,
+                    SiliconCodecs.MACRO.encodeStart(NbtOps.INSTANCE, macro).getOrThrow()).getOrThrow());
+        }
+        assertTrue(SiliconCodecs.MACRO.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"kind\":\"CPU\"}")).isError());
     }
 
     @Test
