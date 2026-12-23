@@ -8,6 +8,7 @@ import eu.teovidal.siliciumcraft.block.CableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CertificationBenchBlockEntity;
 import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlockEntity;
 import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlockEntity;
+import eu.teovidal.siliciumcraft.block.ContactorBlockEntity;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlockEntity;
@@ -67,6 +68,8 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CertificationBenchBlockEntity>>
             CERTIFICATION_BENCH = register(ModBlocks.CERTIFICATION_BENCH, CertificationBenchBlockEntity::new);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ContactorBlockEntity>>
+            CONTACTOR = register(ModBlocks.CONTACTOR, ContactorBlockEntity::new);
 
     /** Un seul type pour toutes les machines de fabrication. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineBlockEntity>>

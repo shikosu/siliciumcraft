@@ -9,6 +9,7 @@ import eu.teovidal.siliciumcraft.block.CableBlock;
 import eu.teovidal.siliciumcraft.block.CertificationBenchBlock;
 import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlock;
 import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlock;
+import eu.teovidal.siliciumcraft.block.ContactorBlock;
 import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlock;
@@ -114,6 +115,12 @@ public final class ModBlocks {
 
     public static final DeferredBlock<CertificationBenchBlock> CERTIFICATION_BENCH =
             BLOCKS.registerBlock("certification_bench", CertificationBenchBlock::new, machine());
+
+    // Relais et tubes à vide.
+    public static final DeferredBlock<MachineBlock> COIL_WINDER = fabricationMachine(MachineKind.COIL_WINDER);
+    public static final DeferredBlock<MachineBlock> VACUUM_PUMP = fabricationMachine(MachineKind.VACUUM_PUMP);
+    public static final DeferredBlock<ContactorBlock> CONTACTOR =
+            BLOCKS.registerBlock("contactor", ContactorBlock::new, machine());
 
     // Câbles de signaux : 1, 8, 16 ou 32 conducteurs.
     public static final DeferredBlock<BusCableBlock> SIGNAL_CABLE = busCable("signal_cable", 1);

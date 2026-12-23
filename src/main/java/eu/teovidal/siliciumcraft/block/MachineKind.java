@@ -9,12 +9,14 @@ import eu.teovidal.siliciumcraft.fabrication.ChipProcesses;
 import eu.teovidal.siliciumcraft.fabrication.MachineProcess;
 import eu.teovidal.siliciumcraft.fabrication.RomProcesses;
 import eu.teovidal.siliciumcraft.fabrication.SiliconProcesses;
+import eu.teovidal.siliciumcraft.fabrication.TubeProcesses;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModTags;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
 
 /**
@@ -64,7 +66,14 @@ public enum MachineKind implements StringRepresentable {
     // ---- Ordinateur ----
 
     /** Carte ROM + bande (non consommée) → carte ROM gravée. */
-    ROM_BURNER("rom_burner", 24.0, 48.0, 200, 2, 0, 1, RomProcesses::burn);
+    ROM_BURNER("rom_burner", 24.0, 48.0, 200, 2, 0, 1, RomProcesses::burn),
+
+    // ---- Relais et tubes à vide ----
+
+    /** Noyau en fer + fil de cuivre (+ or pour les contacts) → bobines, relais ou transformateur. */
+    COIL_WINDER("coil_winder", 12.0, 36.0, 200, 1, 3, 1, TubeProcesses::wind),
+    /** Fiole (+ grille) + électrodes et filament → tube à vide, diode ou triode. */
+    VACUUM_PUMP("vacuum_pump", 12.0, 36.0, 200, 2, 3, 1, TubeProcesses::seal);
 
     /** Emplacement de la pièce travaillée (plaque, wafer…), commun à toutes les machines. */
     public static final int BOARD_SLOT = 0;
@@ -166,7 +175,7 @@ public enum MachineKind implements StringRepresentable {
                             || ModItems.components().stream().anyMatch(item -> stack.is(item.get()))
                     : first ? stack.is(ModItems.DRILLED_BOARD.get()) : isPlan(stack);
             case DIFFUSION_FURNACE -> slot < inputSlots
-                    ? isDopant(stack) || stack.is(Tags.Items.GLASS_PANES)
+                    ? isDopant(stack) || stack.is(Tags.Items.GLASS_PANES) || stack.is(Tags.Items.DUSTS_GLOWSTONE)
                     : stack.is(ModItems.RAW_SILICON.get()) || stack.is(ModItems.COPPER_WIRE.get());
             case ARC_FURNACE -> first ? stack.is(Tags.Items.GEMS_QUARTZ) : stack.is(ItemTags.COALS);
             case CRYSTAL_PULLER -> first
@@ -186,6 +195,15 @@ public enum MachineKind implements StringRepresentable {
                 default -> stack.is(ModItems.DIP_PACKAGE.get()) || stack.is(ModItems.QFP_PACKAGE.get());
             };
             case ROM_BURNER -> first ? stack.is(ModItems.ROM_CARD.get()) : stack.is(ModItems.PROGRAM_TAPE.get());
+            case COIL_WINDER -> slot < inputSlots
+                    ? stack.is(Tags.Items.NUGGETS_IRON) || stack.is(Tags.Items.INGOTS_IRON)
+                    : stack.is(ModItems.COPPER_WIRE.get()) || stack.is(Tags.Items.NUGGETS_GOLD);
+            case VACUUM_PUMP -> switch (slot) {
+                case BOARD_SLOT -> stack.is(Items.GLASS_BOTTLE);
+                case SECOND_SLOT -> stack.is(ModItems.TUBE_GRID.get());
+                default -> stack.is(Tags.Items.NUGGETS_IRON) || stack.is(ItemTags.COALS)
+                        || stack.is(ModItems.COPPER_WIRE.get());
+            };
         };
     }
 

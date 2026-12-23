@@ -42,7 +42,6 @@ class ModRecipeProvider extends RecipeProvider {
     private static final int DIP_PER_CRAFT = 4;
     private static final int QFP_PER_CRAFT = 2;
     private static final int SCRAP_PER_SILICON = ChipYield.SCRAP_PER_WAFER;
-    private static final int INDUCTORS_PER_CRAFT = 2;
     private static final int SWITCHES_PER_CRAFT = 2;
     private static final int LAMINATES_PER_CRAFT = 2;
 
@@ -53,6 +52,7 @@ class ModRecipeProvider extends RecipeProvider {
     @Override
     protected void buildRecipes(RecipeOutput output) {
         ComputerRecipes.build(output);
+        ElectromechanicsRecipes.build(output);
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.COPPER_WIRE, WIRES_PER_INGOT)
                 .requires(Tags.Items.INGOTS_COPPER)
                 .unlockedBy("has_copper_ingot", has(Tags.Items.INGOTS_COPPER))
@@ -383,22 +383,13 @@ class ModRecipeProvider extends RecipeProvider {
                 .save(output);
     }
 
-    /** Composants passifs provisoires ; les semi-conducteurs sortent du four à diffusion. */
+    /** Composants passifs provisoires ; la bobine sort de la bobineuse, les semi-conducteurs du four. */
     private void buildProvisionalComponents(RecipeOutput output) {
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.CAPACITOR, COMPONENTS_PER_CRAFT) // provisoire, phase 5
                 .pattern("CPC")
                 .define('C', Tags.Items.INGOTS_COPPER) // armatures
                 .define('P', Items.PAPER)              // diélectrique
                 .unlockedBy("has_copper_ingot", has(Tags.Items.INGOTS_COPPER))
-                .save(output);
-
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.INDUCTOR, INDUCTORS_PER_CRAFT) // provisoire, phase 5
-                .pattern("WWW")
-                .pattern("WIW")
-                .pattern("WWW")
-                .define('W', ModItems.COPPER_WIRE) // bobinage
-                .define('I', Tags.Items.INGOTS_IRON) // noyau
-                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
                 .save(output);
 
         ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModItems.SWITCH, SWITCHES_PER_CRAFT) // provisoire, phase 5

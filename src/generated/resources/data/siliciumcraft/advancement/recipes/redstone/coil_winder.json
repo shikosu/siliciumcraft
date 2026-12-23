@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_copper_wire": {
+    "has_copper_ingot": {
       "conditions": {
         "items": [
           {
-            "items": "siliciumcraft:copper_wire"
+            "items": "#c:ingots/copper"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "siliciumcraft:inductor"
+        "recipe": "siliciumcraft:coil_winder"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_copper_wire"
+      "has_copper_ingot"
     ]
   ],
   "rewards": {
     "recipes": [
-      "siliciumcraft:inductor"
+      "siliciumcraft:coil_winder"
     ]
   }
 }

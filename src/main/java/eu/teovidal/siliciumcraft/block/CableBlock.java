@@ -52,7 +52,8 @@ public class CableBlock extends ArmedCableBlock implements GridConnectable {
 
     @Override
     protected boolean reaches(Direction side, BlockState neighbour) {
-        return GridConnectable.canConnect(neighbour, side.getOpposite());
+        return neighbour.getBlock() instanceof GridConnectable block
+                && block.showsCableArm(neighbour, side.getOpposite());
     }
 
     @Override

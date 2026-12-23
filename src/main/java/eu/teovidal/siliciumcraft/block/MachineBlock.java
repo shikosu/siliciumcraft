@@ -87,6 +87,8 @@ public class MachineBlock extends GridMachineBlock {
             case ROM_BURNER -> Shapes.or(Block.box(7.5, 5, 2, 15.5, 7, 8.5), Block.box(0.5, 5, 9.5, 15.5, 14, 13));
             case CHIP_TESTER -> Shapes.or(Block.box(0, 6, 1, 12, 7.25, 13), Block.box(2, 7.25, 3, 10, 10.75, 11),
                     Block.box(7, 9.5, 11.25, 16, 16, 13), Block.box(12.5, 6, 2, 15.5, 9, 9.5));
+            case COIL_WINDER -> Block.box(0, 6, 1, 16, 15, 13);
+            case VACUUM_PUMP -> Block.box(0, 6, 3, 16, 16, 12);
         };
         return Shapes.or(kind == MachineKind.ROM_BURNER ? DESK : BASE, tool);
     }

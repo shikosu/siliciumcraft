@@ -13,6 +13,8 @@ public final class DiffusionStack {
         P,
         /** Oxyde de grille d'un MOSFET. */
         OXIDE,
+        /** Matière luminescente : la couche qui fait d'une jonction une DEL. */
+        PHOSPHOR,
         /** Rien. */
         NONE
     }
@@ -29,6 +31,9 @@ public final class DiffusionStack {
             case "N OXIDE N" -> "nmos";
             case "P OXIDE P" -> "pmos";
             case "P N NONE" -> "diode";
+            // La même jonction, avec une troisième couche : surdopée N⁺ (zener) ou émissive (DEL).
+            case "P N N" -> "zener";
+            case "P N PHOSPHOR" -> "led";
             default -> null;
         });
     }

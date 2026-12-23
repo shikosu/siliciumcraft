@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.client.screen;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
@@ -20,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Écran des machines de fabrication, entièrement dessiné par code. */
@@ -118,10 +120,17 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         return lines;
     }
 
-    /** Les identifiants des composants sont courts et compris partout (« nmos ») ; pas celui du quartz. */
+    /** Identifiants courts et compris partout, affichés tels quels. */
+    private static final Set<String> PLAIN_NAMES =
+            Set.of("resistor", "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos");
+
+    /** Les autres composants prennent le nom de leur item ; le quartz a un nom court à lui. */
     private static Component kindName(String kindId) {
-        return kindId.equals(PartsList.QUARTZ_KIND) ? Component.translatable("screen.siliciumcraft.logic.quartz")
-                : Component.literal(kindId);
+        if (kindId.equals(PartsList.QUARTZ_KIND)) {
+            return Component.translatable("screen.siliciumcraft.logic.quartz");
+        }
+        return PLAIN_NAMES.contains(kindId) ? Component.literal(kindId)
+                : ModItems.forComponent(kindId).map(Item::getDescription).orElse(Component.literal(kindId));
     }
 
     private Component chipName(int index) {
