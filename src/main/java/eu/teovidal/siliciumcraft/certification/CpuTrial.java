@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.certification;
 
 import java.util.Optional;
 
+import javax.annotation.Nullable;
+
 import eu.teovidal.siliciumcraft.sim.board.Fingerprint;
 import eu.teovidal.siliciumcraft.sim.cpu.cert.CertificationReport;
 import eu.teovidal.siliciumcraft.sim.cpu.cert.CertificationRun;
@@ -21,16 +23,25 @@ public final class CpuTrial implements CertificationService.Trial {
     /** Constante de Fibonacci sur 64 bits : écarte les graines de deux tiers d'une même puce. */
     private static final long TIER_MIX = 0x9E37_79B9_7F4A_7C15L;
 
-    private final CertificationRun run;
+    private final LogicDesign design;
+    private final Lithography tier;
+    private final long seed;
+    /** Où reprendre quand {@link #run} est à recréer. */
+    private Checkpoint checkpoint = Checkpoint.START;
+    /** Le circuit simulé ; {@code null} tant qu'il n'est pas en mémoire. */
+    @Nullable
+    private CertificationRun run;
 
-    private CpuTrial(CertificationRun run) {
-        this.run = run;
+    private CpuTrial(LogicDesign design, Lithography tier, long seed) {
+        this.design = design;
+        this.tier = tier;
+        this.seed = seed;
     }
 
     /** À appeler sur le fil de calcul : l'empreinte d'un grand plan se calcule. */
     public static CpuTrial start(LogicDesign design, Lithography tier, long worldSeed) {
         long seed = worldSeed ^ chipBits(design) ^ TIER_MIX * (tier.ordinal() + 1);
-        return new CpuTrial(new CertificationRun(design, tier, seed, Checkpoint.START));
+        return new CpuTrial(design, tier, seed);
     }
 
     /** @return 64 bits de l'empreinte du plan ; 0 s'il n'en a pas, le banc dira alors pourquoi */
@@ -44,11 +55,22 @@ public final class CpuTrial implements CertificationService.Trial {
 
     @Override
     public Optional<CertificationReport> advance(int work) {
+        if (run == null) {
+            run = new CertificationRun(design, tier, seed, checkpoint);
+        }
         return run.advance(work);
     }
 
     @Override
     public int testsDone() {
-        return run.checkpoint().nextTest();
+        return (run == null ? checkpoint : run.checkpoint()).nextTest();
+    }
+
+    @Override
+    public void release() {
+        if (run != null) {
+            checkpoint = run.checkpoint();
+            run = null;
+        }
     }
 }

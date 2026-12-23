@@ -63,6 +63,11 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     public static final int SLOTS = 6;
     /** Commandes du terminal en attente du prochain calcul, au plus. */
     private static final int MAX_CONTROLS = 8;
+    /**
+     * Le programme d'un châssis n'est lu qu'au démarrage : on le signale utilisé toutes les 10 minutes, sinon
+     * le quota du joueur l'effacerait en premier.
+     */
+    private static final int PROGRAM_USE_TICKS = 12_000;
 
     private final NonNullList<ItemStack> stacks = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     /** Copie des cartes dont vient l'ordinateur : un « changement » qui n'en modifie aucune est ignoré. */
@@ -137,7 +142,20 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
                 terminalChanged(); // le châssis devient une charge du réseau
             }
         }
+        // La position décale les châssis entre eux : ils ne consultent pas tous le disque au même tick.
+        if (Math.floorMod(level.getGameTime() + worldPosition.hashCode(), PROGRAM_USE_TICKS) == 0) {
+            mountedProgram().ifPresent(BlobStore.get(((ServerLevel) level).getServer())::contains);
+        }
         super.prepare();
+    }
+
+    private ItemStack romCard() {
+        return stacks.stream().filter(stack -> CardStacks.kind(stack).equals(Optional.of(CardKind.ROM)))
+                .findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    private Optional<BlobRef> mountedProgram() {
+        return Optional.ofNullable(romCard().get(ModDataComponents.PROGRAM));
     }
 
     public ItemStackHandler items() {
@@ -202,9 +220,7 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     /** @return le programme de la carte ROM, ou une mémoire effacée avec la raison dans {@link #program} */
     private RomImage readProgram() {
         programBytes = 0;
-        ItemStack card = stacks.stream()
-                .filter(stack -> CardStacks.kind(stack).equals(Optional.of(CardKind.ROM))).findFirst()
-                .orElse(ItemStack.EMPTY);
+        ItemStack card = romCard();
         if (card.isEmpty()) {
             program = ProgramState.NONE;
             return RomImage.EMPTY;

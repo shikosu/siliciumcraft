@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -135,5 +136,18 @@ class BlobStoreTest {
     void rejectsPaths() {
         assertThrows(IllegalArgumentException.class, () -> new BlobRef("../".repeat(21) + "a", 1, ""));
         assertThrows(IllegalArgumentException.class, () -> new BlobRef("A".repeat(64), 1, ""));
+    }
+
+    @Test
+    @DisplayName("Des milliers de fichiers minuscules : leur nombre aussi est plafonné")
+    void boundsTheNumberOfFiles() throws IOException {
+        BlobStore store = store(1 << 20, 1 << 20);
+        for (int i = 0; i < BlobStore.MAX_OWNER_FILES + 40; i++) {
+            clock.addAndGet(1_000);
+            store.put(ALICE, new byte[]{(byte) i, (byte) (i >> 8)}, "").orElseThrow();
+        }
+        try (Stream<Path> files = Files.list(folder.resolve(ALICE.toString()))) {
+            assertEquals(BlobStore.MAX_OWNER_FILES, files.count());
+        }
     }
 }

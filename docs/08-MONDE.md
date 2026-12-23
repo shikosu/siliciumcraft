@@ -55,10 +55,10 @@ Le châssis a **6 emplacements libres**, et accepte au plus une carte de chaque 
 | CPU | 1 processeur | Obligatoire ; fixe la fréquence avec les mémoires |
 | RAM | 4 puces RAM 8 bits identiques | Une puce par octet du bus de 32 bits |
 | ROM | 4 puces ROM 8 bits identiques | Porte le programme, écrit par le graveur de ROM |
-| E/S | aucune | Sans elle, les cinq ports restent muets |
+| E/S | aucune | Porte les cinq ports, la liaison du terminal et le compteur. Sans elle, le programme s'arrête dès qu'il accède à cette zone (erreur de bus) |
 
 - Les puces se montent sur la carte dans la grille de fabrication. Une carte montée, placée seule dans la grille, rend ses puces ; une carte ROM y perd son programme.
-- L'horloge tourne à la plus haute fréquence que permettent le processeur et les mémoires : `T = max(cœur, cœur → ROM, cœur → RAM)`, avec 5 % de marge.
+- L'horloge tourne à la plus haute fréquence que permettent le processeur et les mémoires : `T = max(cœur, cœur → ROM, cœur → RAM, cœur → ROM → RAM)`, avec 5 % de marge.
 - **Retirer ou changer une carte arrête l'ordinateur et efface sa RAM**, comme sur un vrai rack. Une coupure de courant de moins de 1 s ne l'efface pas.
 
 - La puce processeur est celle de référence, ou un processeur du joueur **certifié** (`09-CPU-RV32I.md`). Sans certificat, le châssis le signale et ne démarre pas.

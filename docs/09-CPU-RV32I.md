@@ -78,6 +78,8 @@ Exemple : f_clk = 1 MHz, CPI = 1 → 50 000 instructions par tick. Un **plafond 
 
 Il y a un port GPIO par face du châssis. L'adresse ci-dessus est celle de la face droite ; les autres sont à `0xF000_0040` (gauche), `0xF000_0050` (avant), `0xF000_0060` (dessus) et `0xF000_0070` (dessous), avec les mêmes quatre registres. La face arrière reçoit l'alimentation. Une broche en l'air se lit 0.
 
+Toute la zone `0xF000_0000` est sur la **carte d'E/S**. Sans cette carte, un accès y arrête le processeur, comme n'importe quelle adresse où il n'y a rien.
+
 Un accès hors des plages mappées déclenche une exception (le CPU s'arrête, et le terminal affiche `pc` et la cause).
 
 ### Programmation

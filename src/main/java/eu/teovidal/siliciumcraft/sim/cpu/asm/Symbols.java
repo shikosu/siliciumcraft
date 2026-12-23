@@ -87,6 +87,18 @@ final class Symbols {
         horizon = index;
     }
 
+    /**
+     * Calcule une définition dès son placement et garde sa valeur : une longue suite de
+     * {@code .set i, i + 1} n'est ainsi jamais dépliée d'un coup.
+     */
+    void precompute(Statement.Equ equ, int index) {
+        try {
+            evaluate(new Expr.Symbol(equ.name(), equ.line(), equ.column()), index + 1, 0);
+        } catch (AsmException notYet) {
+            // Référence vers l'avant, ou vraie erreur : signalée là où la valeur sert.
+        }
+    }
+
     private void clearCache() {
         names.values().forEach(list -> list.forEach(d -> d.cached = null));
     }

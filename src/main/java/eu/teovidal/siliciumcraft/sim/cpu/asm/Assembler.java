@@ -131,6 +131,9 @@ public final class Assembler {
             long offset = ends.get(section);
             places[i] = new Symbols.Place(section, offset);
             symbols.setHorizon(i);
+            if (statement instanceof Statement.Equ equ) {
+                symbols.precompute(equ, i);
+            }
             try {
                 long size = size(statement, i, section, offset);
                 long limit = section == Kind.BSS ? RAM_WINDOW_BYTES : MAX_IMAGE_BYTES;

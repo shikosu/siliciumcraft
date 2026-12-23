@@ -186,4 +186,12 @@ class AssemblerErrorTest {
         assertEquals(List.of(), result.errors());
         assertEquals(0, result.image().length);
     }
+
+    @Test
+    @DisplayName("Un compteur .set incrémenté 1 000 fois sert à placer la suite, comme avec llvm-mc")
+    void countsWithSet() {
+        AsmResult result = Assembler.assemble(".set i, 0\n" + ".set i, i + 1\n".repeat(1_000) + ".space i\n");
+        assertEquals(List.of(), result.errors());
+        assertEquals(1_000, result.image().length);
+    }
 }

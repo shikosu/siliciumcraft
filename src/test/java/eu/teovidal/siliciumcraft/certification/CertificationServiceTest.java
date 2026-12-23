@@ -4,11 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.AfterEach;
@@ -52,6 +54,11 @@ class CertificationServiceTest {
         @Override
         public int testsDone() {
             return done;
+        }
+
+        @Override
+        public void release() {
+            calls.add(name + " libéré");
         }
     }
 
@@ -148,5 +155,43 @@ class CertificationServiceTest {
         CertificationService.Job next = service.submit(() -> new Fake("b", 2));
         service.setRunning(next, true);
         await(() -> next.report().isPresent());
+    }
+
+    @Test
+    @DisplayName("Quatre essais en mémoire au plus ; un essai suspendu ou annulé cède sa place, puis reprend")
+    void boundsLoadedTrials() throws InterruptedException {
+        List<CertificationService.Job> endless = new ArrayList<>();
+        for (int i = 0; i < CertificationService.MAX_LOADED; i++) {
+            String name = "a" + i;
+            endless.add(service.submit(() -> new Fake(name, 0)));
+            service.setRunning(endless.get(i), true);
+        }
+        await(() -> endless.stream().allMatch(job -> job.testsDone() > 0));
+
+        AtomicInteger created = new AtomicInteger();
+        CertificationService.Job late = service.submit(() -> {
+            created.incrementAndGet();
+            return new Fake("b", 0);
+        });
+        CertificationService.Job last = service.submit(() -> {
+            created.incrementAndGet();
+            return new Fake("c", 1);
+        });
+        service.setRunning(late, true);
+        service.setRunning(last, true);
+        Thread.sleep(30);
+        assertEquals(0, created.get(), "essai chargé en trop");
+
+        service.setRunning(endless.get(0), false);
+        await(() -> late.testsDone() > 0);
+        assertTrue(calls.contains("a0 libéré"));
+        assertEquals(1, created.get());
+
+        service.cancel(endless.get(1));
+        await(() -> last.report().isPresent());
+
+        int before = endless.get(0).testsDone();
+        service.setRunning(endless.get(0), true); // la place rendue par le dernier
+        await(() -> endless.get(0).testsDone() > before);
     }
 }

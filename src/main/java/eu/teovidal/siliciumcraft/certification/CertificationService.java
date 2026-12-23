@@ -1,7 +1,11 @@
 package eu.teovidal.siliciumcraft.certification;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +26,9 @@ import eu.teovidal.siliciumcraft.sim.cpu.cert.CertificationReport;
  * <p>Chaque essai avance d'une tranche, puis retourne au bout de la file : les bancs sont servis à tour de
  * rôle. Le fil du serveur ne lit que la progression et le verdict, publiés par des champs {@code volatile}
  * (l'équivalent du {@code volatile} de C#).
+ *
+ * <p>Un essai commencé garde son circuit en mémoire, plus de 10 Mo pour un processeur. Il y en a au plus
+ * {@link #MAX_LOADED} à la fois : les suivants attendent, et un essai suspendu cède sa place.
  */
 public final class CertificationService {
 
@@ -36,6 +43,9 @@ public final class CertificationService {
 
         /** @return le nombre de tests terminés */
         int testsDone();
+
+        /** Libère la mémoire du circuit simulé ; l'essai reprendra au dernier test terminé. */
+        void release();
     }
 
     /** Ce que le banc garde d'un essai demandé. */
@@ -71,6 +81,8 @@ public final class CertificationService {
     private static final long TURN_NANOS = TimeUnit.MILLISECONDS.toNanos(40);
     /** Travail d'un pas, en événements et évaluations : quelques millisecondes, entre deux contrôles. */
     private static final int STEP_WORK = 100_000;
+    /** Essais dont le circuit est en mémoire. */
+    static final int MAX_LOADED = 4;
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -82,6 +94,10 @@ public final class CertificationService {
     private final long turnNanos;
     @Nullable
     private ExecutorService executor;
+    /** Essais dont le circuit est en mémoire, du plus ancien au plus récent. */
+    private final Set<Job> loaded = new LinkedHashSet<>();
+    /** Essais qui attendent une place, dans l'ordre d'arrivée. */
+    private final Deque<Job> waiting = new ArrayDeque<>();
 
     /** @param turnNanos durée d'une tranche ; 0 pour un seul pas par tour (tests) */
     CertificationService(String threadName, long turnNanos) {
@@ -111,6 +127,11 @@ public final class CertificationService {
     /** Abandonne un essai : la tranche en cours s'arrête à son prochain pas. */
     public synchronized void cancel(Job job) {
         job.cancelled = true;
+        loaded.remove(job);
+        waiting.remove(job);
+        if (executor != null) {
+            wakeWaiting(executor);
+        }
     }
 
     /** Arrête le fil. Un essai demandé ensuite en crée un autre. */
@@ -118,6 +139,8 @@ public final class CertificationService {
         if (executor != null) {
             executor.shutdownNow();
             executor = null;
+            loaded.clear();
+            waiting.clear();
         }
     }
 
@@ -141,21 +164,73 @@ public final class CertificationService {
 
     private void turn(Job job, ExecutorService owner) {
         synchronized (this) {
-            if (owner != executor || !runnable(job)) {
+            if (owner != executor) {
                 job.queuedOn = null;
+                return;
+            }
+            if (!runnable(job)) {
+                job.queuedOn = null;
+                wakeWaiting(owner); // suspendu : il peut céder sa place
+                return;
+            }
+            if (!load(job)) {
+                waiting.add(job); // queuedOn ne change pas : il est toujours dans une file
                 return;
             }
         }
         advance(job);
         synchronized (this) {
-            if (job.report != null) {
+            if (job.report != null || job.cancelled) {
                 job.trial = null; // libère le circuit simulé
+                loaded.remove(job);
             }
-            if (owner == executor && runnable(job)) {
+            if (owner != executor) {
+                job.queuedOn = null;
+                return;
+            }
+            if (runnable(job)) {
                 enqueue(job, owner); // au bout de la file
             } else {
                 job.queuedOn = null;
+                wakeWaiting(owner);
             }
+        }
+    }
+
+    /** Donne à un essai sa place en mémoire, au besoin celle d'un essai suspendu. @return faux s'il n'y en a pas */
+    private boolean load(Job job) {
+        if (loaded.contains(job)) {
+            return true;
+        }
+        if (loaded.size() >= MAX_LOADED) {
+            Job idle = suspended();
+            if (idle == null) {
+                return false;
+            }
+            if (idle.trial != null) {
+                idle.trial.release();
+            }
+            loaded.remove(idle);
+        }
+        loaded.add(job);
+        return true;
+    }
+
+    /** @return un essai en mémoire qui n'avance plus, ou {@code null} */
+    @Nullable
+    private Job suspended() {
+        for (Job job : loaded) {
+            if (!runnable(job)) {
+                return job;
+            }
+        }
+        return null;
+    }
+
+    /** Remet dans la file le premier essai en attente, s'il y a une place pour lui. */
+    private void wakeWaiting(ExecutorService owner) {
+        if (!waiting.isEmpty() && (loaded.size() < MAX_LOADED || suspended() != null)) {
+            enqueue(waiting.poll(), owner);
         }
     }
 

@@ -39,6 +39,8 @@ public final class BlobStore {
     public static final int MAX_BLOB_BYTES = 1 << 20;
     /** 8 Mio par joueur. */
     private static final long MAX_OWNER_BYTES = 8L << 20;
+    /** Fichiers par joueur : un fichier de quelques octets occupe quand même un bloc du disque. */
+    static final int MAX_OWNER_FILES = 512;
     /** 256 Mio pour tout le monde. */
     private static final long MAX_TOTAL_BYTES = 256L << 20;
     /** La date d'un fichier lu n'est réécrite qu'au bout d'une heure, pour épargner le disque. */
@@ -152,7 +154,10 @@ public final class BlobStore {
         return Optional.of(ref);
     }
 
-    /** Les fichiers à effacer, du moins récemment utilisé au plus récent, pour que {@code bytes} tiennent. */
+    /**
+     * Les fichiers à effacer, du moins récemment utilisé au plus récent, pour qu'un fichier de plus, de
+     * {@code bytes} octets, tienne dans les deux quotas.
+     */
     private List<String> victims(Map<String, Entry> owned, int bytes) {
         long used = owned.values().stream().mapToLong(entry -> entry.size).sum();
         List<String> victims = new ArrayList<>();
@@ -161,7 +166,7 @@ public final class BlobStore {
                         .thenComparing(Map.Entry::getKey))
                 .toList();
         for (Map.Entry<String, Entry> file : oldestFirst) {
-            if (used + bytes <= maxOwnerBytes) {
+            if (used + bytes <= maxOwnerBytes && owned.size() - victims.size() < MAX_OWNER_FILES) {
                 break;
             }
             victims.add(file.getKey());
