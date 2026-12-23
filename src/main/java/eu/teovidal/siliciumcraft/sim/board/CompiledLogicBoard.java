@@ -34,9 +34,10 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports) impleme
 
     @Override
     public LogicBoard resume(Pinout pinout, BoardState state) {
-        return switch (state) {
-            case BoardState.Logic logic -> new LogicBoard(this, pinout, logic.simulator());
-        };
+        if (state instanceof BoardState.Logic logic) {
+            return new LogicBoard(this, pinout, logic.simulator());
+        }
+        throw new IllegalArgumentException("Ce n'est pas l'état d'une carte logique");
     }
 
     /**

@@ -1,38 +1,47 @@
 package eu.teovidal.siliciumcraft.block;
 
+import java.util.List;
 import java.util.Optional;
 
 import javax.annotation.Nullable;
+
+import com.mojang.serialization.Codec;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
 import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.design.BoardCodecs;
+import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.design.BoardStateTag;
 import eu.teovidal.siliciumcraft.design.LogicCodecs;
+import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.sim.board.AnalogBoard;
 import eu.teovidal.siliciumcraft.sim.board.Board;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.board.BoardFace;
-import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.board.BoardState;
 import eu.teovidal.siliciumcraft.sim.board.BoardStep;
 import eu.teovidal.siliciumcraft.sim.board.CompiledBoard;
-import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.board.Regulator;
-import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedStoneWireBlock;
@@ -51,9 +60,10 @@ import net.minecraft.world.level.block.state.BlockState;
 public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     private static final String LOGIC_KEY = "logic";
+    private static final String SCHEMATIC_KEY = "schematic";
     private static final String PINOUT_KEY = "pinout";
+    private static final List<String> DESIGN_KEYS = List.of(LOGIC_KEY, SCHEMATIC_KEY, PINOUT_KEY);
     private static final String STATE_KEY = "state";
-    private static final String FINGERPRINT_KEY = "sha256";
     private static final String REDSTONE_KEY = "redstone_out";
     private static final String LOAD_KEY = "load_ohm";
     private static final String SLOWDOWN_KEY = "slowdown";
@@ -64,6 +74,11 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     private static final double LOAD_TOLERANCE = 0.1;
     /** Alimentation minimale pour que le voyant s'allume, en volts. */
     private static final double LIT_V = 4.5;
+    /**
+     * Au chargement, la source peut être dans un chunk qui arrive plus tard. Une carte qui
+     * fonctionnait attend donc le courant pendant 5 s avant de se croire coupée.
+     */
+    private static final int WAKE_UP_TICKS = 100;
 
     @Nullable
     private BoardDesign design;
@@ -77,18 +92,31 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     /** État lu dans la sauvegarde, gardé jusqu'à ce que la carte soit compilée. */
     @Nullable
     private CompoundTag savedState;
+    /** Plan que cette version du mod ne sait pas lire : réécrit tel quel, jamais effacé. */
+    @Nullable
+    private CompoundTag unreadableDesign;
+    /**
+     * État d'une carte analogique avant le calcul en cours. Celui-ci se fait sur un autre fil : une
+     * sauvegarde pendant ce temps écrit cet état, qui correspond au plan.
+     */
+    @Nullable
+    private BoardState snapshot;
 
     private long slowdown = 1;
     /** Sorties redstone par face ; sauvegardées pour que rien ne clignote au chargement. */
     private final int[] redstoneOut = new int[BoardFace.values().length];
     private boolean redstoneChanged = true;
+    /** Le bloc a tourné : tous ses voisins sont à prévenir. */
+    private boolean turned;
     /** Faux avant le premier calcul du réseau : 0 V voudrait dire « inconnu », pas « éteint ». */
     private boolean supplyKnown;
+    private int wakeUpTicks;
     private double loadOhm = Regulator.inputOhm(0.0, 0.0);
 
-    /** Durées de la seconde en cours, pour afficher la vitesse. */
+    /** Durées de la période en cours, pour afficher la vitesse. */
     private long simulatedPs;
     private long requestedPs;
+    private long powerPeriod;
     private double speed = 1.0;
     private double powerW;
 
@@ -114,6 +142,15 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         }
     }
 
+    /** Une carte tournée (clé d'un autre mod, {@code /setblock}) garde sa BlockEntity. */
+    @Override
+    @SuppressWarnings("deprecation") // dépréciée pour l'appel, pas pour la redéfinition
+    public void setBlockState(BlockState newState) {
+        turned |= getBlockState().getValue(PcbBlock.FACING) != newState.getValue(PcbBlock.FACING);
+        redstoneChanged |= turned;
+        super.setBlockState(newState);
+    }
+
     // ---- Un tick, dans l'ordre : prepare, readInputs, simulation, publish --------------
 
     /** @return la carte, si elle doit avancer pendant ce tick */
@@ -121,10 +158,16 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         if (design == null || defect != null || !supplyKnown || !isSimulated()) {
             return Optional.empty();
         }
+        if (wakeUpTicks > 0) {
+            wakeUpTicks = voltageV() > 0.0 ? 0 : wakeUpTicks - 1;
+            if (wakeUpTicks > 0) {
+                return Optional.empty();
+            }
+        }
         if (board == null) {
             BoardCompiler.request(design, fingerprint).ifPresent(outcome -> {
                 switch (outcome) {
-                    case BoardCompiler.Ready ready -> board = start(ready.board());
+                    case BoardCompiler.Ready ready -> start(ready.board());
                     case BoardCompiler.Refused refused -> defect = refused.issue();
                 }
             });
@@ -132,22 +175,29 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         return Optional.ofNullable(board);
     }
 
-    private Board start(CompiledBoard compiled) {
-        Board started = compiled.start(design.pinout());
-        if (savedState != null) {
-            try {
-                started = compiled.resume(design.pinout(), BoardStateTag.read(savedState));
-            } catch (IllegalArgumentException damaged) {
-                SiliciumCraft.LOGGER.warn("État de la carte en {} illisible, elle redémarre : {}",
-                        worldPosition.toShortString(), damaged.toString());
-            }
-            savedState = null;
+    private void start(CompiledBoard compiled) {
+        try {
+            board = savedState == null ? compiled.start(design.pinout()) : resume(compiled, savedState);
+            board.setSlowdown(slowdown);
+        } catch (IllegalArgumentException bug) { // ne doit jamais arrêter le serveur
+            SiliciumCraft.LOGGER.error("La carte en {} ne démarre pas", worldPosition.toShortString(), bug);
+            defect = new ErcIssue(ErcIssue.Code.BAD_CIRCUIT, new GridPoint(0, 0), "");
         }
-        started.setSlowdown(slowdown);
-        return started;
+        savedState = null;
+    }
+
+    private Board resume(CompiledBoard compiled, CompoundTag state) {
+        try {
+            return compiled.resume(design.pinout(), BoardStateTag.read(state));
+        } catch (IllegalArgumentException damaged) {
+            SiliciumCraft.LOGGER.warn("État de la carte en {} illisible, elle redémarre : {}",
+                    worldPosition.toShortString(), damaged.toString());
+            return compiled.start(design.pinout());
+        }
     }
 
     public void readInputs() {
+        snapshot = board instanceof AnalogBoard ? board.save() : null;
         board.setVcc(Regulator.outputV(voltageV()));
         if (redstoneChanged) {
             redstoneChanged = false;
@@ -168,30 +218,77 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         return Math.max(wire, level.getSignal(neighbor, side));
     }
 
-    /** Transmet au monde le résultat du tick. */
-    public void publish(BoardStep step) {
-        if (isRemoved()) {
-            return; // cassée par l'effet d'une autre carte, pendant ce même tick
-        }
-        simulatedPs += step.simulatedPs();
+    /** Un tick de plus est passé : la carte aurait dû simuler cette durée. */
+    public void countTick() {
         requestedPs += Board.TICK_PS / slowdown;
-        if (step.spent() > 0) {
+    }
+
+    /**
+     * Transmet au monde le résultat d'un calcul.
+     *
+     * @param computed carte qui a fait ce calcul ; ignorée si elle a été remplacée entre-temps
+     */
+    public void publish(Board computed, BoardStep step) {
+        if (isRemoved() || computed != board) {
+            return; // cassée ou remplacée, par exemple par l'effet d'une autre carte
+        }
+        snapshot = null;
+        simulatedPs += step.simulatedPs();
+        if (step.changed()) {
             markChunkUnsaved();
         }
+        List<Part> burnt = board.takeBurnt();
+        if (!burnt.isEmpty()) {
+            removeBurnt(burnt);
+        }
         setLit(Regulator.outputV(voltageV()) >= LIT_V);
-        if (level.getGameTime() % POWER_PERIOD_TICKS == 0) {
+        long period = level.getGameTime() / POWER_PERIOD_TICKS;
+        if (period != powerPeriod) {
+            powerPeriod = period;
             updateLoad();
         }
+        int[] outputs = new int[redstoneOut.length];
         for (BoardFace face : BoardFace.values()) {
-            int signal = board.redstone(face);
-            if (signal != redstoneOut[face.ordinal()]) {
-                redstoneOut[face.ordinal()] = signal;
+            outputs[face.ordinal()] = board.redstone(face);
+        }
+        emit(outputs);
+    }
+
+    /** @return vrai si cette carte n'est plus en état de fonctionner, mais émet encore */
+    public boolean mustShutDown() {
+        if (design != null && defect == null) {
+            return false;
+        }
+        for (int signal : redstoneOut) {
+            if (signal > 0) {
+                return true;
+            }
+        }
+        return turned || getBlockState().getValue(PcbBlock.LIT);
+    }
+
+    public void shutDown() {
+        setLit(false);
+        emit(new int[redstoneOut.length]);
+    }
+
+    /** Change les sorties et prévient les voisins, chacun une seule fois. */
+    private void emit(int[] outputs) {
+        if (turned) {
+            turned = false;
+            System.arraycopy(outputs, 0, redstoneOut, 0, outputs.length);
+            markChunkUnsaved();
+            for (Direction side : Direction.values()) {
+                PcbBlock.notifyRedstone(level, worldPosition, getBlockState(), side);
+            }
+            return;
+        }
+        for (BoardFace face : BoardFace.values()) {
+            if (outputs[face.ordinal()] != redstoneOut[face.ordinal()] && !isRemoved()) {
+                redstoneOut[face.ordinal()] = outputs[face.ordinal()];
                 markChunkUnsaved();
                 PcbBlock.notifyRedstone(level, worldPosition, getBlockState(),
                         PcbBlock.directionOf(getBlockState(), face));
-                if (isRemoved()) {
-                    return;
-                }
             }
         }
     }
@@ -204,9 +301,25 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         }
     }
 
+    /** Un composant grillé part en fumée : il disparaît aussi du plan que porte cette carte. */
+    private void removeBurnt(List<Part> burnt) {
+        design = design.without(burnt);
+        fingerprint = design.fingerprint();
+        markChunkUnsaved();
+        if (level instanceof ServerLevel serverLevel) {
+            double x = worldPosition.getX() + 0.5;
+            double y = worldPosition.getY() + 0.25;
+            double z = worldPosition.getZ() + 0.5;
+            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, x, y, z, 12, 0.2, 0.1, 0.2, 0.01);
+            serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 10, 0.2, 0.1, 0.2, 0.3);
+            serverLevel.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS,
+                    0.6F, 1.4F);
+        }
+    }
+
     private void updateLoad() {
         powerW = board.takePowerW();
-        speed = requestedPs == 0 ? 1.0 : (double) simulatedPs / requestedPs;
+        speed = requestedPs == 0 ? 1.0 : Math.min(1.0, (double) simulatedPs / requestedPs);
         simulatedPs = 0;
         requestedPs = 0;
         double ohm = Regulator.inputOhm(voltageV(), powerW);
@@ -218,7 +331,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     @Override
     public GridTerminal terminal() {
-        return design == null ? GridTerminal.OPEN : new GridTerminal.Load(loadOhm);
+        return design == null || defect != null ? GridTerminal.OPEN : new GridTerminal.Load(loadOhm);
     }
 
     @Override
@@ -271,13 +384,16 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         markChunkUnsaved();
     }
 
-    private void setDesign(@Nullable BoardDesign newDesign, String newFingerprint) {
+    private void setDesign(@Nullable BoardDesign newDesign) {
         design = newDesign;
-        fingerprint = newFingerprint;
+        fingerprint = newDesign == null ? "" : newDesign.fingerprint();
         board = null;
         defect = null;
         savedState = null;
+        snapshot = null;
+        unreadableDesign = null;
         redstoneChanged = true;
+        wakeUpTicks = 0;
         terminalChanged();
     }
 
@@ -290,28 +406,29 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        LogicDesign logic = input.get(ModDataComponents.LOGIC);
-        BoardDesign placed = logic == null ? null
-                : input.getOrDefault(ModDataComponents.PINOUT, Pinout.EMPTY).complete(BoardPort.of(logic))
-                        .map(pinout -> new BoardDesign.Logic(logic, pinout)).orElse(null);
-        setDesign(placed, placed == null ? "" : placed.fingerprint());
+        setDesign(BoardStacks.assemble(input.get(ModDataComponents.LOGIC),
+                input.get(ModDataComponents.SCHEMATIC), input.get(ModDataComponents.PINOUT)).orElse(null));
     }
 
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        if (design instanceof BoardDesign.Logic logic) {
-            components.set(ModDataComponents.LOGIC, logic.design());
-            components.set(ModDataComponents.PINOUT, logic.pinout());
+        switch (design) {
+            case BoardDesign.Logic logic -> components.set(ModDataComponents.LOGIC, logic.design());
+            case BoardDesign.Analog analog -> components.set(ModDataComponents.SCHEMATIC, analog.design());
+            case null -> {
+                return;
+            }
         }
+        components.set(ModDataComponents.PINOUT, design.pinout());
     }
 
-    /** Ces données sont déjà des components : inutile de les copier en plus sur l'item. */
+    /** Le plan est déjà dans les components, et l'état de marche n'a pas de sens sur un item. */
     @Override
     @SuppressWarnings("deprecation") // dépréciée pour l'appel, pas pour la redéfinition
     public void removeComponentsFromTag(CompoundTag tag) {
-        tag.remove(LOGIC_KEY);
-        tag.remove(PINOUT_KEY);
+        DESIGN_KEYS.forEach(tag::remove);
+        List.of(STATE_KEY, REDSTONE_KEY, LOAD_KEY).forEach(tag::remove);
     }
 
     // ---- Sauvegarde -------------------------------------------------------------------------
@@ -319,13 +436,22 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        if (design instanceof BoardDesign.Logic logic) {
-            RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
-            tag.put(LOGIC_KEY, LogicCodecs.CODEC.encodeStart(ops, logic.design()).getOrThrow());
-            tag.put(PINOUT_KEY, BoardCodecs.PINOUT.encodeStart(ops, logic.pinout()).getOrThrow());
-            tag.putString(FINGERPRINT_KEY, fingerprint);
+        RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        switch (design) {
+            case BoardDesign.Logic logic ->
+                    tag.put(LOGIC_KEY, LogicCodecs.CODEC.encodeStart(ops, logic.design()).getOrThrow());
+            case BoardDesign.Analog analog ->
+                    tag.put(SCHEMATIC_KEY, SchematicCodecs.CODEC.encodeStart(ops, analog.design()).getOrThrow());
+            case null -> { }
         }
-        if (board != null) {
+        if (design != null) {
+            tag.put(PINOUT_KEY, BoardCodecs.PINOUT.encodeStart(ops, design.pinout()).getOrThrow());
+        } else if (unreadableDesign != null) {
+            tag.merge(unreadableDesign);
+        }
+        if (snapshot != null) {
+            tag.put(STATE_KEY, BoardStateTag.write(snapshot));
+        } else if (board != null) {
             tag.put(STATE_KEY, BoardStateTag.write(board.save()));
         } else if (savedState != null) {
             tag.put(STATE_KEY, savedState); // déchargée avant la fin de la compilation
@@ -338,25 +464,33 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        LogicDesign logic = tag.contains(LOGIC_KEY) ? LogicCodecs.CODEC.parse(ops, tag.get(LOGIC_KEY))
-                .resultOrPartial(error -> SiliciumCraft.LOGGER.error("Plan de carte illisible : {}", error))
-                .orElse(null) : null;
-        if (logic == null) {
-            setDesign(null, "");
-        } else {
-            Pinout pinout = BoardCodecs.PINOUT.parse(ops, tag.get(PINOUT_KEY)).result().orElse(Pinout.EMPTY);
-            pinout.complete(BoardPort.of(logic)).ifPresent(complete -> {
-                BoardDesign loaded = new BoardDesign.Logic(logic, complete);
-                String saved = tag.getString(FINGERPRINT_KEY);
-                setDesign(loaded, saved.isEmpty() ? loaded.fingerprint() : saved);
-            });
-        }
+        // L'empreinte est toujours recalculée : lue ici, elle pourrait désigner le plan d'un autre.
+        setDesign(BoardStacks.assemble(read(LogicCodecs.CODEC, ops, tag, LOGIC_KEY),
+                read(SchematicCodecs.CODEC, ops, tag, SCHEMATIC_KEY),
+                read(BoardCodecs.PINOUT, ops, tag, PINOUT_KEY)).orElse(null));
         savedState = tag.contains(STATE_KEY) ? tag.getCompound(STATE_KEY) : null;
+        wakeUpTicks = savedState == null ? 0 : WAKE_UP_TICKS;
+        if (design == null && (tag.contains(LOGIC_KEY) || tag.contains(SCHEMATIC_KEY))) {
+            unreadableDesign = new CompoundTag();
+            DESIGN_KEYS.stream().filter(tag::contains)
+                    .forEach(key -> unreadableDesign.put(key, tag.get(key).copy()));
+        }
         int[] signals = tag.getIntArray(REDSTONE_KEY);
-        System.arraycopy(signals, 0, redstoneOut, 0, Math.min(signals.length, redstoneOut.length));
+        for (int i = 0; i < redstoneOut.length; i++) {
+            redstoneOut[i] = i < signals.length ? Math.clamp(signals[i], 0, Board.MAX_REDSTONE) : 0;
+        }
         double ohm = tag.getDouble(LOAD_KEY);
         loadOhm = ohm > 0.0 && Double.isFinite(ohm) ? ohm : Regulator.inputOhm(0.0, 0.0);
         slowdown = Math.clamp(tag.getLong(SLOWDOWN_KEY), 1, Board.MAX_SLOWDOWN);
         super.loadAdditional(tag, registries); // signale au réseau la nouvelle charge
+    }
+
+    /** @return la valeur lue ; {@code null} si elle est absente ou illisible */
+    @Nullable
+    private <T> T read(Codec<T> codec, RegistryOps<Tag> ops, CompoundTag tag, String key) {
+        return !tag.contains(key) ? null : codec.parse(ops, tag.get(key))
+                .resultOrPartial(error -> SiliciumCraft.LOGGER.error("Carte en {}, « {} » illisible : {}",
+                        worldPosition.toShortString(), key, error))
+                .orElse(null);
     }
 }

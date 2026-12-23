@@ -17,7 +17,6 @@ import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
-import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
@@ -67,7 +66,7 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
     private static final String SOLDERED_KEY = "soldered";
 
     /** Ce qu'on tire du plan posé ; recalculé seulement quand ses données changent. */
-    private record Plan(LogicDesign logic, @Nullable Pinout pinout, Optional<BoardDesign> design,
+    private record Plan(Object drawing, @Nullable Pinout pinout, Optional<BoardDesign> design,
                         String fingerprint, @Nullable Bom bom, @Nullable ErcIssue.Code bomRefusal) {
     }
 
@@ -394,13 +393,14 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
             return null;
         }
         ItemStack stack = stack(MachineKind.SECOND_SLOT);
-        LogicDesign logic = stack.get(ModDataComponents.LOGIC);
-        if (logic == null) {
+        Object logic = stack.get(ModDataComponents.LOGIC);
+        Object drawing = logic != null ? logic : stack.get(ModDataComponents.SCHEMATIC);
+        if (drawing == null) {
             return null;
         }
         Pinout pinout = stack.get(ModDataComponents.PINOUT);
         // Comparaison de références : les data components sont immuables.
-        if (plan == null || plan.logic() != logic || plan.pinout() != pinout) {
+        if (plan == null || plan.drawing() != drawing || plan.pinout() != pinout) {
             Optional<BoardDesign> design = BoardStacks.read(stack);
             Bom bom = null;
             ErcIssue.Code bomRefusal = null;
@@ -411,7 +411,7 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
                     bomRefusal = refused.issue().code();
                 }
             }
-            plan = new Plan(logic, pinout, design, design.map(BoardDesign::fingerprint).orElse(""),
+            plan = new Plan(drawing, pinout, design, design.map(BoardDesign::fingerprint).orElse(""),
                     bom, bomRefusal);
         }
         return plan;

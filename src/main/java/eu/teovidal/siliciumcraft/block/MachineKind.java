@@ -95,9 +95,14 @@ public enum MachineKind implements StringRepresentable {
         boolean board = slot == BOARD_SLOT;
         return switch (this) {
             case LAMINATING_PRESS -> board ? stack.is(ModItems.LAMINATE.get()) : stack.is(Tags.Items.INGOTS_COPPER);
-            case ETCHING_STATION -> stack.is(board ? ModItems.COPPER_CLAD.get() : ModItems.LOGIC_PLAN.get());
+            case ETCHING_STATION -> board ? stack.is(ModItems.COPPER_CLAD.get()) : isPlan(stack);
             case CNC_DRILL -> stack.is(ModItems.ETCHED_BOARD.get());
-            case SOLDERING_STATION -> stack.is(board ? ModItems.DRILLED_BOARD.get() : ModItems.LOGIC_PLAN.get());
+            case SOLDERING_STATION -> board ? stack.is(ModItems.DRILLED_BOARD.get()) : isPlan(stack);
         };
+    }
+
+    /** Une carte peut être logique ou analogique. */
+    private static boolean isPlan(ItemStack stack) {
+        return stack.is(ModItems.LOGIC_PLAN.get()) || stack.is(ModItems.SCHEMATIC_PLAN.get());
     }
 }

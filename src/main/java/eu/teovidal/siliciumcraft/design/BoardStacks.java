@@ -2,11 +2,14 @@ package eu.teovidal.siliciumcraft.design;
 
 import java.util.Optional;
 
+import javax.annotation.Nullable;
+
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import net.minecraft.world.item.ItemStack;
 
 /** Lit et écrit ce qui définit une carte sur un item : un plan ou une carte fabriquée. */
@@ -23,17 +26,34 @@ public final class BoardStacks {
      * @return vide si l'item ne porte pas de plan, ou si ses ports ne tiennent pas sur une carte
      */
     public static Optional<BoardDesign> read(ItemStack stack) {
-        LogicDesign logic = stack.get(ModDataComponents.LOGIC);
-        if (logic == null) {
-            return Optional.empty();
+        return assemble(stack.get(ModDataComponents.LOGIC), stack.get(ModDataComponents.SCHEMATIC),
+                stack.get(ModDataComponents.PINOUT));
+    }
+
+    /**
+     * Réunit les trois morceaux qui définissent une carte. Un seul des deux plans est attendu ; le
+     * plan logique l'emporte.
+     *
+     * @return vide sans plan, ou si ses ports ne tiennent pas sur une carte
+     */
+    public static Optional<BoardDesign> assemble(@Nullable LogicDesign logic,
+                                                 @Nullable SchematicDesign schematic,
+                                                 @Nullable Pinout chosen) {
+        Pinout pinout = chosen == null ? Pinout.EMPTY : chosen;
+        if (logic != null) {
+            return pinout.complete(BoardPort.of(logic)).map(full -> new BoardDesign.Logic(logic, full));
         }
-        return stack.getOrDefault(ModDataComponents.PINOUT, Pinout.EMPTY).complete(BoardPort.of(logic))
-                .map(pinout -> new BoardDesign.Logic(logic, pinout));
+        if (schematic != null) {
+            return pinout.complete(BoardPort.of(schematic))
+                    .map(full -> new BoardDesign.Analog(schematic, full));
+        }
+        return Optional.empty();
     }
 
     public static void write(ItemStack stack, BoardDesign design) {
         switch (design) {
             case BoardDesign.Logic logic -> stack.set(ModDataComponents.LOGIC, logic.design());
+            case BoardDesign.Analog analog -> stack.set(ModDataComponents.SCHEMATIC, analog.design());
         }
         stack.set(ModDataComponents.PINOUT, design.pinout());
     }

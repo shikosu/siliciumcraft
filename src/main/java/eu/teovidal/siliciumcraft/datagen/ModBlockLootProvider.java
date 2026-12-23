@@ -33,6 +33,7 @@ class ModBlockLootProvider extends BlockLootSubProvider {
                 LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).add(LootItem.lootTableItem(block)
                         .apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
                                 .include(ModDataComponents.LOGIC.get())
+                                .include(ModDataComponents.SCHEMATIC.get())
                                 .include(ModDataComponents.PINOUT.get()))))));
     }
 

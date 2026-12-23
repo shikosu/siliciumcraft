@@ -73,6 +73,7 @@ public class SiliciumCraft {
         NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onServerStopping);
         NeoForge.EVENT_BUS.addListener(BoardCompiler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(BoardManager::onServerStopping);
     }
 
     /** Initialisation commune, déclenchée une fois que tous les registres sont remplis. */

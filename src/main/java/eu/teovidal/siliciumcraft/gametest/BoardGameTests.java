@@ -7,6 +7,7 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.PcbBlock;
 import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import net.minecraft.core.BlockPos;
@@ -155,5 +156,99 @@ public final class BoardGameTests {
             helper.assertBlockPresent(ModItems.PCB.get().getBlock(), LEFT);
             helper.succeed();
         });
+    }
+
+    /** La redstone sert de convertisseur 4 bits, à l'entrée comme à la sortie. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
+    public static void analogBoardScalesRedstone(GameTestHelper helper) {
+        PcbBlockEntity pcb = BoardTestKit.place(helper, BOARD, Direction.EAST, BoardTestKit.divider());
+        BoardTestKit.power(helper, BOARD);
+        helper.setBlock(LEFT, Blocks.REDSTONE_BLOCK);
+        helper.startSequence()
+                // 15 → 5 V ; 50 Ω de source, puis 2 kΩ sur 3,05 kΩ : 3,28 V, soit 9,8.
+                .thenWaitUntil(() -> helper.assertValueEqual(signalToTheRight(helper), 10, "sortie"))
+                .thenExecute(() -> {
+                    helper.assertTrue(pcb.board().isPresent() && pcb.defect().isEmpty(), "carte arrêtée");
+                    helper.setBlock(LEFT, Blocks.AIR);
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(signalToTheRight(helper), 0, "sortie"))
+                .thenSucceed();
+    }
+
+    /** Un composant surchargé grille : il quitte le plan de la carte, qui continue sans lui. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400)
+    public static void overloadedPartBurnsOffTheBoard(GameTestHelper helper) {
+        PcbBlockEntity pcb = BoardTestKit.place(helper, BOARD, Direction.EAST, BoardTestKit.overloaded());
+        BoardTestKit.power(helper, BOARD);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(
+                        pcb.design().orElseThrow().bom().counts().get("resistor"), 1, "résistances"))
+                .thenWaitUntil(() -> helper.assertValueEqual(signalToTheRight(helper), 15, "sortie"))
+                .thenExecute(() -> {
+                    List<ItemStack> drops = Block.getDrops(pcb.getBlockState(), helper.getLevel(),
+                            helper.absolutePos(BOARD), pcb);
+                    helper.assertTrue(BoardStacks.read(drops.getFirst()).equals(pcb.design()),
+                            "l'item n'est pas abîmé comme la carte");
+                })
+                .thenSucceed();
+    }
+
+    /** Données d'un autre mod, d'une commande ou d'une vieille version : ni plantage, ni perte. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
+    public static void damagedDataNeverStopsTheServer(GameTestHelper helper) {
+        PcbBlockEntity pcb = BoardTestKit.place(helper, BOARD, Direction.EAST, BoardTestKit.inverter());
+        BoardTestKit.power(helper, BOARD);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(signalToTheRight(helper), 15, "sortie"))
+                .thenExecute(() -> {
+                    CompoundTag saved = pcb.saveWithoutMetadata(helper.getLevel().registryAccess());
+                    // Plan d'une autre carte, avec l'état et l'empreinte de celle-ci.
+                    CompoundTag other = BoardTestKit.place(helper, FRONT, Direction.EAST,
+                            BoardTestKit.flipFlop()).saveWithoutMetadata(helper.getLevel().registryAccess());
+                    other.put("state", saved.get("state").copy());
+                    other.putString("sha256", BoardTestKit.inverter().fingerprint());
+                    GridTestKit.load(helper, pcb, other);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pcb.board().isPresent(), "ne redémarre pas"))
+                .thenExecute(() -> {
+                    helper.assertTrue(pcb.design().equals(Optional.of(BoardTestKit.flipFlop())), "autre plan");
+                    CompoundTag unreadable = pcb.saveWithoutMetadata(helper.getLevel().registryAccess());
+                    unreadable.putString("logic", "format d'une version future");
+                    unreadable.putIntArray("redstone_out", new int[] {15, 15, 15, 15, 15});
+                    GridTestKit.load(helper, pcb, unreadable);
+                })
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(signalToTheRight(helper), 0, "sortie d'une carte sans plan");
+                    helper.assertTrue(!helper.getBlockState(BOARD).getValue(PcbBlock.LIT), "voyant allumé");
+                    helper.assertValueEqual(pcb.saveWithoutMetadata(helper.getLevel().registryAccess())
+                            .getString("logic"), "format d'une version future", "plan illisible conservé");
+                })
+                .thenSucceed();
+    }
+
+    /** Une carte tournée sur place relit ses entrées et déplace ses sorties. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
+    public static void turnedBoardMovesItsPins(GameTestHelper helper) {
+        BoardTestKit.place(helper, BOARD, Direction.EAST, BoardTestKit.inverter());
+        BoardTestKit.power(helper, BOARD);
+        helper.setBlock(LEFT, Blocks.REDSTONE_BLOCK); // A = 1 tant qu'elle regarde l'est
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(helper.getBlockState(BOARD).getValue(PcbBlock.LIT),
+                        "pas alimentée"))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(signalToTheRight(helper), 0, "sortie avec A = 1");
+                    helper.setBlock(BOARD, helper.getBlockState(BOARD).setValue(PcbBlock.FACING, Direction.WEST));
+                    // Prise à l'est, désormais : on y amène le câble par le dessus.
+                    for (BlockPos pos : List.of(BOARD.west().above(), BOARD.above(), FRONT.above(), FRONT)) {
+                        helper.setBlock(pos, ModBlocks.COPPER_CABLE.get());
+                    }
+                })
+                // A est maintenant au nord, sans signal : Y = 1, au sud.
+                .thenWaitUntil(() -> helper.assertValueEqual(helper.getLevel().getSignal(
+                        helper.absolutePos(BOARD), Direction.NORTH), 15, "sortie côté sud"))
+                .thenExecute(() -> helper.assertValueEqual(signalToTheRight(helper), 0, "ancienne sortie"))
+                .thenSucceed();
     }
 }

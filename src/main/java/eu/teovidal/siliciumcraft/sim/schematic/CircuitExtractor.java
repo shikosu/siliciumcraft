@@ -43,8 +43,19 @@ public final class CircuitExtractor {
     /** Durée d'un front du signal carré d'une entrée, en fraction de sa période (sans unité). */
     private static final double CLOCK_EDGE_REL = 1.0e-3;
 
+    /**
+     * Charge de départ maximale d'un condensateur, en volts. Un montage à deux moitiés identiques (un
+     * multivibrateur, une bascule) resterait sinon en équilibre pour toujours : dans la réalité, ses
+     * composants ne sont jamais parfaitement égaux.
+     */
+    private static final double START_NOISE_V = 1.0e-3;
+    /** Suite de fractions bien réparties et toutes différentes : i × nombre d'or, modulo 1. */
+    private static final double GOLDEN_RATIO = 0.6180339887498949;
+
     private final LogicFamily family;
     private final boolean bench;
+    /** Le banc, lui, calcule un circuit exact. */
+    private boolean startNoise;
     private final Map<Part, ComponentKind> kindOf = new LinkedHashMap<>();
     private final NetMap nets;
     private final Circuit circuit = new Circuit();
@@ -78,6 +89,7 @@ public final class CircuitExtractor {
      */
     public static ExtractedCircuit forPreview(SchematicDesign design) {
         CircuitExtractor extractor = new CircuitExtractor(design, false);
+        extractor.startNoise = true;
         extractor.addParts();
         extractor.addPortSources();
         extractor.addInputCapacitances();
@@ -92,6 +104,16 @@ public final class CircuitExtractor {
      */
     public static GateUnderTest forBench(SchematicDesign design) {
         return new CircuitExtractor(design, true).toGate();
+    }
+
+    /**
+     * Circuit d'une carte posée dans le monde. Les générateurs de l'éditeur n'existent pas, et les
+     * ampèremètres sont de simples fils, comme au banc.
+     *
+     * @throws ErcException si la masse manque, si VCC y est relié, ou si le circuit est trop grand
+     */
+    public static BoardCircuit forBoard(SchematicDesign design) {
+        return new CircuitExtractor(design, true).toBoard();
     }
 
     // ---- Équipotentielles ----------------------------------------------------
@@ -148,7 +170,13 @@ public final class CircuitExtractor {
     }
 
     private void add(Component component, Part origin, Ratings limits) {
-        circuit.add(component);
+        if (startNoise && component instanceof Capacitor capacitor) {
+            double fraction = (origins.size() + 1) * GOLDEN_RATIO % 1.0;
+            circuit.add(new Capacitor(capacitor.a(), capacitor.b(), capacitor.farads(),
+                    START_NOISE_V * fraction));
+        } else {
+            circuit.add(component);
+        }
         origins.add(origin);
         ratings.add(limits);
     }
@@ -232,5 +260,38 @@ public final class CircuitExtractor {
         int inputCount = inputs.size();
         return new GateUnderTest(circuit, nodes.subList(0, inputCount), nodes.get(inputCount),
                 nodes.get(inputCount + 1), ratings);
+    }
+
+    // ---- Carte -------------------------------------------------------------------
+
+    private BoardCircuit toBoard() {
+        startNoise = true;
+        addParts();
+        addInputCapacitances();
+        if (!nodeOfNet.containsValue(Node.GROUND)) {
+            throw new ErcException(new ErcIssue(Code.NO_GROUND, new GridPoint(0, 0), ""));
+        }
+        Map<String, Node> inputs = new TreeMap<>();
+        Map<String, Node> outputs = new TreeMap<>();
+        Node[] supply = {null};
+        kindOf.forEach((part, kind) -> {
+            switch (kind.role()) {
+                case INPUT -> inputs.put(part.ref(), nodeOf(part, kind.pins().getFirst()));
+                case OUTPUT -> outputs.put(part.ref(), nodeOf(part, kind.pins().getFirst()));
+                case SUPPLY -> {
+                    supply[0] = nodeOf(part, kind.pins().getFirst());
+                    if (supply[0].isGround()) {
+                        throw new ErcException(new ErcIssue(Code.SHORTED_PORTS,
+                                new GridPoint(part.x(), part.y()), "VCC"));
+                    }
+                }
+                default -> { }
+            }
+        });
+        if (circuit.nodeCount() > SchematicLimits.MAX_BOARD_NODES) {
+            throw new ErcException(new ErcIssue(Code.TOO_LARGE, new GridPoint(0, 0),
+                    circuit.nodeCount() + " > " + SchematicLimits.MAX_BOARD_NODES));
+        }
+        return BoardCircuit.of(circuit, origins, ratings, supply[0], inputs, outputs);
     }
 }

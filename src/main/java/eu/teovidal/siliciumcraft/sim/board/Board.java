@@ -1,11 +1,15 @@
 package eu.teovidal.siliciumcraft.sim.board;
 
+import java.util.List;
+
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
+
 /**
  * Carte électronique en service dans le monde. À chaque tick, le jeu lui donne ses entrées, la fait
  * avancer, puis lit ses sorties. Les sorties d'un tick ne sont donc vues par une autre carte qu'au
  * tick suivant.
  */
-public sealed interface Board permits LogicBoard {
+public sealed interface Board permits LogicBoard, AnalogBoard {
 
     /** Durée d'un tick du jeu, en secondes puis en picosecondes. */
     double TICK_S = 0.05;
@@ -38,7 +42,8 @@ public sealed interface Board permits LogicBoard {
     /**
      * Fait avancer la carte d'un tick.
      *
-     * @param budget travail maximal, en événements (au moins 1)
+     * @param budget travail maximal, au moins 1 : en événements pour une carte logique, en microsecondes
+     *               de calcul pour une carte analogique
      */
     BoardStep tick(int budget);
 
@@ -47,6 +52,14 @@ public sealed interface Board permits LogicBoard {
      *         le temps <b>simulé</b> : une carte au ralenti consomme comme à pleine vitesse.
      */
     double takePowerW();
+
+    /**
+     * @return les composants détruits depuis l'appel précédent. La carte fonctionne déjà sans eux ; à
+     *         l'appelant de les retirer aussi du plan ({@link BoardDesign#without}).
+     */
+    default List<Part> takeBurnt() {
+        return List.of();
+    }
 
     /** @return de quoi reprendre exactement ici, à sauvegarder avec le monde */
     BoardState save();

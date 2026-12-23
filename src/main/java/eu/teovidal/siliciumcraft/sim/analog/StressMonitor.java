@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
@@ -44,7 +45,7 @@ public final class StressMonitor {
      */
     public StressMonitor(List<Ratings> ratings, double firstWindowS) {
         this.windowLengthS = firstWindowS;
-        this.ratings = List.copyOf(ratings);
+        this.ratings = new ArrayList<>(ratings);
         int count = ratings.size();
         this.heat = new double[count];
         this.peak = new Stress[count];
@@ -115,6 +116,14 @@ public final class StressMonitor {
         if (destroyed < 0 || heat[i] > heat[destroyed]) {
             destroyed = i;
         }
+    }
+
+    /** Retire un composant détruit : les autres continuent d'être suivis. */
+    public void disconnect(int index) {
+        ratings.set(index, Ratings.NONE);
+        heat[index] = 0.0;
+        persistent[index] = 0.0;
+        destroyed = -1;
     }
 
     /** @return l'échauffement x : 1 à la limite permanente, 2 à la destruction (sans unité) */

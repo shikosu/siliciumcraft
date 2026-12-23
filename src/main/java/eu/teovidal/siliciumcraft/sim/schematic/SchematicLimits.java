@@ -27,6 +27,9 @@ public final class SchematicLimits {
     /** Nœuds électriques d'un circuit passé au banc d'invention, qui tourne sur le serveur. */
     public static final int MAX_BENCH_NODES = 64;
 
+    /** Nœuds électriques d'une carte analogique posée : son coût croît comme n³. */
+    public static final int MAX_BOARD_NODES = 64;
+
     private SchematicLimits() {
     }
 }

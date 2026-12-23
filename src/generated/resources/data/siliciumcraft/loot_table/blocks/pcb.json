@@ -16,6 +16,7 @@
               "function": "minecraft:copy_components",
               "include": [
                 "siliciumcraft:logic",
+                "siliciumcraft:schematic",
                 "siliciumcraft:pinout"
               ],
               "source": "block_entity"

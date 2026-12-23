@@ -5,7 +5,7 @@ import java.util.List;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 
 /** Plan vérifié et prêt à fonctionner. Immuable : des cartes identiques le partagent. */
-public sealed interface CompiledBoard permits CompiledLogicBoard {
+public sealed interface CompiledBoard permits CompiledLogicBoard, CompiledAnalogBoard {
 
     List<BoardPort> ports();
 
@@ -28,6 +28,7 @@ public sealed interface CompiledBoard permits CompiledLogicBoard {
     static CompiledBoard compile(BoardDesign design) {
         return switch (design) {
             case BoardDesign.Logic logic -> CompiledLogicBoard.compile(logic.design());
+            case BoardDesign.Analog analog -> CompiledAnalogBoard.compile(analog.design());
         };
     }
 }

@@ -5,6 +5,8 @@ import java.util.List;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 
 /** Tout ce qui définit une carte : un plan et son brochage. */
 public sealed interface BoardDesign {
@@ -21,6 +23,11 @@ public sealed interface BoardDesign {
      * @throws ErcException si une porte du plan date d'avant les nomenclatures
      */
     Bom bom();
+
+    /** @return ce plan, sans ces composants */
+    default BoardDesign without(List<Part> burnt) {
+        return this;
+    }
 
     /** @return l'empreinte du plan et du brochage ; assez longue à calculer, à conserver */
     String fingerprint();
@@ -46,6 +53,37 @@ public sealed interface BoardDesign {
         @Override
         public String fingerprint() {
             return Fingerprint.of(design, pinout);
+        }
+    }
+
+    /** Carte analogique. */
+    record Analog(SchematicDesign design, Pinout pinout) implements BoardDesign {
+
+        @Override
+        public String name() {
+            return design.name();
+        }
+
+        @Override
+        public List<BoardPort> ports() {
+            return BoardPort.of(design);
+        }
+
+        @Override
+        public Bom bom() {
+            return Bom.of(design);
+        }
+
+        @Override
+        public String fingerprint() {
+            return Fingerprint.of(design, pinout);
+        }
+
+        /** Un composant grillé n'est plus sur la carte. Les broches, elles, ne grillent pas. */
+        @Override
+        public Analog without(List<Part> burnt) {
+            return new Analog(design.withParts(design.parts().stream()
+                    .filter(part -> !burnt.contains(part)).toList()), pinout);
         }
     }
 }

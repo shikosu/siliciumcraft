@@ -159,8 +159,7 @@ public final class LogicBoard implements Board {
     @Override
     public BoardStep tick(int budget) {
         if (vccV < OFF_V) {
-            powerOff();
-            return BoardStep.IDLE;
+            return powerOff();
         }
         offTicks = 0;
         if (simulator.timePs() >= REBASE_PS) {
@@ -181,7 +180,8 @@ public final class LogicBoard implements Board {
         long simulatedPs = result.timePs() - startPs;
         measuredPs += simulatedPs;
         publish();
-        return new BoardStep(simulatedPs, result.processedEvents(), result.late());
+        return new BoardStep(simulatedPs, result.processedEvents(), result.late(),
+                result.processedEvents() > 0);
     }
 
     /** Un conducteur que personne ne pilote au rang 0 lit la redstone, qui vaut au moins 0. */
@@ -192,13 +192,15 @@ public final class LogicBoard implements Board {
                 ? Signal.of(redstoneIn[face] >= REDSTONE_THRESHOLD) : level;
     }
 
-    private void powerOff() {
+    private BoardStep powerOff() {
         Arrays.fill(driven, BusWord.NONE);
         if (offTicks < HOLD_TICKS && ++offTicks == HOLD_TICKS) {
             simulator = new EventSimulator(netlist);
             inputPins.forEach(pin -> pin.applied = null);
             measuredPs = 0;
+            return BoardStep.ERASED;
         }
+        return BoardStep.IDLE;
     }
 
     private void publish() {

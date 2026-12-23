@@ -7,6 +7,9 @@ import eu.teovidal.siliciumcraft.sim.board.BoardState;
 import eu.teovidal.siliciumcraft.sim.logic.Signal;
 import eu.teovidal.siliciumcraft.sim.logic.SimulatorState;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 
 /**
  * État d'une carte dans la sauvegarde. Une suite de signaux est écrite comme un texte (« 01X0Z ») :
@@ -14,6 +17,8 @@ import net.minecraft.nbt.CompoundTag;
  */
 public final class BoardStateTag {
 
+    /** Tensions des condensateurs et courants des bobines d'une carte analogique. */
+    private static final String ANALOG = "analog";
     private static final String SOURCES = "sources";
     private static final String TARGETS = "targets";
     private static final String CLOCKS = "clocks";
@@ -28,7 +33,24 @@ public final class BoardStateTag {
     public static CompoundTag write(BoardState state) {
         return switch (state) {
             case BoardState.Logic logic -> writeSimulator(logic.simulator());
+            case BoardState.Analog analog -> writeValues(analog.values());
         };
+    }
+
+    private static CompoundTag writeValues(List<Double> values) {
+        CompoundTag tag = new CompoundTag();
+        ListTag list = new ListTag();
+        values.forEach(value -> list.add(DoubleTag.valueOf(value)));
+        tag.put(ANALOG, list);
+        return tag;
+    }
+
+    private static BoardState readValues(ListTag list) {
+        List<Double> values = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            values.add(list.getDouble(i));
+        }
+        return new BoardState.Analog(values);
     }
 
     private static CompoundTag writeSimulator(SimulatorState state) {
@@ -45,6 +67,9 @@ public final class BoardStateTag {
 
     /** @throws IllegalArgumentException si l'état est abîmé */
     public static BoardState read(CompoundTag tag) {
+        if (tag.contains(ANALOG)) {
+            return readValues(tag.getList(ANALOG, Tag.TAG_DOUBLE));
+        }
         long[] delaysPs = tag.getLongArray(DELAYS_PS);
         int[] sources = tag.getIntArray(CHANGED);
         List<Signal> values = signals(tag.getString(VALUES));

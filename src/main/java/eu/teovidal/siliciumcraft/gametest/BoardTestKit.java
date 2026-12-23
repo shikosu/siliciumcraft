@@ -19,6 +19,8 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
 import net.minecraft.core.BlockPos;
@@ -56,6 +58,34 @@ final class BoardTestKit {
                 part(new LogicElement.Output(1), 20, 0, "Q")),
                 List.of(new WireSegment(0, -1, 7, -1), new WireSegment(0, 1, 7, 1),
                         new WireSegment(13, 0, 20, 0))), FLIP_FLOP);
+    }
+
+    /** 1 Ω entre VCC et la masse : 25 W pour une résistance de 1/4 W. Et Y relié à VCC par 1 kΩ. */
+    static BoardDesign overloaded() {
+        SchematicDesign design = new SchematicDesign("CHAUFFE", "CMOS", List.of(
+                component("supply", "VCC", 0, 0), component("resistor", "R1", 2, 0, Map.of("ohms", 1.0)),
+                component("ground", "GND", 4, 0),
+                component("supply", "VCC", 0, 10), component("resistor", "R2", 2, 10),
+                component("output", "Y", 4, 10)), List.of(), List.of());
+        return new BoardDesign.Analog(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
+    }
+
+    /** Y = 2/3 de A : un diviseur 1 kΩ / 2 kΩ. A à gauche, Y à droite. */
+    static BoardDesign divider() {
+        SchematicDesign design = new SchematicDesign("DIVISEUR", "CMOS", List.of(
+                component("input", "A", 0, 0), component("resistor", "R1", 2, 0),
+                component("output", "Y", 4, 0),
+                component("resistor", "R2", 6, 0, Map.of("ohms", 2.0e3)),
+                component("ground", "GND", 8, 0)), List.of(), List.of());
+        return new BoardDesign.Analog(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
+    }
+
+    private static Part component(String kind, String ref, int x, int y) {
+        return component(kind, ref, x, y, Map.of());
+    }
+
+    private static Part component(String kind, String ref, int x, int y, Map<String, Double> values) {
+        return new Part(kind, x, y, Orientation.R0, ref, values);
     }
 
     private static LogicPart part(LogicElement element, int x, int y, String ref) {
