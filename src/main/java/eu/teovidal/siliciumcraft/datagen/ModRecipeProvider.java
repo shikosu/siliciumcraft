@@ -33,6 +33,7 @@ class ModRecipeProvider extends RecipeProvider {
 
     /** 6 fils de 0,5 mm² donnent 2 câbles de 3 brins, soit 1,5 mm² chacun. */
     private static final int CABLES_PER_CRAFT = 2;
+    private static final int SIGNAL_CABLES_PER_CRAFT = 16;
 
     private static final int RESISTORS_PER_CRAFT = 2;
 
@@ -139,6 +140,20 @@ class ModRecipeProvider extends RecipeProvider {
                 .define('R', Tags.Items.DUSTS_REDSTONE)
                 .unlockedBy("has_copper_cable", has(ModItems.COPPER_CABLE))
                 .save(output);
+
+        // Bus : le nombre de conducteurs se conserve, dans les deux sens.
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.SIGNAL_CABLE, SIGNAL_CABLES_PER_CRAFT)
+                .pattern("PPP")
+                .pattern("WRW")
+                .pattern("PPP")
+                .define('W', ModItems.COPPER_WIRE)
+                .define('R', Tags.Items.DUSTS_REDSTONE)
+                .define('P', Items.PAPER) // isolant
+                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
+        bundle(output, ModItems.SIGNAL_CABLE, 8, ModItems.BUS_CABLE_8);
+        bundle(output, ModItems.BUS_CABLE_8, 2, ModItems.BUS_CABLE_16);
+        bundle(output, ModItems.BUS_CABLE_16, 2, ModItems.BUS_CABLE_32);
 
         // Phase 2 : recettes provisoires, à équilibrer.
         ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, ModItems.SCHEMATIC_PLAN)
@@ -287,5 +302,17 @@ class ModRecipeProvider extends RecipeProvider {
             builder.define('G', gate);
         }
         builder.unlockedBy("has_quartz", has(Tags.Items.GEMS_QUARTZ)).save(output);
+    }
+
+    /** Réunit {@code count} câbles fins en un gros, et l'inverse. */
+    private static void bundle(RecipeOutput output, ItemLike thin, int count, ItemLike thick) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, thick)
+                .requires(thin, count)
+                .unlockedBy("has_thin_cable", has(thin))
+                .save(output);
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, thin, count)
+                .requires(thick)
+                .unlockedBy("has_thick_cable", has(thick))
+                .save(output, getItemName(thin) + "_from_" + getItemName(thick));
     }
 }

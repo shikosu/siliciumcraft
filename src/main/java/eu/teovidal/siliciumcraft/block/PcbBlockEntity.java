@@ -1,7 +1,9 @@
 package eu.teovidal.siliciumcraft.block;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import javax.annotation.Nullable;
 
@@ -10,6 +12,7 @@ import com.mojang.serialization.Codec;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
 import eu.teovidal.siliciumcraft.board.BoardManager;
+import eu.teovidal.siliciumcraft.board.SignalNetworks;
 import eu.teovidal.siliciumcraft.design.BoardCodecs;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.design.BoardStateTag;
@@ -25,6 +28,7 @@ import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.board.BoardFace;
 import eu.teovidal.siliciumcraft.sim.board.BoardState;
 import eu.teovidal.siliciumcraft.sim.board.BoardStep;
+import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.board.CompiledBoard;
 import eu.teovidal.siliciumcraft.sim.board.Regulator;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
@@ -65,6 +69,8 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     private static final List<String> DESIGN_KEYS = List.of(LOGIC_KEY, SCHEMATIC_KEY, PINOUT_KEY);
     private static final String STATE_KEY = "state";
     private static final String REDSTONE_KEY = "redstone_out";
+    /** Trois masques par face, dans l'ordre de {@link BusWord}. */
+    private static final String BUS_KEY = "bus_out";
     private static final String LOAD_KEY = "load_ohm";
     private static final String SLOWDOWN_KEY = "slowdown";
 
@@ -72,6 +78,11 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     private static final int POWER_PERIOD_TICKS = 20;
     /** Écart de résistance en dessous duquel le réseau n'est pas recalculé (sans unité). */
     private static final double LOAD_TOLERANCE = 0.1;
+    /**
+     * Deux sorties opposées sur un conducteur : 5 V à travers leurs deux résistances de 50 Ω, donc
+     * 50 mA, fournis par la carte qui impose le 1. En watts.
+     */
+    private static final double CONFLICT_W = 0.25;
     /** Alimentation minimale pour que le voyant s'allume, en volts. */
     private static final double LIT_V = 4.5;
     /**
@@ -105,6 +116,12 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     private long slowdown = 1;
     /** Sorties redstone par face ; sauvegardées pour que rien ne clignote au chargement. */
     private final int[] redstoneOut = new int[BoardFace.values().length];
+    /** Ce que la carte pilote sur chaque face : seule copie lue par les bus, sauvegardée elle aussi. */
+    private final BusWord[] busOut = new BusWord[BoardFace.values().length];
+    private final int[] redstoneIn = new int[BoardFace.values().length];
+    /** Conducteurs où une sortie de cette carte à 1 rencontre une autre sortie à 0, et l'inverse. */
+    private int conflictsHigh;
+    private int conflictsLow;
     private boolean redstoneChanged = true;
     /** Le bloc a tourné : tous ses voisins sont à prévenir. */
     private boolean turned;
@@ -122,6 +139,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     public PcbBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PCB.get(), pos, state);
+        Arrays.fill(busOut, BusWord.NONE);
     }
 
     // ---- Inscription ------------------------------------------------------------------
@@ -149,6 +167,9 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         turned |= getBlockState().getValue(PcbBlock.FACING) != newState.getValue(PcbBlock.FACING);
         redstoneChanged |= turned;
         super.setBlockState(newState);
+        if (turned && level instanceof ServerLevel serverLevel) {
+            BoardManager.get(serverLevel).turned(this);
+        }
     }
 
     // ---- Un tick, dans l'ordre : prepare, readInputs, simulation, publish --------------
@@ -202,8 +223,19 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         if (redstoneChanged) {
             redstoneChanged = false;
             for (BoardFace face : BoardFace.values()) {
-                board.setRedstone(face, redstoneFrom(PcbBlock.directionOf(getBlockState(), face)));
+                redstoneIn[face.ordinal()] = redstoneFrom(PcbBlock.directionOf(getBlockState(), face));
             }
+        }
+        SignalNetworks signals = BoardManager.get((ServerLevel) level).signals();
+        conflictsHigh = 0;
+        conflictsLow = 0;
+        for (BoardFace face : BoardFace.values()) {
+            Optional<BusWord> bus = signals.read(this, face);
+            BusWord others = bus.orElse(BusWord.NONE);
+            board.setBus(face, others);
+            board.setRedstone(face, bus.isPresent() ? Board.NO_REDSTONE : redstoneIn[face.ordinal()]);
+            conflictsHigh += Integer.bitCount(busOut[face.ordinal()].high() & others.low());
+            conflictsLow += Integer.bitCount(busOut[face.ordinal()].low() & others.high());
         }
     }
 
@@ -250,6 +282,10 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         int[] outputs = new int[redstoneOut.length];
         for (BoardFace face : BoardFace.values()) {
             outputs[face.ordinal()] = board.redstone(face);
+            if (!board.bus(face).equals(busOut[face.ordinal()])) {
+                busOut[face.ordinal()] = board.bus(face);
+                markChunkUnsaved();
+            }
         }
         emit(outputs);
     }
@@ -259,8 +295,8 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         if (design != null && defect == null) {
             return false;
         }
-        for (int signal : redstoneOut) {
-            if (signal > 0) {
+        for (BoardFace face : BoardFace.values()) {
+            if (redstoneOut(face) > 0 || !busOut(face).equals(BusWord.NONE)) {
                 return true;
             }
         }
@@ -269,6 +305,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     public void shutDown() {
         setLit(false);
+        Arrays.fill(busOut, BusWord.NONE);
         emit(new int[redstoneOut.length]);
     }
 
@@ -318,7 +355,11 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     }
 
     private void updateLoad() {
-        powerW = board.takePowerW();
+        powerW = board.takePowerW() + conflictsHigh * CONFLICT_W;
+        if (conflictsHigh + conflictsLow > 0 && level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5,
+                    worldPosition.getY() + 0.25, worldPosition.getZ() + 0.5, 4, 0.3, 0.05, 0.3, 0.0);
+        }
         speed = requestedPs == 0 ? 1.0 : Math.min(1.0, (double) simulatedPs / requestedPs);
         simulatedPs = 0;
         requestedPs = 0;
@@ -344,6 +385,11 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     public Optional<BoardDesign> design() {
         return Optional.ofNullable(design);
+    }
+
+    /** @return ce que la carte pilote sur cette face, à la fin de son dernier calcul */
+    public BusWord busOut(BoardFace face) {
+        return busOut[face.ordinal()];
     }
 
     int redstoneOut(BoardFace face) {
@@ -428,7 +474,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     @SuppressWarnings("deprecation") // dépréciée pour l'appel, pas pour la redéfinition
     public void removeComponentsFromTag(CompoundTag tag) {
         DESIGN_KEYS.forEach(tag::remove);
-        List.of(STATE_KEY, REDSTONE_KEY, LOAD_KEY).forEach(tag::remove);
+        List.of(STATE_KEY, REDSTONE_KEY, BUS_KEY, LOAD_KEY).forEach(tag::remove);
     }
 
     // ---- Sauvegarde -------------------------------------------------------------------------
@@ -457,6 +503,8 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
             tag.put(STATE_KEY, savedState); // déchargée avant la fin de la compilation
         }
         tag.putIntArray(REDSTONE_KEY, redstoneOut);
+        tag.putIntArray(BUS_KEY, Arrays.stream(busOut)
+                .flatMapToInt(word -> IntStream.of(word.low(), word.high(), word.unknown())).toArray());
         tag.putDouble(LOAD_KEY, loadOhm);
         tag.putLong(SLOWDOWN_KEY, slowdown);
     }
@@ -478,6 +526,11 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
         int[] signals = tag.getIntArray(REDSTONE_KEY);
         for (int i = 0; i < redstoneOut.length; i++) {
             redstoneOut[i] = i < signals.length ? Math.clamp(signals[i], 0, Board.MAX_REDSTONE) : 0;
+        }
+        int[] masks = tag.getIntArray(BUS_KEY);
+        for (int i = 0; i < busOut.length; i++) {
+            busOut[i] = 3 * i + 2 < masks.length
+                    ? new BusWord(masks[3 * i], masks[3 * i + 1], masks[3 * i + 2]) : BusWord.NONE;
         }
         double ohm = tag.getDouble(LOAD_KEY);
         loadOhm = ohm > 0.0 && Double.isFinite(ohm) ? ohm : Regulator.inputOhm(0.0, 0.0);

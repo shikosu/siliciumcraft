@@ -1,18 +1,15 @@
 package eu.teovidal.siliciumcraft.energy;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import eu.teovidal.siliciumcraft.ServerConfig;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -36,13 +33,7 @@ public final class GridManager {
     /** Durée d'un tick de jeu, en secondes (20 ticks par seconde). */
     public static final double TICK_S = 0.05;
 
-    /** Blocs de réseau actuellement chargés. */
-    private final Map<BlockPos, GridBlockEntity> members = new HashMap<>();
-    private final Map<BlockPos, GridNetwork> networkAt = new HashMap<>();
-    private final Set<GridNetwork> networks = new LinkedHashSet<>();
-
-    /** Positions où un bloc est apparu, a disparu ou a tourné depuis le dernier tick. */
-    private final Set<BlockPos> changedPositions = new LinkedHashSet<>();
+    private final NetworkIndex<GridBlockEntity, GridNetwork> index = new NetworkIndex<>();
     /** Réseaux dont une source ou une charge a varié. */
     private final Set<GridNetwork> networksToSolve = new LinkedHashSet<>();
 
@@ -63,29 +54,25 @@ public final class GridManager {
      *         les tests et le diagnostic)
      */
     public boolean isTracked(BlockPos pos) {
-        return members.containsKey(pos);
+        return index.contains(pos);
     }
 
     // ---- Signalements des blocs ------------------------------------------------
 
     void add(GridBlockEntity node) {
-        members.put(node.getBlockPos(), node);
-        topologyChanged(node.getBlockPos());
+        index.add(node);
     }
 
     void remove(GridBlockEntity node) {
-        // Ne retire que CETTE BlockEntity : elle a pu être déjà remplacée à la même position.
-        if (members.remove(node.getBlockPos(), node)) {
-            topologyChanged(node.getBlockPos());
-        }
+        index.remove(node);
     }
 
     void topologyChanged(BlockPos pos) {
-        changedPositions.add(pos);
+        index.changed(pos);
     }
 
     void valuesChanged(BlockPos pos) {
-        GridNetwork network = networkAt.get(pos);
+        GridNetwork network = index.networkAt(pos);
         if (network != null) { // sinon l'appareil n'est pas encore rattaché : il sera résolu avec son réseau
             networksToSolve.add(network);
         }
@@ -95,7 +82,7 @@ public final class GridManager {
 
     private void tick(ServerLevel level) {
         rebuildChangedNetworks();
-        for (GridNetwork network : networks) {
+        for (GridNetwork network : index.networks()) {
             if (network.supplyChanged()) {
                 networksToSolve.add(network);
             }
@@ -107,51 +94,18 @@ public final class GridManager {
         }
     }
 
-    /** Dissout les réseaux touchés par un changement, puis reconstruit à partir de leurs blocs. */
     private void rebuildChangedNetworks() {
-        if (changedPositions.isEmpty()) {
-            return;
-        }
-        Set<BlockPos> toScan = new LinkedHashSet<>();
         Set<BlockPos> failedBefore = new HashSet<>();
-        for (BlockPos pos : changedPositions) {
-            toScan.add(pos);
-            dissolve(networkAt.get(pos), toScan, failedBefore);
-            for (Direction side : Direction.values()) {
-                dissolve(networkAt.get(pos.relative(side)), toScan, failedBefore);
+        List<GridNetwork> built = index.rebuild(GridNetwork::new, dissolved -> {
+            networksToSolve.remove(dissolved);
+            if (dissolved.failureLogged()) {
+                dissolved.nodes().forEach(node -> failedBefore.add(node.getBlockPos()));
             }
-        }
-        changedPositions.clear();
-
-        for (BlockPos pos : toScan) {
-            GridBlockEntity start = members.get(pos);
-            if (start == null || networkAt.containsKey(pos)) {
-                continue; // bloc disparu, ou déjà atteint depuis un autre point de départ
-            }
-            GridNetwork network = new GridNetwork(start, members);
-            networks.add(network);
+        });
+        for (GridNetwork network : built) {
             networksToSolve.add(network);
-            for (GridBlockEntity node : network.nodes()) {
-                networkAt.put(node.getBlockPos(), network);
-                if (failedBefore.contains(node.getBlockPos())) {
-                    network.setFailureLogged(true); // panne déjà journalisée : ne pas la répéter
-                }
-            }
-        }
-    }
-
-    private void dissolve(GridNetwork network, Set<BlockPos> toScan, Set<BlockPos> failedBefore) {
-        if (network == null) {
-            return;
-        }
-        networks.remove(network);
-        networksToSolve.remove(network);
-        for (GridBlockEntity node : network.nodes()) {
-            BlockPos pos = node.getBlockPos();
-            networkAt.remove(pos);
-            toScan.add(pos);
-            if (network.failureLogged()) {
-                failedBefore.add(pos);
+            if (network.nodes().stream().anyMatch(node -> failedBefore.contains(node.getBlockPos()))) {
+                network.setFailureLogged(true); // panne déjà journalisée : ne pas la répéter
             }
         }
     }
@@ -170,7 +124,7 @@ public final class GridManager {
     /** @param overheat option du serveur ; désactivée, les câbles ne font que refroidir */
     private void updateCableHeat(ServerLevel level, boolean overheat) {
         List<CableBlockEntity> melting = new ArrayList<>();
-        for (GridNetwork network : networks) {
+        for (GridNetwork network : index.networks()) {
             CableBlockEntity cable = network.updateHeat(TICK_S, overheat);
             if (cable != null) {
                 melting.add(cable);

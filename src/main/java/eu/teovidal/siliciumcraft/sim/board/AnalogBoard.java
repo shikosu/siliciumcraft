@@ -185,7 +185,7 @@ public final class AnalogBoard implements Board {
             case HIGH -> vccV;
             case X -> vccV / 2.0;
             // Sur une broche bidirectionnelle, la carte pilote déjà ce conducteur elle-même.
-            case Z -> pin.rank() == 0 && driven[face].signal(0) == Signal.Z
+            case Z -> pin.rank() == 0 && redstoneIn[face] != NO_REDSTONE && driven[face].signal(0) == Signal.Z
                     ? vccV * redstoneIn[face] / MAX_REDSTONE : Double.NaN;
         };
     }

@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.List;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.BusCableBlock;
 import eu.teovidal.siliciumcraft.block.CableBlock;
 import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
@@ -80,8 +81,20 @@ public final class ModBlocks {
     public static final DeferredBlock<MachineBlock> CNC_DRILL = pcbMachine(MachineKind.CNC_DRILL);
     public static final DeferredBlock<MachineBlock> SOLDERING_STATION = pcbMachine(MachineKind.SOLDERING_STATION);
 
+    // Câbles de signaux : 1, 8, 16 ou 32 conducteurs.
+    public static final DeferredBlock<BusCableBlock> SIGNAL_CABLE = busCable("signal_cable", 1);
+    public static final DeferredBlock<BusCableBlock> BUS_CABLE_8 = busCable("bus_cable_8", 8);
+    public static final DeferredBlock<BusCableBlock> BUS_CABLE_16 = busCable("bus_cable_16", 16);
+    public static final DeferredBlock<BusCableBlock> BUS_CABLE_32 = busCable("bus_cable_32", 32);
+
     private ModBlocks() {
         // Classe utilitaire : pas d'instance.
+    }
+
+    private static DeferredBlock<BusCableBlock> busCable(String name, int width) {
+        return BLOCKS.registerBlock(name, properties -> new BusCableBlock(width, properties),
+                BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.3F)
+                        .sound(SoundType.WOOL).forceSolidOn().noOcclusion());
     }
 
     private static DeferredBlock<MachineBlock> pcbMachine(MachineKind kind) {

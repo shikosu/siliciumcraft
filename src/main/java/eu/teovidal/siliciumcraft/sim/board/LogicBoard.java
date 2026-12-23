@@ -184,11 +184,11 @@ public final class LogicBoard implements Board {
                 result.processedEvents() > 0);
     }
 
-    /** Un conducteur que personne ne pilote au rang 0 lit la redstone, qui vaut au moins 0. */
+    /** Sans bus sur cette face, un conducteur de rang 0 lit la redstone, qui vaut au moins 0. */
     private Signal read(InputPin pin) {
         int face = pin.face.ordinal();
         Signal level = received[face].merge(driven[face]).signal(pin.rank);
-        return level == Signal.Z && pin.rank == 0
+        return level == Signal.Z && pin.rank == 0 && redstoneIn[face] != NO_REDSTONE
                 ? Signal.of(redstoneIn[face] >= REDSTONE_THRESHOLD) : level;
     }
 

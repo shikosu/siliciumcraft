@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlockEntity;
@@ -52,6 +53,12 @@ public final class ModBlockEntities {
             MACHINE = BLOCK_ENTITIES.register("machine", () -> BlockEntityType.Builder.of(MachineBlockEntity::new,
                     ModBlocks.LAMINATING_PRESS.get(), ModBlocks.ETCHING_STATION.get(), ModBlocks.CNC_DRILL.get(),
                     ModBlocks.SOLDERING_STATION.get()).build(null));
+
+    /** Un seul type pour les quatre largeurs de bus. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BusCableBlockEntity>>
+            BUS_CABLE = BLOCK_ENTITIES.register("bus_cable", () -> BlockEntityType.Builder.of(
+                    BusCableBlockEntity::new, ModBlocks.SIGNAL_CABLE.get(), ModBlocks.BUS_CABLE_8.get(),
+                    ModBlocks.BUS_CABLE_16.get(), ModBlocks.BUS_CABLE_32.get()).build(null));
 
     private ModBlockEntities() {
         // Classe utilitaire : pas d'instance.

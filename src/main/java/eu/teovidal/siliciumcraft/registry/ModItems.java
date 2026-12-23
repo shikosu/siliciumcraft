@@ -105,6 +105,15 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SOLDERING_STATION =
             ITEMS.registerSimpleBlockItem(ModBlocks.SOLDERING_STATION);
 
+    public static final DeferredItem<BlockItem> SIGNAL_CABLE =
+            ITEMS.registerSimpleBlockItem(ModBlocks.SIGNAL_CABLE);
+    public static final DeferredItem<BlockItem> BUS_CABLE_8 =
+            ITEMS.registerSimpleBlockItem(ModBlocks.BUS_CABLE_8);
+    public static final DeferredItem<BlockItem> BUS_CABLE_16 =
+            ITEMS.registerSimpleBlockItem(ModBlocks.BUS_CABLE_16);
+    public static final DeferredItem<BlockItem> BUS_CABLE_32 =
+            ITEMS.registerSimpleBlockItem(ModBlocks.BUS_CABLE_32);
+
     /** @return les items de composants, dans un ordre fixe */
     public static List<DeferredItem<Item>> components() {
         return COMPONENT_ITEMS;

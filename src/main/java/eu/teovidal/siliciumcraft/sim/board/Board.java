@@ -21,6 +21,9 @@ public sealed interface Board permits LogicBoard, AnalogBoard {
     /** Niveaux de redstone, de 0 à 15. */
     int MAX_REDSTONE = 15;
 
+    /** Face reliée à un bus : une broche que personne ne pilote y est en l'air, et non à 0. */
+    int NO_REDSTONE = -1;
+
     /** @param vccV tension d'alimentation des circuits, après le régulateur, en volts */
     void setVcc(double vccV);
 
@@ -30,7 +33,7 @@ public sealed interface Board permits LogicBoard, AnalogBoard {
     /** @param word ce que les <b>autres</b> appareils pilotent sur cette face */
     void setBus(BoardFace face, BusWord word);
 
-    /** @param level signal de redstone reçu par cette face, de 0 à 15 */
+    /** @param level signal de redstone reçu par cette face, de 0 à 15, ou {@link #NO_REDSTONE} */
     void setRedstone(BoardFace face, int level);
 
     /** @return ce que la carte pilote sur cette face */

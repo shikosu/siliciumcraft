@@ -53,6 +53,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.LAMINATE);
                         output.accept(ModItems.COPPER_CLAD);
                         output.accept(ModItems.PCB);
+                        output.accept(ModItems.SIGNAL_CABLE);
+                        output.accept(ModItems.BUS_CABLE_8);
+                        output.accept(ModItems.BUS_CABLE_16);
+                        output.accept(ModItems.BUS_CABLE_32);
                     })
                     .build());
 

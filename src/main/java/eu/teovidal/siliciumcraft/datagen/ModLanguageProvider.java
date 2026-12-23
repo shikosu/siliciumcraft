@@ -113,6 +113,11 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.LOGIC_PLAN.get().getDescriptionId(), "Logic Design", "Plan logique");
         text(LogicWorkbenchBlock.HELP_KEY, "Hold a logic design to open the editor",
                 "Tenez un plan logique pour ouvrir l'éditeur");
+        text(ModItems.SIGNAL_CABLE.get().getDescriptionId(), "Signal Cable", "Câble de signal");
+        text(ModItems.BUS_CABLE_8.get().getDescriptionId(), "8-Bit Bus Cable", "Câble de bus 8 bits");
+        text(ModItems.BUS_CABLE_16.get().getDescriptionId(), "16-Bit Bus Cable", "Câble de bus 16 bits");
+        text(ModItems.BUS_CABLE_32.get().getDescriptionId(), "32-Bit Bus Cable", "Câble de bus 32 bits");
+        text(MultimeterItem.BUS_KEY, "Bus = %s", "Bus = %s");
         text(PcbItem.BLANK_KEY, "Blank board", "Carte sans circuit");
         text(PcbItem.INPUTS_KEY, "Inputs: %s", "Entrées : %s");
         text(PcbItem.OUTPUTS_KEY, "Outputs: %s", "Sorties : %s");

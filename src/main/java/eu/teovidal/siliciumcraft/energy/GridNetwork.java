@@ -25,7 +25,7 @@ import net.minecraft.core.Direction;
  * deux câbles voisins sont reliés par R/2 + R/2 = R, un câble et un appareil par R/2. Une
  * ligne de 50 câbles entre deux appareils vaut bien 50·R.
  */
-final class GridNetwork {
+final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
 
     /** Blocs du réseau ; l'indice dans la liste est le numéro de nœud du circuit. */
     private final List<GridBlockEntity> nodes = new ArrayList<>();
@@ -106,7 +106,8 @@ final class GridNetwork {
         return node instanceof CableBlockEntity cable ? cable.spec().blockResistanceOhm() / 2.0 : 0.0;
     }
 
-    List<GridBlockEntity> nodes() {
+    @Override
+    public List<GridBlockEntity> nodes() {
         return nodes;
     }
 

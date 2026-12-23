@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.item;
 
 import java.util.Locale;
 
+import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
+import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.energy.GridBlockEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +26,9 @@ public class MultimeterItem extends Item {
     /** Clé de traduction de l'affichage : trois arguments, U, I et P. */
     public static final String READING_KEY = "message.siliciumcraft.multimeter";
 
+    /** Sur un câble de bus, il sert de sonde logique ; un argument, la valeur. */
+    public static final String BUS_KEY = "message.siliciumcraft.multimeter.bus";
+
     public MultimeterItem(Properties properties) {
         super(properties);
     }
@@ -36,6 +41,14 @@ public class MultimeterItem extends Item {
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         BlockEntity target = context.getLevel().getBlockEntity(context.getClickedPos());
+        if (target instanceof BusCableBlockEntity) {
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                BoardManager.get(player.serverLevel()).signals().readingAt(context.getClickedPos())
+                        .ifPresent(bus -> player.displayClientMessage(Component.translatable(BUS_KEY,
+                                bus.word().text(bus.width())), true));
+            }
+            return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        }
         if (!(target instanceof GridBlockEntity node)) {
             return InteractionResult.PASS; // pas un élément du réseau : comportement normal
         }

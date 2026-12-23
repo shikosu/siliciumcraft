@@ -60,6 +60,22 @@ final class BoardTestKit {
                         new WireSegment(13, 0, 20, 0))), FLIP_FLOP);
     }
 
+    /** Un mot de 8 bits permanent, sur la droite. */
+    static BoardDesign constant(int value) {
+        return withAutomaticPinout(new LogicSheet("CONSTANTE", List.of(
+                part(new LogicElement.Constant(8, value), 0, 0, "K1"),
+                part(new LogicElement.Output(8), 20, 0, "D")),
+                List.of(new WireSegment(0, 0, 20, 0))), NOT);
+    }
+
+    /** Recopie 8 bits de la gauche vers la droite. */
+    static BoardDesign bus8() {
+        return withAutomaticPinout(new LogicSheet("RECOPIE", List.of(
+                part(new LogicElement.Input(8), 0, 0, "D"),
+                part(new LogicElement.Output(8), 20, 0, "Q")),
+                List.of(new WireSegment(0, 0, 20, 0))), NOT);
+    }
+
     /** 1 Ω entre VCC et la masse : 25 W pour une résistance de 1/4 W. Et Y relié à VCC par 1 kΩ. */
     static BoardDesign overloaded() {
         SchematicDesign design = new SchematicDesign("CHAUFFE", "CMOS", List.of(
@@ -105,6 +121,14 @@ final class BoardTestKit {
         PcbBlockEntity pcb = helper.getBlockEntity(pos);
         pcb.applyComponentsFromItemStack(stack);
         return pcb;
+    }
+
+    /** Alimentation 12 V à l'est, à trois cases d'une carte tournée vers l'ouest. */
+    static void powerFromEast(GameTestHelper helper, BlockPos board) {
+        BlockPos source = board.east(3);
+        helper.setBlock(source, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), Direction.WEST));
+        GridTestKit.cableLine(helper, board.getX() + 1, source.getX() - 1, board.getY(), board.getZ());
+        GridTestKit.fill(GridTestKit.energy(helper, source));
     }
 
     /** Alimentation 12 V à l'ouest, reliée par câble jusqu'à la case à l'ouest de {@code board}. */

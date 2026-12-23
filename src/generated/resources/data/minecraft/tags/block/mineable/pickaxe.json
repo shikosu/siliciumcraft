@@ -12,6 +12,10 @@
     "siliciumcraft:laminating_press",
     "siliciumcraft:etching_station",
     "siliciumcraft:cnc_drill",
-    "siliciumcraft:soldering_station"
+    "siliciumcraft:soldering_station",
+    "siliciumcraft:signal_cable",
+    "siliciumcraft:bus_cable_8",
+    "siliciumcraft:bus_cable_16",
+    "siliciumcraft:bus_cable_32"
   ]
 }

@@ -22,6 +22,32 @@ public record BusWord(int low, int high, int unknown) {
         return new BusWord(low | other.low, high | other.high, unknown | other.unknown);
     }
 
+    /** @return ce mot, réduit à ses {@code width} premiers conducteurs */
+    public BusWord firstRanks(int width) {
+        int mask = width >= 32 ? -1 : (1 << width) - 1;
+        return new BusWord(low & mask, high & mask, unknown & mask);
+    }
+
+    /**
+     * @return la valeur en texte : « 1 » pour un conducteur, « 0x3F » pour un bus. Un chiffre
+     *         hexadécimal dont un bit manque devient Z si personne ne le pilote, X sinon.
+     */
+    public String text(int width) {
+        if (width == 1) {
+            return signal(0).toString();
+        }
+        StringBuilder text = new StringBuilder("0x");
+        for (int digit = (width - 1) / 4; digit >= 0; digit--) {
+            int ranks = 0xF << 4 * digit;
+            if (((low ^ high) & ~unknown & ranks) == ranks) { // chaque bit est à 0 ou à 1, sans conflit
+                text.append(Character.toUpperCase(Character.forDigit(high >>> 4 * digit & 0xF, 16)));
+            } else {
+                text.append(((low | high | unknown) & ranks) == 0 ? 'Z' : 'X');
+            }
+        }
+        return text.toString();
+    }
+
     /** @return ce mot, avec en plus une sortie de ce niveau sur ce conducteur */
     BusWord drive(int rank, Signal level) {
         int bit = 1 << rank;

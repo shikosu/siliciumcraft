@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "minecraft:bus_cable_8_from_bus_cable_16"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_thick_cable": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:bus_cable_16"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_thick_cable"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "minecraft:bus_cable_8_from_bus_cable_16"
+    ]
+  }
+}

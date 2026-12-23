@@ -1,10 +1,10 @@
 package eu.teovidal.siliciumcraft.board;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 import eu.teovidal.siliciumcraft.ServerConfig;
 import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
@@ -13,6 +13,7 @@ import eu.teovidal.siliciumcraft.sim.board.AnalogBoard;
 import eu.teovidal.siliciumcraft.sim.board.Board;
 import eu.teovidal.siliciumcraft.sim.board.BoardScheduler;
 import eu.teovidal.siliciumcraft.sim.board.BoardStep;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -30,7 +31,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 public final class BoardManager {
 
-    private final Set<PcbBlockEntity> members = new LinkedHashSet<>();
+    private final Map<BlockPos, PcbBlockEntity> members = new LinkedHashMap<>();
+    private final SignalNetworks signals = new SignalNetworks(members);
     /** Seuls ceux du monde principal servent. */
     private final BoardScheduler scheduler = new BoardScheduler();
     private final AnalogWorker analog = new AnalogWorker();
@@ -40,11 +42,23 @@ public final class BoardManager {
     }
 
     public void add(PcbBlockEntity pcb) {
-        members.add(pcb);
+        members.put(pcb.getBlockPos(), pcb);
+        signals.boardChanged(pcb.getBlockPos());
     }
 
     public void remove(PcbBlockEntity pcb) {
-        members.remove(pcb);
+        if (members.remove(pcb.getBlockPos(), pcb)) { // elle a pu être déjà remplacée
+            signals.boardChanged(pcb.getBlockPos());
+        }
+    }
+
+    /** Une carte a tourné : ses faces ne sont plus au même endroit. */
+    public void turned(PcbBlockEntity pcb) {
+        signals.boardChanged(pcb.getBlockPos());
+    }
+
+    public SignalNetworks signals() {
+        return signals;
     }
 
     /** Abonné au bus de jeu : fin de chaque tick du serveur, après tous les mondes. */
@@ -62,14 +76,17 @@ public final class BoardManager {
     private void tick(MinecraftServer server) {
         // Copie : publier un signal peut casser un bloc, donc retirer une carte de ces ensembles.
         List<PcbBlockEntity> all = new ArrayList<>();
-        server.getAllLevels().forEach(level -> all.addAll(get(level).members));
-
         boolean analogIdle = analog.collect();
+        for (ServerLevel level : server.getAllLevels()) {
+            BoardManager manager = get(level);
+            manager.signals.update(level);
+            manager.members.values().stream().filter(pcb -> !manager.signals.isWaiting(pcb)).forEach(all::add);
+        }
         List<PcbBlockEntity> running = new ArrayList<>();
         List<Board> boards = new ArrayList<>();
         List<AnalogWorker.Job> analogJobs = new ArrayList<>();
         for (PcbBlockEntity pcb : all) {
-            Optional<Board> board = pcb.isRemoved() ? Optional.empty() : pcb.prepare();
+            Optional<Board> board = pcb.prepare();
             if (board.isEmpty()) {
                 continue;
             }
