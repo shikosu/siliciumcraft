@@ -73,7 +73,7 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 - [x] MMIO : GPIO, terminal, timer
 - [x] Terminal en jeu et assembleur
 - [x] Graveur de ROM, import de binaire
-- [ ] Banc de certification du CPU du joueur
+- [x] Banc de certification du CPU du joueur
 - [x] Châssis et fond de panier (déplacé de la phase 4, D45)
 
 ## Phase 7 — Ères 1 et 2

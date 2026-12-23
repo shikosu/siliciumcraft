@@ -105,7 +105,7 @@ Pour programmer, on tient une **bande perforée** : le terminal ouvre l'éditeur
 
 Simuler un CPU entier porte par porte est beaucoup trop lent pour tourner en continu dans le monde.
 
-1. Le joueur place son CPU (design logique) sur un **banc de certification**.
+1. Le joueur place son CPU sur un **banc de certification** : la puce gravée, essayée à son tier, ou le plan logique seul, essayé au tier 1 pour le mettre au point avant de payer une gravure.
 2. Le banc fait tourner la suite **rv32ui** des [riscv-tests officiels](https://github.com/riscv-software-src/riscv-tests) en simulation porte par porte, en **comparant pas à pas** avec l'émulateur de référence : registre écrit, valeur et accès mémoire de chaque instruction.
 3. Si tout passe, le CPU est **certifié**. Il tourne alors sur l'émulateur rapide, avec :
    - son propre **f_max** (analyse temporelle, `06-SIMULATION-LOGIQUE.md`) ;
@@ -147,7 +147,19 @@ L'horloge du banc est la plus rapide que permet l'analyse temporelle, avec des m
 - Les 41 programmes rv32ui, puis un **programme aléatoire** différent pour chaque puce : il attrape des fautes que rv32ui laisse passer, par exemple un `JALR` qui ne met pas le bit 0 à zéro.
 - Au premier écart, le banc donne le test, l'adresse, l'instruction, la valeur attendue et la valeur obtenue.
 - Le CPI est mesuré par famille d'instructions. Les cycles perdus après un saut pris sont comptés au saut.
-- Un processeur monocycle de 15 700 portes demande environ 6 s de calcul, sur un fil à part.
+- Un processeur monocycle de 15 500 portes demande 5 à 8 s de calcul, sur un fil à part. Tous les bancs du serveur se partagent ce fil, à tour de rôle.
+
+### Le bloc
+
+- Alimentation : **24 V, 96 W**. Sous 18 V, l'essai est suspendu, puis reprend où il en était.
+- Le **certificat appartient au monde**, pas à l'item : toutes les puces du même plan et du même tier en profitent aussitôt, et un certificat ne peut pas être falsifié. Un châssis qui attendait ce processeur démarre dès que le certificat arrive.
+- Le programme aléatoire se déduit du monde et de la puce : retirer puis remettre la puce ne change pas de programme, et un échec se reproduit.
+- Un essai interrompu par un déchargement du chunk recommence du début ; un verdict rendu est sauvegardé.
+- Entonnoirs : on pose par le haut et les côtés, on reprend par le bas une fois la puce jugée. Comparateur : 0 en cours, 1 pour un échec, 15 pour un processeur certifié.
+
+### Un exemple complet
+
+Les tests du mod contiennent un RV32I monocycle entièrement dessiné dans l'éditeur logique (`CpuDesign`) : 40 sous-circuits, 15 458 portes, 113 366 transistors, 208 broches. Au tier 2, il est certifié à 2,80 MHz avec un CPI de 1. Dans un châssis, il tourne à 1,24 MHz : ce sont les ROM de tier 1 (450 ns) qui le limitent, pas lui.
 
 ## CPU à jeu d'instructions libre (question ouverte)
 

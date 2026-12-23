@@ -55,6 +55,7 @@ eu.teovidal.siliciumcraft
 │   └── SiliconCodecs             MaskSet, WaferState, SiliconChip
 ├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
 ├── fabrication/                  MachineProcess : ce que fait chaque machine
+├── certification/                registre des processeurs certifiés (SavedData), fil de calcul des essais
 ├── cleanroom/                    CleanRoomManager, détection des pièces et état de l'air
 ├── energy/                       GridNetwork, pont FE (IEnergyStorage)
 ├── progression/                  inventions par joueur (data attachments), ères

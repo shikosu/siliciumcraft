@@ -61,6 +61,8 @@ Le châssis a **6 emplacements libres**, et accepte au plus une carte de chaque 
 - L'horloge tourne à la plus haute fréquence que permettent le processeur et les mémoires : `T = max(cœur, cœur → ROM, cœur → RAM)`, avec 5 % de marge.
 - **Retirer ou changer une carte arrête l'ordinateur et efface sa RAM**, comme sur un vrai rack. Une coupure de courant de moins de 1 s ne l'efface pas.
 
+- La puce processeur est celle de référence, ou un processeur du joueur **certifié** (`09-CPU-RV32I.md`). Sans certificat, le châssis le signale et ne démarre pas.
+
 ## Interaction avec les autres mods
 
 - **Énergie** : par le pont FE (`03-ENERGIE.md`).
