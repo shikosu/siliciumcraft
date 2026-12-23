@@ -34,13 +34,18 @@ BLOCK_STATES = {
        for m in ("chassis", "terminal", "rom_burner", "certification_bench")},
     **{m: {"facing": FACING, "lit": BOOLEAN} for m in ("coil_winder", "vacuum_pump")},
     "contactor": {"facing": FACING, "closed": BOOLEAN},
+    "lead_battery": {"facing": FACING, "charge": ("0", "1", "2", "3", "4")},
+    "circuit_breaker": {"facing": FACING, "closed": BOOLEAN},
+    "power_cable": {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")},
+    "wire_drawer": {"facing": FACING, "lit": BOOLEAN},
 }
 # Blocs contrôlés contre les faces confondues (phases 5 à 7).
 NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
               "wafer_stepper", "excimer_scanner", "process_station", "chip_tester",
               "clean_room_filter", "combustion_generator",
               "chassis", "terminal", "rom_burner", "certification_bench",
-              "coil_winder", "vacuum_pump", "contactor")
+              "coil_winder", "vacuum_pump", "contactor",
+              "lead_battery", "circuit_breaker", "wire_drawer")
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES. Les cylindres faits
 # de tranches coûtent plus cher que les pavés des premières machines.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400,
@@ -48,7 +53,8 @@ TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workb
                     "contact_aligner": 700, "wafer_stepper": 700, "process_station": 900,
                     "combustion_generator": 700,
                     "chassis": 500, "certification_bench": 600,
-                    "coil_winder": 900, "vacuum_pump": 900, "contactor": 500}
+                    "coil_winder": 900, "vacuum_pump": 900, "contactor": 500,
+                    "wire_drawer": 900}
 ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet",
          "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos",
          "laminate", "copper_clad", "etched_board", "drilled_board",
