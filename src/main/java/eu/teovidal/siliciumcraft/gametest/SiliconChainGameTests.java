@@ -4,12 +4,15 @@ import static eu.teovidal.siliciumcraft.gametest.MachineGameTests.assertOutput;
 import static eu.teovidal.siliciumcraft.gametest.MachineGameTests.output;
 import static eu.teovidal.siliciumcraft.gametest.SiliconGameTests.fill;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
+import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
@@ -17,6 +20,8 @@ import eu.teovidal.siliciumcraft.sim.board.Board;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
 import eu.teovidal.siliciumcraft.sim.silicon.ProcessStep;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -82,6 +87,35 @@ public final class SiliconChainGameTests {
             case P_DOPANT -> new ItemStack(Items.CLAY_BALL);
             case METAL -> ModItems.COPPER_WIRE.toStack();
         };
+    }
+
+    /** Une puce analogique est minuscule : le wafer entier doit tenir dans le testeur, et rend des composants. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 1200)
+    public static void analogWafersBecomeComponents(GameTestHelper helper) {
+        Chain chain = new Chain(helper);
+        for (MacroKind kind : List.of(MacroKind.REGULATOR, MacroKind.OP_AMP)) {
+            Item product = kind == MacroKind.REGULATOR ? ModItems.REGULATOR.get() : ModItems.OP_AMP.get();
+            ItemStack plan = ModItems.MACRO_PLAN.toStack();
+            plan.set(ModDataComponents.MACRO, MacroSpec.fixed(kind));
+            for (Lithography tier : Lithography.values()) {
+                Block machine = switch (tier) {
+                    case T1 -> ModBlocks.CONTACT_ALIGNER.get();
+                    case T2 -> ModBlocks.WAFER_STEPPER.get();
+                    case T3 -> ModBlocks.EXCIMER_SCANNER.get();
+                };
+                chain.step(machine, tier == Lithography.T3 ? 48 : 24, ModItems.MASK_SET.get(), aligner -> fill(aligner,
+                        ModItems.MASK_BLANK.toStack(tier.steps().size()), plan.copy()));
+                chain.step(ModBlocks.CHIP_TESTER.get(), 24, product, tester -> {
+                    ItemStack wafer = ModItems.WAFER.toStack();
+                    wafer.set(ModDataComponents.WAFER, new WaferState(Optional.of(
+                            chain.carried.get(ModDataComponents.MASKS)), tier.steps().size(), false, 0));
+                    fill(tester, wafer, plan.copy(), ModItems.DIP_PACKAGE.toStack(64));
+                });
+                chain.sequence.thenExecute(() -> helper.assertValueEqual(chain.carried.getCount(),
+                        MacroSpec.fixed(kind).die(tier).diesPerWafer(tier), kind + " " + tier));
+            }
+        }
+        chain.sequence.thenSucceed();
     }
 
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 1200)
