@@ -323,7 +323,14 @@ Mesuré avec le chronomètre de NeoForge (`TimeTracker`) sur 392 ticks par bloc,
 | Moteur de convoyeur ; un convoyeur chargé | 2,3 µs ; 0,4 à 1,9 µs | |
 | Pire cas : rail de 256 cases, 24 coffres pleins de lots tous différents, rien à livrer | 55 µs | pointe à 1,3 ms, à chaque relevé du rail |
 
-Le chronomètre ne compte pas le calcul du réseau d'énergie, ni l'envoi des paquets.
+Ce chronomètre ne compte pas le réseau d'énergie. Le tick entier du serveur de test, lui, compte tout (445 ticks par essai) :
+
+| Dans l'arène | Tick moyen | 99 ticks sur 100 sous |
+| --- | --- | --- |
+| rien | 0,11 ms | 0,16 ms |
+| usine de puces complète | 0,20 ms | 0,33 ms |
+| ligne de cartes complète | 0,22 ms | 0,78 ms |
+| pire cas du rail | 0,14 ms | 1,13 ms |
 
 Trois règles tiennent ces chiffres :
 
