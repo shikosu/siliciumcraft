@@ -60,9 +60,12 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 
 ## Phase 5 — Silicium
 
-- [ ] Les 6 machines de la chaîne
-- [ ] Masques générés depuis le design
-- [ ] Rendement (Poisson), salle blanche
+- [x] Les 6 machines de la chaîne
+- [x] Masques générés depuis le design
+- [x] Rendement (Poisson), salle blanche
+- [x] Puces importables dans l'éditeur logique, soudées sur les cartes
+- [x] Four à diffusion, quartz, générateur à combustion
+- [ ] Régulateur, AOP et quartz analogique (reportés, D51)
 
 ## Phase 6 — Processeur
 

@@ -63,7 +63,7 @@ Un joueur peut inventer **plusieurs versions** d'une même porte (une NAND rapid
 | Logique à tubes | Triodes | 2 | Rapide pour l'époque, chauffe, consomme beaucoup |
 | RTL / DTL | Résistances, diodes, BJT | 3 | Simple, sortance faible |
 | TTL | BJT multiémetteur, totem-pole | 3 | Rapide, consommation moyenne |
-| CMOS | MOSFET N et P | 3–4 | Puissance statique quasi nulle ; seule famille intégrable en puce |
+| CMOS | MOSFET N et P | 3–4 | Puissance statique quasi nulle ; seule famille intégrable en puce : la porte ne doit contenir que des NMOS et des PMOS (D46) |
 
 > **Décision D21** : l'invention se fait à partir des transistors. Relais et tubes restent dans l'éditeur électronique ; leurs lignes dans cette table décrivent une extension possible, pas le comportement actuel.
 

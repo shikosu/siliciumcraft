@@ -43,8 +43,8 @@ La conception complète est dans `docs/`. En cas de doute sur un comportement, l
 | Java | 21 |
 | Mappings | Parchment |
 | Tests | JUnit 5 |
-| Mod ID | `siliciumcraft` (provisoire : le nom n'est pas figé, voir `docs/13-DECISIONS.md`) |
-| Paquetage racine | `eu.teovidal.siliciumcraft` (provisoire) |
+| Mod ID | `siliciumcraft` (définitif, décision D18 ; seul le nom affiché peut changer) |
+| Paquetage racine | `eu.teovidal.siliciumcraft` |
 
 ## Commandes
 

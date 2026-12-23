@@ -11,8 +11,10 @@ L'éditeur logique est un éditeur de schéma numérique, à la Logisim ou Digit
 | Bus | N bits (1 à 32), avec des éclateurs et des regroupeurs |
 | Port | Entrée ou sortie du circuit, assigné plus tard à une broche du bloc |
 | Constante | 0 ou 1 |
-| Horloge | Générateur de test, utilisé dans l'éditeur seulement |
+| Horloge | Générateur de test : sur la carte ou sur une puce, elle devient une broche d'entrée |
+| Quartz | Oscillateur soudé sur la carte, de 0,5 Hz à 200 MHz ; sur une puce, il devient une broche (D50) |
 | Sous-circuit | Un autre design du joueur, vu comme une boîte à broches |
+| Puce de silicium | Un sous-circuit gravé : plus rapide, plus sobre, et impossible à modifier (D47) |
 
 ## Simulation événementielle
 
@@ -67,8 +69,8 @@ En première version, on peut simplifier : la puissance dynamique d'une porte = 
 
 | Sortie | Ère | Description |
 | --- | --- | --- |
-| Carte à puces discrètes | 3–4 | Chaque porte ou sous-circuit devient une puce soudée sur un PCB. La taille de la carte croît avec le nombre de puces. |
-| Circuit intégré sur mesure | 4–5 | Le design entier devient un masque de photolithographie. Le nombre de transistors fixe la surface, qui fixe le rendement (`07-FABRICATION.md`). |
+| Carte à puces discrètes | 3–4 | Chaque porte est faite de ses transistors, soudés sur un PCB : 4 096 portes au plus par carte. |
+| Circuit intégré sur mesure | 4–5 | Le design entier devient un jeu de masques. Le nombre de transistors fixe la surface, qui fixe le rendement (`07-FABRICATION.md`). La puce se soude ensuite sur une carte, à côté d'autres puces ou de portes en transistors : 32 768 portes au plus en tout. |
 
 ## Implémentation (pistes)
 

@@ -44,13 +44,18 @@ eu.teovidal.siliciumcraft
 │   │                             commune aux deux éditeurs
 │   ├── schematic/                SchematicDesign, ComponentCatalog, CircuitExtractor,
 │   │                             DesignValidator, ErcChecker, PreviewSession (décision D31)
+│   ├── board/                    BoardDesign, LogicBoard, AnalogBoard, Pinout, PartsList, Fingerprint
+│   ├── silicon/                  Lithography, DieReport, ChipYield, CleanAir, RoomScanner
 │   ├── cpu/                      Rv32iCore, Decoder, Memory, MmioBus, Assembler
 │   └── grid/                     GridSolver (réseau d'énergie du monde)
 ├── design/                       Codecs des designs
 │   ├── SchematicCodecs           pour SchematicDesign, qui est dans sim/schematic
 │   ├── LogicDesign               circuit logique (portes, bus, sous-circuits)
-│   └── DesignRef                 identifiant + empreinte (pour masques, cartes)
+│   ├── DesignRef                 nom + empreinte (pour masques, plaques, wafers)
+│   └── SiliconCodecs             MaskSet, WaferState, SiliconChip
 ├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
+├── fabrication/                  MachineProcess : ce que fait chaque machine
+├── cleanroom/                    CleanRoomManager, détection des pièces et état de l'air
 ├── energy/                       GridNetwork, pont FE (IEnergyStorage)
 ├── progression/                  inventions par joueur (data attachments), ères
 ├── network/                      payloads (CustomPacketPayload) + handlers

@@ -155,19 +155,24 @@ class CleanRoomTest {
     }
 
     @Test
-    @DisplayName("Réglages : 75 m³ à ISO 7 en 2 min avec un filtre ; ISO 5 avec plusieurs et la combinaison")
+    @DisplayName("Réglages : 75 m³ à ISO 7 en 2 min avec un filtre ; la combinaison gagne une classe")
     void balance() {
         double volumeM3 = 75;
         double room = volumeM3 * CleanAir.ROOM_PARTICLES_PER_M3_S;
         double after = CleanAir.evolve(CleanAir.OPEN_AIR_PER_M3, volumeM3, room, CleanAir.FILTER_FLOW_M3_PER_S, 120);
         assertEquals(7, CleanAir.isoClass(after));
 
+        double dressed = room + CleanAir.PERSON_PARTICLES_PER_S;
         double suited = room + CleanAir.PERSON_PARTICLES_PER_S * CleanAir.SUIT_PASS_FRACTION;
-        double flow = 3 * CleanAir.FILTER_FLOW_M3_PER_S;
-        assertEquals(5, CleanAir.isoClass(CleanAir.evolve(CleanAir.OPEN_AIR_PER_M3, volumeM3, suited, flow, 3600)));
-        double naked = room + CleanAir.PERSON_PARTICLES_PER_S;
-        assertEquals(8, CleanAir.isoClass(CleanAir.evolve(CleanAir.OPEN_AIR_PER_M3, volumeM3, naked,
-                CleanAir.FILTER_FLOW_M3_PER_S, 3600)));
+        assertEquals(7, steadyClass(volumeM3, dressed, 1), "en tenue de ville");
+        assertEquals(6, steadyClass(volumeM3, suited, 1), "en combinaison");
+        assertEquals(5, steadyClass(volumeM3, suited, 5), "cinq filtres");
+        assertEquals(5, steadyClass(volumeM3, room, 1), "personne dedans");
+    }
+
+    private static int steadyClass(double volumeM3, double sourcePerS, int filters) {
+        return CleanAir.isoClass(CleanAir.evolve(CleanAir.OPEN_AIR_PER_M3, volumeM3, sourcePerS,
+                filters * CleanAir.FILTER_FLOW_M3_PER_S, 3600));
     }
 
     @Test

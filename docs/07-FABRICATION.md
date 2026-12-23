@@ -19,11 +19,11 @@ Il y a deux chaînes : une pour les **PCB** (ère 3 et plus) et une pour les **p
 | # | Machine | Entrée | Sortie | Notes |
 | --- | --- | --- | --- | --- |
 | 1 | Four à arc | Quartz, charbon | Silicium polycristallin | Réduction de SiO₂ par le carbone ; purification simplifiée |
-| 2 | Tireuse Czochralski | Si pur, bore (dopant) | Lingot monocristallin type P | Machine lente, très gourmande en énergie |
-| 3 | Scie et polisseuse | Lingot | N wafers polis | |
-| 4 | Photolithographie | Wafer, résine, **masque** | Wafer insolé | Machine la plus chère ; sa résolution définit le tier de gravure |
+| 2 | Tireuse Czochralski | 8 silicium, dopant P | Lingot monocristallin type P | 48 V, 720 W, 3 min. Refondre un lingot le purifie |
+| 3 | Scie et polisseuse | Lingot | 8 wafers polis | |
+| 4 | Photolithographie | Wafer, résine, **masques** | Wafer insolé | Une machine par tier. Elle grave aussi les masques : masques vierges + plan |
 | 5 | Station de procédé | Wafer insolé, gaz, dopants, métal | Wafer traité (une couche) | Répétée une fois par couche |
-| 6 | Testeur, découpe, mise en boîtier | Wafer fini | Puces bonnes (DIP, puis QFP), rebuts | Le rendement s'applique ici |
+| 6 | Testeur, découpe, mise en boîtier | Wafer fini, plan, boîtiers | Puces bonnes (DIP ou QFP), rebuts | Le rendement s'applique ici, par un tirage au sort pour chaque puce |
 
 ## Rendement : la contrainte qui pousse au progrès
 
@@ -41,22 +41,68 @@ Exemple : avec D₀ = 0,5 cm⁻², une puce de 0,2 cm² donne Y = e^(−0,1) ≈
 
 Le joueur peut donc :
 
-- **réduire D₀** : salle blanche (blocs filtrants, sas, combinaison), pureté des matières premières ;
+- **réduire D₀** : salle blanche (blocs filtrants, sas, combinaison), lingot refondu ;
 - **réduire A** : gravure plus fine (tier de lithographie supérieur) ou design plus compact (moins de transistors).
 
-### Surface d'une puce (proposition)
+### Surface d'une puce
 
 ```
-A = N_transistors × surface_par_transistor(tier) + surface_pads
+A = N_transistors × surface_par_transistor(tier) + N_broches × 4·10⁻⁴ cm²
 ```
 
-| Tier de lithographie | Surface par transistor (valeur de jeu) |
-| --- | --- |
-| T1 | 1·10⁻⁴ cm² |
-| T2 | 1·10⁻⁵ cm² |
-| T3 | 1·10⁻⁶ cm² |
+| Tier | Machine | Masques | Surface par transistor | Retard | Énergie | Sensibilité aux poussières |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1 | Aligneur par contact | 7 (1 niveau de métal) | 1·10⁻⁴ cm² | ÷ 2 | ÷ 10 | × 1 |
+| T2 | Photorépéteur | 9 (2 niveaux) | 1·10⁻⁵ cm² | ÷ 6 | ÷ 30 | × 3 |
+| T3 | Scanner à excimère | 11 (3 niveaux) | 1·10⁻⁶ cm² | ÷ 20 | ÷ 100 | × 10 |
 
-*(Valeurs de gameplay à équilibrer, pas des valeurs physiques.)*
+*(Valeurs de gameplay à équilibrer, pas des valeurs physiques. Retard et énergie : par rapport aux mêmes portes en transistors discrets.)*
+
+Les plots des broches ne rétrécissent pas avec le tier : une petite puce à beaucoup de broches ne gagne rien à être gravée plus fin. Un wafer porte 64 puces au plus. Jusqu'à 40 broches (alimentation comprise), un boîtier DIP suffit ; au-delà et jusqu'à 208, il faut un QFP.
+
+### Les couches
+
+Chaque couche demande une insolation (résine + masques), puis un passage à la station de procédé :
+
+| Couche | Rôle | Matière |
+| --- | --- | --- |
+| Isolation | Oxyde épais entre les transistors | Gaz |
+| Caisson N | Loge les PMOS | Dopant N |
+| Grille | Oxyde mince et silicium polycristallin | Gaz |
+| Implantation N | Sources et drains des NMOS | Dopant N |
+| Implantation P | Sources et drains des PMOS | Dopant P |
+| Contacts | Trous vers le silicium | Gaz |
+| Métal | Pistes | Fil de cuivre |
+| Via, puis métal | Un niveau de métal de plus (T2 : une fois, T3 : deux fois) | Gaz, puis fil |
+
+Dopant N : poudre d'os (phosphore). Dopant P : argile (aluminium). Les tags `n_dopants` et `p_dopants` permettent à un datapack d'en ajouter.
+
+### Densité de défauts et salle blanche
+
+D₀ part de la qualité du lingot (0,5 par cm² ; 0,1 s'il a été **refondu**). Chaque passage, insolation ou procédé, ajoute :
+
+```
+ΔD₀ = 0,025 + 0,6 × sensibilité(tier) × 10^(ISO − 9)      (défauts par cm²)
+```
+
+À l'air libre (ISO 9), un wafer T1 finit donc à 0,5 + 14 × 0,625 ≈ 9 défauts par cm² ; en ISO 7, à 0,9.
+
+Une **salle blanche** est une pièce fermée de 4 096 m³ au plus, où souffle au moins un bloc filtrant alimenté. Sa concentration C en particules suit une équation du premier ordre, comme un circuit RC :
+
+```
+V · dC/dt = S − Q · C          régime permanent : C = S / Q          constante de temps : τ = V / Q
+```
+
+| Grandeur | Valeur | Origine |
+| --- | --- | --- |
+| Q, un filtre à pleine puissance | 3 m³/s | 10 × un ventilateur-filtre réel de 1,2 m × 0,6 m à 0,45 m/s |
+| S, une personne en tenue de ville | 3,5·10⁵ /s | 10 × la mesure de Whyte et Hejab sur 55 personnes (2,13·10⁶ /min, ≥ 0,5 µm) |
+| S, avec la combinaison complète | 11 % de ce qui précède | Même étude, particules ≥ 5 µm |
+| S, parois et matériel | 100 /s par m³ | Valeur de jeu |
+| Câble qui traverse une paroi | 0,002 m³/s d'air extérieur | Valeur de jeu |
+| Case de porte ouverte | 0,5 m³/s échangés avec l'autre côté | Valeur de jeu |
+
+La classe ISO se lit sur C : 35 200 000 particules ≥ 0,5 µm par m³ pour ISO 9, dix fois moins par classe (ISO 14644-1). Un **sas** n'a pas de règle spéciale : c'est une petite pièce filtrée entre deux portes. Un clic droit sur un filtre donne l'état de sa pièce.
 
 ## Chaîne PCB : quatre étapes
 
@@ -71,4 +117,6 @@ Les quatre machines se branchent sur le réseau en 24 V ; puissances et durées 
 
 ## Masques et tracés : des items porteurs de données
 
-Le masque et le film de gravure sont des items qui portent, en data component, une **référence au design** (identifiant et empreinte). Une modification du design invalide les masques déjà faits : il faut les refaire, comme dans la réalité.
+Le jeu de masques, la plaque gravée et le wafer portent, en data component, une **référence au design** : son nom, pour l'affichage, et son empreinte, qui seule compte. Une modification du design invalide les masques déjà faits : il faut les refaire, comme dans la réalité. Renommer le plan n'invalide rien.
+
+La puce, elle, porte le circuit entier : la tenir dans son inventaire suffit pour l'importer dans l'éditeur logique.

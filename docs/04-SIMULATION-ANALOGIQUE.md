@@ -188,7 +188,7 @@ Un tick dure 50 ms, et tout le serveur le partage. Avec un budget de 1 ms par ca
 | 1 · Relais | Bobine, relais (contact NO/NC), condensateur, buzzer |
 | 2 · Tubes | Diode et triode à vide, transformateur, redresseur |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre |
-| 4 · CI | Régulateur, AOP, quartz, puces logiques fabriquées par le joueur |
+| 4 · CI | Régulateur et AOP, à venir (D51). Le quartz et les puces sont dans l'éditeur **logique** |
 
 ## 8. Outils de l'éditeur
 

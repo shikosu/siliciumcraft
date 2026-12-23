@@ -14,6 +14,7 @@
 | **Fan-out (sortance)** | Nombre d'entrées qu'une sortie peut piloter en gardant des niveaux logiques valides. |
 | **FE** | *Forge Energy* : unité d'énergie commune aux mods tech NeoForge. |
 | **Fiche d'invention** | Item produit par le banc de test : porte reconnue et caractéristiques mesurées. |
+| **ISO (classe)** | Propreté de l'air d'après ISO 14644-1 : une classe de moins = dix fois moins de particules. |
 | **Masque** | Item généré depuis un design logique, utilisé par la photolithographie. |
 | **MMIO** | *Memory-Mapped I/O* : périphériques accessibles comme des adresses mémoire. |
 | **MNA** | *Modified Nodal Analysis* : méthode de mise en équations de SPICE (G·x = b). |
@@ -23,6 +24,7 @@
 | **NM_H, NM_L** | Marges de bruit haute et basse d'une famille logique. |
 | **Stamp (tampon)** | Contribution d'un composant à la matrice G et au vecteur b. |
 | **t_pd** | Temps de propagation d'une porte (de 50 % de l'entrée à 50 % de la sortie). |
+| **T1, T2, T3** | Finesse de gravure d'une puce, fixée par la machine de lithographie. |
 | **Tick** | Pas de temps du jeu : 50 ms (20 ticks/s). |
 | **Rendement (Y)** | Fraction de puces bonnes sur un wafer, ici Y = exp(−A·D₀). |
 | **RV32I** | Jeu d'instructions entier de base de RISC-V, en 32 bits. |
