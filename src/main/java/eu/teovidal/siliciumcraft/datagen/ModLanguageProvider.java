@@ -339,10 +339,15 @@ class ModLanguageProvider extends LanguageProvider {
         String key = "bench.siliciumcraft." + reason.name().toLowerCase(Locale.ROOT);
         switch (reason) {
             case UNSUPPORTED_COMPONENT -> text(key,
-                    "The bench already provides power and signals: it only tests resistors, capacitors, diodes"
-                            + " and transistors",
-                    "Le banc fournit déjà l'alimentation et les signaux : il ne teste que résistances,"
+                    "%1$s: the bench already provides power and signals. It only tests resistors, capacitors,"
+                            + " diodes and transistors",
+                    "%1$s : le banc fournit déjà l'alimentation et les signaux. Il ne teste que résistances,"
                             + " condensateurs, diodes et transistors");
+            case TRANSISTORS_REQUIRED -> text(key,
+                    "%1$s: the bench only accepts transistors (era 3), a relay or tube gate does not fit in a"
+                            + " chip. This circuit can still be soldered onto a board",
+                    "%1$s : le banc n'accepte que des transistors (ère 3), une porte à relais ou à tubes ne"
+                            + " tient pas dans une puce. Ce circuit reste soudable sur une carte");
             case FLOATING_PART -> text(key, "Part of the circuit is not connected to anything: look for a"
                     + " floating pin", "Une partie du circuit n'est reliée à rien : cherchez une broche en l'air");
             case SHORT_CIRCUIT -> text(key, "Short circuit: a pin is wired directly to another one, or to ground",
@@ -382,8 +387,8 @@ class ModLanguageProvider extends LanguageProvider {
                     "D doit rester stable plus d'une seconde avant l'horloge");
             case TRIAL_TOO_LONG -> text(key, "The trial takes too long: the circuit is too slow to settle",
                     "L'essai est trop long : le circuit met trop de temps à se stabiliser");
-            case COMPONENT_BURNT -> text(key, "A component burns: %1$s, for %2$s at most",
-                    "Un composant grille : %1$s, pour %2$s au plus");
+            case COMPONENT_BURNT -> text(key, "%3$s burns: %1$s, for %2$s at most",
+                    "%3$s grille : %1$s, pour %2$s au plus");
         }
     }
 
@@ -399,6 +404,15 @@ class ModLanguageProvider extends LanguageProvider {
             case "inductor" -> text(key, "Inductor", "Bobine");
             case "switch" -> text(key, "Switch", "Interrupteur");
             case "diode" -> text(key, "Diode", "Diode");
+            case "zener" -> text(key, "Zener diode", "Diode zener");
+            case "led" -> text(key, "Red LED", "LED rouge");
+            case "potentiometer" -> text(key, "Potentiometer", "Potentiomètre");
+            case "capacitor_hv" -> text(key, "High-voltage capacitor", "Condensateur haute tension");
+            case "transformer" -> text(key, "Transformer", "Transformateur");
+            case "relay" -> text(key, "Relay", "Relais");
+            case "buzzer" -> text(key, "Buzzer", "Buzzer");
+            case "vacuum_diode" -> text(key, "Vacuum diode", "Diode à vide");
+            case "triode" -> text(key, "Triode", "Triode");
             case "nmos" -> text(key, "N-channel MOSFET", "MOSFET canal N");
             case "pmos" -> text(key, "P-channel MOSFET", "MOSFET canal P");
             case "npn" -> text(key, "NPN transistor", "Transistor NPN");
@@ -423,6 +437,11 @@ class ModLanguageProvider extends LanguageProvider {
             case "henrys" -> text(key, "Inductance", "Inductance");
             case "volts" -> text(key, "Voltage", "Tension");
             case "amps" -> text(key, "Current", "Courant");
+            case "coil_volts" -> text(key, "Coil voltage", "Tension bobine");
+            case "primary_volts" -> text(key, "Primary (rms)", "Primaire (eff.)");
+            case "secondary_volts" -> text(key, "Secondary (rms)", "Secondaire (eff.)");
+            case "zener_volts" -> text(key, "Zener voltage", "Tension zener");
+            case "position" -> text(key, "Wiper position", "Curseur");
             case "offset" -> text(key, "Offset", "Tension continue");
             case "amplitude" -> text(key, "Amplitude", "Amplitude");
             case "frequency" -> text(key, "Frequency", "Fréquence");

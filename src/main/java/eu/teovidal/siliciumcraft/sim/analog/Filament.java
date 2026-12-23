@@ -12,6 +12,15 @@ package eu.teovidal.siliciumcraft.sim.analog;
  *
  * L'émission nominale I_0 dépend du tube : la cathode d'une redresseuse émet bien plus que celle d'une
  * petite triode.
+ *
+ * <p>L'échauffement suit la puissance du filament, proportionnelle au carré de sa tension U_h, avec une
+ * constante de temps τ = 10 s (choix de jeu), à la chauffe comme au refroidissement :
+ * <pre>
+ *   τ·dx/dt = x∞ − x          x∞ = (U_h / 6,3 V)²
+ *   x(t + d) = x∞ + (x(t) − x∞)·e^(−d/τ)        (solution exacte, stable quel que soit d)
+ * </pre>
+ * À moins de {@link #SETTLED_HEAT} de x∞, x prend cette valeur : sans cela l'exponentielle ne finirait
+ * jamais, et la carte ne s'endormirait pas (depuis le froid, elle y arrive en 85 s).
  */
 final class Filament {
 
@@ -20,7 +29,34 @@ final class Filament {
     /** Travail de sortie sur k·T0, sans unité. */
     private static final double WORK_RATIO = 11.05;
 
+    /** Constante de temps thermique τ de la cathode, en secondes (choix de jeu). */
+    private static final double TIME_S = 10.0;
+    /** Écart à x∞ sous lequel la température est considérée établie (sans unité). */
+    static final double SETTLED_HEAT = 2.0e-4;
+
     private Filament() {
+    }
+
+    /** @return x∞, l'échauffement final sous cette tension de filament (sans unité) */
+    static double targetHeat(double heaterV) {
+        double ratio = heaterV / NOMINAL_V;
+        return ratio * ratio;
+    }
+
+    /** @return l'échauffement après {@code durationS} secondes sous la tension {@code heaterV} */
+    static double drift(double heat, double heaterV, double durationS) {
+        double target = targetHeat(heaterV);
+        double next = target + (heat - target) * Math.exp(-durationS / TIME_S);
+        return Math.abs(next - target) <= SETTLED_HEAT ? target : next;
+    }
+
+    /**
+     * Ce que la carte compare à son seuil de sommeil. Tant que la température n'est pas établie, c'est
+     * le chemin qui reste, et non celui du pas : des pas très courts feraient sinon croire au repos.
+     */
+    static double change(double heat, double heaterV, double startHeat) {
+        double target = targetHeat(heaterV);
+        return heat == target ? Math.abs(heat - startHeat) : Math.abs(target - heat);
     }
 
     /**

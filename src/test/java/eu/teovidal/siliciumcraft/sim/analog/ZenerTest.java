@@ -68,4 +68,25 @@ class ZenerTest {
         assertThrows(IllegalArgumentException.class, () -> zener(2.0));
         assertThrows(IllegalArgumentException.class, () -> zener(Double.NaN));
     }
+
+    @Test
+    @DisplayName("LTspice nl5 : 5,1 V et 7,5 V sous 470 Ω, en inverse et en direct (à 0,1 %)")
+    void transferMatchesLtspice() {
+        double[][] reference = {{-5, -0.684254, -0.684254}, {-1, -0.579022, -0.579022}, {4, 3.99573, 4.0},
+                {5, 4.72473, 5.0}, {8, 5.1347, 7.44926}, {12, 5.28378, 7.52258}, {15, 5.34725, 7.54043}};
+        double[] zenerV = {5.1, 7.5};
+        for (double[] point : reference) {
+            for (int i = 0; i < zenerV.length; i++) {
+                Circuit circuit = new Circuit();
+                Node supply = circuit.addNode();
+                Node out = circuit.addNode();
+                circuit.add(new VoltageSource(supply, Node.GROUND, point[0]));
+                circuit.add(new Resistor(supply, out, 470.0));
+                circuit.add(new Zener(Node.GROUND, out, zenerV[i]));
+                double expected = point[i + 1];
+                assertEquals(expected, MnaSolver.solveDc(circuit).voltage(out),
+                        Math.abs(expected) * 1.0e-3, zenerV[i] + " V, entrée " + point[0]);
+            }
+        }
+    }
 }

@@ -162,11 +162,14 @@ public final class CircuitExtractor {
                 case GROUND, SUPPLY, INPUT, OUTPUT -> false;
             };
             if (present) {
-                List<Node> pins = kind.pins().stream().map(pin -> nodeOf(part, pin)).toList();
-                List<Component> built = kind.model().build(part, pins);
-                // Les limites sont celles du composant : elles vont au premier élément de son modèle.
+                List<Node> nodes = new ArrayList<>(
+                        kind.pins().stream().map(pin -> nodeOf(part, pin)).toList());
+                for (int i = 0; i < kind.model().internalNodes(); i++) {
+                    nodes.add(circuit.addNode());
+                }
+                List<Component> built = kind.model().build(part, nodes);
                 for (int i = 0; i < built.size(); i++) {
-                    add(built.get(i), part, i == 0 ? kind.ratings() : Ratings.NONE);
+                    add(built.get(i), part, kind.model().limitsOf(i, part, kind.ratings()));
                 }
             }
         });
@@ -261,7 +264,7 @@ public final class CircuitExtractor {
         }
         int inputCount = inputs.size();
         return new GateUnderTest(circuit, nodes.subList(0, inputCount), nodes.get(inputCount),
-                nodes.get(inputCount + 1), ratings);
+                nodes.get(inputCount + 1), ratings, origins.stream().map(Part::ref).toList());
     }
 
     // ---- Carte -------------------------------------------------------------------
