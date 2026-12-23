@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.design.AccumulatorCharge;
 import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BoardCodecs;
 import eu.teovidal.siliciumcraft.design.DesignRef;
@@ -101,6 +102,12 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("macro", builder -> builder
                     .persistent(SiliconCodecs.MACRO)
                     .networkSynchronized(SiliconCodecs.MACRO_STREAM));
+
+    /** Charge et couplage d'un accumulateur au plomb. Absent : vide, 12 V. */
+    public static final Supplier<DataComponentType<AccumulatorCharge>> ACCUMULATOR =
+            COMPONENTS.registerComponentType("accumulator", builder -> builder
+                    .persistent(AccumulatorCharge.CODEC)
+                    .networkSynchronized(AccumulatorCharge.STREAM_CODEC));
 
     private ModDataComponents() {
         // Classe utilitaire : pas d'instance.

@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.block;
 
 import com.mojang.serialization.MapCodec;
 
+import eu.teovidal.siliciumcraft.sim.grid.CableSpec;
+
 import eu.teovidal.siliciumcraft.energy.GridConnectable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,7 +19,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 
 /**
- * Câble de cuivre de 1,5 mm².
+ * Câble de cuivre de 1,5 mm² (et base du câble de puissance, voir {@link PowerCableBlock}).
  *
  * <p>Ses bras servent à l'affichage et à la collision ; le calcul électrique, lui, est fait par le
  * réseau ({@code GridNetwork}) à partir de la même règle de raccordement.
@@ -35,12 +37,25 @@ public class CableBlock extends ArmedCableBlock implements GridConnectable {
     /** Demi-largeur du câble en blocs : 3/16, soit une section de 6×6 pixels. */
     private static final float APOTHEM = 3.0F / 16.0F;
 
+    private final CableSpec spec;
+
     public CableBlock(Properties properties) {
-        super(APOTHEM, properties);
+        this(CableSpec.COPPER_1_5_MM2, APOTHEM, properties);
+    }
+
+    /** @param apothem demi-largeur du câble, en blocs */
+    protected CableBlock(CableSpec spec, float apothem, Properties properties) {
+        super(apothem, properties);
+        this.spec = spec;
+    }
+
+    /** @return section et courant maximal de ce câble */
+    public CableSpec spec() {
+        return spec;
     }
 
     @Override
-    protected MapCodec<CableBlock> codec() {
+    protected MapCodec<? extends CableBlock> codec() {
         return CODEC;
     }
 

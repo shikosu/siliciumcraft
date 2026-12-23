@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.registry;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
+import eu.teovidal.siliciumcraft.block.CircuitBreakerBlockEntity;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CertificationBenchBlockEntity;
@@ -13,6 +14,7 @@ import eu.teovidal.siliciumcraft.block.FeToGridConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.GridToFeConverterBlockEntity;
 import eu.teovidal.siliciumcraft.block.HandCrankDynamoBlockEntity;
 import eu.teovidal.siliciumcraft.block.LampBlockEntity;
+import eu.teovidal.siliciumcraft.block.LeadAccumulatorBlockEntity;
 import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -40,7 +42,14 @@ public final class ModBlockEntities {
             HAND_CRANK_DYNAMO = register(ModBlocks.HAND_CRANK_DYNAMO, HandCrankDynamoBlockEntity::new);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CableBlockEntity>>
-            COPPER_CABLE = register(ModBlocks.COPPER_CABLE, CableBlockEntity::new);
+            COPPER_CABLE = BLOCK_ENTITIES.register("copper_cable", () -> BlockEntityType.Builder.of(
+                    CableBlockEntity::new, ModBlocks.COPPER_CABLE.get(), ModBlocks.POWER_CABLE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LeadAccumulatorBlockEntity>>
+            LEAD_ACCUMULATOR = register(ModBlocks.LEAD_BATTERY, LeadAccumulatorBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CircuitBreakerBlockEntity>>
+            CIRCUIT_BREAKER = register(ModBlocks.CIRCUIT_BREAKER, CircuitBreakerBlockEntity::new);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LampBlockEntity>>
             LAMP = register(ModBlocks.LAMP, LampBlockEntity::new);

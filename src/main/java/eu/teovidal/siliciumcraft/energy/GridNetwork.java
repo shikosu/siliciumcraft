@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
+import eu.teovidal.siliciumcraft.block.CircuitBreakerBlockEntity;
 import eu.teovidal.siliciumcraft.sim.grid.GridNetlist;
 import eu.teovidal.siliciumcraft.sim.grid.GridSolution;
 import eu.teovidal.siliciumcraft.sim.grid.GridSolver;
@@ -188,8 +189,11 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
                     case GridTerminal.Load load -> solution.loadCurrentA(terminalIndex[i]);
                     case GridTerminal.Open open -> 0.0;
                 });
-            } else { // contacteur : traversé comme un câble, le multimètre doit pouvoir le lire
+            } else { // contacteur, disjoncteur : traversé comme un câble, le multimètre doit pouvoir le lire
                 nodes.get(i).setMeasurement(voltageV, armSumA[i] / 2.0);
+                if (nodes.get(i) instanceof CircuitBreakerBlockEntity breaker) {
+                    heating |= breaker.needsThermalUpdate();
+                }
             }
         }
     }
@@ -204,35 +208,47 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
                 device.onGridSolved(0.0, 0.0);
             } else {
                 node.setMeasurement(0.0, 0.0);
+                if (node instanceof CircuitBreakerBlockEntity breaker) {
+                    heating |= breaker.needsThermalUpdate(); // un bilame chaud continue de refroidir
+                }
             }
         }
     }
 
     /**
-     * Fait évoluer la chaleur des câbles d'un pas de temps. Ne coûte rien si aucun câble
-     * n'est chaud ni en surintensité.
+     * Fait évoluer la chaleur des câbles et des bilames de disjoncteur d'un pas de temps. Ne coûte rien si
+     * aucun n'est chaud ni parcouru par un courant qui l'échauffe.
      *
      * @param overheat {@code false} : les câbles ne font que refroidir, et rien ne fond
+     * @param tripping reçoit les disjoncteurs qui déclenchent pendant ce pas
      * @return le câble qui fond pendant ce pas, ou {@code null}. Un seul à la fois : dans une
      *         ligne, tous les câbles chauffent pareil, mais le premier qui cède ouvre le
-     *         circuit et sauve les autres, comme un fusible.
+     *         circuit et sauve les autres, comme un fusible. Aucun si un disjoncteur déclenche :
+     *         il agit le premier.
      */
     @Nullable
-    CableBlockEntity updateHeat(double timeStepS, boolean overheat) {
+    CableBlockEntity updateHeat(double timeStepS, boolean overheat, List<CircuitBreakerBlockEntity> tripping) {
         if (!heating) {
             return null;
         }
         heating = false;
+        int trippedBefore = tripping.size();
         CableBlockEntity melting = null;
         for (GridBlockEntity node : nodes) {
             if (node instanceof CableBlockEntity cable) {
                 cable.updateHeat(timeStepS, overheat);
                 heating |= cable.needsHeatUpdate();
-                if (overheat && cable.isMelting() && (melting == null || cable.heatJ() > melting.heatJ())) {
+                // Avec des sections mélangées, c'est la part de la limite atteinte qui désigne le plus exposé.
+                if (overheat && cable.isMelting() && (melting == null || cable.heatFraction() > melting.heatFraction())) {
                     melting = cable;
                 }
+            } else if (node instanceof CircuitBreakerBlockEntity breaker) {
+                if (breaker.updateThermal(timeStepS)) {
+                    tripping.add(breaker);
+                }
+                heating |= breaker.needsThermalUpdate();
             }
         }
-        return melting;
+        return tripping.size() > trippedBefore ? null : melting;
     }
 }

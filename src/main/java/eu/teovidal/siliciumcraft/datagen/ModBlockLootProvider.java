@@ -25,6 +25,15 @@ class ModBlockLootProvider extends BlockLootSubProvider {
     protected void generate() {
         ModBlocks.all().forEach(this::dropSelf);
         dropWithDesign(ModBlocks.PCB.get());
+        dropWithCharge(ModBlocks.LEAD_BATTERY.get());
+    }
+
+    /** L'accumulateur récupéré garde sa charge et son couplage. */
+    private void dropWithCharge(Block block) {
+        add(block, LootTable.lootTable().withPool(applyExplosionCondition(block,
+                LootPool.lootPool().setRolls(ConstantValue.exactly(1.0F)).add(LootItem.lootTableItem(block)
+                        .apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                .include(ModDataComponents.ACCUMULATOR.get()))))));
     }
 
     /** La carte récupérée garde son plan et son brochage. */

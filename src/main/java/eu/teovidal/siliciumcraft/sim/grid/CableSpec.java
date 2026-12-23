@@ -38,6 +38,9 @@ public record CableSpec(double sectionM2, double maxCurrentA) {
     /** Câble de cuivre du jeu : 1,5 mm², 16 A ({@code docs/03-ENERGIE.md}). */
     public static final CableSpec COPPER_1_5_MM2 = new CableSpec(1.5e-6, 16.0);
 
+    /** Câble de puissance : 6 mm², 40 A ({@code docs/03-ENERGIE.md}). */
+    public static final CableSpec COPPER_6_MM2 = new CableSpec(6.0e-6, 40.0);
+
     /** @return résistance d'un bloc de câble, R = ρ·L / S, en ohms */
     public double blockResistanceOhm() {
         return COPPER_RESISTIVITY_OHM_M * BLOCK_LENGTH_M / sectionM2;

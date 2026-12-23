@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": {
+      "item": "siliciumcraft:battery"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "T": {
+      "item": "siliciumcraft:transformer"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_cable"
+    },
+    "Y": {
+      "item": "siliciumcraft:relay"
+    }
+  },
+  "pattern": [
+    "BWB",
+    "IYI",
+    "BTB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:lead_battery"
+  }
+}

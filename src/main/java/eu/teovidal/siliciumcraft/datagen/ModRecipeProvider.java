@@ -25,7 +25,7 @@ import net.neoforged.neoforge.common.Tags;
  */
 class ModRecipeProvider extends RecipeProvider {
 
-    /** Fils par lingot. Provisoire : la tréfileuse ({@code docs/02-PROGRESSION.md}) devra faire mieux. */
+    /** Fils par lingot à la main ; la tréfileuse fait mieux (voir {@code WireProcesses}). */
     private static final int WIRES_PER_INGOT = 6;
 
     /** 6 fils de 0,5 mm² donnent 2 câbles de 3 brins, soit 1,5 mm² chacun. */
@@ -53,6 +53,7 @@ class ModRecipeProvider extends RecipeProvider {
     protected void buildRecipes(RecipeOutput output) {
         ComputerRecipes.build(output);
         ElectromechanicsRecipes.build(output);
+        EnergyRecipes.build(output);
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.COPPER_WIRE, WIRES_PER_INGOT)
                 .requires(Tags.Items.INGOTS_COPPER)
                 .unlockedBy("has_copper_ingot", has(Tags.Items.INGOTS_COPPER))

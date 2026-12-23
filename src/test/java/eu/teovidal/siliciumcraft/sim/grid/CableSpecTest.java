@@ -60,4 +60,14 @@ class CableSpecTest {
         }
         assertEquals(84.2, elapsedS, 0.1);
     }
+
+    /* R = 1,68e-8 / 6e-6 = 2,8 mΩ ; P_cool = 2,8 mΩ × 40² = 4,48 W ; Q_max = 4 × 724,4 J. */
+    @Test
+    @DisplayName("Câble de puissance : 2,8 mΩ, 4,48 W évacués, quatre fois plus de chaleur avant de fondre")
+    void powerCable() {
+        CableSpec power = CableSpec.COPPER_6_MM2;
+        assertEquals(2.8e-3, power.blockResistanceOhm(), 2.8e-3 * REL_TOLERANCE);
+        assertEquals(4.48, power.coolingW(), 4.48 * REL_TOLERANCE);
+        assertEquals(4 * CABLE.heatLimitJ(), power.heatLimitJ(), REL_TOLERANCE);
+    }
 }
