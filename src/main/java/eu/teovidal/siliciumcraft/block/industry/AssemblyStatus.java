@@ -48,7 +48,27 @@ public enum AssemblyStatus {
     /** {@code SEL} désigne une colonne sans modèle. */
     EMPTY_COLUMN(true),
     /** La bobine sous un modèle porte un autre composant. */
-    OTHER_REEL(true);
+    OTHER_REEL(true),
+
+    // Machines à lots.
+    /** Pas de boîte. */
+    NO_POD(false),
+    /** Pas assez de wafers identiques. */
+    NO_WAFERS(true),
+    /** Cellule de lithographie sans machine d'insolation. */
+    NO_OPTICS(true),
+    /** La machine d'insolation n'a pas la finesse des masques du lot. */
+    WRONG_OPTICS(true),
+    /** Les masques du lot ne sont pas dans la cellule. */
+    NO_MASKS(true),
+    NO_RESIST(true),
+    NO_GAS(true),
+    NO_N_DOPANT(true),
+    NO_P_DOPANT(true),
+    NO_METAL(true),
+    /** Aucun plan du testeur n'est celui du lot. */
+    NO_DIE_PLAN(true),
+    NO_PACKAGES(true);
 
     private final boolean fault;
 
@@ -79,7 +99,8 @@ public enum AssemblyStatus {
     public Component shortText() {
         return switch (this) {
             case NO_POWER, REFUSED, THROUGH_HOLE, SURFACE_PARTS, PLAN_NEEDED, AWAITING_ORDER,
-                 NO_MODEL, MISSING_MATERIALS, STOCKED, EMPTY_COLUMN, OTHER_REEL ->
+                 NO_MODEL, MISSING_MATERIALS, STOCKED, EMPTY_COLUMN, OTHER_REEL,
+                 WRONG_OPTICS, NO_MASKS, NO_DIE_PLAN ->
                     Component.translatable(key() + ".short");
             default -> text();
         };

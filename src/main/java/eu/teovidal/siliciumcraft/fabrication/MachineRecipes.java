@@ -61,7 +61,7 @@ public final class MachineRecipes {
     public static final String LOGIC_CHIP_KEY = "recipe.siliciumcraft.logic_chip";
 
     /** Empreinte et programme de démonstration : seule leur présence compte. */
-    private static final String EXAMPLE_HASH = "0".repeat(64);
+    static final String EXAMPLE_HASH = "0".repeat(64);
     private static final int EXAMPLE_PROGRAM_BYTES = 4;
     /** Classe ISO de l'air libre. */
     private static final int OUTDOOR_ISO = 9;

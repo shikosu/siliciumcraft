@@ -4,6 +4,7 @@ import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
 import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipe.Input;
 import eu.teovidal.siliciumcraft.item.ComponentReelItem;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import java.util.ArrayList;
@@ -61,7 +62,8 @@ public record AssemblyRecipe(AssemblyKind kind, List<Input> inputs, List<ItemSta
                 recipe(AssemblyKind.DEPANELER, List.of(new Input(List.of(ModItems.ASSEMBLED_PANEL.toStack(),
                                 ModItems.WAVE_SOLDERED_PANEL.toStack()), false)),
                         ModItems.PCB.toStack()));
-        return Stream.concat(SeriesRecipe.all().stream().map(AssemblyRecipe::series), boards.stream()).toList();
+        return Stream.of(SeriesRecipe.all().stream().map(AssemblyRecipe::series), boards.stream(),
+                LotSheets.all(ModBlocks.fabricationMachines()).stream()).flatMap(sheets -> sheets).toList();
     }
 
     private static AssemblyRecipe series(SeriesRecipe recipe) {
@@ -72,7 +74,7 @@ public record AssemblyRecipe(AssemblyKind kind, List<Input> inputs, List<ItemSta
                 ComponentReelItem.of(new ReelContent(recipe.product(), ReelContent.CAPACITY)));
     }
 
-    private static AssemblyRecipe recipe(AssemblyKind kind, List<Input> inputs, ItemStack... results) {
+    static AssemblyRecipe recipe(AssemblyKind kind, List<Input> inputs, ItemStack... results) {
         return new AssemblyRecipe(kind, inputs, List.of(results),
                 Component.translatable(NOTE_PREFIX + kind.getSerializedName()));
     }

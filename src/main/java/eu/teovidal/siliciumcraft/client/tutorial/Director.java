@@ -1,5 +1,7 @@
 package eu.teovidal.siliciumcraft.client.tutorial;
 
+import eu.teovidal.siliciumcraft.block.industry.HoistDockBlockEntity;
+import eu.teovidal.siliciumcraft.sim.industry.HoistTrip;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -383,6 +385,26 @@ public final class Director {
         for (BlockPos cell : cells) {
             light(cell, false);
         }
+    }
+
+    /** Pose une boîte sur le port d'une machine à lots, ou l'en retire, sans attendre. */
+    public void port(BlockPos machine, int slot, ItemStack pod) {
+        scene.world().modifyBlockEntity(machine, AssemblyMachineBlockEntity.class,
+                lots -> lots.items().setStackInSlot(slot, pod.copy()));
+    }
+
+    /**
+     * Fait faire un trajet au chariot d'une station ; la scène n'attend pas.
+     *
+     * @param rails cases du rail, du départ à l'arrivée
+     * @param dropM descente de la pince au bout, en mètres
+     * @param after ce qu'il tient après avoir ouvert ou fermé sa pince
+     */
+    public HoistTrip hoist(BlockPos dock, List<BlockPos> rails, double dropM, ItemStack after) {
+        List<BlockPos> path = rails.stream().map(rail -> rail.subtract(dock)).toList();
+        scene.world().modifyBlockEntity(dock, HoistDockBlockEntity.class,
+                hoist -> hoist.demonstrate(path, dropM, after));
+        return new HoistTrip(path.size() - 1, dropM);
     }
 
     // ---- Machines ----

@@ -10,6 +10,7 @@ import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BoardCodecs;
 import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.MaskSet;
+import eu.teovidal.siliciumcraft.design.PodContent;
 import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.design.SiliconCodecs;
 import eu.teovidal.siliciumcraft.design.WaferState;
@@ -85,6 +86,12 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("wafer", builder -> builder
                     .persistent(SiliconCodecs.WAFER)
                     .networkSynchronized(SiliconCodecs.WAFER_STREAM));
+
+    /** Lot de wafers d'une boîte fermée ; absent d'une boîte vide. */
+    public static final Supplier<DataComponentType<PodContent>> POD =
+            COMPONENTS.registerComponentType("pod", builder -> builder
+                    .persistent(PodContent.CODEC)
+                    .networkSynchronized(PodContent.STREAM_CODEC));
 
     /** Identité d'une puce ; son circuit est dans {@link #LOGIC}. */
     public static final Supplier<DataComponentType<SiliconChip>> SILICON_CHIP =

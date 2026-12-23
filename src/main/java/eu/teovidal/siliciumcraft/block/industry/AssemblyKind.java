@@ -1,14 +1,19 @@
 package eu.teovidal.siliciumcraft.block.industry;
 
 import com.mojang.serialization.Codec;
+import eu.teovidal.siliciumcraft.design.PodContent;
 import eu.teovidal.siliciumcraft.design.SiliconChip;
+import eu.teovidal.siliciumcraft.fabrication.LotProcesses;
 import eu.teovidal.siliciumcraft.fabrication.MountedParts;
 import eu.teovidal.siliciumcraft.fabrication.SeriesRecipe;
+import eu.teovidal.siliciumcraft.item.WaferPodItem;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
+import eu.teovidal.siliciumcraft.sim.silicon.ProcessStep;
+import java.util.Arrays;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.util.StringRepresentable;
@@ -45,12 +50,23 @@ public enum AssemblyKind implements StringRepresentable {
     /** Panneau garni de composants traversants → panneau fini. Matière : la soudure. */
     WAVE_SOLDERER("wave_solderer", 3, 48.0, 600.0, 1, 1),
     /** Panneau fini → cartes. */
-    DEPANELER("depaneler", 1, 24.0, 96.0, 0, 1);
+    DEPANELER("depaneler", 1, 24.0, 96.0, 0, 1),
+
+    // Semi-conducteurs par lots : ce qui circule est une boîte de wafers, posée sur un port du dessus.
+
+    /** Boîte vide + wafers → boîte pleine. Matières : les wafers. */
+    POD_LOADER("pod_loader", 2, 24.0, 96.0, 4, 1),
+    /** Lot + masques + résine → lot insolé. Matières : la machine de lithographie, 4 jeux de masques, la résine. */
+    PHOTO_CELL("photo_cell", 3, 48.0, 960.0, 9, 1),
+    /** Lot insolé + matière de la couche → lot avec une couche de plus. */
+    PROCESS_CELL("process_cell", 3, 48.0, 1_200.0, 9, 1),
+    /** Lot fini + plan + boîtiers → puces. Matières : 4 plans, puis les boîtiers ; en sortie, la boîte vide d'abord. */
+    WAFER_PROBER("wafer_prober", 2, 24.0, 240.0, 9, 10);
 
     /** Cases de la plus longue machine. */
     public static final int MAX_CELLS = 3;
 
-    /** Panneau à travailler, ou bobines vides. */
+    /** Panneau à travailler, bobines vides, ou boîte qui arrive. */
     public static final int PANEL_SLOT = 0;
     /** Pâte à braser, soudure, plan à suivre, ou support des composants. */
     public static final int FIRST_SUPPLY_SLOT = 1;
@@ -58,6 +74,9 @@ public enum AssemblyKind implements StringRepresentable {
     public static final int SECOND_SUPPLY_SLOT = 2;
     /** Première matière d'une ligne de composants, après ses modèles. */
     public static final int FIRST_MATERIAL_SLOT = SECOND_SUPPLY_SLOT + SeriesRecipe.COLUMNS;
+
+    /** Jeux de masques d'une cellule de lithographie, et plans d'un testeur de lots. */
+    static final int LIBRARY_SLOTS = 4;
 
     public static final Codec<AssemblyKind> CODEC = StringRepresentable.fromEnum(AssemblyKind::values);
 
@@ -100,7 +119,51 @@ public enum AssemblyKind implements StringRepresentable {
         return this == PASSIVES_LINE || this == DISCRETES_LINE;
     }
 
-    /** @return l'emplacement du panneau fini, ou de la première bobine finie */
+    /** @return vrai pour une machine à lots de wafers, dont les boîtes se posent sur le dessus */
+    public boolean isPodMachine() {
+        return podStage() != null;
+    }
+
+    /** @return ce que doit attendre une boîte pour entrer dans cette machine ; {@code null} si elle n'en prend pas */
+    @Nullable
+    public PodContent.Stage podStage() {
+        return switch (this) {
+            case POD_LOADER -> PodContent.Stage.EMPTY;
+            case PHOTO_CELL -> PodContent.Stage.TO_EXPOSE;
+            case PROCESS_CELL -> PodContent.Stage.TO_PROCESS;
+            case WAFER_PROBER -> PodContent.Stage.FINISHED;
+            default -> null;
+        };
+    }
+
+    /** @return vrai si le lot repasse par cette machine à chaque couche */
+    public boolean isInLotLoop() {
+        return this == PHOTO_CELL || this == PROCESS_CELL;
+    }
+
+    /** @return la case du port où se posent les boîtes qui arrivent */
+    int podInput() {
+        return 1;
+    }
+
+    /** @return la case du port où se prennent les boîtes prêtes : la même, s'il n'y a qu'un port */
+    int podOutput() {
+        return cells - 1;
+    }
+
+    /** @return les emplacements des masques, ou des plans, d'une machine à lots */
+    IntStream librarySlots() {
+        int first = this == PHOTO_CELL ? SECOND_SUPPLY_SLOT : FIRST_SUPPLY_SLOT;
+        return this == PHOTO_CELL || this == WAFER_PROBER ? IntStream.range(first, first + LIBRARY_SLOTS)
+                : IntStream.empty();
+    }
+
+    /** @return vrai pour l'emplacement d'un jeu de masques, ou d'un plan, d'une machine à lots */
+    public boolean isLibrarySlot(int slot) {
+        return librarySlots().anyMatch(library -> library == slot);
+    }
+
+    /** @return l'emplacement du panneau fini, de la première bobine finie, ou de la boîte prête */
     public int outputSlot() {
         return FIRST_SUPPLY_SLOT + supplySlots;
     }
@@ -114,9 +177,14 @@ public enum AssemblyKind implements StringRepresentable {
         return outputSlot() + outputs;
     }
 
-    /** @return vrai si ce qui est là sort par le bout de la ligne ; les bobines vides de la placeuse, non */
+    /**
+     * Une boîte de wafers, elle, reste sur son port : poussée d'office dans la machine voisine, elle boucherait
+     * l'entrée des lots qui reviennent.
+     *
+     * @return vrai si ce qui est là sort par le bout de la ligne ; les bobines vides de la placeuse, non
+     */
     public boolean isProductSlot(int slot) {
-        return slot == outputSlot() || isSeries() && slot > outputSlot();
+        return isPodMachine() || isSeries() ? slot >= outputSlot() + (isPodMachine() ? 1 : 0) : slot == outputSlot();
     }
 
     /** @return vrai pour l'emplacement d'un modèle : un composant à reproduire, jamais consommé */
@@ -173,6 +241,23 @@ public enum AssemblyKind implements StringRepresentable {
                     ? stack.is(ModItems.INSERTED_PANEL.get()) || stack.is(ModItems.ASSEMBLED_PANEL.get())
                     : stack.is(ModItems.SOLDER_BAR.get());
             case DEPANELER -> stack.is(ModItems.ASSEMBLED_PANEL.get()) || stack.is(ModItems.WAVE_SOLDERED_PANEL.get());
+            case POD_LOADER, PHOTO_CELL, PROCESS_CELL, WAFER_PROBER -> slot == PANEL_SLOT
+                    ? stack.is(ModItems.WAFER_POD.get()) && WaferPodItem.stage(stack) == podStage()
+                    : acceptsLotSupply(slot, stack);
+        };
+    }
+
+    private boolean acceptsLotSupply(int slot, ItemStack stack) {
+        return switch (this) {
+            case POD_LOADER -> stack.has(ModDataComponents.WAFER);
+            case PHOTO_CELL -> slot == FIRST_SUPPLY_SLOT ? LotProcesses.opticsTier(stack).isPresent()
+                    : stack.is(isLibrarySlot(slot) ? ModItems.MASK_SET.get() : ModItems.PHOTORESIST.get());
+            case PROCESS_CELL -> Arrays.stream(ProcessStep.Material.values())
+                    .anyMatch(material -> LotProcesses.isMaterial(stack, material));
+            case WAFER_PROBER -> isLibrarySlot(slot)
+                    ? stack.is(ModItems.LOGIC_PLAN.get()) || stack.is(ModItems.MACRO_PLAN.get())
+                    : stack.is(ModItems.DIP_PACKAGE.get()) || stack.is(ModItems.QFP_PACKAGE.get());
+            default -> false;
         };
     }
 
@@ -186,8 +271,7 @@ public enum AssemblyKind implements StringRepresentable {
         return switch (this) {
             case PICK_AND_PLACE -> Mounting.surface(parts, smallChipsInDip);
             case INSERTER -> Mounting.throughHole(parts, smallChipsInDip);
-            case PASSIVES_LINE, DISCRETES_LINE, ETCHING_LINE, SPINDLE_DRILL, SCREEN_PRINTER, REFLOW_OVEN,
-                 WAVE_SOLDERER, DEPANELER -> PartsList.EMPTY;
+            default -> PartsList.EMPTY;
         };
     }
 
@@ -199,7 +283,9 @@ public enum AssemblyKind implements StringRepresentable {
 
     /** @return nombre d'objets que tient un emplacement : une seule bobine par chargeur, un seul modèle */
     public int stackLimit(int slot, ItemStack stack) {
-        return stack.has(ModDataComponents.REEL) || isModelSlot(slot) ? 1 : stack.getMaxStackSize();
+        boolean single = stack.has(ModDataComponents.REEL) || isModelSlot(slot) || isLibrarySlot(slot)
+                || this == PHOTO_CELL && slot == FIRST_SUPPLY_SLOT;
+        return single ? 1 : stack.getMaxStackSize();
     }
 
     private static boolean isChip(ItemStack stack, ChipPackage box) {

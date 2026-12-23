@@ -26,9 +26,11 @@ import eu.teovidal.siliciumcraft.block.TerminalBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlock;
+import eu.teovidal.siliciumcraft.block.industry.CeilingRailBlock;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorBlock;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorMotorBlock;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorSorterBlock;
+import eu.teovidal.siliciumcraft.block.industry.HoistDockBlock;
 import eu.teovidal.siliciumcraft.block.industry.NetworkCableBlock;
 import eu.teovidal.siliciumcraft.block.industry.OpticalSensorBlock;
 import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlock;
@@ -177,6 +179,16 @@ public final class ModBlocks {
     public static final DeferredBlock<AssemblyMachineBlock> INSERTER = assembly(AssemblyKind.INSERTER);
     public static final DeferredBlock<AssemblyMachineBlock> WAVE_SOLDERER = assembly(AssemblyKind.WAVE_SOLDERER);
     public static final DeferredBlock<AssemblyMachineBlock> DEPANELER = assembly(AssemblyKind.DEPANELER);
+    // Semi-conducteurs par lots.
+    public static final DeferredBlock<AssemblyMachineBlock> POD_LOADER = assembly(AssemblyKind.POD_LOADER);
+    public static final DeferredBlock<AssemblyMachineBlock> PHOTO_CELL = assembly(AssemblyKind.PHOTO_CELL);
+    public static final DeferredBlock<AssemblyMachineBlock> PROCESS_CELL = assembly(AssemblyKind.PROCESS_CELL);
+    public static final DeferredBlock<AssemblyMachineBlock> WAFER_PROBER = assembly(AssemblyKind.WAFER_PROBER);
+    public static final DeferredBlock<CeilingRailBlock> CEILING_RAIL =
+            BLOCKS.registerBlock("ceiling_rail", CeilingRailBlock::new, conveyor());
+    public static final DeferredBlock<HoistDockBlock> HOIST_DOCK =
+            BLOCKS.registerBlock("hoist_dock", HoistDockBlock::new, machine());
+
     public static final DeferredBlock<SupervisionStationBlock> SUPERVISION_STATION =
             BLOCKS.registerBlock("supervision_station", SupervisionStationBlock::new, machine());
     public static final DeferredBlock<NetworkCableBlock> NETWORK_CABLE =
@@ -247,6 +259,10 @@ public final class ModBlocks {
             case INSERTER -> INSERTER.get();
             case WAVE_SOLDERER -> WAVE_SOLDERER.get();
             case DEPANELER -> DEPANELER.get();
+            case POD_LOADER -> POD_LOADER.get();
+            case PHOTO_CELL -> PHOTO_CELL.get();
+            case PROCESS_CELL -> PROCESS_CELL.get();
+            case WAFER_PROBER -> WAFER_PROBER.get();
         };
     }
 

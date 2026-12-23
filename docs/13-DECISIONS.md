@@ -115,6 +115,12 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D107 | 2026-12-23 | **Deux lignes de composants en série** (passifs en 24 V, transistors en 48 V) : des matières brutes à la bobine pleine de 256. Régulateur et AOP viennent des wafers ; relais, transformateurs et tubes, de la bobineuse et de la pompe | Tout ce que pose la placeuse se fabrique en série. L'embobineuse seule laissait la fabrication à la main |
 | D108 | 2026-12-23 | **Un composant posé sert de modèle, et la ligne garde une bobine d'avance par modèle** (flux tiré) ; sous un poste, seulement ce que demandent les commandes en cours | Aucun nouvel écran de réglage, et le stock ne déborde jamais. Il faut avoir fait un composant à la main avant de l'industrialiser |
 | D109 | 2026-12-23 | **Aucune fenêtre ne dépasse 240 pixels de haut**, vérifié par un test | C'est la hauteur que le jeu garantit à la plus grande échelle d'interface |
+| D110 | 2026-12-23 | **Puces par lots de 25 wafers identiques, en boîte fermée**, avec quatre machines : chargeur, cellule de lithographie, îlot de procédés, testeur | C'est la boîte des vraies usines (FOUP). Un lot a un seul état : on ne sauvegarde pas 25 wafers |
+| D111 | 2026-12-23 | **La cellule de lithographie reçoit une machine de l'atelier**, qui donne la finesse et sert jusqu'à la fin de l'insolation | Pas de cellule par tier, et l'atelier garde sa valeur |
+| D112 | 2026-12-23 | **Une dose pour quatre wafers, et une classe ISO de mieux que la pièce** | Le gain des lots, sans rendre la salle blanche inutile |
+| D113 | 2026-12-23 | **Les boîtes ne sont jamais poussées dans la machine voisine** | Une puce repasse 7 à 11 fois par les mêmes machines : une ligne droite n'a pas de sens ici |
+| D114 | 2026-12-23 | **Un chariot par rail, qui choisit seul ses trajets**, avec 2·n + 1 lots au plus dans la boucle pour *n* îlots | Aucun trajet à programmer, et aucun interblocage. Plusieurs chariots demanderaient de gérer leurs croisements |
+| D115 | 2026-12-23 | **Une commande de puces est un jeu de masques, comptée en wafers** ; sous un poste, le chariot ne porte que les lots commandés et les boîtes vides | Le nombre de puces bonnes dépend du rendement : on ne peut pas le promettre. Un lot sans commande boucherait la ligne |
 
 ## Questions ouvertes
 

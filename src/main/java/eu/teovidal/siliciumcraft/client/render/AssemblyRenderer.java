@@ -2,21 +2,18 @@ package eu.teovidal.siliciumcraft.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlock;
 import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorBlock;
 import java.util.List;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -29,11 +26,11 @@ import net.minecraft.world.phys.Vec3;
  */
 final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlockEntity> {
 
-    private static final ModelResourceLocation SQUEEGEE = part("screen_printer_squeegee");
-    private static final ModelResourceLocation HEAD = part("pick_and_place_head");
-    private static final ModelResourceLocation INSERTER_HEAD = part("inserter_head");
-    private static final ModelResourceLocation GANTRY = part("spindle_drill_gantry");
-    private static final ModelResourceLocation SAW = part("depaneler_saw");
+    private static final ModelResourceLocation SQUEEGEE = MovingParts.part("screen_printer_squeegee");
+    private static final ModelResourceLocation HEAD = MovingParts.part("pick_and_place_head");
+    private static final ModelResourceLocation INSERTER_HEAD = MovingParts.part("inserter_head");
+    private static final ModelResourceLocation GANTRY = MovingParts.part("spindle_drill_gantry");
+    private static final ModelResourceLocation SAW = MovingParts.part("depaneler_saw");
     /** Modèles à charger en plus de ceux des blocs. */
     static final List<ModelResourceLocation> PARTS = List.of(GANTRY, SQUEEGEE, HEAD, INSERTER_HEAD, SAW);
 
@@ -79,11 +76,6 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
         blocks = context.getBlockRenderDispatcher();
     }
 
-    private static ModelResourceLocation part(String name) {
-        return ModelResourceLocation.standalone(
-                ResourceLocation.fromNamespaceAndPath(SiliciumCraft.MODID, "block/" + name));
-    }
-
     @Override
     public void render(AssemblyMachineBlockEntity machine, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int light, int overlay) {
@@ -95,8 +87,13 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
         int cells = machine.kind().cells();
         for (AssemblyMachineBlockEntity.PanelView panel : machine.panels(partialTick)) {
             pose.pushPose();
-            pose.translate(1 - panel.position() * cells, ConveyorBlock.SURFACE, 0.5);
-            BeltItems.drawSheet(panel.stack(), pose, buffers, light, overlay, machine.getLevel(), PANEL_SCALE);
+            if (machine.kind().isPodMachine()) {
+                pose.translate(0.5 - panel.position() * cells, 1, 0); // le modèle est centré sur sa case
+                draw(MovingParts.pod(panel.stack()), pose, buffers, lightAbove(machine, panel, light), overlay);
+            } else {
+                pose.translate(1 - panel.position() * cells, ConveyorBlock.SURFACE, 0.5);
+                BeltItems.drawSheet(panel.stack(), pose, buffers, light, overlay, machine.getLevel(), PANEL_SCALE);
+            }
             pose.popPose();
         }
         double work = machine.panels(partialTick).isEmpty() ? 0 : machine.work(partialTick);
@@ -126,9 +123,20 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
                         (float) (SAW_AXIS_X * PX), (float) (SAW_AXIS_Y * PX), 0);
                 draw(SAW, pose, buffers, light, overlay);
             }
-            case PASSIVES_LINE, DISCRETES_LINE, ETCHING_LINE, REFLOW_OVEN, WAVE_SOLDERER -> { }
+            default -> { }
         }
         pose.popPose();
+    }
+
+    /** Une boîte est posée au-dessus de la machine, qui est opaque : elle a la lumière de cette case-là. */
+    private static int lightAbove(AssemblyMachineBlockEntity machine, AssemblyMachineBlockEntity.PanelView pod,
+                                  int light) {
+        if (machine.getLevel() == null) {
+            return light;
+        }
+        int part = (int) (pod.position() * machine.kind().cells());
+        return LevelRenderer.getLightColor(machine.getLevel(), machine.getBlockPos()
+                .relative(AssemblyMachineBlock.flow(machine.getBlockState()), part).above());
     }
 
     /** @param strokes nombre d'allers depuis le début */
@@ -165,8 +173,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
     }
 
     private void draw(ModelResourceLocation model, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        blocks.getModelRenderer().renderModel(pose.last(), buffers.getBuffer(Sheets.cutoutBlockSheet()), null,
-                Minecraft.getInstance().getModelManager().getModel(model), 1, 1, 1, light, overlay);
+        MovingParts.draw(blocks, model, pose, buffers, light, overlay);
     }
 
     /** La machine dépasse de sa première case : sans cette boîte, tout disparaîtrait avec elle. */
@@ -174,6 +181,6 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
     public AABB getRenderBoundingBox(AssemblyMachineBlockEntity machine) {
         BlockPos pos = machine.getBlockPos();
         return new AABB(pos).expandTowards(Vec3.atLowerCornerOf(AssemblyMachineBlock.flow(machine.getBlockState())
-                .getNormal()).scale(AssemblyKind.MAX_CELLS - 1));
+                .getNormal()).scale(AssemblyKind.MAX_CELLS - 1)).expandTowards(0, 1, 0);
     }
 }

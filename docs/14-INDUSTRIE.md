@@ -26,7 +26,7 @@ Chacune est jouable et testée avant la suivante.
 | 3 | **Composants traversants** : inséreuse, soudure à la vague | 4 |
 | 4 | **Circuits nus** : gravure en continu, perceuse à plusieurs broches | 4 |
 | 5 | **Composants en série** : ligne de composants passifs, ligne de transistors | 4 |
-| 6 | **Semi-conducteurs** : wafers par lots, boîtes fermées, rail au plafond | à préciser avec Téo |
+| 6 | **Semi-conducteurs** : wafers par lots, boîtes fermées, rail au plafond | 4 |
 
 La placeuse et le poste de supervision demandent une puce gravée par le joueur dans leur recette. Le reste de la livraison 2 demande des transistors.
 
@@ -253,8 +253,87 @@ Deux lignes de 3 cases changent des matières brutes en **bobines pleines** de 2
 
 Une tranche vierge suffit pour 256 transistors, contre 64 siliciums au four à diffusion : c'est le gain de la série.
 
+## Puces par lots (livraison 6)
+
+Une **boîte à wafers** (FOUP) porte 1 à 25 wafers identiques : même plan, même couche, mêmes défauts. L'atelier traite un wafer à la fois ; ici, tout le lot avance ensemble.
+
+```
+                    ┌──────────── une fois par couche (7 à 11) ───────────┐
+                    ▼                                                     │
+ wafers ─► chargeur ─► cellule de lithographie ─► îlot de procédés ───────┤
+              ▲                                                           │ dernière couche
+              └────────────── boîte vide ◄──────────── testeur de lots ◄──┘
+                                                             └─► puces en boîtier, rebuts
+```
+
+| Machine | Cases | Alimentation | Durée, lot de 25 | Ce qu'on y met |
+| --- | --- | --- | --- | --- |
+| Chargeur de lots | 2 | 24 V, 96 W | 5 s | boîtes vides, wafers vierges |
+| Cellule de lithographie | 3 | 48 V, 960 W | 25 s (5 s de réglage, puis 0,8 s par wafer) | une machine de lithographie de l'atelier, des masques, de la résine |
+| Îlot de procédés | 3 | 48 V, 1 200 W | 25 s, quel que soit le nombre de wafers | gaz, dopants, fil de cuivre |
+| Testeur de lots | 2 | 24 V, 240 W | 1 s par wafer, plus 0,5 s pour 20 puces | plan de la puce, boîtiers DIP ou QFP |
+
+- **Finesse.** La machine de lithographie posée dans la cellule (aligneur, photorépéteur, scanner) donne le tier. Elle et les masques servent jusqu'au bout : les retirer en plein travail le met en pause.
+- **Matières.** Une dose sert à quatre wafers, au lieu d'un seul à l'atelier. Un lot de 25 prend donc 7 doses par étape.
+- **Propreté.** Les wafers ne quittent leur boîte que dans l'air filtré des machines : chaque étape compte pour une classe ISO de mieux que la pièce. La salle blanche reste utile, surtout aux tiers fins.
+- **Testeur.** Il traite un wafer après l'autre, avec le même tirage au sort que l'atelier. À court de boîtiers ou de place, il attend sans rien perdre.
+- **À la main.** Un clic droit, boîte en main, rend ses wafers. Une boîte pleine ne s'empile pas.
+- Une boîte n'est jamais poussée dans la machine voisine : le lot repasse par les mêmes machines, il faut choisir où il va. Un bras, un entonnoir ou le chariot s'en charge. Les puces du testeur, elles, sortent seules.
+
+### Rail et chariot
+
+Un **rail de plafond** (256 cases au plus, 2 à 6 blocs au-dessus des machines) et une **station** à un bout. Le chariot consomme 120 W sous 24 V, seulement en marche. Il roule à 4 m/s, accélère à 4 m/s² et lève à 2 m/s.
+
+Il trouve seul ce qui est sous le rail : les ports des machines à lots, et les **réserves**, c'est-à-dire tout coffre ou inventaire. Il porte d'abord ce qui libère la boucle :
+
+| Rang | Boîte | Où elle va |
+| --- | --- | --- |
+| 1 | lot fini | testeur |
+| 2 | lot insolé | îlot de procédés |
+| 3 | lot entamé | lithographie |
+| 4 | boîte vide | chargeur |
+| 5 | lot neuf | lithographie |
+
+À rang égal, il prend la plus proche. Il choisit une machine équipée pour ce lot (bonne finesse, bon plan). S'il n'y en a pas, il sert quand même la première : son écran dit ce qui manque. Une boîte qu'aucune machine du rail n'attend part en réserve.
+
+**Limite de lots.** Une boucle trop pleine se bloque : les îlots sont pleins de lots qui attendent la lithographie, elle-même pleine de lots qui attendent les îlots. Chaque machine a deux places, une à l'entrée et une à la sortie. Avec *n* îlots, il faut donc 2·n + 2 lots pour tout bloquer, et le chariot n'en laisse entrer que **2·n + 1**. `LotLoopTest` le vérifie par tirages au sort, et montre qu'un lot de plus peut bloquer. Sans îlot sous le rail, il n'y a pas de boucle, donc pas de limite.
+
+- Un seul chariot par rail : deux stations sur le même rail s'arrêtent.
+- Rail coupé : la boîte tombe là où elle est, et le chariot rentre. Zone non chargée : il attend au bord.
+- Si sa boîte n'a plus de place nulle part, il la garde et le dit. Un coffre sous le rail l'évite.
+
+### Commander des puces
+
+Au poste de supervision, un **jeu de masques** à la place d'un plan : la commande compte alors des **wafers**, par lots de 25. Le chargeur ne remplit que des lots complets, la cellule prend les masques de la commande, et les wafers sont comptés finis au testeur.
+
+- Sous un poste, le chariot ne porte que les lots des commandes en cours, et les boîtes vides. Un lot sans commande boucherait une machine. Avec `RUN`, il porte tout.
+- En Manuel, un appui sur Cycle fait un transport.
+- Un lot rangé dans une réserve du rail compte encore pour sa commande.
+
+## Coût pour le serveur
+
+Mesuré avec le chronomètre de NeoForge (`TimeTracker`) sur 392 ticks par bloc, en microsecondes. Un tick dure 50 000 µs.
+
+| Installation | Moyenne par tick | Détail |
+| --- | --- | --- |
+| Usine de puces complète : 4 machines, chariot, poste | 30 µs | chariot 11, lithographie 6, poste 5 |
+| Ligne de cartes complète : 6 machines, poste | 36 µs | placeuse 11, vague 9, four 7 |
+| Ligne de composants passifs | 1,4 µs | |
+| Bras robotisé qui travaille | 3,4 µs | |
+| Moteur de convoyeur ; un convoyeur chargé | 2,3 µs ; 0,4 à 1,9 µs | |
+| Pire cas : rail de 256 cases, 24 coffres pleins de lots tous différents, rien à livrer | 55 µs | pointe à 1,3 ms, à chaque relevé du rail |
+
+Le chronomètre ne compte pas le calcul du réseau d'énergie, ni l'envoi des paquets.
+
+Trois règles tiennent ces chiffres :
+
+- une machine au repos ne se calcule qu'un tick sur quatre ;
+- le poste parcourt son réseau une fois par seconde, un moteur sa ligne deux fois par seconde ;
+- le chariot au repos ne relève son rail que toutes les 0,5 s, et toutes les 1 s s'il n'y a rien à porter.
+
 ## Sources
 
+- [US7833351](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7833351) : taille des lots de procédé, comparée à celle des boîtes (FOUP). [US12286306](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12286306) : transport par rail au plafond. [US12176232](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/12176232) : réserve de boîtes (stocker).
 - [Structure et fabrication d'une résistance (ROHM)](https://www.rohm.com/electronics-basics/resistors/chip-resistor-structure) : plaque d'alumine, couches sérigraphiées puis cuites, mise en bande à la fin.
 - [Tape casting (Wikipédia, en anglais)](https://en.wikipedia.org/wiki/Tape_casting) : la céramique coulée en bande des condensateurs.
 - [US7923297](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7923297) : de la tranche au boîtier, par sciage, collage, soudure des fils et moulage en résine.

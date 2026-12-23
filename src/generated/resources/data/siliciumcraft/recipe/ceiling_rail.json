@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "III",
+    "WWW"
+  ],
+  "result": {
+    "count": 8,
+    "id": "siliciumcraft:ceiling_rail"
+  }
+}

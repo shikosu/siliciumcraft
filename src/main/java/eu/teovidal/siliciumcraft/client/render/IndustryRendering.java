@@ -39,6 +39,10 @@ final class IndustryRendering {
     private static final ResourceLocation QFP_PROPERTY =
             ResourceLocation.fromNamespaceAndPath(SiliciumCraft.MODID, "qfp");
 
+    /** Propriété lue par {@code models/item/wafer_pod.json}. */
+    private static final ResourceLocation LOADED_PROPERTY =
+            ResourceLocation.fromNamespaceAndPath(SiliciumCraft.MODID, "loaded");
+
     /** Couleurs des cadres, RVB. */
     private static final int ARM_COLOR = 0xFFFFFF;
     private static final int PICK_COLOR = 0xFF9A1A;
@@ -59,6 +63,7 @@ final class IndustryRendering {
                 context -> new SorterRenderer(new ConveyorRenderer(context)));
         event.registerBlockEntityRenderer(ModBlockEntities.ROBOTIC_ARM.get(), RoboticArmRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ASSEMBLY_MACHINE.get(), AssemblyRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.HOIST_DOCK.get(), HoistRenderer::new);
     }
 
     /** Aucun bloc ne cite les pièces mobiles : il faut demander leur chargement. */
@@ -66,6 +71,9 @@ final class IndustryRendering {
     static void onRegisterModels(ModelEvent.RegisterAdditional event) {
         RoboticArmRenderer.PARTS.forEach(event::register);
         AssemblyRenderer.PARTS.forEach(event::register);
+        HoistRenderer.PARTS.forEach(event::register);
+        event.register(MovingParts.POD_CLOSED);
+        event.register(MovingParts.POD_EMPTY);
     }
 
     @SubscribeEvent
@@ -74,8 +82,8 @@ final class IndustryRendering {
     }
 
     /**
-     * Une puce en boîtier QFP a son propre dessin : le modèle de l'item lit cette propriété. {@code enqueueWork}
-     * la déclare sur le fil principal, car le jeu prépare les mods en parallèle.
+     * Une puce en boîtier QFP et une boîte pleine ont leur propre dessin : le modèle de l'item lit ces propriétés.
+     * {@code enqueueWork} les déclare sur le fil principal, car le jeu prépare les mods en parallèle.
      */
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
@@ -84,6 +92,8 @@ final class IndustryRendering {
                     SiliconChip chip = stack.get(ModDataComponents.SILICON_CHIP);
                     return chip != null && chip.box() == ChipPackage.QFP ? 1 : 0;
                 }));
+        event.enqueueWork(() -> ItemProperties.register(ModItems.WAFER_POD.get(), LOADED_PROPERTY,
+                (stack, level, entity, seed) -> stack.has(ModDataComponents.POD) ? 1 : 0));
     }
 
     /** Boîtier en main : encadre le bras relié en blanc, les prises en orange, les déposes en bleu. */

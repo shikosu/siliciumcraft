@@ -27,6 +27,8 @@ Il y a deux chaînes : une pour les **PCB** (ère 3 et plus) et une pour les **p
 
 Les machines 2 à 6 ont une commande à transistor (NPN ou NMOS) dans leur recette : elles ne se fabriquent pas avant l'ère 3. Le four à arc reste accessible, car le four à diffusion a besoin de silicium. `SurvivalGameTests` vérifie que tout s'obtient en survie, et dans l'ordre des ères.
 
+Les étapes 4 à 6 existent aussi par lots de 25 wafers, avec un chariot sur rail : voir `14-INDUSTRIE.md`.
+
 ## Rendement : la contrainte qui pousse au progrès
 
 Le modèle de Poisson, utilisé dans l'industrie pour une première estimation :

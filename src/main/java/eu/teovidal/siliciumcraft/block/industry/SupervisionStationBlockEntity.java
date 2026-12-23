@@ -2,11 +2,14 @@ package eu.teovidal.siliciumcraft.block.industry;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import eu.teovidal.siliciumcraft.design.MaskSet;
+import eu.teovidal.siliciumcraft.design.PodContent;
 import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
 import eu.teovidal.siliciumcraft.fabrication.Plan;
 import eu.teovidal.siliciumcraft.menu.SupervisionMenu;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
+import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.industry.PanelLayout;
 import eu.teovidal.siliciumcraft.sim.industry.ProductionOrder;
@@ -99,7 +102,7 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
     private final ItemStackHandler items = new ItemStackHandler(stacks) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return isPlan(stack);
+            return isOrderable(stack);
         }
 
         @Override
@@ -125,6 +128,16 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
 
     public static boolean isPlan(ItemStack stack) {
         return stack.is(ModItems.LOGIC_PLAN.get()) || stack.is(ModItems.SCHEMATIC_PLAN.get());
+    }
+
+    /** @return vrai si une commande peut porter sur cet objet : un plan de carte, ou les masques d'une puce */
+    public static boolean isOrderable(ItemStack stack) {
+        return isPlan(stack) || isMasks(stack);
+    }
+
+    /** @return vrai si la commande compte des wafers, et non des cartes */
+    public static boolean isMasks(ItemStack stack) {
+        return stack.has(ModDataComponents.MASKS);
     }
 
     // ---- Accès -----------------------------------------------------------------------------------
@@ -202,6 +215,19 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
         return openSlot(fingerprint).map(slot -> Math.ceilDiv(orders[slot].boardsToStart(), boards)).orElse(0);
     }
 
+    /** @return la première commande de puces dont il reste des wafers à lancer ; {@code null} s'il n'y en a pas */
+    @Nullable
+    UUID openLotOrder() {
+        return IntStream.range(0, PLANS).filter(slot -> isMasks(stacks.get(slot)) && orders[slot].mayStart())
+                .mapToObj(slot -> orders[slot].id()).findFirst().orElse(null);
+    }
+
+    /** @return les masques de cette commande ; {@code null} si elle n'est pas d'ici, ou porte sur des cartes */
+    @Nullable
+    MaskSet masks(@Nullable UUID order) {
+        return slotOf(order).map(slot -> stacks.get(slot).get(ModDataComponents.MASKS)).orElse(null);
+    }
+
     /** @return vrai si une commande au moins est en cours */
     boolean isBusy() {
         return Arrays.stream(orders).anyMatch(ProductionOrder::active);
@@ -251,14 +277,16 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
 
     /** Lance ou arrête une commande. */
     public void toggle(int slot) {
-        if (planAt(slot) != null) {
+        if (planAt(slot) != null || isMasks(stacks.get(slot))) {
             change(slot, order -> order.active() ? order.stop()
                     : (isLineEmpty() ? order.abandon() : order).start(UUID.randomUUID()));
         }
     }
 
-    public void addRequested(int slot, int boards) {
-        change(slot, order -> order.withRequested(order.requested() + boards));
+    /** @param steps cartes en plus ou en moins ; pour une puce, lots de wafers complets */
+    public void addRequested(int slot, int steps) {
+        int unit = isMasks(stacks.get(slot)) ? PodContent.CAPACITY : 1;
+        change(slot, order -> order.withRequested(order.requested() + steps * unit));
     }
 
     private void change(int slot, UnaryOperator<ProductionOrder> action) {
@@ -269,10 +297,11 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
         }
     }
 
-    /** Nouveau plan, nouvelle commande : on propose un panneau. */
+    /** Nouveau plan, nouvelle commande : on propose un panneau, ou un lot de wafers. */
     private void planChanged(int slot) {
         Plan plan = planAt(slot);
-        int boards = plan == null || plan.parts() == null ? 0 : PanelLayout.boards(plan.parts().total());
+        int boards = isMasks(stacks.get(slot)) ? PodContent.CAPACITY
+                : plan == null || plan.parts() == null ? 0 : PanelLayout.boards(plan.parts().total());
         orders[slot] = ProductionOrder.NONE.withRequested(boards);
         setChanged();
         if (level != null && !level.isClientSide) {

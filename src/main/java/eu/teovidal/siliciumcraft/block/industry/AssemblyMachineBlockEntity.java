@@ -118,6 +118,9 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
 
             @Override
             protected void onContentsChanged(int slot) {
+                if (isVisible(slot)) {
+                    viewChanged();
+                }
                 contentsChanged();
             }
         };
@@ -135,6 +138,10 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             case INSERTER -> new InserterBlockEntity(pos, state);
             case WAVE_SOLDERER -> new WaveSoldererBlockEntity(pos, state);
             case DEPANELER -> new DepanelerBlockEntity(pos, state);
+            case POD_LOADER -> new PodLoaderBlockEntity(pos, state);
+            case PHOTO_CELL -> new PhotoCellBlockEntity(pos, state);
+            case PROCESS_CELL -> new ProcessCellBlockEntity(pos, state);
+            case WAFER_PROBER -> new WaferProberBlockEntity(pos, state);
         };
     }
 
@@ -300,7 +307,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             terminalChanged();
         }
         show(AssemblyMachineBlock.LIT, isShining());
-        publish(status.isReady(), isBusy(), hasProduct(), status.isFault());
+        publish(status.isReady(), isBusy(), hasProduct() || !stack(kind.outputSlot()).isEmpty(), status.isFault());
         if (status != before || viewChanged || Math.abs(speed - sentSpeed) > SPEED_STEP) {
             sync();
         } else if (isBusy()) {
@@ -386,8 +393,8 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             ItemStack next = stack(AssemblyKind.PANEL_SLOT);
             // Marqué dès maintenant : la place en sortie se juge sur le panneau tel qu'il sortira.
             next = withOrder(next.copyWithCount(Math.min(next.getCount(), batch(next))));
-            AssemblyStatus ready = next.isEmpty() ? AssemblyStatus.IDLE
-                    : !next.has(ModDataComponents.DESIGN_REF) ? AssemblyStatus.BLANK_PANEL
+            AssemblyStatus ready = next.isEmpty() ? emptyStatus()
+                    : !kind.isPodMachine() && !next.has(ModDataComponents.DESIGN_REF) ? AssemblyStatus.BLANK_PANEL
                     : !passes(next) ? prepare(next)
                     : fits(kind.outputSlot(), next) ? AssemblyStatus.READY : AssemblyStatus.OUTPUT_FULL;
             boolean ordered = ready == AssemblyStatus.READY && isOrdered(next);
@@ -405,6 +412,16 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             end();
         }
         return result;
+    }
+
+    /** @return l'état d'une machine sans rien à travailler */
+    AssemblyStatus emptyStatus() {
+        return AssemblyStatus.IDLE;
+    }
+
+    /** @return vrai si le client dessine ce que contient cet emplacement */
+    boolean isVisible(int slot) {
+        return false;
     }
 
     /** @return vrai si la machine n'a rien à faire sur ce panneau : il la traverse sans être touché */
@@ -474,7 +491,8 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         return status == AssemblyStatus.WORKING;
     }
 
-    private boolean isOrdered(ItemStack panel) {
+    /** @return vrai si on demande de travailler ce panneau, qui est prêt */
+    boolean isOrdered(ItemStack panel) {
         if (!remote) {
             return cycleRequested;
         }
@@ -613,7 +631,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            boolean finished = kind.isProductSlot(slot) || !exit && slot > kind.outputSlot();
+            boolean finished = kind.isProductSlot(slot) || !exit && slot >= kind.outputSlot();
             return finished ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
         }
 
@@ -685,6 +703,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
     @Override
     public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
         buffer.writeEnum(kind);
+        buffer.writeBlockPos(worldPosition);
     }
 
     @Nullable
@@ -771,9 +790,14 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
-        tag.put(INSIDE_KEY, new ItemStack(inside.getItem()).saveOptional(registries));
+        tag.put(INSIDE_KEY, sentInside().saveOptional(registries));
         saveMotion(tag);
         return tag;
+    }
+
+    /** @return ce que le client reçoit du travail en cours */
+    ItemStack sentInside() {
+        return new ItemStack(inside.getItem());
     }
 
     @Override

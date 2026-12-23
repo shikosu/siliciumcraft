@@ -47,6 +47,7 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
     private static final int TEMPERATURE_Y = BUTTON_Y + 3;
     private static final int STATUS_Y = 57;
     private static final int LINE_HEIGHT = 10;
+    private static final int LOT_SIZE = 16;
     /** Barre de progression, depuis le coin de la fenêtre. */
     public static final Rect2i PROGRESS_BAR = new Rect2i(56, AssemblyMenu.TOP_SLOTS_Y + 4, 60, 8);
 
@@ -113,24 +114,41 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
-        if (menu.kind().isSeries() && hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
-            String hint = hint(hoveredSlot.index);
+        if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
+            String hint = menu.kind().isSeries() ? hint(hoveredSlot.index)
+                    : menu.kind().isPodMachine() ? lotHint(hoveredSlot.index) : null;
             if (hint != null) {
-                graphics.renderTooltip(font, font.split(Component.translatable(SERIES + hint), HINT_WIDTH), mouseX,
-                        mouseY);
+                graphics.renderTooltip(font, font.split(Component.translatable(hint), HINT_WIDTH), mouseX, mouseY);
             }
         }
+        ItemStack lot = menu.lot();
+        if (!lot.isEmpty() && isHovering(AssemblyMenu.LOT_X, AssemblyMenu.TOP_SLOTS_Y, LOT_SIZE, LOT_SIZE, mouseX,
+                mouseY)) {
+            graphics.renderTooltip(font, lot, mouseX, mouseY);
+        }
+    }
+
+    /** @return ce qui se met dans cet emplacement vide d'une machine à lots */
+    @Nullable
+    private String lotHint(int slot) {
+        AssemblyKind kind = menu.kind();
+        String group = slot >= kind.slotCount() ? null
+                : slot == AssemblyKind.PANEL_SLOT ? "input"
+                : slot == kind.outputSlot() ? "output"
+                : slot > kind.outputSlot() ? slot == kind.slotCount() - 1 ? "scrap" : "chips"
+                : kind.isLibrarySlot(slot) ? "library"
+                : kind == AssemblyKind.PHOTO_CELL && slot == AssemblyKind.FIRST_SUPPLY_SLOT ? "optics" : "material";
+        return group == null ? null : KEY + "lot.hint." + kind.getSerializedName() + "." + group;
     }
 
     /** @return ce qui se met dans cet emplacement vide d'une ligne de composants */
     @Nullable
     private String hint(int slot) {
         AssemblyKind kind = menu.kind();
-        return slot == AssemblyKind.PANEL_SLOT ? "hint.reel"
-                : slot == AssemblyKind.FIRST_SUPPLY_SLOT ? "hint.base." + kind.getSerializedName()
-                : kind.isModelSlot(slot) ? "hint.model"
-                : kind.isMaterialSlot(slot) ? "hint.material"
-                : kind.isProductSlot(slot) ? "hint.product" : null;
+        String group = slot >= kind.slotCount() ? null : slot == AssemblyKind.PANEL_SLOT ? "reel"
+                : slot == AssemblyKind.FIRST_SUPPLY_SLOT ? "base." + kind.getSerializedName()
+                : kind.isModelSlot(slot) ? "model" : kind.isMaterialSlot(slot) ? "material" : "product";
+        return group == null ? null : SERIES + "hint." + group;
     }
 
     /** Sur un modèle : ce que demande une bobine, en rouge ce qui manque. */
@@ -160,6 +178,9 @@ public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implem
         WindowStyle.slots(graphics, menu.slots, leftPos, topPos, kind.outputSlot(), kind.slotCount());
         WindowStyle.bar(graphics, leftPos + PROGRESS_BAR.getX(), topPos + PROGRESS_BAR.getY(),
                 PROGRESS_BAR.getWidth(), PROGRESS_BAR.getHeight(), menu.progress());
+        if (menu.kind().isPodMachine()) {
+            graphics.renderItem(menu.lot(), leftPos + AssemblyMenu.LOT_X, topPos + AssemblyMenu.TOP_SLOTS_Y);
+        }
         parts.renderBackground(graphics, leftPos + imageWidth, topPos);
     }
 

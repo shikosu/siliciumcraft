@@ -46,7 +46,7 @@ public class SupervisionMenu extends AbstractContainerMenu {
         this(containerId, inventory, buffer.readBlockPos(), new ItemStackHandler(SupervisionStationBlockEntity.PLANS) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return SupervisionStationBlockEntity.isPlan(stack);
+                return SupervisionStationBlockEntity.isOrderable(stack);
             }
 
             @Override

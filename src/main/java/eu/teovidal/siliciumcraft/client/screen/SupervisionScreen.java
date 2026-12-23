@@ -136,10 +136,12 @@ public class SupervisionScreen extends AbstractContainerScreen<SupervisionMenu> 
         for (int i = 0; i < SupervisionStationBlockEntity.PLANS; i++) {
             if (isHovering(COUNT_X, rowY(i), COUNT_WIDTH, BAR_OFFSET_Y + BAR_HEIGHT, mouseX, mouseY)) {
                 ProductionOrder order = order(i);
+                String unit = SupervisionStationBlockEntity.isMasks(menu.slots.get(i).getItem()) ? ".wafers" : "";
                 boolean interrupted = !order.active() && order.started() > 0 && !order.isDone();
                 graphics.renderComponentTooltip(font, List.of(
-                        Component.translatable(KEY + "count", order.requested(), order.started(), order.finished()),
-                        Component.translatable(KEY + (interrupted ? "interrupted" : "steps"))), mouseX, mouseY);
+                        Component.translatable(KEY + "count" + unit, order.requested(), order.started(),
+                                order.finished()),
+                        Component.translatable(KEY + (interrupted ? "interrupted" : "steps") + unit)), mouseX, mouseY);
             }
         }
         for (int row = 0; row < Math.min(VISIBLE_ROWS, machines().size() - scroll); row++) {

@@ -55,6 +55,12 @@
     "siliciumcraft:inserter",
     "siliciumcraft:wave_solderer",
     "siliciumcraft:depaneler",
+    "siliciumcraft:pod_loader",
+    "siliciumcraft:photo_cell",
+    "siliciumcraft:process_cell",
+    "siliciumcraft:wafer_prober",
+    "siliciumcraft:ceiling_rail",
+    "siliciumcraft:hoist_dock",
     "siliciumcraft:supervision_station",
     "siliciumcraft:network_cable"
   ]

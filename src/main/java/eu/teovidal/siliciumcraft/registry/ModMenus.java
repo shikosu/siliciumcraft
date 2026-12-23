@@ -5,6 +5,7 @@ import eu.teovidal.siliciumcraft.menu.AssemblyMenu;
 import eu.teovidal.siliciumcraft.menu.CertificationBenchMenu;
 import eu.teovidal.siliciumcraft.menu.ChassisMenu;
 import eu.teovidal.siliciumcraft.menu.CombustionGeneratorMenu;
+import eu.teovidal.siliciumcraft.menu.HoistDockMenu;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
 import eu.teovidal.siliciumcraft.menu.RoboticArmMenu;
 import eu.teovidal.siliciumcraft.menu.SupervisionMenu;
@@ -42,6 +43,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<SupervisionMenu>> SUPERVISION =
             MENUS.register("supervision", () -> IMenuTypeExtension.create(SupervisionMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<HoistDockMenu>> HOIST_DOCK =
+            MENUS.register("hoist_dock", () -> IMenuTypeExtension.create(HoistDockMenu::new));
 
     private ModMenus() {
         // Classe utilitaire : pas d'instance.

@@ -4,6 +4,7 @@ import eu.teovidal.siliciumcraft.client.screen.AssemblyScreen;
 import eu.teovidal.siliciumcraft.client.screen.CertificationBenchScreen;
 import eu.teovidal.siliciumcraft.client.screen.ChassisScreen;
 import eu.teovidal.siliciumcraft.client.screen.CombustionGeneratorScreen;
+import eu.teovidal.siliciumcraft.client.screen.HoistDockScreen;
 import eu.teovidal.siliciumcraft.client.screen.MachineScreen;
 import eu.teovidal.siliciumcraft.client.screen.RoboticArmScreen;
 import eu.teovidal.siliciumcraft.client.screen.SupervisionScreen;
@@ -48,6 +49,7 @@ public class SiliciumCraftClient {
         event.register(ModMenus.COMBUSTION_GENERATOR.get(), CombustionGeneratorScreen::new);
         event.register(ModMenus.ROBOTIC_ARM.get(), RoboticArmScreen::new);
         event.register(ModMenus.ASSEMBLY.get(), AssemblyScreen::new);
+        event.register(ModMenus.HOIST_DOCK.get(), HoistDockScreen::new);
         event.register(ModMenus.SUPERVISION.get(), SupervisionScreen::new);
     }
 }

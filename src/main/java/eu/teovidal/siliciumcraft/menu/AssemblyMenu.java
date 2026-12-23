@@ -62,6 +62,10 @@ public class AssemblyMenu extends AbstractContainerMenu {
      */
     private static final int REELS_Y = FEEDERS_Y + PlayerSlots.SPACING;
     private static final int MATERIALS_Y = REELS_Y + PlayerSlots.SPACING + 4;
+    /** Testeur de lots : les puces et les rebuts, sous les plans et les boîtiers. */
+    private static final int CHIPS_Y = FEEDERS_Y + PlayerSlots.SPACING + 4;
+    /** Lot en cours, à gauche de la barre de progression. */
+    public static final int LOT_X = SUPPLY_X;
     /** Place laissée au titre de l'inventaire. */
     private static final int LABEL_HEIGHT = 14;
 
@@ -73,6 +77,9 @@ public class AssemblyMenu extends AbstractContainerMenu {
     /** Côté client : dernier plan vu dans la machine, et son numéro. */
     private ItemStack seenPlan = ItemStack.EMPTY;
     private int seenPlanId = NO_PLAN_ID;
+    /** Côté client : la copie de la machine que dessine le jeu ; {@code null} si elle n'est pas encore arrivée. */
+    @Nullable
+    private AssemblyMachineBlockEntity seenMachine;
     /** {@code null} côté client. */
     @Nullable
     private final AssemblyMachineBlockEntity machine;
@@ -80,6 +87,8 @@ public class AssemblyMenu extends AbstractContainerMenu {
     /** Côté client : inventaire vide, rempli par la synchronisation. */
     public AssemblyMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, buffer.readEnum(AssemblyKind.class), null, new SimpleContainerData(dataCount()));
+        this.seenMachine = inventory.player.level().getBlockEntity(buffer.readBlockPos())
+                instanceof AssemblyMachineBlockEntity found ? found : null;
     }
 
     public AssemblyMenu(int containerId, Inventory inventory, AssemblyMachineBlockEntity machine,
@@ -128,6 +137,10 @@ public class AssemblyMenu extends AbstractContainerMenu {
     }
 
     private int slotX(int slot) {
+        if (kind.isPodMachine() && slot != AssemblyKind.PANEL_SLOT && slot != kind.outputSlot()) {
+            int first = slot < kind.outputSlot() ? AssemblyKind.FIRST_SUPPLY_SLOT : kind.outputSlot() + 1;
+            return PlayerSlots.GRID_X + (slot - first) * PlayerSlots.SPACING;
+        }
         if (!kind.isSeries() && slot >= kind.outputSlot()) {
             return slot == kind.outputSlot() ? OUTPUT_X : WASTE_X;
         }
@@ -137,6 +150,10 @@ public class AssemblyMenu extends AbstractContainerMenu {
     }
 
     private int slotY(int slot) {
+        if (kind.isPodMachine()) {
+            return slot == AssemblyKind.PANEL_SLOT || slot == kind.outputSlot() ? TOP_SLOTS_Y
+                    : slot < kind.outputSlot() ? FEEDERS_Y : CHIPS_Y;
+        }
         if (kind.isSeries() && slot >= AssemblyKind.SECOND_SUPPLY_SLOT) {
             return kind.isModelSlot(slot) ? FEEDERS_Y : kind.isProductSlot(slot) ? REELS_Y : MATERIALS_Y;
         }
@@ -148,9 +165,18 @@ public class AssemblyMenu extends AbstractContainerMenu {
         return kind;
     }
 
+    /** @return côté client, le lot en cours d'une machine à lots ; vide si elle est au repos */
+    public ItemStack lot() {
+        return kind.isPodMachine() && seenMachine != null ? seenMachine.inside() : ItemStack.EMPTY;
+    }
+
     public int playerInventoryY() {
         if (kind.isSeries()) {
             return MATERIALS_Y + PlayerSlots.SPACING + LABEL_HEIGHT;
+        }
+        if (kind.isPodMachine()) {
+            boolean hasChips = kind.slotCount() > kind.outputSlot() + 1;
+            return (hasChips ? CHIPS_Y : FEEDERS_Y) + PlayerSlots.SPACING + LABEL_HEIGHT;
         }
         int feeders = Math.max(0, kind.outputSlot() - AssemblyKind.SECOND_SUPPLY_SLOT);
         return FEEDERS_Y + Math.ceilDiv(feeders, PlayerSlots.COLUMNS) * PlayerSlots.SPACING + LABEL_HEIGHT;

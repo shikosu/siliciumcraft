@@ -22,6 +22,7 @@ import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorMotorBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorSorterBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.HoistDockBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.OpticalSensorBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.SupervisionStationBlockEntity;
@@ -115,6 +116,9 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SupervisionStationBlockEntity>>
             SUPERVISION_STATION = register(ModBlocks.SUPERVISION_STATION, SupervisionStationBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HoistDockBlockEntity>>
+            HOIST_DOCK = register(ModBlocks.HOIST_DOCK, HoistDockBlockEntity::new);
 
     /** Un seul type pour les quatre largeurs de bus. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BusCableBlockEntity>>

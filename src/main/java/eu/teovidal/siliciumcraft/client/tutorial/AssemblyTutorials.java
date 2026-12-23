@@ -103,7 +103,7 @@ final class AssemblyTutorials {
         return put(stage, kind, ENTRY_X, 1, ROW_Z);
     }
 
-    private static Stage put(Stage stage, AssemblyKind kind, int x, int y, int z) {
+    static Stage put(Stage stage, AssemblyKind kind, int x, int y, int z) {
         for (int part = 0; part < kind.cells(); part++) {
             stage.put(x - part, y, z, Stage.facing(ModBlocks.assemblyOf(kind), Direction.NORTH)
                     .setValue(AssemblyMachineBlock.PART, part));
@@ -134,8 +134,13 @@ final class AssemblyTutorials {
 
     // ---- Gestes communs ----------------------------------------------------------------------------
 
-    private static BlockPos[] cells(Director d, AssemblyKind kind, int x, int y, int z) {
-        return IntStream.range(0, kind.cells()).mapToObj(part -> d.at(x - part, y, z)).toArray(BlockPos[]::new);
+    static BlockPos[] cells(Director d, AssemblyKind kind, int x, int y, int z) {
+        return cells(d, kind, d.at(x, y, z));
+    }
+
+    /** @param entry première case de la machine */
+    static BlockPos[] cells(Director d, AssemblyKind kind, BlockPos entry) {
+        return IntStream.range(0, kind.cells()).mapToObj(entry::west).toArray(BlockPos[]::new);
     }
 
     /** La machine arrive avec ses convoyeurs, dit à quoi elle sert, puis se branche. */

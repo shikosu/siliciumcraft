@@ -24,6 +24,7 @@ import eu.teovidal.siliciumcraft.item.PanelItem;
 import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
 import eu.teovidal.siliciumcraft.item.TeachPendantItem;
+import eu.teovidal.siliciumcraft.item.WaferPodItem;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.computer.CardKind;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
@@ -312,6 +313,16 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> WAVE_SOLDERER =
             ITEMS.registerSimpleBlockItem(ModBlocks.WAVE_SOLDERER);
     public static final DeferredItem<BlockItem> DEPANELER = ITEMS.registerSimpleBlockItem(ModBlocks.DEPANELER);
+    // Semi-conducteurs par lots.
+    public static final DeferredItem<WaferPodItem> WAFER_POD =
+            ITEMS.registerItem("wafer_pod", WaferPodItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<BlockItem> POD_LOADER = ITEMS.registerSimpleBlockItem(ModBlocks.POD_LOADER);
+    public static final DeferredItem<BlockItem> PHOTO_CELL = ITEMS.registerSimpleBlockItem(ModBlocks.PHOTO_CELL);
+    public static final DeferredItem<BlockItem> PROCESS_CELL = ITEMS.registerSimpleBlockItem(ModBlocks.PROCESS_CELL);
+    public static final DeferredItem<BlockItem> WAFER_PROBER = ITEMS.registerSimpleBlockItem(ModBlocks.WAFER_PROBER);
+    public static final DeferredItem<BlockItem> CEILING_RAIL = ITEMS.registerSimpleBlockItem(ModBlocks.CEILING_RAIL);
+    public static final DeferredItem<BlockItem> HOIST_DOCK = ITEMS.registerSimpleBlockItem(ModBlocks.HOIST_DOCK);
+
     public static final DeferredItem<BlockItem> SUPERVISION_STATION =
             ITEMS.registerSimpleBlockItem(ModBlocks.SUPERVISION_STATION);
     public static final DeferredItem<BlockItem> NETWORK_CABLE =

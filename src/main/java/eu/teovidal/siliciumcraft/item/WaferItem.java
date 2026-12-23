@@ -40,9 +40,13 @@ public class WaferItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         WaferState state = stack.get(ModDataComponents.WAFER);
-        if (state == null) {
-            return;
+        if (state != null) {
+            describe(state, tooltip);
         }
+    }
+
+    /** Ajoute où en est un wafer : son dessin, sa prochaine couche et ses défauts. */
+    static void describe(WaferState state, List<Component> tooltip) {
         if (state.masks().isPresent()) {
             MaskSet masks = state.masks().get();
             List<ProcessStep> steps = masks.tier().steps();

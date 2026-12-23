@@ -89,6 +89,7 @@ class ModLanguageProvider extends LanguageProvider {
         EnergyTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         IndustryTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         AssemblyTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
+        LotTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         addScreenTexts(ScreenTexts.MACHINE);
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);
@@ -151,8 +152,7 @@ class ModLanguageProvider extends LanguageProvider {
         text(SiliconTooltips.TIER_KEY, "Lithography: %s", "Gravure : %s");
         text(WaferItem.LAYER_KEY, "Layers: %s/%s", "Couches : %s/%s");
         text(WaferItem.NEXT_KEY, "Next step: %s (%s)", "Prochaine étape : %s (%s)");
-        text(WaferItem.EXPOSED_KEY, "Exposed: ready for the process station",
-                "Insolé : prêt pour la station de procédé");
+        text(WaferItem.EXPOSED_KEY, "Exposed: ready to be processed", "Insolé : prêt pour un procédé");
         text(WaferItem.FINISHED_KEY, "Finished: ready for the chip tester", "Terminé : prêt pour le testeur");
         text(WaferItem.DEFECTS_KEY, "Defects: %s per cm²", "Défauts : %s par cm²");
         text(MaskSetItem.COUNT_KEY, "Masks: %s", "Masques : %s");

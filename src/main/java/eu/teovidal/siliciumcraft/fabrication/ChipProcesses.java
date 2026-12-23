@@ -16,7 +16,6 @@ import eu.teovidal.siliciumcraft.design.MaskSet;
 import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
-import eu.teovidal.siliciumcraft.registry.ModTags;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
@@ -139,7 +138,7 @@ public final class ChipProcesses {
         Lithography tier = state.masks().orElseThrow().tier(); // un wafer insolé a ses masques
         ProcessStep step = tier.steps().get(state.stepsDone());
         Map<Integer, Integer> uses = new HashMap<>();
-        if (!SiliconProcesses.take(machine, stack -> isMaterial(stack, step.material()), 1, uses)) {
+        if (!SiliconProcesses.take(machine, stack -> LotProcesses.isMaterial(stack, step.material()), 1, uses)) {
             return Attempt.stopped(MachineStatus.MISSING);
         }
         uses.put(BOARD_SLOT, 1);
@@ -147,15 +146,6 @@ public final class ChipProcesses {
                 state.defects() + ChipYield.addedDefects(tier, machine.isoClass())));
         return Attempt.run("process " + state.masks().orElseThrow().design().fingerprint() + " "
                 + state.stepsDone(), machine.kind().durationTicks(), uses, result);
-    }
-
-    private static boolean isMaterial(ItemStack stack, ProcessStep.Material material) {
-        return switch (material) {
-            case GAS -> stack.is(ModItems.PROCESS_GAS.get());
-            case N_DOPANT -> stack.is(ModTags.N_DOPANTS);
-            case P_DOPANT -> stack.is(ModTags.P_DOPANTS);
-            case METAL -> stack.is(ModItems.COPPER_WIRE.get());
-        };
     }
 
     /** Wafer fini + plan (non consommé) + boîtiers → puces bonnes et rebuts. */

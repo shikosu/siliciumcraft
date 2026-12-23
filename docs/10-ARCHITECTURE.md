@@ -50,7 +50,8 @@ eu.teovidal.siliciumcraft
 │   ├── grid/                     GridSolver (réseau d'énergie du monde)
 │   └── industry/                 Belt (pièces d'un convoyeur), ArmPose (cinématique du bras),
 │                                 ControlPins (connecteur RUN, SEL, READY…), PanelLayout, SolderHeater,
-│                                 ProductionOrder (commande de N cartes)
+│                                 ProductionOrder (commande de N cartes), HoistTrip (trajet du chariot),
+│                                 LotLoop (lots dans la boucle, sans interblocage)
 ├── design/                       Codecs des designs
 │   ├── SchematicCodecs           pour SchematicDesign, qui est dans sim/schematic
 │   ├── LogicDesign               circuit logique (portes, bus, sous-circuits)
@@ -59,7 +60,8 @@ eu.teovidal.siliciumcraft
 ├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
 │   └── industry/                 convoyeur, moteur, aiguillage, capteur, bras robotisé ; AssemblyMachineBlock
 │                                 (machines de ligne), TunnelMachineBlockEntity (celles à tapis),
-│                                 SeriesLineBlockEntity (composants en série),
+│                                 SeriesLineBlockEntity (composants en série), PodMachineBlockEntity
+│                                 (machines à lots de wafers), HoistDockBlock, RailNetwork (chariot),
 │                                 SupervisionStationBlock, SupervisionNetwork
 ├── fabrication/                  MachineProcess : ce que fait chaque machine ; MachineRecipes : le
 │                                 catalogue de leurs recettes, calculé en les faisant tourner
@@ -72,7 +74,7 @@ eu.teovidal.siliciumcraft
 ├── client/                       ⚠ chargé côté client seulement
 │   ├── screen/                   écrans des machines, ElectronicEditorScreen, LogicEditorScreen
 │   ├── render/                   BlockEntityRenderers : pièces des convoyeurs, segments du bras, panneaux et
-│   │                             outils des machines de ligne
+│   │                             outils des machines de ligne, chariot et ses sangles
 │   ├── tutorial/                 tutoriels Ponder (D86) : les scènes, écrites avec Director ; les décors,
 │   │                             décrits par Stage ; element/ dessine courant, mesures et schémas
 │   └── jei/                      greffon JEI ; aucune autre classe ne doit importer ce paquetage (D85)

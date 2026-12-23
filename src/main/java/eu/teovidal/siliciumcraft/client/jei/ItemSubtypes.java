@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.client.jei;
 
+import eu.teovidal.siliciumcraft.design.PodContent;
 import java.util.List;
 import java.util.function.Function;
 
@@ -57,6 +58,11 @@ final class ItemSubtypes {
         registration.registerSubtypeInterpreter(ModItems.COMPONENT_REEL.get(), new Interpreter(stack -> {
             ReelContent content = stack.get(ModDataComponents.REEL);
             return content == null ? null : content.item();
+        }));
+        // Les fiches ne montrent qu'un exemple : une boîte retrouve celles des machines où elle peut aller.
+        registration.registerSubtypeInterpreter(ModItems.WAFER_POD.get(), new Interpreter(stack -> {
+            PodContent content = stack.get(ModDataComponents.POD);
+            return content == null ? null : content.stage();
         }));
         registration.registerSubtypeInterpreter(ModItems.MACRO_PLAN.get(), new Interpreter(stack -> {
             MacroSpec spec = stack.get(ModDataComponents.MACRO);

@@ -55,12 +55,25 @@ BLOCK_STATES = {
     "spindle_drill": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
     "passives_line": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
     "discretes_line": {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")},
+    **{m: {"facing": FACING, "lit": BOOLEAN, "part": ("0", "1", "2")}
+       for m in ("pod_loader", "photo_cell", "process_cell", "wafer_prober")},
+    "ceiling_rail": {d: BOOLEAN for d in ("north", "east", "south", "west")},
+    "hoist_dock": {"facing": FACING, "lit": BOOLEAN},
     "network_cable": {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")},
 }
 # Pièces mobiles sans blockstate, tournées par le code : elles peuvent dépasser du bloc.
 PART_MODELS = tuple(f"robotic_arm_{part}" for part in ("turret", "lower", "upper", "tool")) + (
     "screen_printer_squeegee", "pick_and_place_head", "depaneler_saw", "inserter_head",
-    "spindle_drill_gantry")
+    "spindle_drill_gantry", "hoist_vehicle", "hoist_gripper", "hoist_belt", "wafer_pod_closed", "wafer_pod_empty")
+# Gabarits (en pixels) que le code suppose : pièces de la phase 14 et rail.
+PART_BOUNDS = {"hoist_vehicle": ((3, 6, 3), (13, 11.5, 13)), "hoist_gripper": ((4, 0, 4), (12, 3, 12)),
+               "hoist_belt": ((7.5, 0, 7.5), (8.5, 16, 8.5)), "wafer_pod_closed": ((3, 0, 3), (13, 9, 13)),
+               "wafer_pod_empty": ((3, 0, 3), (13, 9, 13))}
+# Cases à platine de chargement : (bloc, case).
+PORTS = {("pod_loader", "1"), ("pod_loader", "2"), ("photo_cell", "1"), ("photo_cell", "2"),
+         ("process_cell", "1"), ("process_cell", "2"), ("wafer_prober", "1"), ("wafer_prober", "2")}
+# Volume (en pixels) du dock, avant au nord, où se gare le chariot.
+DOCK_FREE = ((3, 0, 0), (13, 11, 13))
 # Blocs contrôlés contre les faces confondues (phases 5 à 7).
 NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw", "contact_aligner",
               "wafer_stepper", "excimer_scanner", "process_station", "chip_tester",
@@ -71,7 +84,8 @@ NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw",
               "conveyor", "conveyor_sorter", "conveyor_motor", "optical_sensor", "robotic_arm",
               "screen_printer", "pick_and_place", "reflow_oven", "depaneler", "supervision_station", "reel_winder",
               "inserter", "wave_solderer", "etching_line", "spindle_drill",
-              "passives_line", "discretes_line")
+              "passives_line", "discretes_line",
+              "pod_loader", "photo_cell", "process_cell", "wafer_prober", "ceiling_rail", "hoist_dock")
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES. Les cylindres faits
 # de tranches coûtent plus cher que les pavés des premières machines.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400,
@@ -85,7 +99,9 @@ TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workb
                     "screen_printer": 900, "pick_and_place": 900, "reflow_oven": 600, "depaneler": 700,
                     "supervision_station": 500, "reel_winder": 600,
                     "inserter": 900, "wave_solderer": 700, "etching_line": 900, "spindle_drill": 900,
-                    "passives_line": 900, "discretes_line": 900}
+                    "passives_line": 900, "discretes_line": 900,
+                    "pod_loader": 900, "photo_cell": 900, "process_cell": 900, "wafer_prober": 900,
+                    "ceiling_rail": 400, "hoist_dock": 600}
 ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "logic_plan", "invention_sheet",
          "capacitor", "inductor", "switch", "diode", "npn", "pnp", "nmos", "pmos",
          "laminate", "copper_clad", "etched_board", "drilled_board",
@@ -122,7 +138,9 @@ SEE_THROUGH = ("machine_quartz", "machine_mask", "machine_discs", "rom_burner_re
                "line_glass", "printer_stencil", "inserter_tube", "reel_face", "depaneler_disc",
                "etch_spray_on", "etch_water_on",
                "discrete_quartz", "passive_pane", "passive_reel", "passive_reel_on", "discrete_reel", "discrete_reel_on",
-               "discrete_disc", "discrete_disc_on")
+               "discrete_disc", "discrete_disc_on",
+               "semi_pane", "semi_spin", "semi_spin_on", "semi_expose", "semi_expose_on", "semi_plasma",
+               "semi_plasma_on", "semi_probe_wafer", "semi_map", "semi_map_on")
 
 
 def solid_boxes(model):
@@ -163,6 +181,33 @@ def check_overlaps(where, quads, solids):
         if (a.texture, a.uv) != (b.texture, b.uv) and visible_overlap(a, b, solids):
             check(False, f"{where} : faces confondues vers {mcmodel.nearest_direction(mcmodel.normal_of(a.pos))} "
                          f"en {[round(c * 16, 2) for c in a.pos[0]]} et {[round(c * 16, 2) for c in b.pos[0]]}")
+
+
+def check_port(where, quads):
+    """Platine 12×12 centrée, dessus à y = 16, et rien au-dessus sauf les ergots (≤ 16,3)."""
+    tops = [q for q in quads if q.texture.endswith("/semi_deck")]
+    check(len(tops) == 1 and all(abs(p[1] - 1) < 1e-6 for p in tops[0].pos)
+          and sorted({(round(p[0] * 16, 3), round(p[2] * 16, 3)) for p in tops[0].pos})
+          == [(2, 2), (2, 14), (14, 2), (14, 14)], f"{where} : platine de chargement absente ou mal placée")
+    check(all(p[1] <= 16.3 / 16 for q in quads for p in q.pos), f"{where} : relief au-dessus de y = 16,3")
+
+
+def check_free_volume(where, model, low, high):
+    for element in model.elements or []:
+        inside = all(element["from"][i] < high[i] - 1e-4 and element["to"][i] > low[i] + 1e-4 for i in range(3))
+        check(not inside, f"{where} : pavé dans le volume libre {element['from']} {element['to']}")
+
+
+def check_box(where, quads, low, high):
+    check(all(low[i] - 1e-4 <= p[i] * 16 <= high[i] + 1e-4 for q in quads for p in q.pos for i in range(3)),
+          f"{where} : sort du gabarit {low}..{high}")
+
+
+def check_overrides(item):
+    """Modèles de rechange d'un item (prédicats fournis par le client)."""
+    data = mcmodel.load_json(ASSETS_DIR / "models/item" / f"{item}.json")
+    for override in data.get("overrides", []):
+        check_model_chain(override["model"])
 
 
 def check_armor():
@@ -249,8 +294,16 @@ def main():
                 check_model_chain(variant["model"])
             quads = mcmodel.state_quads(block, state)
             check(quads, f"{block} {state} : modèle vide")
-            check_quads(f"{block} {state}", quads)
-            if block in NO_OVERLAP and state.get("facing") == "north":
+            port = (block, state.get("part")) in PORTS
+            check_quads(f"{block} {state}", quads, bounds=(0, 16.3 / 16) if port else (0, 1))
+            if port and state["facing"] == "north":
+                check_port(f"{block} {state}", quads)
+            if block == "hoist_dock" and state["facing"] == "north":
+                for variant in variants:
+                    check_free_volume(f"{block} {state}", mcmodel.load_model(variant["model"]), *DOCK_FREE)
+            if block == "ceiling_rail":
+                check_box(f"{block} {state}", quads, (0, 11, 0), (16, 16, 16))
+            if block in NO_OVERLAP and state.get("facing", "north") == "north":
                 solids = [b for variant in variants for b in solid_boxes(mcmodel.load_model(variant["model"]))]
                 check_overlaps(f"{block} {state}", quads, solids)
             most = max(most, triangles(quads))
@@ -264,11 +317,17 @@ def main():
         check("layer0" in model.textures, f"item {item} : pas de layer0")
         print(f"{item:24} item plat")
 
+    pod = check_model_chain(f"{mcmodel.NAMESPACE}:item/wafer_pod")
+    check(mcmodel.model_quads(pod), "item wafer_pod : modèle vide")
+    check_overrides("wafer_pod")
+
     for name in PART_MODELS:
         part = check_model_chain(f"{mcmodel.NAMESPACE}:block/{name}")
         quads = mcmodel.model_quads(part)
         check(quads, f"{name} : modèle vide")
         check_quads(name, quads, bounds=(-1, 2))
+        if name in PART_BOUNDS:
+            check_box(name, quads, *PART_BOUNDS[name])
         check_overlaps(name, quads, solid_boxes(part))
         check(triangles(quads) < MAX_TRIANGLES, f"{name} : {triangles(quads)} triangles")
         print(f"{name:24} pièce mobile, {triangles(quads):4} triangles")

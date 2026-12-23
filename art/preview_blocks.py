@@ -758,6 +758,110 @@ def shoot_phase13(out):
         render(out / f"scene_phase13_face{suffix}.png", (-4, 1.6, -19), (-4, 0.5, 0.5), lens=62, size=(1800, 380))
 
 
+PHASE14 = (("pod_loader", 2), ("photo_cell", 3), ("process_cell", 3), ("wafer_prober", 2))
+
+
+def rail_state(*connected):
+    return {d: "true" if d in connected else "false" for d in DIRECTIONS[:4]}
+
+
+def hanging_pod(x, y, z, drop, name="wafer_pod_closed"):
+    """Chariot au bloc de rail (x, y, z), pince descendue de `drop` px et sa boîte, comme le fera le code."""
+    base = (x * 16, y * 16, z * 16)
+    place_part("hoist_vehicle", base)
+    grip = 6 - drop - 3                                     # base de la pince, attaches sous le chariot
+    place_part("hoist_gripper", (base[0], base[1] + grip, base[2]))
+    belt = mcmodel.model_quads(mcmodel.load_model("siliciumcraft:block/hoist_belt"))
+    for dx, dz in ((-3, -3), (3, -3), (-3, 3), (3, 3)):
+        quads = [mcmodel.Quad([(x + p[0] + dx / 16, y + (grip + 3 + p[1] * drop) / 16, z + p[2] + dz / 16)
+                               for p in q.pos], q.uv, q.texture, q.render_type, q.shade) for q in belt]
+        add_quads("sangle", quads)
+    place_part(name, (base[0], base[1] + grip - 7.75, base[2]))
+
+
+def shoot_phase14(out):
+    """Les quatre machines, le rail et ses raccords, le dock, les pièces mobiles et la scène."""
+    for block, count in PHASE14:
+        cx = 0.5 - (count - 1) / 2
+        target, far = (cx, 0.45, 0.5), 1.3 + (count - 1) * 0.5
+        for suffix, lit in (("", "false"), ("_lit", "true")):
+            clear()
+            place_machine(block, count, lit, 0)
+            for view, at in (("avant", (-1.25 * far, 1.25 * far, -2.25 * far)),
+                             ("arriere", (1.25 * far, 1.25 * far, 2.25 * far))):
+                render(out / f"{block}{suffix}__{view}.png", (cx + at[0], 0.5 + at[1], 0.5 + at[2]), target,
+                       lens=62, size=(600, 450))
+            width = max(count, 1.35) + 0.15
+            render(out / f"{block}{suffix}__face.png", (cx, 0.5, -6), (cx, 0.5, 0.5), ortho=width, size=(600, 450))
+            render(out / f"{block}{suffix}__dessus.png", (cx, 6, 0.499), (cx, 0.5, 0.5), ortho=width, size=(600, 450))
+            render(out / f"{block}{suffix}__entree.png", (6, 0.5, 0.5), (0.5, 0.5, 0.5), ortho=1.6, size=(600, 450))
+        clear()
+        place_machine(block, count, "false", 0)
+        render(out / f"{block}__dessous.png", (cx - 1.25, -1.3, -2.0), (cx, 0.5, 0.5), lens=62, size=(600, 450))
+        shoot_gui(out, block, block)
+
+    for label, connected in (("droit", ("north", "south")), ("virage", ("north", "east")),
+                             ("te", ("north", "east", "south")), ("croix", DIRECTIONS[:4]),
+                             ("bout", ("south",)), ("isole", ())):
+        clear()
+        place("ceiling_rail", rail_state(*connected), 0, 0, 0)
+        for side, (x, z) in (("north", (0, -1)), ("south", (0, 1)), ("east", (1, 0)), ("west", (-1, 0))):
+            if side in connected:
+                back = {"north": "south", "south": "north", "east": "west", "west": "east"}[side]
+                place("ceiling_rail", rail_state(back, side), x, 0, z)
+        render(out / f"ceiling_rail_{label}__vue.png", (-2.6, 3.8, -3.6), (0.5, 0.8, 0.5), lens=45, size=(600, 450))
+        render(out / f"ceiling_rail_{label}__dessous.png", (-2.2, -2.0, -3.0), (0.5, 0.85, 0.5), lens=45,
+               size=(600, 450))
+    shoot_gui(out, "ceiling_rail", "ceiling_rail")
+
+    for suffix, lit in (("", "false"), ("_lit", "true")):
+        state = {"facing": "north", "lit": lit}
+        clear()
+        place("hoist_dock", state, 0, 0, 0)
+        for view, at in (("avant", (-0.9, 1.5, -1.9)), ("arriere", (1.9, 1.7, 2.6)), ("dessous", (-0.9, -0.7, -1.7))):
+            render(out / f"hoist_dock{suffix}__{view}.png", at, (0.5, 0.55, 0.5), lens=62, size=(600, 450))
+        render(out / f"hoist_dock{suffix}__face.png", (0.5, 0.5, -4), (0.5, 0.5, 0.5), ortho=1.6, size=(600, 450))
+    clear()
+    place("hoist_dock", {"facing": "north", "lit": "true"}, 0, 0, 0)
+    place("ceiling_rail", rail_state("north", "south"), 0, 0, -1)
+    place_part("hoist_vehicle", (0, 0, 0))
+    render(out / "hoist_dock__gare.png", (-1.4, -0.1, -2.0), (0.5, 0.6, 0.2), lens=55, size=(600, 450))
+    shoot_gui(out, "hoist_dock", "hoist_dock")
+
+    for name, y in (("hoist_vehicle", 0.55), ("hoist_gripper", 0.1), ("wafer_pod_closed", 0.28),
+                    ("wafer_pod_empty", 0.28)):
+        clear()
+        place_part(name, (0, 0, 0))
+        render(out / f"{name}__vue.png", (-0.6, y + 0.7, -1.0), (0.5, y, 0.5), lens=62, size=(600, 450))
+    shoot_gui(out, "wafer_pod", "wafer_pod")
+    shoot_gui(out, "wafer_pod_closed", "wafer_pod_closed")
+    clear()
+    place("ceiling_rail", rail_state("east", "west"), 0, 0, 0)
+    hanging_pod(0, 0, 0, 10)
+    render(out / "hoist_attelage__face.png", (0.5, 0.2, -5), (0.5, 0.2, 0.5), ortho=1.9, size=(600, 450))
+    render(out / "hoist_attelage__vue.png", (-1.2, 0.7, -1.9), (0.5, 0.25, 0.5), lens=55, size=(600, 450))
+
+    for suffix, lit in (("", "false"), ("_lit", "true")):
+        clear()
+        floor(-3, 12, -2, 4)
+        # De face, +x est à gauche : chargeur, photolithographie, procédés, testeur.
+        x = 9
+        for block, count in PHASE14:
+            place_machine(block, count, lit, x)
+            x -= count
+        # Rail deux blocs au-dessus, virage vers le sud puis dock.
+        for i in range(0, 10):
+            place("ceiling_rail", rail_state("west") if i == 9 else rail_state("east", "west"), i, 2, 0)
+        place("ceiling_rail", rail_state("east", "south"), -1, 2, 0)
+        place("ceiling_rail", rail_state("north", "south"), -1, 2, 1)
+        place("hoist_dock", {"facing": "north", "lit": lit}, -1, 2, 2)
+        hanging_pod(3, 2, 0, 11)
+        for bx, name in ((8, "wafer_pod_closed"), (5, "wafer_pod_empty"), (0, "wafer_pod_closed")):
+            place_part(name, (bx * 16, 16, 0))
+        render(out / f"scene_phase14{suffix}.png", (-3.4, 5.0, -10.4), (3.6, 1.15, 0.9), lens=40, size=(1500, 860))
+        render(out / f"scene_phase14_face{suffix}.png", (4.5, 2.2, -19), (4.5, 1.45, 0.5), lens=62, size=(1600, 520))
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
@@ -782,6 +886,9 @@ def main():
         return
     if "phase13" in sys.argv:                 # seulement la phase 13, pour itérer
         shoot_phase13(out)
+        return
+    if "phase14" in sys.argv:                 # seulement la phase 14, pour itérer
+        shoot_phase14(out)
         return
     if "phase8" in sys.argv:                  # seulement la phase 8, pour itérer
         shoot_phase8(out)
@@ -814,6 +921,7 @@ def main():
     shoot_phase11(out)
     shoot_phase12(out)
     shoot_phase13(out)
+    shoot_phase14(out)
 
 
 if __name__ == "__main__":

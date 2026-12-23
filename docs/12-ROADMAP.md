@@ -98,4 +98,4 @@ Conception et ordre des livraisons : `14-INDUSTRIE.md`.
 - [x] Livraison 3 : composants traversants, soudure à la vague
 - [x] Livraison 4 : circuits nus en continu
 - [x] Livraison 5 : composants en série
-- [ ] Livraison 6 : semi-conducteurs par lots
+- [x] Livraison 6 : semi-conducteurs par lots

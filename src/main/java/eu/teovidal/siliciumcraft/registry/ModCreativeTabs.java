@@ -124,6 +124,13 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.INSERTER);
                         output.accept(ModItems.WAVE_SOLDERER);
                         output.accept(ModItems.DEPANELER);
+                        output.accept(ModItems.WAFER_POD);
+                        output.accept(ModItems.POD_LOADER);
+                        output.accept(ModItems.PHOTO_CELL);
+                        output.accept(ModItems.PROCESS_CELL);
+                        output.accept(ModItems.WAFER_PROBER);
+                        output.accept(ModItems.CEILING_RAIL);
+                        output.accept(ModItems.HOIST_DOCK);
                         output.accept(ModItems.SUPERVISION_STATION);
                         output.accept(ModItems.NETWORK_CABLE);
                         output.accept(ModItems.LAMINATE_PANEL);
