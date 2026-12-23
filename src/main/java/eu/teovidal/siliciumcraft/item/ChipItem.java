@@ -27,6 +27,13 @@ public class ChipItem extends Item {
         super(properties);
     }
 
+    /** RAM, ROM et processeur partagent cet item : le nom dit laquelle on tient. */
+    @Override
+    public String getDescriptionId(ItemStack stack) {
+        MacroSpec macro = stack.get(ModDataComponents.MACRO);
+        return macro == null ? super.getDescriptionId(stack) : MacroPlanItem.chipNameKey(macro.kind());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         SiliconChip chip = stack.get(ModDataComponents.SILICON_CHIP);

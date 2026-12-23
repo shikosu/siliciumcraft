@@ -759,7 +759,7 @@
   "siliciumcraft.configuration.cableOverheat": "Les câbles fondent en surintensité",
   "siliciumcraft.configuration.computerInstructionsPerTick": "Calcul des ordinateurs par tick (instructions)",
   "siliciumcraft.number_locale": "fr-FR",
-  "tooltip.siliciumcraft.card.blank": "Vierge : à monter avec %s puce(s) identique(s)",
+  "tooltip.siliciumcraft.card.blank": "Vierge : à monter avec %s puce(s) identique(s), une par case de la grille",
   "tooltip.siliciumcraft.card.capacity": "Capacité : %s",
   "tooltip.siliciumcraft.card.chips": "%s × %s",
   "tooltip.siliciumcraft.card.dismount": "Seule dans la grille : les puces se démontent",

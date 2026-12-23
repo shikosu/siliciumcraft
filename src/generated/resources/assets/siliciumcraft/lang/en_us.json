@@ -759,7 +759,7 @@
   "siliciumcraft.configuration.cableOverheat": "Cables melt when overloaded",
   "siliciumcraft.configuration.computerInstructionsPerTick": "Computer budget per tick (instructions)",
   "siliciumcraft.number_locale": "en-US",
-  "tooltip.siliciumcraft.card.blank": "Blank: craft it with %s identical chips",
+  "tooltip.siliciumcraft.card.blank": "Blank: craft it with %s identical chips, one per grid slot",
   "tooltip.siliciumcraft.card.capacity": "Capacity: %s",
   "tooltip.siliciumcraft.card.chips": "%s × %s",
   "tooltip.siliciumcraft.card.dismount": "Alone in the crafting grid: the chips come off",

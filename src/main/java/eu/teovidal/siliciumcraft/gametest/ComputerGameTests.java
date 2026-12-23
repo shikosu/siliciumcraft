@@ -306,6 +306,10 @@ public final class ComputerGameTests {
                 chip.copy(), rom)).isEmpty(), "puce ROM sur une carte RAM");
         helper.assertTrue(ComputerTestKit.craft(helper, List.of(ModItems.RAM_CARD.toStack(), chip.copy(), chip.copy(),
                 chip.copy())).isEmpty(), "carte à trois puces");
+        helper.assertTrue(ComputerTestKit.craft(helper, List.of(ModItems.RAM_CARD.toStack(), chip.copyWithCount(4)))
+                .isEmpty(), "quatre puces dans une seule case");
+        helper.assertValueEqual(chip.getDescriptionId(), "item.siliciumcraft.chip.ram", "nom de la puce RAM");
+        helper.assertValueEqual(rom.getDescriptionId(), "item.siliciumcraft.chip.rom", "nom de la puce ROM");
         ItemStack blank = ComputerTestKit.craft(helper, List.of(ram.copy()));
         helper.assertTrue(blank.is(ModItems.RAM_CARD.get()) && CardStacks.chips(blank).isEmpty(), "démontage");
         var input = net.minecraft.world.item.crafting.CraftingInput.of(1, 1, List.of(ram.copy()));
