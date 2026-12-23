@@ -56,7 +56,7 @@ Chaque type de câble a un courant max I_max. Au-delà, l'effet Joule (P = R·I�
 | --- | --- | --- |
 | 0–1 | 6–12 V | Piles, dynamo, relais |
 | 2 | 100–250 V | Tubes : anode haute tension, filament basse tension |
-| 3–5 | 5 V, 3,3 V | Logique ; il faut un régulateur |
+| 3–5 | 5 V | Logique ; il faut un régulateur. Une seule tension : toutes les portes inventées sont caractérisées à 5 V (D66) |
 
 Une **alimentation régulée** (régulateur linéaire, puis convertisseur à découpage) devient ainsi un objet à concevoir dans l'éditeur électronique.
 

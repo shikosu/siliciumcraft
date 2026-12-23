@@ -87,6 +87,7 @@ eu.teovidal.siliciumcraft
 | Serveur | Ordinateurs dans le monde | Fil dédié (`BackgroundBoards`), 4 millions d'instructions par tick, réglable (D59) |
 | Serveur | Compilation d'un plan en carte | Fil dédié (`BoardCompiler`) |
 | Serveur | Banc d'invention, banc de certification (calcul long) | Pool de fils dédié ; résultat rapatrié sur le fil serveur |
+| Serveur | Assemblage d'un texte source | Fil dédié (`PlayerTaskQueue`), un travail à la fois par joueur |
 | Client | Aperçu de simulation dans l'éditeur | Fil dédié ; l'écran lit le dernier instantané |
 
 Règle : **on ne touche jamais au monde (`Level`) depuis un autre fil que le fil serveur.**
@@ -96,3 +97,4 @@ Règle : **on ne touche jamais au monde (`Level`) depuis un autre fil que le fil
 - Le serveur ne fait jamais confiance au client : un design reçu est revalidé (taille max, composants réellement débloqués, pas de récursion).
 - Tailles plafonnées : nombre de composants, nombre de nœuds, profondeur de hiérarchie, taille d'un programme ROM.
 - Toute simulation a un budget borné (itérations, événements, instructions).
+- Un programme envoyé est un fichier : débit limité, taille vérifiée avant toute allocation, contenu analysé par le serveur. L'item ne porte qu'un renvoi (`BlobRef` : empreinte, taille, nom), le contenu est dans `BlobStore`.

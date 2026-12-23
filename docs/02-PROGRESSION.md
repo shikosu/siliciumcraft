@@ -43,8 +43,8 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 | 1 · Relais | Bobine, relais NO/NC, condensateur, buzzer | 6–12 V | Bobineuse | Logique à relais, horloge |
 | 2 · Tubes | Diode et triode à vide, transformateur, redresseur | 100–250 V | Souffleur de verre, pompe à vide | Amplification, alimentation secteur |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre | 5 V | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
-| 4 · CI | Quartz et puces (éditeur logique) ; régulateur et AOP : à venir (D51) | 5 V / 3,3 V | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
-| 5 · CPU | CPU, ROM, RAM, carte d'E/S | 3,3 V | Châssis, terminal, banc de certification | Ordinateur programmable |
+| 4 · CI | Quartz et puces (éditeur logique) ; régulateur et AOP : à venir (D51) | 5 V | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
+| 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |
 
 ## Principes d'équilibrage
 

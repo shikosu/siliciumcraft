@@ -69,12 +69,12 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 
 ## Phase 6 — Processeur
 
-- [ ] Émulateur RV32I + tests rv32ui
-- [ ] MMIO : GPIO, terminal, timer
-- [ ] Terminal en jeu et assembleur
-- [ ] Graveur de ROM, import de binaire
+- [x] Émulateur RV32I + tests rv32ui
+- [x] MMIO : GPIO, terminal, timer
+- [x] Terminal en jeu et assembleur
+- [x] Graveur de ROM, import de binaire
 - [ ] Banc de certification du CPU du joueur
-- [ ] Châssis et fond de panier (déplacé de la phase 4, D45)
+- [x] Châssis et fond de panier (déplacé de la phase 4, D45)
 
 ## Phase 7 — Ères 1 et 2
 

@@ -89,6 +89,18 @@ Un accès hors des plages mappées déclenche une exception (le CPU s'arrête, e
   - 64 Kio de texte au plus. Il n'y a pas de section `.data` : rien ne remplit la RAM au démarrage, c'est au programme de copier ses valeurs depuis la ROM.
 - **Import d'un binaire** compilé hors du jeu (`riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32`), gravé sur une puce ROM via un graveur de ROM. Le fichier est un binaire brut ou un ELF 32 bits, lié pour démarrer à l'adresse 0.
 
+### Terminal
+
+Bloc accolé au châssis par n'importe quelle face sauf l'avant. Écran de **80 colonnes et 24 lignes**, gardé par le serveur : on le retrouve tel qu'on l'a laissé, et plusieurs joueurs voient la même chose.
+
+- **Contrôles** : BEL, BS, TAB, LF (revient aussi en début de ligne), CR.
+- **Séquences ANSI** : `ESC[l;cH` place le curseur, `ESC[nA` à `ESC[nD` le déplacent, `ESC[J` et `ESC[K` effacent, `ESC[…m` règle le gras (1), l'inversion (7) et les 8 couleurs (30 à 37). Les autres sont lues et ignorées.
+- **Texte en UTF-8** : une lettre accentuée fait donc deux octets, à l'écran comme au clavier.
+- **Clavier** : Entrée envoie `\n` ; les flèches envoient `ESC[A` à `ESC[D`.
+- **Débogage** : `pc`, registres, cause de l'arrêt, pause, pas à pas, reset.
+
+Pour programmer, on tient une **bande perforée** : le terminal ouvre l'éditeur ou importe un fichier, le serveur assemble lui-même le texte et range le programme sur la bande, puis le graveur de ROM le copie dans une carte ROM.
+
 ## CPU conçu par le joueur : la certification
 
 Simuler un CPU entier porte par porte est beaucoup trop lent pour tourner en continu dans le monde.
