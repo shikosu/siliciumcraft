@@ -15,6 +15,8 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPin;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Repeat;
+import eu.teovidal.siliciumcraft.sim.logicsheet.Slice;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -31,6 +33,8 @@ final class SheetBuilder {
     static final class Signal {
         private final int width;
         private Signal alias;
+        /** Relié par des étiquettes de ce nom plutôt que par des fils ; vide sinon. */
+        private String label = "";
 
         private Signal(int width) {
             this.width = width;
@@ -126,11 +130,16 @@ final class SheetBuilder {
 
     /** Pose une puce. {@code inputs} : paires « nom de port, signal ». @return les sorties, par nom */
     Map<String, Signal> chip(String chip, Object... inputs) {
+        return chips(chip, Repeat.ONCE, inputs);
+    }
+
+    /** Puce répétée. @return les sorties, par nom */
+    Map<String, Signal> chips(String chip, Repeat repeat, Object... inputs) {
         Map<String, Signal> given = new HashMap<>();
         for (int i = 0; i < inputs.length; i += 2) {
             given.put((String) inputs[i], (Signal) inputs[i + 1]);
         }
-        LogicElement element = new LogicElement.Chip(chip);
+        LogicElement element = new LogicElement.Chip(chip, repeat);
         List<Signal> signals = new ArrayList<>();
         Map<String, Signal> outputs = new LinkedHashMap<>();
         for (LogicPin pin : LogicSymbols.pins(element, library)) {
@@ -148,6 +157,42 @@ final class SheetBuilder {
         }
         add(element, Orientation.R0, ref("IC"), signals);
         return outputs;
+    }
+
+    /** Porte répétée ; {@code common} : entrées (numérotées dès 1) partagées par toutes les copies. */
+    Signal gates(GateModel model, int copies, List<String> common, Signal... inputs) {
+        Signal output = new Signal(copies);
+        List<Signal> signals = new ArrayList<>(List.of(inputs));
+        signals.add(output);
+        add(new LogicElement.Gate(model.id(), new Repeat(copies, common)), Orientation.R0, ref("U"), signals);
+        return output;
+    }
+
+    /** Éclateur à tranches : une sortie par tranche du bus. */
+    Signal[] slice(Signal bus, String text) {
+        List<Slice> slices = Slice.parse(text, bus.width()).slices();
+        Signal[] result = new Signal[slices.size()];
+        List<Signal> signals = new ArrayList<>(List.of(bus));
+        for (int i = 0; i < result.length; i++) {
+            result[i] = new Signal(slices.get(i).pinWidth());
+            signals.add(result[i]);
+        }
+        add(new LogicElement.Slicer(bus.width(), slices), Orientation.R0, ref("SP"), signals);
+        return result;
+    }
+
+    /** Le même en miroir : assemble un bus, une entrée par tranche. */
+    Signal assemble(int width, String text, Signal... pieces) {
+        Signal bus = new Signal(width);
+        List<Signal> signals = new ArrayList<>(List.of(bus));
+        signals.addAll(List.of(pieces));
+        add(new LogicElement.Slicer(width, Slice.parse(text, width).slices()), Orientation.M0, ref("SP"), signals);
+        return bus;
+    }
+
+    /** Ce signal sera porté par des étiquettes, posées sur chacune de ses broches. */
+    void label(Signal signal, String net) {
+        signal.root().label = net;
     }
 
     /** Éclateur : bus vers fils, bit 0 en premier. */
@@ -206,7 +251,8 @@ final class SheetBuilder {
 
         // 2. Les liaisons courtes d'abord. Si l'une se trouve enfermée, on efface tout et on la tire en premier,
         // comme un joueur qui reprend son dessin.
-        List<List<GridPoint>> order = new ArrayList<>(nets.values().stream().filter(pins -> pins.size() > 1)
+        List<List<GridPoint>> order = new ArrayList<>(nets.entrySet().stream()
+                .filter(net -> net.getValue().size() > 1 && net.getKey().label.isEmpty()).map(Map.Entry::getValue)
                 .sorted(Comparator.comparingInt(SheetBuilder::span)).toList());
         List<WireSegment> wires = new ArrayList<>();
         for (int attempt = 1; ; attempt++) {
@@ -229,6 +275,12 @@ final class SheetBuilder {
             }
         }
 
+        nets.forEach((signal, pins) -> {
+            if (!signal.label.isEmpty()) {
+                pins.forEach(pin -> parts.add(new LogicPart(new LogicElement.Label(signal.label, signal.width()),
+                        pin.x(), pin.y(), Orientation.R0, ref("L"))));
+            }
+        });
         check(nets, wires);
         return new LogicSheet(name, parts, wires);
     }
@@ -240,7 +292,9 @@ final class SheetBuilder {
 
     /** Relit le dessin comme le jeu : une équipotentielle par signal, et pas de court-circuit. */
     private void check(Map<Signal, List<GridPoint>> nets, List<WireSegment> wires) {
-        NetMap map = NetMap.of(nets.values().stream().flatMap(List::stream).toList(), wires, List.of());
+        NetMap map = NetMap.of(nets.values().stream().flatMap(List::stream).toList(), wires,
+                nets.entrySet().stream().filter(net -> !net.getKey().label.isEmpty()).map(Map.Entry::getValue)
+                        .toList());
         Map<Integer, Signal> owner = new HashMap<>();
         nets.forEach((signal, pins) -> {
             int net = map.netAt(pins.getFirst()).orElseThrow();

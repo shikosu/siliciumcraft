@@ -457,6 +457,7 @@ public final class LogicEditor implements SheetEditing {
     public boolean drag(int dx, int dy) {
         Set<Integer> parts = selectedParts();
         WireDrag.Result result = dragged(dx, dy);
+        selection.forgetPivot();
         if (!commit(withSheet(result.sheet(), design().gateModels()))) {
             return false;
         }
