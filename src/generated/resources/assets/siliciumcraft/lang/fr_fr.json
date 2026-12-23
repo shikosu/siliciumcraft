@@ -150,6 +150,7 @@
   "screen.siliciumcraft.board.speed": "Vitesse : %s %%",
   "screen.siliciumcraft.board.speed_unknown": "Vitesse : —",
   "screen.siliciumcraft.board.state.compiling": "Compilation en cours…",
+  "screen.siliciumcraft.board.state.conflict": "Conflit de bus : une autre sortie impose le niveau contraire",
   "screen.siliciumcraft.board.state.no_circuit": "Il n'y a rien à faire fonctionner.",
   "screen.siliciumcraft.board.state.no_power": "Pas d'alimentation (VCC < %s)",
   "screen.siliciumcraft.board.state.overvoltage": "Tension trop élevée (plus de %s)",

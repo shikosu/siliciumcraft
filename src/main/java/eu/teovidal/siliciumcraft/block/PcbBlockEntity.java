@@ -377,7 +377,7 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
 
     private void updateLoad() {
         powerW = board.takePowerW() + conflictsHigh * CONFLICT_W;
-        if (conflictsHigh + conflictsLow > 0 && level instanceof ServerLevel serverLevel) {
+        if (conflicts() > 0 && level instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5,
                     worldPosition.getY() + 0.25, worldPosition.getZ() + 0.5, 4, 0.3, 0.05, 0.3, 0.0);
         }
@@ -411,6 +411,11 @@ public class PcbBlockEntity extends GridDeviceBlockEntity {
     /** @return ce que la carte pilote sur cette face, à la fin de son dernier calcul */
     public BusWord busOut(BoardFace face) {
         return busOut[face.ordinal()];
+    }
+
+    /** @return le nombre de sorties de cette carte qui s'opposent à une autre sur un bus */
+    public int conflicts() {
+        return conflictsHigh + conflictsLow;
     }
 
     /** @return ce que lit cette face, bus et sorties de la carte réunis ; vide si aucun bus ne la touche */

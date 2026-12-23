@@ -52,11 +52,11 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 
 ## Phase 4 — PCB dans le monde
 
-- [ ] Chaîne PCB (4 machines)
-- [ ] `PcbBlock` à broches, assignation des faces
-- [ ] Redstone (entrées, sorties)
-- [ ] Câble de bus
-- [ ] Châssis et fond de panier
+- [x] Chaîne PCB (4 machines)
+- [x] `PcbBlock` à broches, assignation des faces
+- [x] Cartes logiques et analogiques en service, sauvegardées avec le chunk
+- [x] Redstone (entrées, sorties)
+- [x] Câbles de signal et de bus
 
 ## Phase 5 — Silicium
 
@@ -71,6 +71,7 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 - [ ] Terminal en jeu et assembleur
 - [ ] Graveur de ROM, import de binaire
 - [ ] Banc de certification du CPU du joueur
+- [ ] Châssis et fond de panier (déplacé de la phase 4, D45)
 
 ## Phase 7 — Ères 1 et 2
 

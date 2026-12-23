@@ -209,12 +209,13 @@ public class BoardScreen extends Screen {
             case NO_POWER -> Component.translatable("screen.siliciumcraft.board.state.no_power",
                     measure(BoardStatus.MIN_VCC_V, "V"));
             case COMPILING -> Component.translatable("screen.siliciumcraft.board.state.compiling");
+            case CONFLICT -> Component.translatable("screen.siliciumcraft.board.state.conflict");
             case RUNNING -> Component.translatable("screen.siliciumcraft.board.state.running");
         };
         int color = switch (status.state()) {
             case NO_CIRCUIT -> DIM_TEXT;
             case REFUSED, OVERVOLTAGE, NO_POWER -> ERROR;
-            case COMPILING -> WARNING;
+            case COMPILING, CONFLICT -> WARNING;
             case RUNNING -> OK;
         };
         // Un défaut de plan peut être long : deux lignes.
@@ -229,7 +230,7 @@ public class BoardScreen extends Screen {
                 measure(Regulator.outputV(status.supplyV()), "V")), PADDING, SUPPLY_Y, TEXT);
         text(graphics, Component.translatable("screen.siliciumcraft.board.consumption",
                 measure(status.powerW(), "W"), measure(status.currentA(), "A")), PADDING, SUPPLY_Y + LINE, TEXT);
-        if (status.state() != BoardStatus.State.RUNNING) {
+        if (!status.state().isRunning()) {
             text(graphics, Component.translatable("screen.siliciumcraft.board.speed_unknown"), PADDING, SPEED_Y,
                     DIM_TEXT);
             return;

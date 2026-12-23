@@ -15,7 +15,8 @@ Une carte fabriquée s'utilise de deux façons : posée comme un **bloc à broch
 ```
 
 - Dans l'éditeur, chaque port du design est assigné à une **face** (6 faces) et à un **rang** sur cette face.
-- **Câble simple** : 1 signal. **Câble de bus** : 8, 16 ou 32 conducteurs pour relier deux cartes.
+- **Câble simple** : 1 signal. **Câble de bus** : 8, 16 ou 32 conducteurs pour relier deux cartes. Deux cartes accolées se touchent directement par leurs broches.
+- Deux sorties opposées sur un même conducteur sont en **conflit** : le bus vaut X, la carte fume et consomme 50 mA de plus. Un clic au multimètre sur un câble affiche la valeur du bus.
 - Les broches **VCC/GND** se branchent sur le réseau d'énergie (`03-ENERGIE.md`). Sans alimentation correcte, la carte ne fonctionne pas, ou de façon erratique si la tension est trop basse.
 - **Chunk déchargé** : la simulation se met en pause et son état (tensions des condensateurs, registres, mémoire) est sauvegardé avec la BlockEntity.
 
@@ -54,5 +55,6 @@ C'est le format naturel de l'ordinateur RV32I en fin de jeu. Le joueur améliore
 ## Implémentation (pistes)
 
 - `PcbBlock` + `PcbBlockEntity` : contient le design (data component copié de l'item) et l'état de simulation.
-- `BlockEntityTicker` côté serveur seulement : lire les entrées (redstone, bus), faire avancer la simulation, écrire les sorties, puis `level.updateNeighborsAt(...)` seulement si une sortie a changé.
+- Pas de `BlockEntityTicker` : le `BoardManager` fait avancer toutes les cartes ensemble à la fin du tick. Toutes lisent leurs entrées (redstone, bus), toutes calculent, puis toutes écrivent leurs sorties ; un voisin n'est prévenu que si une sortie a changé.
+- `SignalNetworks` range les câbles de bus en réseaux, comme `GridManager` pour l'énergie. Un bus dont une partie est déchargée fige toutes ses cartes.
 - Méthodes redstone du bloc : `isSignalSource`, `getSignal`, `getDirectSignal`. L'état des sorties est mis en cache dans la BlockEntity pour éviter de simuler pendant les requêtes de voisinage.

@@ -67,6 +67,8 @@ A = N_transistors × surface_par_transistor(tier) + surface_pads
 | 3 | Perçage | Perceuse CNC | En tier avancé : métallisation des trous (double face) |
 | 4 | Assemblage | Station de soudure | Consomme les composants de la nomenclature (BOM) du design |
 
+Les quatre machines se branchent sur le réseau en 24 V ; puissances et durées dans la décision D44.
+
 ## Masques et tracés : des items porteurs de données
 
 Le masque et le film de gravure sont des items qui portent, en data component, une **référence au design** (identifiant et empreinte). Une modification du design invalide les masques déjà faits : il faut les refaire, comme dans la réalité.

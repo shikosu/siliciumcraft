@@ -70,14 +70,14 @@ public final class BoardPayloadHandlers {
     private static BoardStatusPayload status(PcbBlockEntity pcb) {
         Optional<BoardDesign> design = pcb.design();
         BoardStatus.State state = BoardStatus.state(design.isPresent(), pcb.defect().isPresent(),
-                pcb.board().isPresent(), pcb.voltageV());
+                pcb.board().isPresent(), pcb.conflicts(), pcb.voltageV());
         List<BoardStatusPayload.Port> ports = new ArrayList<>();
         design.ifPresent(plan -> plan.ports().forEach(port ->
                 ports.add(port(pcb, port, plan.pinout().slots().get(port.name())))));
         return new BoardStatusPayload(pcb.getBlockPos(), state, design.map(BoardDesign::name).orElse(""),
                 pcb.defect(), pcb.voltageV(), Math.abs(pcb.currentA()),
-                state == BoardStatus.State.RUNNING ? pcb.powerW() : 0.0,
-                state == BoardStatus.State.RUNNING ? pcb.speed() : 1.0, pcb.slowdown(), ports);
+                state.isRunning() ? pcb.powerW() : 0.0, state.isRunning() ? pcb.speed() : 1.0,
+                pcb.slowdown(), ports);
     }
 
     private static BoardStatusPayload.Port port(PcbBlockEntity pcb, BoardPort port, PinSlot slot) {

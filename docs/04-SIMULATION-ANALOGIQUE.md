@@ -84,7 +84,32 @@ i_C = C·dv/dt  ≈  C·(v(t) − v(t−Δt)) / Δt
 v_L = L·di/dt  ⇒  G_eq = Δt / L   en parallèle avec   I_eq = i_L(t−Δt)
 ```
 
-À chaque pas, on met à jour I_eq avec la solution précédente, puis on résout à nouveau. Plus tard, on pourra passer à la méthode des trapèzes (plus précise, mais elle peut osciller numériquement).
+À chaque pas, on met à jour I_eq avec la solution précédente, puis on résout à nouveau. L'éditeur et le banc d'invention utilisent cette méthode, à pas fixe (`TransientSolver`).
+
+### Cartes dans le monde : SDIRK2 à pas adaptatif
+
+Euler implicite est du premier ordre : il amortit tout ce qui oscille. Les cartes posées utilisent donc une méthode de Runge-Kutta implicite en deux étapes (`AdaptiveSolver`, décision D41). Avec x l'état (v_C ou i_L), k sa dérivée, h le pas et d = 1 − 1/√2 ≈ 0,293 :
+
+```
+étape 1 :  x₁    = x_n + d·h·k₁                       à t + d·h
+étape 2 :  x_n+1 = x_n + (1 − d)·h·k₁ + d·h·k₂        à t + h
+```
+
+Chaque étape est un pas d'Euler implicite de durée d·h, qui part d'un état connu : **les modèles compagnons ci-dessus servent tels quels**. Comparaison des trois méthodes sur un circuit LC de pulsation ω :
+
+| Méthode | Ordre | Amplitude perdue par pas | Après un front |
+| --- | --- | --- | --- |
+| Euler implicite | 1 | (ω·h)² / 2 | s'éteint |
+| Trapèzes (LTspice, par défaut) | 2 | 0 | peut osciller sans fin |
+| SDIRK2 | 2 | (d·ω·h)⁴ / 2 | s'éteint |
+
+**Choix du pas.** d·h·|k₂ − k₁| est l'écart avec une méthode du premier ordre. S'il dépasse 0,2 % de l'état (plus 50 µV ou 1 µA), le pas est refait plus court ; sinon le suivant s'allonge, au plus 4 fois. L'écart varie comme h², d'où h_idéal = h / √(écart / tolérance).
+
+**Résistance série r** (ESR du condensateur, fil de la bobine, 10 mΩ). Quand h tend vers 0, C/h explose et la matrice perd toute précision ; avec r, la conductance reste bornée :
+
+```
+G_eq = 1 / (Δt/C + r)   ≤ 1/r
+```
 
 ## 5. Composants non linéaires : Newton-Raphson
 
@@ -192,6 +217,8 @@ x = 1 est la limite permanente, x = 2 la destruction. Sous une charge constante 
 | NL-1 | 5 V, 1 kΩ, diode 1N4148 | V_D et I_D | 1 % vs LTspice |
 | NL-2 | Inverseur CMOS 5 V | Caractéristique V_out(V_in), seuil | 1 % vs LTspice |
 | TR-2 | Inverseur CMOS chargé | t_pd | 5 % vs LTspice |
+| TR-3 | Multivibrateur astable, 47 kΩ et 10 µF (`tr3-astable.asc`) | Période : 0,6796 s | 1 % vs LTspice |
+| TR-4 | LC 0,1 H et 1 mF sans perte | Amplitude après 100 périodes | 1 % vs calcul exact |
 
 Les fichiers `.asc` LTspice de référence vont dans `src/test/resources/ltspice/`.
 

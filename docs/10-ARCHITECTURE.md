@@ -77,7 +77,9 @@ eu.teovidal.siliciumcraft
 
 | Où | Quoi | Fil |
 | --- | --- | --- |
-| Serveur | Cartes dans le monde (logique, petites cartes analogiques) | Fil serveur, budget par tick |
+| Serveur | Cartes logiques dans le monde | Fil serveur, budget d'événements par tick |
+| Serveur | Cartes analogiques dans le monde | Fil dédié (`AnalogWorker`), 25 ms par tick ; résultat publié au tick suivant (D40) |
+| Serveur | Compilation d'un plan en carte | Fil dédié (`BoardCompiler`) |
 | Serveur | Banc d'invention, banc de certification (calcul long) | Pool de fils dédié ; résultat rapatrié sur le fil serveur |
 | Client | Aperçu de simulation dans l'éditeur | Fil dédié ; l'écran lit le dernier instantané |
 

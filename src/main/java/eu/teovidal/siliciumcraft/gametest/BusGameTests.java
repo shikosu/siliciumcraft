@@ -133,6 +133,7 @@ public final class BusGameTests {
                 .thenIdle(45) // deux périodes de mesure
                 .thenExecute(() -> {
                     helper.assertTrue(high.powerW() >= 0.25, "P = " + high.powerW());
+                    helper.assertValueEqual(high.conflicts(), 1, "conflits");
                     helper.setBlock(RECEIVER.north(), Blocks.REDSTONE_BLOCK);
                 })
                 .thenIdle(5)
