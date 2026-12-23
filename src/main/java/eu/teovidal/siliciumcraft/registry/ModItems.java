@@ -7,12 +7,17 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.design.WaferState;
+import eu.teovidal.siliciumcraft.item.ChipItem;
 import eu.teovidal.siliciumcraft.item.DesignedPlateItem;
+import eu.teovidal.siliciumcraft.item.MaskSetItem;
+import eu.teovidal.siliciumcraft.item.WaferItem;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
 import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
@@ -109,14 +114,19 @@ public final class ModItems {
     public static final DeferredItem<Item> RAW_SILICON = ITEMS.registerSimpleItem("raw_silicon");
     public static final DeferredItem<Item> SILICON_INGOT = ITEMS.registerSimpleItem("silicon_ingot");
     public static final DeferredItem<Item> REFINED_SILICON_INGOT = ITEMS.registerSimpleItem("refined_silicon_ingot");
-    public static final DeferredItem<Item> WAFER = ITEMS.registerSimpleItem("wafer", new Item.Properties().stacksTo(16));
+    /** Un wafer obtenu sans passer par la scie (mode créatif, commande) est un wafer neuf ordinaire. */
+    public static final DeferredItem<WaferItem> WAFER = ITEMS.register("wafer", () -> new WaferItem(
+            new Item.Properties().stacksTo(16).component(ModDataComponents.WAFER.get(),
+                    WaferState.blank(ChipYield.NEW_WAFER_DEFECTS))));
     public static final DeferredItem<Item> PHOTORESIST = ITEMS.registerSimpleItem("photoresist");
     public static final DeferredItem<Item> PROCESS_GAS = ITEMS.registerSimpleItem("process_gas");
     public static final DeferredItem<Item> MASK_BLANK = ITEMS.registerSimpleItem("mask_blank");
-    public static final DeferredItem<Item> MASK_SET = ITEMS.registerSimpleItem("mask_set", new Item.Properties().stacksTo(1));
+    public static final DeferredItem<MaskSetItem> MASK_SET =
+            ITEMS.registerItem("mask_set", MaskSetItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> DIP_PACKAGE = ITEMS.registerSimpleItem("dip_package");
     public static final DeferredItem<Item> QFP_PACKAGE = ITEMS.registerSimpleItem("qfp_package");
-    public static final DeferredItem<Item> CHIP = ITEMS.registerSimpleItem("chip");
+    public static final DeferredItem<ChipItem> CHIP =
+            ITEMS.registerItem("chip", ChipItem::new, new Item.Properties());
     public static final DeferredItem<Item> SILICON_SCRAP = ITEMS.registerSimpleItem("silicon_scrap");
     public static final DeferredItem<Item> QUARTZ_CRYSTAL = ITEMS.registerSimpleItem("quartz_crystal");
 

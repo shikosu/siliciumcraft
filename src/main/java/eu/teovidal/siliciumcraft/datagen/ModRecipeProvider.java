@@ -2,8 +2,6 @@ package eu.teovidal.siliciumcraft.datagen;
 
 import java.util.concurrent.CompletableFuture;
 
-import javax.annotation.Nullable;
-
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -13,8 +11,6 @@ import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.Tags;
@@ -39,7 +35,12 @@ class ModRecipeProvider extends RecipeProvider {
 
     // Rendements provisoires, phase 5.
     private static final int COMPONENTS_PER_CRAFT = 4;
-    private static final int DIODES_PER_CRAFT = 2;
+    private static final int PHOTORESIST_PER_CRAFT = 4;
+    private static final int GAS_PER_CRAFT = 4;
+    private static final int MASK_BLANKS_PER_CRAFT = 2;
+    private static final int DIP_PER_CRAFT = 4;
+    private static final int QFP_PER_CRAFT = 2;
+    private static final int SCRAP_PER_SILICON = 8;
     private static final int INDUCTORS_PER_CRAFT = 2;
     private static final int SWITCHES_PER_CRAFT = 2;
     private static final int LAMINATES_PER_CRAFT = 2;
@@ -116,6 +117,7 @@ class ModRecipeProvider extends RecipeProvider {
 
         buildProvisionalComponents(output);
         buildFabricationRecipes(output);
+        buildSiliconRecipes(output);
 
         // Les deux convertisseurs : même contenu, prises inversées de haut en bas. (Un motif
         // retourné de gauche à droite serait, lui, reconnu comme la même recette.)
@@ -223,6 +225,95 @@ class ModRecipeProvider extends RecipeProvider {
         fabricationMachine(output, ModItems.SOLDERING_STATION, ModItems.RESISTOR); // panne chauffante
     }
 
+    /**
+     * Chaîne du silicium : recettes provisoires, à équilibrer. Le four à diffusion et le four à arc ne
+     * demandent aucun semi-conducteur : ce sont eux qui donnent les premiers.
+     */
+    private void buildSiliconRecipes(RecipeOutput output) {
+        fabricationMachine(output, ModItems.DIFFUSION_FURNACE, Items.FURNACE);
+        fabricationMachine(output, ModItems.ARC_FURNACE, Items.BLAST_FURNACE);
+        fabricationMachine(output, ModItems.CRYSTAL_PULLER, Items.CAULDRON); // creuset
+        fabricationMachine(output, ModItems.WAFER_SAW, Items.STONECUTTER);
+        fabricationMachine(output, ModItems.CONTACT_ALIGNER, Items.SPYGLASS); // optique
+        fabricationMachine(output, ModItems.PROCESS_STATION, Items.BREWING_STAND); // chimie
+        fabricationMachine(output, ModItems.CHIP_TESTER, ModItems.MULTIMETER);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.WAFER_STEPPER)
+                .pattern("NSN")
+                .pattern("PAP")
+                .pattern("III")
+                .define('N', ModItems.NMOS)
+                .define('P', ModItems.PMOS)
+                .define('S', Items.SPYGLASS) // objectif de réduction
+                .define('A', ModItems.CONTACT_ALIGNER)
+                .define('I', Tags.Items.INGOTS_IRON)
+                .unlockedBy("has_contact_aligner", has(ModItems.CONTACT_ALIGNER))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.EXCIMER_SCANNER)
+                .pattern("CDC")
+                .pattern("IAI")
+                .pattern("III")
+                .define('C', ModItems.CHIP) // pilote du laser
+                .define('D', Tags.Items.GEMS_DIAMOND) // lentille
+                .define('A', ModItems.WAFER_STEPPER)
+                .define('I', Tags.Items.INGOTS_IRON)
+                .unlockedBy("has_wafer_stepper", has(ModItems.WAFER_STEPPER))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.PHOTORESIST, PHOTORESIST_PER_CRAFT)
+                .requires(Items.SUGAR) // solvant
+                .requires(Tags.Items.DUSTS_GLOWSTONE) // photosensible
+                .requires(Items.INK_SAC)
+                .unlockedBy("has_glowstone_dust", has(Tags.Items.DUSTS_GLOWSTONE))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.PROCESS_GAS, GAS_PER_CRAFT)
+                .requires(Items.GLASS_BOTTLE)
+                .requires(Tags.Items.GUNPOWDERS)
+                .unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.MASK_BLANK, MASK_BLANKS_PER_CRAFT)
+                .requires(Tags.Items.GEMS_QUARTZ) // support de silice
+                .requires(Tags.Items.GLASS_PANES)
+                .requires(Tags.Items.NUGGETS_IRON) // couche opaque (chrome)
+                .unlockedBy("has_quartz", has(Tags.Items.GEMS_QUARTZ))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.DIP_PACKAGE, DIP_PER_CRAFT)
+                .pattern("WWW")
+                .pattern(" K ")
+                .pattern("WWW")
+                .define('W', ModItems.COPPER_WIRE) // broches
+                .define('K', Items.DRIED_KELP) // boîtier moulé
+                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.QFP_PACKAGE, QFP_PER_CRAFT)
+                .pattern("WWW")
+                .pattern("WKW")
+                .pattern("WWW")
+                .define('W', ModItems.COPPER_WIRE)
+                .define('K', Items.DRIED_KELP)
+                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.QUARTZ_CRYSTAL)
+                .pattern(" Q ")
+                .pattern("WIW")
+                .define('Q', Tags.Items.GEMS_QUARTZ)
+                .define('I', Tags.Items.NUGGETS_IRON)
+                .define('W', ModItems.COPPER_WIRE)
+                .unlockedBy("has_quartz", has(Tags.Items.GEMS_QUARTZ))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.RAW_SILICON)
+                .requires(ModItems.SILICON_SCRAP, SCRAP_PER_SILICON)
+                .unlockedBy("has_silicon_scrap", has(ModItems.SILICON_SCRAP))
+                .save(output);
+    }
+
     private void fabricationMachine(RecipeOutput output, ItemLike machine, ItemLike part) {
         ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, machine)
                 .pattern("CRC")
@@ -236,24 +327,8 @@ class ModRecipeProvider extends RecipeProvider {
                 .save(output);
     }
 
-    /**
-     * Composants provisoires, phase 5 : la fabrication des puces les remplacera. Les semi-conducteurs
-     * partent du quartz (silicium), dopé N à la poudre d'os (phosphore) ou P à l'argile (aluminium).
-     */
+    /** Composants passifs provisoires ; les semi-conducteurs sortent du four à diffusion. */
     private void buildProvisionalComponents(RecipeOutput output) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.DIODE, DIODES_PER_CRAFT) // provisoire, phase 5
-                .requires(Tags.Items.GEMS_QUARTZ)
-                .requires(Items.BONE_MEAL)
-                .requires(Items.CLAY_BALL)
-                .requires(ModItems.COPPER_WIRE)
-                .unlockedBy("has_quartz", has(Tags.Items.GEMS_QUARTZ))
-                .save(output);
-
-        transistor(output, ModItems.NPN, "NPN", null); // provisoire, phase 5
-        transistor(output, ModItems.PNP, "PNP", null); // provisoire, phase 5
-        transistor(output, ModItems.NMOS, "NGN", Tags.Items.GLASS_PANES); // provisoire, phase 5
-        transistor(output, ModItems.PMOS, "PGP", Tags.Items.GLASS_PANES); // provisoire, phase 5
-
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.CAPACITOR, COMPONENTS_PER_CRAFT) // provisoire, phase 5
                 .pattern("CPC")
                 .define('C', Tags.Items.INGOTS_COPPER) // armatures
@@ -275,33 +350,6 @@ class ModRecipeProvider extends RecipeProvider {
                 .requires(ModItems.COPPER_WIRE, 2)
                 .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
                 .save(output);
-    }
-
-    /**
-     * Trois couches de silicium dopé, le quartz au milieu et trois fils pour les broches.
-     *
-     * @param layers couche du haut : N, P, et G pour la grille d'un MOSFET
-     * @param gate   oxyde de grille, ou {@code null} pour un bipolaire
-     */
-    private void transistor(RecipeOutput output, ItemLike result, String layers, @Nullable TagKey<Item> gate) {
-        ShapedRecipeBuilder builder = ShapedRecipeBuilder
-                .shaped(RecipeCategory.MISC, result, COMPONENTS_PER_CRAFT)
-                .pattern(layers)
-                .pattern(" Q ")
-                .pattern("WWW")
-                .define('Q', Tags.Items.GEMS_QUARTZ)
-                .define('W', ModItems.COPPER_WIRE);
-        // Un symbole absent du motif est refusé : un MOSFET n'a qu'un des deux dopants.
-        if (layers.contains("N")) {
-            builder.define('N', Items.BONE_MEAL);
-        }
-        if (layers.contains("P")) {
-            builder.define('P', Items.CLAY_BALL);
-        }
-        if (gate != null) {
-            builder.define('G', gate);
-        }
-        builder.unlockedBy("has_quartz", has(Tags.Items.GEMS_QUARTZ)).save(output);
     }
 
     /** Réunit {@code count} câbles fins en un gros, et l'inverse. */

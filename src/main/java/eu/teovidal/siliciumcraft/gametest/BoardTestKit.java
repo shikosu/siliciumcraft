@@ -13,16 +13,21 @@ import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
+import eu.teovidal.siliciumcraft.sim.logicsheet.ChipLibrary;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPart;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicPin;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -84,6 +89,22 @@ final class BoardTestKit {
                 component("supply", "VCC", 0, 10), component("resistor", "R2", 2, 10),
                 component("output", "Y", 4, 10)), List.of(), List.of());
         return new BoardDesign.Analog(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
+    }
+
+    /** Un inverseur gravé : A → puce INV → Y. A à gauche, Y à droite. */
+    static BoardDesign.Logic chipBoard(GateModel model, Lithography tier) {
+        LogicDesign library = ChipLibrary.importSilicon(LogicDesign.EMPTY, LogicPlanGameTests.inverter(model), tier)
+                .design();
+        LogicPart chip = part(new LogicElement.Chip("INV"), 0, 0, "U1");
+        List<LogicPin> pins = LogicSymbols.pins(chip.element(), library);
+        GridPoint in = chip.positionOf(pins.stream().filter(pin -> pin.name().equals("A")).findFirst().orElseThrow());
+        GridPoint out = chip.positionOf(pins.stream().filter(pin -> pin.name().equals("Y")).findFirst().orElseThrow());
+        LogicDesign design = library.withSheet(new LogicSheet("PUCE", List.of(chip,
+                part(new LogicElement.Input(1), in.x() - 5, in.y(), "A"),
+                part(new LogicElement.Output(1), out.x() + 5, out.y(), "Y")),
+                List.of(new WireSegment(in.x() - 5, in.y(), in.x(), in.y()),
+                        new WireSegment(out.x(), out.y(), out.x() + 5, out.y()))));
+        return new BoardDesign.Logic(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
     }
 
     /** Y = 2/3 de A : un diviseur 1 kΩ / 2 kΩ. A à gauche, Y à droite. */

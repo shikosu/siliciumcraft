@@ -6,17 +6,14 @@
       "tag": "c:gems/quartz"
     },
     {
-      "item": "minecraft:bone_meal"
+      "tag": "c:glass_panes"
     },
     {
-      "item": "minecraft:clay_ball"
-    },
-    {
-      "item": "siliciumcraft:copper_wire"
+      "tag": "c:nuggets/iron"
     }
   ],
   "result": {
     "count": 2,
-    "id": "siliciumcraft:diode"
+    "id": "siliciumcraft:mask_blank"
   }
 }

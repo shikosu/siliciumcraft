@@ -49,13 +49,25 @@ public record CompiledLogicBoard(Netlist netlist, List<BoardPort> ports) impleme
      * @throws ErcException si le plan est incomplet, trop grand, ou si une sortie pilote trop d'entrées
      */
     static CompiledLogicBoard compile(LogicDesign design) {
-        Netlist netlist = SheetCompiler.compile(design).netlist();
-        if (netlist.gates().size() > MAX_GATES) {
-            throw refused(Code.TOO_LARGE, netlist.gates().size() + " > " + MAX_GATES);
-        }
+        CompiledLogicBoard board = compileDie(design);
         int discreteGates = PartsList.of(design).discreteGates();
         if (discreteGates > MAX_DISCRETE_GATES) {
             throw refused(Code.TOO_LARGE, discreteGates + " > " + MAX_DISCRETE_GATES);
+        }
+        return board;
+    }
+
+    /**
+     * Vérifie un plan avant d'en graver une puce : les mêmes règles que pour une carte, sauf la limite de
+     * transistors discrets. Mieux vaut le savoir avant d'avoir usé des wafers. Même durée que
+     * {@link #compile}.
+     *
+     * @throws ErcException comme {@link #compile}
+     */
+    public static CompiledLogicBoard compileDie(LogicDesign design) {
+        Netlist netlist = SheetCompiler.compile(design).netlist();
+        if (netlist.gates().size() > MAX_GATES) {
+            throw refused(Code.TOO_LARGE, netlist.gates().size() + " > " + MAX_GATES);
         }
         for (DesignWarning warning : NetlistChecker.check(netlist)) {
             if (warning instanceof DesignWarning.FanOutExceeded excess) {

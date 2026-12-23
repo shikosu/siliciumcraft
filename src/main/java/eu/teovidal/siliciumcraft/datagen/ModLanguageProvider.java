@@ -9,7 +9,11 @@ import eu.teovidal.siliciumcraft.block.ElectronicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.block.LogicWorkbenchBlock;
 import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.block.FeToGridConverterBlock;
+import eu.teovidal.siliciumcraft.item.ChipItem;
 import eu.teovidal.siliciumcraft.item.DesignedPlateItem;
+import eu.teovidal.siliciumcraft.item.MaskSetItem;
+import eu.teovidal.siliciumcraft.item.SiliconTooltips;
+import eu.teovidal.siliciumcraft.item.WaferItem;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
@@ -24,6 +28,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.ParamSpec;
+import eu.teovidal.siliciumcraft.sim.silicon.ProcessStep;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 
@@ -124,6 +129,47 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.CHIP.get().getDescriptionId(), "Chip", "Puce");
         text(ModItems.SILICON_SCRAP.get().getDescriptionId(), "Silicon Scrap", "Rebuts de silicium");
         text(ModItems.QUARTZ_CRYSTAL.get().getDescriptionId(), "Quartz Oscillator", "Oscillateur à quartz");
+
+        text(SiliconTooltips.TIER_KEY, "Lithography: %s", "Gravure : %s");
+        text(WaferItem.LAYER_KEY, "Layers: %s/%s", "Couches : %s/%s");
+        text(WaferItem.NEXT_KEY, "Next step: %s (%s)", "Prochaine étape : %s (%s)");
+        text(WaferItem.EXPOSED_KEY, "Exposed: ready for the process station",
+                "Insolé : prêt pour la station de procédé");
+        text(WaferItem.FINISHED_KEY, "Finished: ready for the chip tester", "Terminé : prêt pour le testeur");
+        text(WaferItem.DEFECTS_KEY, "Defects: %s per cm²", "Défauts : %s par cm²");
+        text(MaskSetItem.COUNT_KEY, "Masks: %s", "Masques : %s");
+        text(ChipItem.TRANSISTORS_KEY, "Transistors: %s", "Transistors : %s");
+        text(ChipItem.PINS_KEY, "Pins: %s", "Broches : %s");
+        for (ProcessStep step : ProcessStep.values()) {
+            addStep(step);
+        }
+        for (ProcessStep.Material material : ProcessStep.Material.values()) {
+            addMaterial(material);
+        }
+    }
+
+    private void addStep(ProcessStep step) {
+        String key = WaferItem.stepKey(step);
+        switch (step) {
+            case ISOLATION -> text(key, "Isolation oxide", "Oxyde d'isolement");
+            case WELL -> text(key, "N well", "Caisson N");
+            case GATE -> text(key, "Gates", "Grilles");
+            case N_IMPLANT -> text(key, "N implant", "Implantation N");
+            case P_IMPLANT -> text(key, "P implant", "Implantation P");
+            case CONTACT -> text(key, "Contacts", "Contacts");
+            case METAL -> text(key, "Metal", "Métal");
+            case VIA -> text(key, "Vias", "Vias");
+        }
+    }
+
+    private void addMaterial(ProcessStep.Material material) {
+        String key = WaferItem.materialKey(material);
+        switch (material) {
+            case GAS -> text(key, "process gas", "gaz de procédé");
+            case N_DOPANT -> text(key, "N dopant", "dopant N");
+            case P_DOPANT -> text(key, "P dopant", "dopant P");
+            case METAL -> text(key, "copper wire", "fil de cuivre");
+        }
     }
 
     private void addScreenTexts(List<ScreenTexts.Text> texts) {

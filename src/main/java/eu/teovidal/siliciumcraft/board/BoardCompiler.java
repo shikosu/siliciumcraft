@@ -7,12 +7,15 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.board.CompiledBoard;
+import eu.teovidal.siliciumcraft.sim.board.CompiledLogicBoard;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -38,6 +41,9 @@ public final class BoardCompiler {
     public record Refused(ErcIssue issue) implements Outcome {
     }
 
+    /** Distingue la vérification d'une puce de la compilation d'une carte. */
+    private static final String DIE_PREFIX = "die ";
+
     /** Résultats conservés ; le moins récemment utilisé est oublié. */
     private static final int CACHE_SIZE = 64;
 
@@ -60,9 +66,26 @@ public final class BoardCompiler {
      * @param fingerprint empreinte de {@code design}, que l'appelant garde pour ne pas la recalculer
      * @return vide tant que la compilation n'est pas finie
      */
-    public static synchronized Optional<Outcome> request(BoardDesign design, String fingerprint) {
-        Outcome known = CACHE.get(fingerprint);
-        if (known == null && RUNNING.add(fingerprint)) {
+    public static Optional<Outcome> request(BoardDesign design, String fingerprint) {
+        return request(fingerprint, () -> {
+            design.parts(); // une carte dont on ignore les composants ne peut pas être soudée
+            return CompiledBoard.compile(design);
+        });
+    }
+
+    /**
+     * Vérifie un plan avant de graver ses masques.
+     *
+     * @param fingerprint empreinte silicium du plan
+     * @return vide tant que la vérification n'est pas finie
+     */
+    public static Optional<Outcome> requestDie(LogicDesign design, String fingerprint) {
+        return request(DIE_PREFIX + fingerprint, () -> CompiledLogicBoard.compileDie(design));
+    }
+
+    private static synchronized Optional<Outcome> request(String key, Supplier<CompiledBoard> compilation) {
+        Outcome known = CACHE.get(key);
+        if (known == null && RUNNING.add(key)) {
             if (executor == null) {
                 executor = Executors.newSingleThreadExecutor(runnable -> {
                     Thread thread = new Thread(runnable, SiliciumCraft.MODID + "-board-compiler");
@@ -71,15 +94,14 @@ public final class BoardCompiler {
                 });
             }
             ExecutorService owner = executor;
-            owner.execute(() -> finish(owner, fingerprint, compile(design)));
+            owner.execute(() -> finish(owner, key, compile(compilation)));
         }
         return Optional.ofNullable(known);
     }
 
-    private static Outcome compile(BoardDesign design) {
+    private static Outcome compile(Supplier<CompiledBoard> compilation) {
         try {
-            design.parts(); // une carte dont on ignore les composants ne peut pas être soudée
-            return new Ready(CompiledBoard.compile(design));
+            return new Ready(compilation.get());
         } catch (ErcException refused) {
             return new Refused(refused.issue());
         } catch (Throwable bug) { // même une Error : sinon la demande resterait « en cours »
@@ -88,10 +110,10 @@ public final class BoardCompiler {
         }
     }
 
-    private static synchronized void finish(ExecutorService owner, String fingerprint, Outcome outcome) {
+    private static synchronized void finish(ExecutorService owner, String key, Outcome outcome) {
         if (owner == executor) { // sinon le serveur s'est arrêté entre-temps
-            RUNNING.remove(fingerprint);
-            CACHE.put(fingerprint, outcome);
+            RUNNING.remove(key);
+            CACHE.put(key, outcome);
         }
     }
 

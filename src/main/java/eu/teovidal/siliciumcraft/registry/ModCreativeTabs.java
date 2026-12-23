@@ -57,6 +57,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ARC_FURNACE);
                         output.accept(ModItems.CRYSTAL_PULLER);
                         output.accept(ModItems.WAFER_SAW);
+                        output.accept(ModItems.WAFER);
                         output.accept(ModItems.CONTACT_ALIGNER);
                         output.accept(ModItems.WAFER_STEPPER);
                         output.accept(ModItems.EXCIMER_SCANNER);

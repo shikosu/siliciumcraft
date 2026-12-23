@@ -41,11 +41,15 @@ public record DieReport(String fingerprint, int transistors, int pins) {
     private static final Set<String> CMOS_PARTS = Set.of("nmos", "pmos");
 
     /**
-     * @throws ErcException si le plan n'est pas intégrable : porte non CMOS ({@code NOT_CMOS}), porte sans
+     * @throws ErcException si le plan n'est pas intégrable : sans nom ({@code BAD_NAME}, on ne pourrait pas
+     *                      importer sa puce), porte non CMOS ({@code NOT_CMOS}), porte sans
      *                      nomenclature, aucun transistor, ou trop de broches ou de surface
      *                      ({@code DIE_TOO_LARGE})
      */
     public static DieReport of(LogicDesign plan) {
+        if (plan.sheet().name().isBlank()) {
+            throw refused(ErcIssue.Code.BAD_NAME, "");
+        }
         // Une puce posée sur ce plan est gravée à nouveau, avec le reste. Refuse une porte sans nomenclature.
         Map<String, Integer> counts = PartsList.of(plan.withoutSilicon()).discrete().counts();
         Stream.concat(Stream.of(plan.sheet()), plan.chipsInside(plan.sheet()).stream()

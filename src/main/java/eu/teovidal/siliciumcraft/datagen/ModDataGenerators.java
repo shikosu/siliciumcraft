@@ -37,8 +37,10 @@ public final class ModDataGenerators {
         generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(),
                 List.of(new LootTableProvider.SubProviderEntry(ModBlockLootProvider::new, LootContextParamSets.BLOCK)),
                 registries));
-        generator.addProvider(event.includeServer(),
+        ModBlockTagsProvider blockTags = generator.addProvider(event.includeServer(),
                 new ModBlockTagsProvider(output, registries, event.getExistingFileHelper()));
+        generator.addProvider(event.includeServer(), new ModItemTagsProvider(output, registries,
+                blockTags.contentsGetter(), event.getExistingFileHelper()));
         generator.addProvider(event.includeClient(), new ModLanguageProvider(output, ModLanguageProvider.ENGLISH));
         generator.addProvider(event.includeClient(), new ModLanguageProvider(output, ModLanguageProvider.FRENCH));
     }
