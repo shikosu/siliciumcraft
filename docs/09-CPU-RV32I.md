@@ -82,8 +82,12 @@ Un accès hors des plages mappées déclenche une exception (le CPU s'arrête, e
 
 ### Programmation
 
-- **Assembleur en jeu** dans le terminal : syntaxe GNU simplifiée, étiquettes, pseudo-instructions courantes (`li`, `mv`, `j`, `ret`, `nop`).
-- **Import d'un binaire** compilé hors du jeu (`riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32`), gravé sur une puce ROM via un graveur de ROM.
+- **Assembleur en jeu** dans le terminal, avec la syntaxe de GNU as :
+  - les 40 instructions, les registres par numéro ou par nom (`x10`, `a0`), les étiquettes, y compris locales (`1:`, `1b`, `1f`) ;
+  - les pseudo-instructions courantes (`li`, `la`, `mv`, `not`, `neg`, `j`, `call`, `tail`, `ret`, `nop`, `beqz`, `bgt`…) ;
+  - les directives `.text`, `.rodata`, `.bss`, `.equ`, `.word`, `.half`, `.byte`, `.ascii`, `.asciz`, `.space`, `.balign`, `.p2align`, `.org` ;
+  - 64 Kio de texte au plus. Il n'y a pas de section `.data` : rien ne remplit la RAM au démarrage, c'est au programme de copier ses valeurs depuis la ROM.
+- **Import d'un binaire** compilé hors du jeu (`riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32`), gravé sur une puce ROM via un graveur de ROM. Le fichier est un binaire brut ou un ELF 32 bits, lié pour démarrer à l'adresse 0.
 
 ## CPU conçu par le joueur : la certification
 
