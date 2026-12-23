@@ -55,8 +55,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  */
 public class CertificationBenchBlockEntity extends GridDeviceBlockEntity implements MenuProvider {
 
-    private static final double NOMINAL_V = 24.0;
-    private static final double NOMINAL_W = 96.0;
+    public static final double NOMINAL_V = 24.0;
+    public static final double NOMINAL_W = 96.0;
     /** En dessous, l'instrument s'arrête : trois quarts de la tension nominale, en volts. */
     private static final double MIN_V = 0.75 * NOMINAL_V;
     /** Tier d'un plan essayé avant d'être gravé : de quoi le déboguer. */

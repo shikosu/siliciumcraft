@@ -86,6 +86,7 @@ Le **MVP jouable** est atteint à la fin de la **phase 3** : le joueur fabrique 
 - [x] Bobineuse, pompe à vide, zener, LED, potentiomètre, buzzer
 - [x] Recettes des machines dans JEI (D85)
 - [x] Tutoriels animés en 3D, un par bloc au moins (D86)
+- [x] Livre de quêtes pour FTB Quests, en dix chapitres (D116)
 
 Ce sont les ères les plus simples à simuler, mais les moins critiques pour valider le concept.
 

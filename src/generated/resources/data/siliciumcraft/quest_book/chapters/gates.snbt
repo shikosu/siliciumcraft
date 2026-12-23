@@ -1,0 +1,269 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "gates",
+    group: "5A70BF4004C8E9F9",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:invention_sheet"
+    },
+    id: "31DCA70C70BBBED1",
+    order_index: 6,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "7B4F91D73382A8C3",
+                "16F190EA4A20646A"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:test_bench"
+            },
+            id: "71E5461047EC03C8",
+            rewards: [
+                {
+                    id: "4694F9876EDACE7E",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "121866F6B02D95C6",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:test_bench"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "71E5461047EC03C8"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:invention_sheet"
+            },
+            id: "7A87015642F166E1",
+            rewards: [
+                {
+                    id: "093A3DCA4EC8B30A",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:gate",
+                    criterion: "",
+                    id: "133DD1399995117A",
+                    type: "advancement"
+                }
+            ],
+            x: 2.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "7A87015642F166E1"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:nmos"
+            },
+            id: "55875A3BED4E846A",
+            rewards: [
+                {
+                    id: "5C2DC19FB33CB1CD",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:nand",
+                    criterion: "",
+                    id: "04F4192D6ABFC5C0",
+                    type: "advancement"
+                }
+            ],
+            x: 5.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "7A87015642F166E1"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:logic_workbench"
+            },
+            id: "16158927D063A981",
+            rewards: [
+                {
+                    id: "276B5A26AF2CA829",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "3EEB5340ED667A72",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:logic_workbench"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "29587579EBD945EE",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:logic_plan"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 5.0d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "16158927D063A981",
+                "55875A3BED4E846A"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:logic_plan"
+            },
+            id: "5F00FDEC4A767329",
+            optional: 1b,
+            rewards: [],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "7C6D5A89A7811252",
+                    type: "checkmark"
+                }
+            ],
+            x: 7.5d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "55875A3BED4E846A"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:invention_sheet"
+            },
+            id: "14F252DE75402FF8",
+            rewards: [
+                {
+                    id: "16A1E3BEC49EFB17",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:memory",
+                    criterion: "",
+                    id: "621E65B2BE5B1C48",
+                    type: "advancement"
+                }
+            ],
+            x: 7.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "14F252DE75402FF8",
+                "16158927D063A981"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:quartz_crystal"
+            },
+            id: "78A2BF0AF3D8AE38",
+            rewards: [
+                {
+                    id: "04CEC7B381A0D76E",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "005AF29240398F77",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:quartz_crystal"
+                    },
+                    type: "item"
+                },
+                {
+                    id: "62552F99C0938571",
+                    type: "checkmark"
+                }
+            ],
+            x: 10.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "7A87015642F166E1"
+            ],
+            icon: {
+                count: 1,
+                id: "minecraft:writable_book"
+            },
+            id: "646805D0DBC62905",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "17481EC80EE7FF51",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "66BB0C499C030C42",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:invention_sheet"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.5d,
+            y: 2.0d
+        }
+    ]
+}

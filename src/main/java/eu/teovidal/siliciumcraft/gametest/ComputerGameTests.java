@@ -66,7 +66,6 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** Châssis, cartes, puces à structure régulière et graveur de ROM. */
 @GameTestHolder(SiliciumCraft.MODID)
@@ -337,8 +336,8 @@ public final class ComputerGameTests {
         helper.succeed();
     }
 
-    private static Invention invention(GateType type, GateSpecs specs, Map<String, Integer> bom) {
-        return new Invention(UUID.randomUUID(), type.name(), "test",
+    static Invention invention(GateType type, GateSpecs specs, Map<String, Integer> bom) {
+        return new Invention(UUID.randomUUID(), type.name(), MockPlayers.NAME,
                 new InventionReport.Accepted(type, type.minInputs(), LogicFamily.CMOS_5V, specs, 1, 1), new Bom(bom));
     }
 
@@ -348,10 +347,7 @@ public final class ComputerGameTests {
      */
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 1200)
     public static void waferBecomesARamCard(GameTestHelper helper) {
-        @SuppressWarnings("removal") // seul moyen d'avoir un ServerPlayer connu du serveur
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        // Sans cela, la synchronisation des inventions est refusée sur la connexion factice.
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        ServerPlayer player = MockPlayers.join(helper);
         ItemStack plan = ModItems.MACRO_PLAN.toStack();
         MacroPlans.write(player, plan);
         helper.assertTrue(!plan.has(ModDataComponents.MACRO), "plan écrit sans invention");

@@ -91,14 +91,16 @@ public final class SurvivalGameTests {
         List<Operation> all = MachineRecipes.all().stream()
                 .filter(recipe -> !CHIP_MACHINES.contains(recipe.kind())).map(SurvivalGameTests::operation)
                 .collect(Collectors.toCollection(ArrayList::new));
-        all.add(planned(MachineKind.CONTACT_ALIGNER,
-                List.of(ModItems.MASK_BLANK, ModItems.MACRO_PLAN), ModItems.MASK_SET));
+        // Un plan de puce, dessiné ou tout fait, reste vide tant qu'aucune porte n'est inventée.
+        for (ItemLike plan : List.of(ModItems.LOGIC_PLAN, ModItems.MACRO_PLAN)) {
+            all.add(planned(MachineKind.CONTACT_ALIGNER, List.of(ModItems.MASK_BLANK, plan, ModItems.TEST_BENCH,
+                    ModItems.NMOS, ModItems.PMOS), ModItems.MASK_SET));
+        }
         AssemblyRecipe.all().forEach(recipe -> all.add(operation(recipe)));
-        // Un plan de puce tout fait reste vierge tant qu'aucune porte n'est inventée : il faut des transistors.
         all.add(planned(MachineKind.CHIP_TESTER, List.of(ModItems.WAFER, ModItems.MASK_SET, ModItems.PHOTORESIST,
-                ModItems.PROCESS_STATION, ModItems.CONTACT_ALIGNER, ModItems.PROCESS_GAS, ModItems.TEST_BENCH,
-                ModItems.NMOS, ModItems.PMOS, ModItems.DIP_PACKAGE), ModItems.CHIP, ModItems.SILICON_SCRAP));
-        all.add(planned(MachineKind.CHIP_TESTER, List.of(ModItems.CHIP, ModItems.NPN),
+                ModItems.PROCESS_STATION, ModItems.CONTACT_ALIGNER, ModItems.PROCESS_GAS, ModItems.DIP_PACKAGE),
+                ModItems.CHIP, ModItems.SILICON_SCRAP));
+        all.add(planned(MachineKind.CHIP_TESTER, List.of(ModItems.CHIP, ModItems.MACRO_PLAN, ModItems.NPN),
                 ModItems.REGULATOR, ModItems.OP_AMP));
         return all;
     }
@@ -144,7 +146,8 @@ public final class SurvivalGameTests {
                 .collect(Collectors.joining(", "));
     }
 
-    private static Set<Item> reachable(GameTestHelper helper, Set<Item> forbidden) {
+    /** @return les items du mod que l'on peut avoir en survie sans jamais se servir de ceux-ci */
+    static Set<Item> reachable(GameTestHelper helper, Set<Item> forbidden) {
         return waves(helper, forbidden).stream().flatMap(Set::stream).collect(Collectors.toSet());
     }
 

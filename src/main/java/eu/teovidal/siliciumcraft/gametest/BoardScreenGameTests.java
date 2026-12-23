@@ -1,6 +1,5 @@
 package eu.teovidal.siliciumcraft.gametest;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -34,7 +33,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** Écran d'une carte posée et brochage d'un plan électronique : les vérifications du serveur. */
 @GameTestHolder(SiliciumCraft.MODID)
@@ -121,9 +119,7 @@ public final class BoardScreenGameTests {
     }
 
     private static ServerPlayer player(GameTestHelper helper, BlockPos near) {
-        @SuppressWarnings("removal") // seul moyen d'avoir un ServerPlayer connu du serveur
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        ServerPlayer player = MockPlayers.join(helper);
         player.moveTo(near.getX() + 0.5, near.getY(), near.getZ() + 1.5);
         return player;
     }

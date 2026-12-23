@@ -8,11 +8,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-
-import com.mojang.authlib.GameProfile;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.SerialHost;
@@ -50,17 +47,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** Terminal série : abonnements, débits, envois de fichiers. L'ordinateur est factice. */
 @GameTestHolder(SiliciumCraft.MODID)
@@ -121,26 +114,9 @@ public final class TerminalGameTests {
         return new Setup(terminal, pos, host);
     }
 
-    /** Comme {@code makeMockServerPlayerInLevel}, mais le mode spectateur se commande. */
+    /** @param spectator vrai quand le joueur passe en mode spectateur */
     private static ServerPlayer player(GameTestHelper helper, BlockPos near, AtomicBoolean spectator) {
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(
-                new GameProfile(UUID.randomUUID(), "terminal-test"), false);
-        ServerPlayer player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(),
-                cookie.gameProfile(), cookie.clientInformation()) {
-            @Override
-            public boolean isSpectator() {
-                return spectator.get();
-            }
-
-            @Override
-            public boolean isCreative() {
-                return true;
-            }
-        };
-        Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        NetworkRegistry.configureMockConnection(connection);
+        ServerPlayer player = MockPlayers.join(helper, spectator::get);
         player.moveTo(near.getX() + 0.5, near.getY(), near.getZ() + 1.5);
         drain(player);
         return player;

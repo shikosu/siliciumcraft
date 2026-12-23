@@ -24,14 +24,22 @@ public final class MacroPlans {
         // Classe utilitaire : pas d'instance.
     }
 
+    private static List<GateModel> gates(ServerPlayer player) {
+        return player.getData(ModAttachments.INVENTIONS).list().stream().map(Invention::gateModel).toList();
+    }
+
+    /** @return vrai si les portes que connaît ce joueur suffisent au plan du processeur de référence */
+    static boolean opensReferenceCpu(ServerPlayer player) {
+        return MacroUnlock.unlock(MacroKind.CPU, gates(player)).isPresent();
+    }
+
     /**
-     * Écrit sur le plan la puce permise qui suit celle qu'il porte (RAM, ROM, CPU, régulateur, AOP, puis de nouveau RAM) :
-     * des clics successifs les font défiler. Le processeur est recalculé à chaque fois, avec les meilleures
+     * Écrit sur le plan la puce permise qui suit celle qu'il porte (RAM, ROM, CPU, régulateur, AOP, puis de nouveau
+     * RAM) : des clics successifs les font défiler. Le processeur est recalculé à chaque fois, avec les meilleures
      * portes du joueur.
      */
     public static void write(ServerPlayer player, ItemStack plan) {
-        List<GateModel> inventions = player.getData(ModAttachments.INVENTIONS).list().stream()
-                .map(Invention::gateModel).toList();
+        List<GateModel> inventions = gates(player);
         MacroSpec current = plan.get(ModDataComponents.MACRO);
         int from = current == null ? 0 : current.kind().ordinal() + 1;
         MacroKind[] kinds = MacroKind.values();
@@ -39,6 +47,9 @@ public final class MacroPlans {
             Optional<MacroSpec> found = MacroUnlock.unlock(kinds[(from + step) % kinds.length], inventions);
             if (found.isPresent()) {
                 plan.set(ModDataComponents.MACRO, found.get());
+                if (found.get().kind() == MacroKind.CPU) {
+                    Milestone.REFERENCE_CPU.reachedBy(player);
+                }
                 player.displayClientMessage(Component.translatable(WRITTEN_KEY,
                         Component.translatable(MacroPlanItem.kindKey(found.get().kind()))), true);
                 return;

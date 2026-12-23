@@ -1,13 +1,21 @@
 package eu.teovidal.siliciumcraft.gametest;
 
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
+import eu.teovidal.siliciumcraft.progression.Invention;
+import eu.teovidal.siliciumcraft.progression.MacroPlans;
 import eu.teovidal.siliciumcraft.progression.Milestone;
 import eu.teovidal.siliciumcraft.progression.MilestoneTrigger;
+import eu.teovidal.siliciumcraft.progression.PlayerInventions;
+import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
+import eu.teovidal.siliciumcraft.sim.logic.GateType;
+import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -19,7 +27,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** Progrès : l'arbre se charge, et les blocs récompensent les joueurs proches. */
 @GameTestHolder(SiliciumCraft.MODID)
@@ -47,10 +54,16 @@ public final class MilestoneGameTests {
         return player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
+    /** Donne ce progrès du mod à ce joueur, comme s'il l'avait obtenu. */
+    static void award(ServerPlayer player, String name) {
+        AdvancementHolder advancement = player.server.getAdvancements().get(
+                ResourceLocation.fromNamespaceAndPath(SiliciumCraft.MODID, name));
+        player.getAdvancements().getOrStartProgress(advancement).getRemainingCriteria()
+                .forEach(criterion -> player.getAdvancements().award(advancement, criterion));
+    }
+
     static ServerPlayer playerAt(GameTestHelper helper, Vec3 position) {
-        @SuppressWarnings("removal") // seul moyen d'avoir un ServerPlayer connu du serveur
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        ServerPlayer player = MockPlayers.join(helper);
         player.setPos(helper.absoluteVec(position));
         return player;
     }
@@ -103,6 +116,55 @@ public final class MilestoneGameTests {
                     helper.getLevel().getServer().getPlayerList().remove(far);
                 })
                 .thenSucceed();
+    }
+
+    private static Invention cmos(GateType type) {
+        return ComputerGameTests.invention(type, GateSpecs.clocked(1, 1, 0, 0, 1), Map.of("nmos", 4, "pmos", 4));
+    }
+
+    /** Une étape ajoutée au mod se rattrape à la connexion, sauf pour une porte apprise de quelqu'un d'autre. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void pastInventionsCount(GameTestHelper helper) {
+        ServerPlayer player = playerAt(helper, BLOCK.getCenter());
+        Invention nand = cmos(GateType.NAND);
+        player.setData(ModAttachments.INVENTIONS, PlayerInventions.EMPTY.with(
+                new Invention(nand.id(), nand.name(), "someone-else", nand.result(), nand.bom())));
+        Milestone.recallInventions(player);
+        helper.assertTrue(!hasDone(player, "gate"), "porte apprise, pas inventée");
+        player.setData(ModAttachments.INVENTIONS, PlayerInventions.EMPTY.with(nand));
+        Milestone.recallInventions(player);
+        helper.assertTrue(hasDone(player, "gate") && hasDone(player, "nand"), "porte inventée oubliée");
+        helper.assertTrue(!hasDone(player, "memory"), "une NAND n'est pas une mémoire");
+        helper.assertTrue(!hasDone(player, "reference_cpu"), "une NAND ne fait pas un processeur");
+        player.setData(ModAttachments.INVENTIONS, PlayerInventions.EMPTY.with(nand).with(cmos(GateType.XOR))
+                .with(cmos(GateType.D_FLIP_FLOP)));
+        Milestone.recallInventions(player);
+        helper.assertTrue(hasDone(player, "memory") && hasDone(player, "reference_cpu"), "trois portes CMOS");
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    /** Même avec des portes apprises d'une fiche, obtenir le plan du processeur compte. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void theProcessorPlanCounts(GameTestHelper helper) {
+        ServerPlayer player = playerAt(helper, BLOCK.getCenter());
+        PlayerInventions two = PlayerInventions.EMPTY.with(cmos(GateType.NAND)).with(cmos(GateType.D_FLIP_FLOP));
+        ItemStack plan = ModItems.MACRO_PLAN.toStack();
+        player.setData(ModAttachments.INVENTIONS, two);
+        clickThrough(player, plan);
+        helper.assertTrue(!hasDone(player, "reference_cpu"), "il manque l'OU exclusif");
+        player.setData(ModAttachments.INVENTIONS, two.with(cmos(GateType.XOR)));
+        clickThrough(player, plan);
+        helper.assertTrue(hasDone(player, "reference_cpu"), "plan du processeur ignoré");
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    /** Un clic par sorte de puce : le plan les montre toutes, si les inventions le permettent. */
+    private static void clickThrough(ServerPlayer player, ItemStack plan) {
+        for (MacroKind ignored : MacroKind.values()) {
+            MacroPlans.write(player, plan);
+        }
     }
 
     /** Un programme tourne, mais sur le processeur tout fait. */

@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.registry;
 
 import java.util.function.Supplier;
 
+import com.mojang.serialization.Codec;
+
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
@@ -61,6 +63,13 @@ public final class ModAttachments {
                     .serialize(PlayerInventions.CODEC)
                     .copyOnDeath()
                     .sync((holder, to) -> holder == to, PlayerInventions.STREAM_CODEC)
+                    .build());
+
+    /** Vrai une fois que le livre de quêtes a été montré à ce joueur ; sauvegardé, et gardé à sa mort. */
+    public static final Supplier<AttachmentType<Boolean>> QUEST_BOOK_SHOWN =
+            ATTACHMENT_TYPES.register("quest_book_shown", () -> AttachmentType.builder(() -> false)
+                    .serialize(Codec.BOOL)
+                    .copyOnDeath()
                     .build());
 
     private ModAttachments() {

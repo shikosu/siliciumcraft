@@ -69,6 +69,8 @@ eu.teovidal.siliciumcraft
 ├── cleanroom/                    CleanRoomManager, détection des pièces et état de l'air
 ├── energy/                       GridNetwork, pont FE (IEnergyStorage)
 ├── progression/                  inventions par joueur (data attachments), ères
+├── quest/                        pose du livre de quêtes dans config/ftbquests, message d'accueil ; QuestReader
+│                                 est la seule classe, hors tests, qui connaisse FTB Quests (D116)
 ├── network/                      payloads (CustomPacketPayload) + handlers
 ├── menu/                         AbstractContainerMenu des machines
 ├── client/                       ⚠ chargé côté client seulement
@@ -79,6 +81,7 @@ eu.teovidal.siliciumcraft
 │   │                             décrits par Stage ; element/ dessine courant, mesures et schémas
 │   └── jei/                      greffon JEI ; aucune autre classe ne doit importer ce paquetage (D85)
 └── datagen/                      recettes, modèles, traductions, loot tables
+    └── quest/                    contenu du livre de quêtes, une classe par chapitre
 ```
 
 ## Écrire un tutoriel
@@ -88,6 +91,16 @@ eu.teovidal.siliciumcraft
 3. Lancer `./gradlew runData` : il écrit les décors (`assets/siliciumcraft/ponder/*.nbt`) et les textes des deux langues. Il refuse un texte de plus de 150 caractères et un bloc sans tutoriel.
 
 La caméra voit les faces **nord** et **ouest**. Les bulles s'ouvrent vers la droite : placer le sujet à gauche, et laisser le sol libre à sa droite. Dans un texte, écrire `%%` pour « % ».
+
+## Écrire une quête
+
+1. Dans la classe du chapitre (`datagen/quest/…Quests`), ajouter `Quest.at(x, y, "nom", icône)`, puis `title`, `after` (ce qui précède : `"nom"`, ou `"chapitre.nom"` dans un autre chapitre), une ou plusieurs tâches (`own`, `achieve`, `read`) et `text`. `socket` écrit la tension et la puissance d'une machine d'après ses constantes.
+2. Dans un texte, une ligne vide sépare deux paragraphes. Un paragraphe qui commence par `+` est une astuce, `!` un danger, `>` la suite.
+3. Lancer `./gradlew runData`. Il refuse une dépendance inconnue, une boucle, un chemin qui passe par un détour ou un texte trop long.
+
+**Ne jamais changer le nom d'une quête publiée** : son identifiant en est tiré, et la progression des joueurs est rangée sous cet identifiant.
+
+FTB Quests lit le livre dans `config/ftbquests/quests`, et le réécrit à sa façon après l'avoir chargé. Le mod garde donc à côté les empreintes de ce qu'il a posé, relevées après cette réécriture : il met à jour un livre intact, et ne touche jamais à un livre modifié.
 
 ## Flux d'un design
 

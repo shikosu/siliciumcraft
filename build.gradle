@@ -53,6 +53,29 @@ repositories {
             includeGroup 'dev.engine-room.flywheel'
         }
     }
+    // Dépôts de FTB (livre de quêtes) et d'Architectury, la bibliothèque dont ses mods dépendent.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'FTB (Quests, Library, Teams)'
+                url = 'https://maven.ftb.dev/releases'
+            }
+        }
+        filter {
+            includeGroup 'dev.ftb.mods'
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Architectury'
+                url = 'https://maven.architectury.dev/'
+            }
+        }
+        filter {
+            includeGroup 'dev.architectury'
+        }
+    }
 }
 
 base {
@@ -153,6 +176,19 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
+    // FTB Quests, le livre de quêtes : facultatif (décision D116). Sa licence interdit de l'embarquer ; il n'est là
+    // que pour les lancements de développement et pour le test qui charge nos quêtes avec son vrai lecteur.
+    // « transitive = false » : on nomme chaque mod, sans les bibliothèques de compilation que FTB déclare en plus.
+    compileOnly("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version}") { transitive = false }
+    localRuntime("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version}") { transitive = false }
+    localRuntime("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}") { transitive = false }
+    localRuntime("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version}") { transitive = false }
+    localRuntime("dev.architectury:architectury-neoforge:${architectury_version}") { transitive = false }
+    // Relie les quêtes à JEI : un clic sur l'objet demandé montre sa recette. Facultatif lui aussi.
+    localRuntime("dev.ftb.mods:ftb-xmod-compat-neoforge:${ftb_xmod_compat_version}") { transitive = false }
+
     // Ponder, le moteur de tutoriels animés de Create, et Flywheel, qu'il exige côté client (décision D86).
     // jarJar : nos deux dépendances (licence MIT) voyagent dans notre jar, le joueur n'a rien à installer.
     // Si Create est aussi présent, NeoForge ne charge que la version la plus récente.
@@ -216,6 +252,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             jei_min_version        : jei_min_version,
+            ftb_quests_min_version : ftb_quests_min_version,
             ponder_version         : ponder_version,
             neo_version            : neo_version,
             loader_version_range   : loader_version_range,

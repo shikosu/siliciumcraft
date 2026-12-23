@@ -32,7 +32,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** Cartes à relais et à tubes posées dans le monde. */
 @GameTestHolder(SiliciumCraft.MODID)
@@ -275,9 +274,7 @@ public final class TechnologyGameTests {
     /** Le banc refuse un schéma à relais sans lancer d'essai. */
     @GameTest(template = GridTestKit.EMPTY)
     public static void benchRefusesRelays(GameTestHelper helper) {
-        @SuppressWarnings("removal") // seul moyen d'avoir un ServerPlayer connu du serveur
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        ServerPlayer player = MockPlayers.join(helper);
         player.setGameMode(GameType.CREATIVE);
         ItemStack plan = ModItems.SCHEMATIC_PLAN.toStack();
         plan.set(ModDataComponents.SCHEMATIC, timer());

@@ -50,6 +50,24 @@ allprojects { afterEvaluate {
 } }
 ```
 
+## FTB Quests
+
+Le livre de quêtes (D116) se lit avec **FTB Quests**, facultatif. `runClient` et `runServer` le chargent tout seuls, avec les mods qu'il exige ; les versions sont dans `gradle.properties`. Notre jar n'en contient aucun : leur licence (« All Rights Reserved ») l'interdit.
+
+Dans une installation normale, poser ces jars dans le dossier `mods` du jeu, et sur le serveur s'il y en a un :
+
+| Mod | Version (NeoForge 1.21.1) | |
+| --- | --- | --- |
+| FTB Quests | 2101.1.42 | |
+| FTB Library | 2101.1.41 ou plus | exigé par FTB Quests |
+| FTB Teams | 2101.1.9 ou plus | exigé par FTB Quests |
+| Architectury | 13.0.11 ou plus | exigé par les trois |
+| FTB XMod Compat | 21.1.7 ou plus | facultatif : un clic sur l'objet d'une quête ouvre sa recette dans JEI |
+
+`build/libs` n'est pas un dossier de mods : c'est là que Gradle écrit notre jar, et `./gradlew clean` l'efface.
+
+Pour retrouver le livre du mod après l'avoir modifié, supprimer `config/ftbquests/quests` et relancer le jeu. Pour vérifier que le mod se passe de FTB Quests, faire comme pour JEI, avec les groupes `dev.ftb.mods` et `dev.architectury`.
+
 ## Ponder et Flywheel
 
 Les tutoriels (D86) ont besoin de **Ponder**, qui a besoin de **Flywheel**. Gradle les télécharge depuis `maven.createmod.net` ; les versions sont dans `gradle.properties`. À la différence de JEI, `./gradlew build` les **embarque** dans notre jar (`jarJar` dans `build.gradle`) : le joueur n'a rien à installer.

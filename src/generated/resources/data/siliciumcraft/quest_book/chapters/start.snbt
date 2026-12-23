@@ -1,0 +1,350 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "start",
+    group: "",
+    icon: {
+        count: 1,
+        id: "minecraft:filled_map"
+    },
+    id: "75F35480A665D9B7",
+    order_index: 0,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:pcb"
+            },
+            id: "02C8F72692D8F457",
+            rewards: [],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "567BFBE3F7D8D232",
+                    type: "checkmark"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "02C8F72692D8F457"
+            ],
+            icon: {
+                count: 1,
+                id: "minecraft:book"
+            },
+            id: "45F9845E2F10D96A",
+            rewards: [],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "541D5D954C7B6D00",
+                    type: "checkmark"
+                }
+            ],
+            x: 2.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "45F9845E2F10D96A"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:lamp"
+            },
+            id: "48E56F340BCFD471",
+            rewards: [
+                {
+                    id: "087EC4B8B43F1471",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:lamp",
+                    criterion: "",
+                    id: "5EBB27FDB532B695",
+                    type: "advancement"
+                }
+            ],
+            x: 4.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "48E56F340BCFD471"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:soldering_station"
+            },
+            id: "1D55861E6B12D20E",
+            rewards: [
+                {
+                    id: "5F86DB13256A890A",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:board_running",
+                    criterion: "",
+                    id: "7438DF27949092FF",
+                    type: "advancement"
+                }
+            ],
+            x: 7.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "1D55861E6B12D20E"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:relay"
+            },
+            id: "766820CDC33C014E",
+            rewards: [
+                {
+                    id: "2CD4C53988BF6E43",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:relay_click",
+                    criterion: "",
+                    id: "28193ACE0B409535",
+                    type: "advancement"
+                }
+            ],
+            x: 9.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "766820CDC33C014E"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:triode"
+            },
+            id: "062F202C70E953C8",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "289EFDB00C49B329",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:tubes_warm",
+                    criterion: "",
+                    id: "57AAB80022D1B89C",
+                    type: "advancement"
+                }
+            ],
+            x: 11.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "1D55861E6B12D20E"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:npn"
+            },
+            id: "5E378A3B794F25C5",
+            rewards: [
+                {
+                    id: "088916DB90AE78B0",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:transistor",
+                    criterion: "",
+                    id: "0D4AADC9C52195B8",
+                    type: "advancement"
+                }
+            ],
+            x: 7.0d,
+            y: 3.0d
+        },
+        {
+            dependencies: [
+                "5E378A3B794F25C5"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:invention_sheet"
+            },
+            id: "3C342BE76B1DDFA0",
+            rewards: [
+                {
+                    id: "4718D1E5B46FB6AF",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:gate",
+                    criterion: "",
+                    id: "4A0513FAE03A0841",
+                    type: "advancement"
+                }
+            ],
+            x: 4.5d,
+            y: 3.0d
+        },
+        {
+            dependencies: [
+                "3C342BE76B1DDFA0"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:chip"
+            },
+            id: "2770B0740195CF42",
+            rewards: [
+                {
+                    id: "1DAD936ED95A19D2",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:chip",
+                    criterion: "",
+                    id: "2A1EBBC27D8857E9",
+                    type: "advancement"
+                }
+            ],
+            x: 2.0d,
+            y: 3.0d
+        },
+        {
+            dependencies: [
+                "2770B0740195CF42"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:supervision_station"
+            },
+            id: "53F06308D8450271",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "3DEF06BC43894AF2",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "4D2E03F9B64168A4",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:supervision_station"
+                    },
+                    type: "item"
+                }
+            ],
+            x: -0.5d,
+            y: 3.0d
+        },
+        {
+            dependencies: [
+                "2770B0740195CF42"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:terminal"
+            },
+            id: "5D966A0466C869FE",
+            rewards: [
+                {
+                    id: "0D0402E01E691A8E",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:computer",
+                    criterion: "",
+                    id: "0CFC76995A2CC3F5",
+                    type: "advancement"
+                }
+            ],
+            x: 2.0d,
+            y: 6.0d
+        },
+        {
+            dependencies: [
+                "5D966A0466C869FE"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:cpu_card"
+            },
+            id: "6A172D4DE9433B29",
+            rewards: [
+                {
+                    id: "7DB385B3C921A0CB",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:own_cpu",
+                    criterion: "",
+                    id: "3AAC78319AAF3B10",
+                    type: "advancement"
+                }
+            ],
+            x: 5.0d,
+            y: 6.0d
+        }
+    ]
+}

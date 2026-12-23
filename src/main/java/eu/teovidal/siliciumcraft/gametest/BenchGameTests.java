@@ -27,7 +27,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** Banc d'invention : composants exigés mais gardés, et fiche qu'on n'use pas en l'apprenant. */
 @GameTestHolder(SiliciumCraft.MODID)
@@ -48,9 +47,7 @@ public final class BenchGameTests {
 
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 2400)
     public static void benchNeedsPartsAndKeepsThem(GameTestHelper helper) {
-        @SuppressWarnings("removal") // seul moyen d'avoir un ServerPlayer connu du serveur
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        ServerPlayer player = MockPlayers.join(helper);
         player.setGameMode(GameType.SURVIVAL);
         ItemStack plan = ModItems.SCHEMATIC_PLAN.toStack();
         plan.set(ModDataComponents.SCHEMATIC, cmosInverter());

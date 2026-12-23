@@ -40,7 +40,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /** Enregistrement d'un plan logique de bout en bout, côté serveur. */
 @GameTestHolder(SiliciumCraft.MODID)
@@ -54,10 +53,7 @@ public final class LogicPlanGameTests {
         BlockPos workbench = new BlockPos(1, 1, 1);
         helper.setBlock(workbench, ModBlocks.LOGIC_WORKBENCH.get());
         BlockPos pos = helper.absolutePos(workbench);
-        @SuppressWarnings("removal") // seul moyen d'avoir un ServerPlayer connu du serveur
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        // Sans cela, la synchronisation des inventions est refusée sur la connexion factice.
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        ServerPlayer player = MockPlayers.join(helper);
         player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
         ItemStack plan = ModItems.LOGIC_PLAN.toStack();
         player.setItemInHand(InteractionHand.MAIN_HAND, plan);

@@ -14,6 +14,8 @@ import eu.teovidal.siliciumcraft.energy.GridManager;
 import eu.teovidal.siliciumcraft.network.ModNetworking;
 import eu.teovidal.siliciumcraft.network.TerminalPayloadHandlers;
 import eu.teovidal.siliciumcraft.progression.BenchService;
+import eu.teovidal.siliciumcraft.progression.Milestone;
+import eu.teovidal.siliciumcraft.quest.QuestBook;
 import eu.teovidal.siliciumcraft.registry.ModArmorMaterials;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
@@ -24,12 +26,15 @@ import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModMenus;
 import eu.teovidal.siliciumcraft.registry.ModRecipes;
 import eu.teovidal.siliciumcraft.registry.ModTriggers;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
@@ -87,11 +92,19 @@ public class SiliciumCraft {
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerStopping);
         NeoForge.EVENT_BUS.addListener(CleanRoomManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, QuestBook::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(QuestBook::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                Milestone.recallInventions(player);
+            }
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> CertificationService.SERVER.stop());
     }
 
     /** Initialisation commune, déclenchée une fois que tous les registres sont remplis. */
     private void commonSetup(FMLCommonSetupEvent event) {
         LOGGER.info("SiliciumCraft : initialisation commune");
+        QuestBook.install();
     }
 }

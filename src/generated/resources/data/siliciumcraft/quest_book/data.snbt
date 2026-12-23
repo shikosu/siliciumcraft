@@ -1,0 +1,17 @@
+{
+    default_autoclaim_rewards: "enabled",
+    default_consume_items: 0b,
+    default_quest_disable_jei: 0b,
+    default_quest_shape: "circle",
+    default_reward_team: 0b,
+    disable_gui: 0b,
+    drop_book_on_death: 0b,
+    drop_loot_crates: 0b,
+    emergency_items_cooldown: 0,
+    fallback_locale: "en_us",
+    grid_scale: 0.5d,
+    lock_message: "",
+    pause_game: 0b,
+    progression_mode: "flexible",
+    version: 13
+}

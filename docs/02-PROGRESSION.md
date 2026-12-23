@@ -48,11 +48,29 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 
 ## Progrès en jeu
 
-L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre au joueur : 31 progrès, du lingot de cuivre au processeur dessiné porte par porte. Ils ne donnent rien et ne bloquent rien.
+L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre au joueur : 33 progrès, du lingot de cuivre au processeur dessiné porte par porte. Ils ne donnent rien et ne bloquent rien.
 
 - La plupart s'obtiennent en ayant l'item. Les autres viennent d'une **étape** (`Milestone`) : lampe allumée, porte validée, carte en service, relais qui claque, tubes chauds, composant grillé, programme lancé, processeur certifié.
 - Un bloc n'a pas de propriétaire : une étape franchie par un bloc compte pour tous les joueurs à moins de 32 blocs.
 - L'arbre et ses textes sont dans une seule table, `ModAdvancements`.
+
+## Livre de quêtes
+
+Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 105 quêtes en dix chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
+
+| Chapitres | Contenu |
+| --- | --- |
+| Par où commencer | La carte du mod : une étape par ère, de la première lampe au processeur dessiné. Chaque étape renvoie au chapitre qui la détaille |
+| Un par étape | Courant, cartes, relais, tubes, transistors, portes, puces, ordinateur : objet par objet, avec la tension et la puissance de chaque machine |
+| L'usine | De l'atelier à la production en série |
+
+- **Cercle** : une étape. **Engrenage** : un moment clé. **Losange** : un détour, dont rien ne dépend.
+- Les quêtes **ne bloquent rien** : ce qui est fait en avance compte. Elles se valident seules, en ayant l'objet ou en obtenant un progrès ; seules les pages à lire se cochent à la main.
+- Elles ne donnent que de l'expérience (10 points, 50 pour un moment clé), jamais d'objet.
+- Au premier passage d'un joueur dans un monde, un message propose d'ouvrir le livre.
+- Un test retire tour à tour chaque objet du livre et vérifie qu'une quête ne demande jamais un objet que son chemin n'a pas annoncé.
+
+Sans FTB Quests, l'arbre des progrès guide seul le joueur.
 
 ## Tutoriels en jeu
 

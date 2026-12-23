@@ -1,0 +1,549 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "chips",
+    group: "5A70BF4004C8E9F9",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:chip"
+    },
+    id: "1680FDD517AAF428",
+    order_index: 7,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "77BD8F1ABA0CE636"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:silicon_ingot"
+            },
+            id: "467C0DCCCFD15E88",
+            rewards: [
+                {
+                    id: "4F75BA364D942299",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "746E5E07FBC26565",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:crystal_puller"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "3D93FA61045C2959",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:silicon_ingot"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "467C0DCCCFD15E88"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:refined_silicon_ingot"
+            },
+            id: "2C1B928989229E33",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "593955D0C0D36E0A",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "26E4A84D40DC7284",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:refined_silicon_ingot"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: -2.0d
+        },
+        {
+            dependencies: [
+                "467C0DCCCFD15E88"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:wafer"
+            },
+            id: "2A3415C2E9D7F56B",
+            rewards: [
+                {
+                    id: "11DA36F28B96AF4C",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "1F66C38A2EB7A884",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:wafer_saw"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 8L,
+                    id: "54B65641286A1626",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:wafer"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "2A3415C2E9D7F56B",
+                "16158927D063A981"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:mask_set"
+            },
+            id: "555B7B07FA49E644",
+            rewards: [
+                {
+                    id: "4DE1F472640C30E4",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "319CD5100C3DFC7A",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:contact_aligner"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 7L,
+                    id: "1E5AF053D4C81429",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:mask_blank"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "167C7D51632F7C79",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:mask_set"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "2A3415C2E9D7F56B"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:photoresist"
+            },
+            id: "666ECFCC9D01C515",
+            rewards: [
+                {
+                    id: "34C34267254A5F8E",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 7L,
+                    id: "0001FE487B22F008",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:photoresist"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 3L,
+                    id: "18DA97D7477B8F3D",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:process_gas"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 2L,
+                    id: "16EDA97EF2DE21EF",
+                    item: {
+                        count: 1,
+                        id: "minecraft:bone_meal"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "6AEDF0E2B2DCD295",
+                    item: {
+                        count: 1,
+                        id: "minecraft:clay_ball"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "4332410E75CDDD63",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:copper_wire"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.0d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "555B7B07FA49E644",
+                "666ECFCC9D01C515"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:process_station"
+            },
+            id: "37CB8417085AE130",
+            rewards: [
+                {
+                    id: "05A79FF879720865",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "358A0A88D04A079D",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:process_station"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 6.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "555B7B07FA49E644"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:clean_room_filter"
+            },
+            id: "258C31A41D1E9871",
+            rewards: [
+                {
+                    id: "20DD18D5527E864C",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "5E47432DA629089F",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:clean_room_filter"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 6.0d,
+            y: -2.0d
+        },
+        {
+            dependencies: [
+                "258C31A41D1E9871"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:clean_suit_helmet"
+            },
+            id: "05CD0F70CCC2268D",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "1DF0D4486DA82673",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "059295161A65C04C",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:clean_suit_helmet"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "44BA15C8E08A1706",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:clean_suit_chestplate"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "06B545200A526842",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:clean_suit_leggings"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "66CD8F0B01164C63",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:clean_suit_boots"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 8.0d,
+            y: -2.0d
+        },
+        {
+            dependencies: [
+                "37CB8417085AE130"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:chip"
+            },
+            id: "10FE7BB53B7AEC11",
+            rewards: [
+                {
+                    id: "5087451627053AB1",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "4F4996CCA4B294E2",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:chip_tester"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 4L,
+                    id: "2653EFD50FBBD4CC",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:dip_package"
+                    },
+                    type: "item"
+                },
+                {
+                    advancement: "siliciumcraft:chip",
+                    criterion: "",
+                    id: "70ECB4958B1F03B7",
+                    type: "advancement"
+                }
+            ],
+            x: 8.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "10FE7BB53B7AEC11"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:macro_plan"
+            },
+            id: "225BBCC67869E453",
+            rewards: [
+                {
+                    id: "0F8B6F94F2BD642D",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "7E5CBEF8837E7EFD",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:macro_plan"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 10.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "225BBCC67869E453"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:op_amp"
+            },
+            id: "3ECD14CCC9278828",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "3F98A6ABCA1CBE70",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:analog_chip",
+                    criterion: "",
+                    id: "1AF2D744C33348A0",
+                    type: "advancement"
+                }
+            ],
+            x: 12.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "10FE7BB53B7AEC11"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:wafer_stepper"
+            },
+            id: "1539DDEA34A3DF5B",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "659DB1172F91168F",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "74489B7176FEDF89",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:wafer_stepper"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 10.5d,
+            y: -2.0d
+        },
+        {
+            dependencies: [
+                "1539DDEA34A3DF5B"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:excimer_scanner"
+            },
+            id: "2FF2AB008832B05B",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "53804D96E92CA08C",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "0A0DA145475E35A3",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:excimer_scanner"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 12.5d,
+            y: -2.0d
+        }
+    ]
+}

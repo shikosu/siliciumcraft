@@ -132,6 +132,10 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
                 new Step("gate", "transistor", ModItems.INVENTION_SHEET, GOAL, reached(Milestone.GATE_INVENTED),
                         "Eureka!", "Eurêka !", "Wire a logic gate and have it accepted by the test bench",
                         "Câblez une porte logique et faites-la accepter par le banc de test"),
+                new Step("nand", "gate", ModItems.NMOS, TASK, reached(Milestone.NAND_INVENTED),
+                        "Universal Gate", "Bonne à tout faire",
+                        "Invent a NAND: every other gate can be built from it",
+                        "Inventez une NAND : toutes les autres portes peuvent se faire avec elle"),
                 task("logic_workbench", "gate", ModItems.LOGIC_WORKBENCH, "Black Boxes", "Boîtes noires",
                         "Craft a logic workbench to assemble your gates",
                         "Fabriquez un établi logique pour assembler vos portes"),
@@ -158,6 +162,10 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
                         "Fabriquez un régulateur 5 V ou un amplificateur opérationnel"),
 
                 // ---- Ère 5 : processeurs ----
+                new Step("reference_cpu", "chip", ModItems.MACRO_PLAN, TASK, reached(Milestone.REFERENCE_CPU),
+                        "Brain in a Kit", "Un cerveau en kit",
+                        "Invent the three CMOS gates that open the plan of the reference processor",
+                        "Inventez les trois portes CMOS qui ouvrent le plan du processeur de référence"),
                 task("chassis", "chip", ModItems.CHASSIS, "Backplane", "Fond de panier",
                         "Craft a computer chassis", "Fabriquez un châssis d'ordinateur"),
                 new Step("computer", "chassis", ModItems.TERMINAL, GOAL, reached(Milestone.COMPUTER_RUNNING),

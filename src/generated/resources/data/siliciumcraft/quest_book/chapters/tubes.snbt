@@ -1,0 +1,150 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "tubes",
+    group: "5A70BF4004C8E9F9",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:triode"
+    },
+    id: "09F0FC86BB5C165A",
+    order_index: 4,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "4DD7A4BC6D0DEE04"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:vacuum_pump"
+            },
+            id: "3FED2A8B511B5040",
+            rewards: [
+                {
+                    id: "544AC4480934DBB1",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "2E731CE716E85EF7",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:vacuum_pump"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "3FED2A8B511B5040"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:vacuum_diode"
+            },
+            id: "081C8517C29F24AA",
+            rewards: [
+                {
+                    id: "17DCB4E85AA9A405",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "570CF8F67D0DB08F",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:vacuum_diode"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "081C8517C29F24AA"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:triode"
+            },
+            id: "5A77E891F4B1D8E8",
+            rewards: [
+                {
+                    id: "07362D095EFEF4BA",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "7DCC48E3BF7BA9A5",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:tube_grid"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "2DFCDAA0718F85C9",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:triode"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "5A77E891F4B1D8E8",
+                "52D100A03A0EA6CB"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:triode"
+            },
+            id: "2FC20240A817DD96",
+            rewards: [
+                {
+                    id: "2876F499D44E5C6F",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:tubes_warm",
+                    criterion: "",
+                    id: "33055020E84EA34C",
+                    type: "advancement"
+                }
+            ],
+            x: 6.5d,
+            y: 0.0d
+        }
+    ]
+}

@@ -100,6 +100,14 @@ SiliciumCraft : réinventez l'électronique en survie, du relais jusqu'à un pro
     ordering="NONE"
     side="CLIENT"
 
+# FTB Quests est facultatif : s'il est là, le mod lui donne son livre de quêtes.
+[[dependencies.${mod_id}]]
+    modId="ftbquests"
+    type="optional"
+    versionRange="[${ftb_quests_min_version},)"
+    ordering="NONE"
+    side="BOTH"
+
 # Ponder joue les tutoriels animés. Il est embarqué dans notre jar (jarJar), avec Flywheel qu'il réclame lui-même.
 [[dependencies.${mod_id}]]
     modId="ponder"

@@ -1,0 +1,870 @@
+{
+    chapter.096DEFCF70273945.chapter_subtitle: [
+        "From a drawing to a working board"
+    ],
+    chapter.096DEFCF70273945.title: "0. First Board",
+    chapter.09F0FC86BB5C165A.chapter_subtitle: [
+        "The first amplifier (optional)"
+    ],
+    chapter.09F0FC86BB5C165A.title: "2. Vacuum Tubes",
+    chapter.1680FDD517AAF428.chapter_subtitle: [
+        "Your circuit, engraved in silicon"
+    ],
+    chapter.1680FDD517AAF428.title: "4. Chips",
+    chapter.22B9EF723C379B25.chapter_subtitle: [
+        "Boards, components and chips by the batch"
+    ],
+    chapter.22B9EF723C379B25.title: "The Factory",
+    chapter.2EC80033500E8DDB.chapter_subtitle: [
+        "A switch moved by a coil"
+    ],
+    chapter.2EC80033500E8DDB.title: "1. Relays",
+    chapter.31DCA70C70BBBED1.chapter_subtitle: [
+        "Invent them, then build with them"
+    ],
+    chapter.31DCA70C70BBBED1.title: "3. Logic Gates",
+    chapter.4AD50C17E67E24DC.chapter_subtitle: [
+        "From quartz to the great turning point"
+    ],
+    chapter.4AD50C17E67E24DC.title: "3. Transistors",
+    chapter.6C729E8F9694147B.chapter_subtitle: [
+        "Assemble it, program it, then draw its processor"
+    ],
+    chapter.6C729E8F9694147B.title: "5. The Computer",
+    chapter.75F35480A665D9B7.chapter_subtitle: [
+        "From a lit lamp to your own processor"
+    ],
+    chapter.75F35480A665D9B7.title: "Your Path",
+    chapter.7FC9D14B233B28A5.chapter_subtitle: [
+        "Produce, carry and measure power"
+    ],
+    chapter.7FC9D14B233B28A5.title: "0. Electricity",
+    chapter_group.477325719A253BB9.title: "Mass Production",
+    chapter_group.5A70BF4004C8E9F9.title: "The Six Eras",
+    quest.00E6FD81F6D2C1B0.quest_desc: [
+        "One iron ingot and 8 wires. Two coils share the same iron: a changing current in one creates a voltage in the other.",
+        "",
+        "It does nothing with a steady current. Something has to make the current vary."
+    ],
+    quest.00E6FD81F6D2C1B0.title: "Transformer",
+    quest.02C8F72692D8F457.quest_desc: [
+        "In SiliciumCraft you follow the road electronics took: from a lamp at the end of a wire to a computer whose processor you drew yourself.",
+        "",
+        "Nothing is handed to you. You draw your circuits, you try them, then you build them.",
+        "",
+        "This page is your map. Follow the arrows: each step says what it brings and where it leads. The chapters, behind the arrow on the left, give the details, item by item.",
+        "",
+        "A gear is a key moment. A diamond is a detour: useful, never required.",
+        "",
+        "&aQuests block nothing. They complete by themselves, even when done early. Only pages to read need a click on their tick: start with this one."
+    ],
+    quest.02C8F72692D8F457.title: "Welcome",
+    quest.05CD0F70CCC2268D.quest_desc: [
+        "In a clean room, most of the dust comes from people. The full suit leaves 11% of yours.",
+        "",
+        "Add an airlock: a small filtered room between two doors, never both open."
+    ],
+    quest.05CD0F70CCC2268D.title: "The Dirtiest Thing Is You",
+    quest.062F202C70E953C8.quest_desc: [
+        "In a vacuum, a hot wire lets electrons go. A grid placed on their way controls them: this is the first amplifier.",
+        "",
+        "Nothing later depends on tubes. Come for the glow, and to understand what transistors replaced.",
+        "",
+        '["",{"text":"» Vacuum Pump","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"3FED2A8B511B5040"}}]'
+    ],
+    quest.062F202C70E953C8.title: "Era 2: Vacuum Tubes",
+    quest.064EEA515CBCA957.quest_desc: [
+        "Put the terminal against the chassis, by any side except its screen. Hold a program tape and click it: write in assembly, or import a compiled file.",
+        "",
+        "Your first program can be three instructions long: load 0xF0000010 into a register, load the letter A into another, store it. That address is the screen.",
+        "",
+        "&aEnd with a jump to itself: a processor never stops on its own."
+    ],
+    quest.064EEA515CBCA957.title: "Write a Program",
+    quest.081C8517C29F24AA.quest_desc: [
+        "A glass bottle, an iron nugget for the anode, a coal for the filament and a wire.",
+        "",
+        "Only the hot filament gives off electrons, so current flows one way only."
+    ],
+    quest.081C8517C29F24AA.title: "Vacuum Diode",
+    quest.082E762C272D1582.quest_desc: [
+        "It charges while the source holds, and takes over when the fuel runs out. Full, it holds the energy of 20 coals.",
+        "",
+        "Click it to match the voltage of the line: 12, 24 or 48 V."
+    ],
+    quest.082E762C272D1582.title: "Rainy-Day Volts",
+    quest.0B8DFA0DF8D2BF99.quest_desc: [
+        "It moves items between chests, belts and machines, up to 3 blocks away. Teach it with the pendant: click the arm, where to take, where to put.",
+        "",
+        "&bSocket at the back: 24 V, 60 W.",
+        "",
+        "On Manual, the Cycle button makes one move. On Remote, a signal cable or a supervision station commands it."
+    ],
+    quest.0B8DFA0DF8D2BF99.title: "Robotic Arm",
+    quest.0CE834A5A5EC650C.quest_desc: [
+        "Two layers are enough: P then N, with 2 wires. Current flows from P to N, and not the other way.",
+        "",
+        "You will need some for the power card of the computer."
+    ],
+    quest.0CE834A5A5EC650C.title: "Diode",
+    quest.0D622ED13C236E22.quest_desc: [
+        "Feed the coil through its own contact: VCC to COM, NC to A1, A2 to ground. The coil pulls, cuts itself off, falls back and starts again, hundreds of times a second.",
+        "",
+        "Put a buzzer across the coil: you hear it. You have just made your first oscillator."
+    ],
+    quest.0D622ED13C236E22.title: "A Bell",
+    quest.0E6BDB99E227CD3B.quest_desc: [
+        "It etches, dopes or coats the exposed lot, and that is one layer done. Keep its four materials in stock: gas, both dopants, copper wire.",
+        "",
+        "&bSocket behind the entry: 48 V, 1200 W.",
+        "",
+        "The lot then goes back to lithography for the next layer, until the last one."
+    ],
+    quest.0E6BDB99E227CD3B.title: "Process a Whole Lot",
+    quest.0FF1B5D72213BACE.quest_desc: [
+        "A signal cable carries one bit from the output of a board to the input of another. Two boards side by side need none: their facing pins touch.",
+        "",
+        "&cTwo outputs that disagree on the same wire give X, and the boards smoke."
+    ],
+    quest.0FF1B5D72213BACE.title: "Link Two Boards",
+    quest.10B9534DB8056FE2.quest_desc: [
+        "It takes one card of each kind and links them through its backplane. Power goes in at the back, 24 V at most.",
+        "",
+        "&cTaking out a card stops the computer and erases its RAM."
+    ],
+    quest.10B9534DB8056FE2.title: "The Chassis",
+    quest.10D90F40C4787253.quest_desc: [
+        "If another mod already gives you FE, this block turns it into volts: 1 FE per tick is 20 W, with 5% lost on the way.",
+        "",
+        "Click it to choose 6, 12, 24 or 48 V. It gives up to 1000 W."
+    ],
+    quest.10D90F40C4787253.title: "Power from Other Mods",
+    quest.10FE7BB53B7AEC11.quest_desc: [
+        "Finished wafer, your design, packages: the tester tries each chip, cuts the wafer and packages the good ones. The rest becomes scrap: 8 of them craft back into one raw silicon.",
+        "",
+        "&bSocket at the back: 24 V, 96 W.",
+        "",
+        "Up to 40 pins, a DIP package is enough. Beyond that, use QFP.",
+        "",
+        "&6Your circuit is now twice as fast and ten times more frugal than on a board. In the logic editor, it is one part like any other.",
+        "",
+        '["",{"text":"» Ready-Made Plans","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"225BBCC67869E453"}}]',
+        '["",{"text":"» 2. Place","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"5A997C787948590A"}}]'
+    ],
+    quest.10FE7BB53B7AEC11.title: "Set in Silicon",
+    quest.1216EA39010959A5.quest_desc: [
+        "One copper ingot gives 6 wires in the crafting grid. Nearly every component starts here.",
+        "",
+        "Copper is used because it resists little: about 0.017 ohms for a metre of 1 mm² wire."
+    ],
+    quest.1216EA39010959A5.title: "Copper Wire",
+    quest.12E462D22F78186C.quest_desc: [
+        "Engrave your certified processor, put it in the chassis, and run a program.",
+        "",
+        "Every transistor of this machine has a reason you know. Few people can say that of their computer."
+    ],
+    quest.12E462D22F78186C.title: "From Copper to Code",
+    quest.14F252DE75402FF8.quest_desc: [
+        "Loop two gates on each other and the circuit remembers. The simplest is the SR latch: two NOR gates, each output going to an input of the other.",
+        "",
+        "Aim next for the D flip-flop: it copies its input on the rising edge of the clock, and holds it until the next one. All of digital electronics beats to this rhythm."
+    ],
+    quest.14F252DE75402FF8.title: "One Bit to Remember",
+    quest.1539DDEA34A3DF5B.quest_desc: [
+        "It projects a reduced image of the mask. Transistors 10 times smaller, gates 6 times faster than on a board, in 9 layers.",
+        "",
+        "&bSocket at the back: 24 V, 360 W.",
+        "",
+        "&cDust does 3 times more harm: the clean room becomes necessary."
+    ],
+    quest.1539DDEA34A3DF5B.title: "Tier 2",
+    quest.15C00E7F61145E62.quest_desc: [
+        "Wire wound around iron becomes an electromagnet. This machine makes the three wound parts of the mod.",
+        "",
+        "&bSocket at the back: 12 V, 36 W.",
+        "",
+        "&cIt wants 12 V, not 24. Keep it on the line of the lamps, or give it its own source."
+    ],
+    quest.15C00E7F61145E62.title: "Coil Winder",
+    quest.16158927D063A981.quest_desc: [
+        "Hold a logic design and click: this second editor assembles the gates you invented. Orange is 1, blue is 0.",
+        "",
+        "A sheet can become a chip inside another sheet: that is how one goes from a gate to a processor.",
+        "",
+        "A logic design is turned into a board by the same four machines, or into a silicon chip."
+    ],
+    quest.16158927D063A981.title: "Logic Workbench",
+    quest.16F190EA4A20646A.quest_desc: [
+        "Click the cable with it: with one lamp, 11.2 V instead of 12. With three lamps, 9.93 V.",
+        "",
+        "Every source has an internal resistance R. Its voltage is U = E − R × I: the more current you draw, the lower it falls.",
+        "",
+        "&aA machine that runs slowly is almost always a machine that lacks volts. Measure before you rebuild."
+    ],
+    quest.16F190EA4A20646A.title: "Measure First",
+    quest.1D55861E6B12D20E.quest_desc: [
+        "Draw a circuit on the electronics workbench, turn it into a board with four machines, then place it in the world: it really runs.",
+        "",
+        "Everything else is made this way. Learn this chain well.",
+        "",
+        "&6From here, two roads: straight on to transistors, or relays first.",
+        "",
+        '["",{"text":"» Electronics Workbench","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"65E929F81FA99A18"}}]'
+    ],
+    quest.1D55861E6B12D20E.title: "Your First Circuit Board",
+    quest.1E366CD89CF2941E.quest_desc: [
+        "Paper and glass make a laminate. The press sticks a copper sheet on it: a laminate and a copper ingot give a copper-clad board.",
+        "",
+        "&bSocket at the back: 24 V, 240 W.",
+        "",
+        "&cThe four machines of this chain all want 24 V. Under 12 V they would crawl."
+    ],
+    quest.1E366CD89CF2941E.title: "1. Press",
+    quest.21192B25596C7ACC.quest_desc: [
+        "It watches one piece of belt and gives 1 while an item is there. It needs no power.",
+        "",
+        "One of your boards can then count items, stop the belt, or start a machine at the right time."
+    ],
+    quest.21192B25596C7ACC.title: "Optical Sensor",
+    quest.225BBCC67869E453.quest_desc: [
+        "A memory repeats the same cell thousands of times: nobody draws that by hand. Click the logic workbench with a chip plan: each click moves to the next chip your inventions allow.",
+        "",
+        "RAM asks for a CMOS latch or flip-flop, ROM for a CMOS NAND or NOR. The processor asks for three gates: see the next chapter.",
+        "",
+        '["",{"text":"» Three Gates for a Processor","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"560AB21C7B145594"}}]'
+    ],
+    quest.225BBCC67869E453.title: "Ready-Made Plans",
+    quest.258C31A41D1E9871.quest_desc: [
+        "A speck of dust is larger than a transistor. Close the machines in an airtight room and put a filter in the ceiling: it blows inside, and is powered from outside in 24 V.",
+        "",
+        "Click the filter to read the ISO class of the air. One class less means 10 times fewer particles."
+    ],
+    quest.258C31A41D1E9871.title: "War on Dust",
+    quest.2770B0740195CF42.quest_desc: [
+        "A board of a thousand gates would fill a room. Engraved in silicon, it fits on a fingernail.",
+        "",
+        "You pull a crystal, slice it, print your circuit on it layer after layer, then sort the good chips from the bad ones.",
+        "",
+        "&6Then choose: a computer, a factory, or both.",
+        "",
+        '["",{"text":"» A Single Crystal","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"467C0DCCCFD15E88"}}]'
+    ],
+    quest.2770B0740195CF42.title: "Era 4: Your First Chip",
+    quest.28FB56CEDCA27F1C.quest_desc: [
+        "A line empties the chest or the machine behind it and fills the one in front. If the way out is full, items queue: nothing falls, nothing is lost.",
+        "",
+        "Your workshop machines work with it as they are."
+    ],
+    quest.28FB56CEDCA27F1C.title: "Conveyors",
+    quest.295F31C90CBF9C33.quest_desc: [
+        "Craft the cards, then put the chips on them in the crafting grid, one per slot: the processor on its card, four RAM on one, four ROM on the other.",
+        "",
+        "The power card makes the 5 V of all the others. The I/O card links the program to the terminal and to redstone."
+    ],
+    quest.295F31C90CBF9C33.title: "Five Cards",
+    quest.2A3415C2E9D7F56B.quest_desc: [
+        "The saw slices the ingot into 8 thin discs and polishes them like mirrors.",
+        "",
+        "&bSocket at the back: 24 V, 240 W.",
+        "",
+        "Each wafer carries up to 64 copies of your chip, all made at the same time."
+    ],
+    quest.2A3415C2E9D7F56B.title: "Wafers",
+    quest.2AAF5C2A88E0D94A.quest_desc: [
+        "The bath dissolves the copper, except where your plan has a track. Put in the copper-clad board and your plan.",
+        "",
+        "&bSocket at the back: 24 V, 48 W.",
+        "",
+        "&cThe board now belongs to this plan. If you change the circuit, etch another one."
+    ],
+    quest.2AAF5C2A88E0D94A.title: "2. Etch",
+    quest.2C1B928989229E33.quest_desc: [
+        "Put an ingot back in the puller to melt it again: impurities stay in the liquid. The crystal has 5 times fewer defects.",
+        "",
+        "For small chips it changes little. For large ones, it is worth it."
+    ],
+    quest.2C1B928989229E33.title: "Purer Still",
+    quest.2CB3DC3F1C8E2D30.quest_desc: [
+        "It saws the panel along its grooves: the finished boards come out.",
+        "",
+        "&bSocket behind the entry: 24 V, 96 W.",
+        "",
+        "Put the four machines side by side, all on Manual. Turn on the oven, wait until it is hot, then press Cycle on the other three: your first assembly line is running."
+    ],
+    quest.2CB3DC3F1C8E2D30.title: "4. Cut Apart",
+    quest.2CFEC4EC55CE516B.quest_desc: [
+        "Five cards in, power on: the processor reads its first instruction at address 0, and your letter appears.",
+        "",
+        "If nothing happens, the terminal can pause the program, run it step by step and show the registers.",
+        "",
+        "&6This processor is a gift. The next one will be yours."
+    ],
+    quest.2CFEC4EC55CE516B.title: "Hello, World!",
+    quest.2DD3BF338E01F8AE.quest_desc: [
+        "One processor, four RAM and four ROM: three chip plans, three mask sets.",
+        "",
+        "Each memory gives 8 bits at a time, and the processor wants 32: that is why there are four of each.",
+        "",
+        "The processor has more than 40 pins: it goes in a QFP package."
+    ],
+    quest.2DD3BF338E01F8AE.title: "Nine Chips",
+    quest.2F212D66D4C8A702.quest_desc: [
+        "A big relay for cables: a redstone signal closes the line, no signal opens it.",
+        "",
+        "A lever, a sensor or one of your boards can now start and stop a whole workshop."
+    ],
+    quest.2F212D66D4C8A702.title: "Power Contactor",
+    quest.2FAAD768088EC064.quest_desc: [
+        "Put one of your lithography machines in it: it sets how fine the lines are. Add up to four mask sets, and photoresist: one for four wafers.",
+        "",
+        "&bSocket behind the entry: 48 V, 960 W."
+    ],
+    quest.2FAAD768088EC064.title: "Expose a Whole Lot",
+    quest.2FC20240A817DD96.quest_desc: [
+        "Choose the Tubes technology: the board makes its own 250 V from the 12 V of the grid, and heats the filaments.",
+        "",
+        "To begin, a follower: VCC on the anode, an input A on the grid, and on the cathode an output Y with a 2.2 kΩ resistor to ground. Y follows A.",
+        "",
+        "A board just powered says nothing. Give it about ten seconds: tubes have to warm up."
+    ],
+    quest.2FC20240A817DD96.title: "Warming Up",
+    quest.2FF2AB008832B05B.quest_desc: [
+        "A laser in the deep ultraviolet: transistors 100 times smaller than in tier 1, gates 20 times faster than on a board, in 11 layers.",
+        "",
+        "&bSocket at the back: 48 V, 720 W.",
+        "",
+        "&cDust does 10 times more harm than in tier 1."
+    ],
+    quest.2FF2AB008832B05B.title: "Tier 3",
+    quest.3175EE809BA8442A.quest_desc: [
+        "The bench runs the official RISC-V tests on your drawing, and compares every step with a reference. If one fails, it names the instruction at fault.",
+        "",
+        "&bSocket at the back: 24 V, 96 W.",
+        "",
+        "&aGive it the logic design alone: you debug without paying for an engraving."
+    ],
+    quest.3175EE809BA8442A.title: "By the Book",
+    quest.348ABFF74241B603.quest_desc: [
+        "It drills a stack of up to four identical panels in 10 seconds, the time of one.",
+        "",
+        "&bSocket behind the entry: 24 V, 240 W.",
+        "",
+        "Placed right after the etching line, and before the paste printer, it completes a line that goes from copper to finished boards."
+    ],
+    quest.348ABFF74241B603.title: "Four Panels at Once",
+    quest.35F268F8798D0019.quest_desc: [
+        "One blank wafer is enough for 256 diodes, LEDs or transistors.",
+        "",
+        "&bSocket behind the entry: 48 V, 600 W.",
+        "",
+        "With this line, all that a placing machine uses is made by the batch."
+    ],
+    quest.35F268F8798D0019.title: "Transistors by the Reel",
+    quest.3725D41C7E8C8CA9.quest_desc: [
+        "It tries every chip of the lot, cuts the wafers and packages the good ones. Give it the designs of your chips, which it keeps, and packages.",
+        "",
+        "&bSocket behind the entry: 24 V, 240 W."
+    ],
+    quest.3725D41C7E8C8CA9.title: "Sort a Whole Lot",
+    quest.37CB8417085AE130.quest_desc: [
+        "Back and forth, 7 times: the aligner prints a layer with a photoresist, the process station makes it real with its material.",
+        "",
+        "&bSocket at the back: 24 V, 360 W.",
+        "",
+        "Point at the wafer: its tooltip names the next step.",
+        "",
+        "&cEach pass gathers dust. Do not leave a large chip in the open air."
+    ],
+    quest.37CB8417085AE130.title: "Layer after Layer",
+    quest.3C342BE76B1DDFA0.quest_desc: [
+        "A gate exists for you only once you have wired it and the test bench has accepted it. It keeps the delay and the power you measured, everywhere you use it.",
+        "",
+        "Your gates open the second editor, the logic one, where you no longer draw transistors but whole functions.",
+        "",
+        '["",{"text":"» Test Bench","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"71E5461047EC03C8"}}]'
+    ],
+    quest.3C342BE76B1DDFA0.title: "Invent a Logic Gate",
+    quest.3D07C96FE7AC5246.quest_desc: [
+        "One motor against the belt drives the whole line, up to 32 segments. In 24 V, it takes 10 W, plus 2 W per segment.",
+        "",
+        "It runs all the time, unless you put a signal cable on it: it then obeys your circuit."
+    ],
+    quest.3D07C96FE7AC5246.title: "Conveyor Motor",
+    quest.3E599316B5855222.quest_desc: [
+        "It spreads paste through a stencil, exactly where the components will sit. To get the stencil, put an iron ingot and your plan in the etching station.",
+        "",
+        "&bSocket behind the entry: 24 V, 96 W.",
+        "",
+        "Seen from the front, panels go from left to right, and two machines side by side pass them along."
+    ],
+    quest.3E599316B5855222.title: "1. Solder Paste",
+    quest.3ECD14CCC9278828.quest_desc: [
+        "Invent a gate made of bipolar transistors: chip plans for the 5 V regulator and the operational amplifier open up.",
+        "",
+        "Both go into the electronics editor: stable supplies, comparators, filters, amplifiers."
+    ],
+    quest.3ECD14CCC9278828.title: "Neither 0 nor 1",
+    quest.3FED2A8B511B5040.quest_desc: [
+        "It empties a glass bulb and seals it. With no air left, electrons can fly from one wire to another.",
+        "",
+        "&bSocket at the back: 12 V, 36 W.",
+        "",
+        "Like the coil winder, it wants 12 V."
+    ],
+    quest.3FED2A8B511B5040.title: "Vacuum Pump",
+    quest.40648DB1B8156E38.quest_desc: [
+        "This is enough for a dynamo, four cables and a lamp. Four of the iron ingots and the redstone go into a compass.",
+        "",
+        "The paper insulates the cables: plant some sugar cane now, you will use a lot of it.",
+        "",
+        "&6The rest of the mod mostly needs copper and iron. A good copper vein is a good start."
+    ],
+    quest.40648DB1B8156E38.title: "What to Gather",
+    quest.42590D8EFF8B3A94.quest_desc: [
+        "It makes 8 wires from an ingot, instead of 6 by hand. In the long run, that is a third more wire.",
+        "",
+        "&bSocket at the back: 12 V, 36 W.",
+        "",
+        "A hopper can feed it. Give it 12 V: a dynamo is enough, a generator set to 12 V is better."
+    ],
+    quest.42590D8EFF8B3A94.title: "Wire Drawer",
+    quest.45F9845E2F10D96A.quest_desc: [
+        '["1. Animated tutorials. In your inventory, point at a block of the mod and hold ",{"keybind":"key.ponder.ponder","color":"gold"},". In a machine window, the question mark opens the same tutorial."]',
+        "",
+        "2. Recipes. With JEI installed, click an item to see how to make it, machines included.",
+        "",
+        "3. The multimeter. Click a cable or a machine with it: it reads voltage, current and power. It is the first thing to try when something does not work."
+    ],
+    quest.45F9845E2F10D96A.title: "Three Kinds of Help",
+    quest.467C0DCCCFD15E88.quest_desc: [
+        "A chip needs perfectly ordered atoms. The puller dips a seed in molten silicon and draws it up slowly: the whole ingot is one crystal.",
+        "",
+        "&bSocket at the back: 48 V, 720 W.",
+        "",
+        "It takes 8 silicon and a clay ball, which makes it P type.",
+        "",
+        "&cIt wants 48 V, almost a whole generator to itself. Give it its own line."
+    ],
+    quest.467C0DCCCFD15E88.title: "A Single Crystal",
+    quest.48E56F340BCFD471.quest_desc: [
+        "Your first goal: a crank, two cables and a lamp. It takes a little copper, iron and redstone.",
+        "",
+        "You will meet voltage, current and power, and see why a voltage drops when you ask too much of its source.",
+        "",
+        "&6Then a combustion generator will replace your arm, and power every machine that follows.",
+        "",
+        '["",{"text":"» What to Gather","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"40648DB1B8156E38"}}]'
+    ],
+    quest.48E56F340BCFD471.title: "Era 0: Make Light",
+    quest.4B4CADC5788B5190.quest_desc: [
+        "One iron ingot, 4 wires and a gold nugget for the contacts give 2 relays.",
+        "",
+        "&cPut the gold in first. Without it, the machine starts winding a transformer.",
+        "",
+        "A relay has a coil, A1 and A2, and a contact: COM touches NC at rest, and NO when the coil pulls."
+    ],
+    quest.4B4CADC5788B5190.title: "Relay",
+    quest.4C89EA5654F37E45.quest_desc: [
+        "A belt with three ways out. Click the edge of a way out with an item: only that item goes there. The rest takes a way with no filter."
+    ],
+    quest.4C89EA5654F37E45.title: "Sorting",
+    quest.4DD7A4BC6D0DEE04.quest_desc: [
+        "Place the dynamo, run cables from its back to the lamp, and turn the crank.",
+        "",
+        "Your first circuit works. The lamp takes 10 W under 12 V, so less than 1 A.",
+        "",
+        "&6Next: read what really happens in the cable."
+    ],
+    quest.4DD7A4BC6D0DEE04.title: "Let There Be Light",
+    quest.4DDE69D6EBEF4CF4.quest_desc: [
+        "In a real fab, wafers never travel alone: they go 25 at a time in a sealed pod.",
+        "",
+        "&bSocket behind the entry: 24 V, 96 W.",
+        "",
+        "A layer is processed as fast for 25 wafers as for one. And the pod keeps the dust out: a lot gains one ISO class over the room."
+    ],
+    quest.4DDE69D6EBEF4CF4.title: "Chips by the Lot",
+    quest.4F619BE0A5DB4ACA.quest_desc: [
+        "Two copper ingots and some paper in the wire drawer make a 6 mm² cable: with four times the copper section, it loses four times less and carries 40 A.",
+        "",
+        "Use it for the main line, and copper cable for each machine."
+    ],
+    quest.4F619BE0A5DB4ACA.title: "Bigger Cable",
+    quest.4FEDAD90A5A0DDBF.quest_desc: [
+        "It burns whatever a furnace burns and gives up to 800 W. One coal lasts 80 seconds at full power, much longer when little is asked.",
+        "",
+        "Sneak and click with an empty hand to choose 12, 24 or 48 V.",
+        "",
+        "&cSet it to 24 V for the workshop, and take the 12 V lamps off that line.",
+        "",
+        "&6You can now power machines: go and make your first board.",
+        "",
+        '["",{"text":"» Electronics Workbench","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"65E929F81FA99A18"}}]'
+    ],
+    quest.4FEDAD90A5A0DDBF.title: "Combustion Generator",
+    quest.502D32311A8829A1.quest_desc: [
+        "The paste melts and everything is soldered at once. It heats up first, for about a minute.",
+        "",
+        "&bSocket behind the entry: 48 V, 600 W.",
+        "",
+        "&cIt wants 48 V: give it its own line. In 24 V, it never gets hot enough. Panels then wait, and nothing is spoiled."
+    ],
+    quest.502D32311A8829A1.title: "3. Melt",
+    quest.519380DDFA225949.quest_desc: [
+        "It carries current from block to block. It is made for 16 A: beyond that it heats up, and from 27 A it ends up melting.",
+        "",
+        "&aCurrent depends on voltage: for the same power, twice the volts means half the amps."
+    ],
+    quest.519380DDFA225949.title: "Copper Cable",
+    quest.52D100A03A0EA6CB.quest_desc: [
+        "Place the board and bring 5 to 24 V to its back. The board makes its own 5 V.",
+        "",
+        "Put a lever or a redstone block on the side of the input: the output drives redstone on the other side. Click the board to read its state.",
+        "",
+        "&6This is the whole loop of the mod: draw, build, place. What changes now is what you put on the board.",
+        "",
+        '["",{"text":"» Make Silicon","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"701BBA111FD16396"}}]',
+        '["",{"text":"» Coil Winder","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15C00E7F61145E62"}}]'
+    ],
+    quest.52D100A03A0EA6CB.title: "In Service",
+    quest.53427DCF4FDD3B76.quest_desc: [
+        "Pure silicon hardly conducts. A pinch of impurities changes everything.",
+        "",
+        "Bone meal holds phosphorus: it brings free electrons, and makes N silicon. Clay holds aluminium: it lacks electrons, and makes P silicon.",
+        "",
+        "A glass pane is an insulator, for the gate of a MOSFET."
+    ],
+    quest.53427DCF4FDD3B76.title: "N and P",
+    quest.5351D69108836421.quest_desc: [
+        "Take it one block at a time, one sheet each: an adder, then the ALU with its shifts and comparisons. The 32 registers. The decoder, which turns an instruction into orders. The program counter.",
+        "",
+        "Test each sheet on its own before joining them. Repeated parts and net labels save thousands of wires.",
+        "",
+        "&aOne instruction per clock cycle is the simplest design, and it is already a real processor."
+    ],
+    quest.5351D69108836421.title: "Draw a Processor",
+    quest.53F06308D8450271.quest_desc: [
+        "Conveyors, robotic arms and assembly machines make your boards, your components and your chips by the batch. From a supervision station, you order boards and the line does the rest.",
+        "",
+        "You can start on it as soon as you have transistors. Machines that place components need a chip.",
+        "",
+        '["",{"text":"» Conveyors","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"28FB56CEDCA27F1C"}}]'
+    ],
+    quest.53F06308D8450271.title: "Build a Factory",
+    quest.555B7B07FA49E644.quest_desc: [
+        "Draw a logic design made of CMOS gates only. Put it in the contact aligner with 7 blank masks: you get the image of each layer of your chip.",
+        "",
+        "&bSocket at the back: 24 V, 360 W.",
+        "",
+        "The set never wears out. Making it is expensive, copying a chip is not.",
+        "",
+        "&aStart with something small, such as your counter. A small chip almost never catches a speck of dust."
+    ],
+    quest.555B7B07FA49E644.title: "The Mask Set",
+    quest.55875A3BED4E846A.quest_desc: [
+        "Two NMOS in series from Y to ground, two PMOS in parallel from VCC to Y. Each input goes to one NMOS and one PMOS.",
+        "",
+        "Y falls only when both inputs are high. Four transistors, and any other gate can be built from this one.",
+        "",
+        "&aTwo versions of the same gate can live side by side: a fast one and a frugal one."
+    ],
+    quest.55875A3BED4E846A.title: "The NAND Can Do It All",
+    quest.5607DD0833964EE0.quest_desc: [
+        "Placed in series on a line, it cuts before the cable melts: slowly on an overload, at once on a short circuit.",
+        "",
+        "Sneak and click with an empty hand to set it: 16 A or less for copper cable, up to 32 A for power cable."
+    ],
+    quest.5607DD0833964EE0.title: "Better Tripped Than Melted",
+    quest.560AB21C7B145594.quest_desc: [
+        "Invent a NAND, an XOR and a D flip-flop, all three in CMOS. Then click the logic workbench with a chip plan until it shows the processor.",
+        "",
+        "It is a RISC-V, RV32I version: 40 instructions, 32 registers of 32 bits. Its speed comes from your fastest NAND and flip-flop."
+    ],
+    quest.560AB21C7B145594.title: "Three Gates for a Processor",
+    quest.5A77E891F4B1D8E8.quest_desc: [
+        "Add a grid between the two, and a small voltage on it commands a large current. The triode amplifies.",
+        "",
+        "&cPut the grid in first. Otherwise the pump starts at once and makes a diode."
+    ],
+    quest.5A77E891F4B1D8E8.title: "The Third Electrode",
+    quest.5A997C787948590A.quest_desc: [
+        "It places 40 components a second on the paste. Give it the plan and one reel per kind of component.",
+        "",
+        "&bSocket behind the entry: 24 V, 240 W.",
+        "",
+        "This is the first machine that needs one of your chips."
+    ],
+    quest.5A997C787948590A.title: "2. Place",
+    quest.5BBFE602F523E66B.quest_desc: [
+        "The drill makes the holes for the component legs. It only needs the etched board.",
+        "",
+        "&bSocket at the back: 24 V, 96 W.",
+        "",
+        "Its recipe takes a diamond: the only one of this chapter."
+    ],
+    quest.5BBFE602F523E66B.title: "3. Drill",
+    quest.5C8F54C18E6B4273.quest_desc: [
+        "It gives 12 V as long as the crank turns. One click turns it for 10 seconds.",
+        "",
+        "Its socket is at the back, opposite the crank. This holds for most of the mod: power comes in or out at the back."
+    ],
+    quest.5C8F54C18E6B4273.title: "Hand-Crank Dynamo",
+    quest.5D966A0466C869FE.quest_desc: [
+        "A processor, memory, a terminal: put your chips on cards and your cards in a chassis, then write a program and run it.",
+        "",
+        "The mod gives you the plan of a RISC-V processor once you have invented the three gates it is made of. It speaks the same language as real ones: programs compiled from C run on it.",
+        "",
+        '["",{"text":"» Three Gates for a Processor","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"560AB21C7B145594"}}]'
+    ],
+    quest.5D966A0466C869FE.title: "Era 5: A Computer",
+    quest.5DBF72D07F4E9A80.quest_desc: [
+        "A third layer changes the diode. With glowstone, it gives light: an LED. With a second N layer, it holds a fixed voltage when reversed: a Zener.",
+        "",
+        "&cA LED always needs a series resistor. Without one, it burns."
+    ],
+    quest.5DBF72D07F4E9A80.title: "Light and Reference",
+    quest.5DED948948DD6254.quest_desc: [
+        "A pump raises a wave of molten solder that licks the underside of the panel. One solder bar per panel.",
+        "",
+        "&bSocket behind the entry: 48 V, 600 W.",
+        "",
+        "Like the oven, it wants 48 V, and a good minute to warm up. Place it between the inserter and the depaneler."
+    ],
+    quest.5DED948948DD6254.title: "The Solder Wave",
+    quest.5E378A3B794F25C5.quest_desc: [
+        "Quartz becomes silicon, silicon becomes transistors. No moving part, no filament: a small voltage controls a current.",
+        "",
+        "This is the turning point of the mod. Machines for chips and for mass production all need transistors.",
+        "",
+        "&6Next: make logic gates out of them.",
+        "",
+        '["",{"text":"» Make Silicon","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"701BBA111FD16396"}}]'
+    ],
+    quest.5E378A3B794F25C5.title: "Era 3: The Transistor",
+    quest.5EA410DF7182FC43.quest_desc: [
+        "Every part has limits: power, voltage, current. Beyond them, on a real board, it burns. The editor warns you before that happens.",
+        "",
+        "It happens to everyone once. Put 5 V straight across a 10 Ω resistor: 2.5 W is far too much for it."
+    ],
+    quest.5EA410DF7182FC43.title: "Magic Smoke",
+    quest.5F00FDEC4A767329.quest_desc: [
+        "An XOR gives the sum of two bits, an AND gives the carry: this is the half adder. Two of them and an OR add three bits: the full adder.",
+        "",
+        "Chain eight full adders, each carry feeding the next: you add two bytes.",
+        "",
+        "&aLook at the critical path: the carry crosses all eight. This is what limits the speed."
+    ],
+    quest.5F00FDEC4A767329.title: "Teach It to Add",
+    quest.5FE606E55EE321D8.quest_desc: [
+        "One iron nugget and 2 wires give 2 inductors.",
+        "",
+        "An inductor resists changes of current: u = L × di/dt. It smooths, filters, and makes oscillators."
+    ],
+    quest.5FE606E55EE321D8.title: "Inductor",
+    quest.60A4C6F339894347.quest_desc: [
+        "Hold a schematic and click the workbench. Place an input A, a 1 kΩ resistor, an output Y, a 2 kΩ resistor and a ground, one after the other on the same line.",
+        "",
+        "Y gets two thirds of A: 3.3 V for 5 V. With redstone, a signal of 15 comes in and 10 comes out.",
+        "",
+        "&aGive each pin its side of the board with the Pins button, then save. Machines never use up a plan."
+    ],
+    quest.60A4C6F339894347.title: "A First Circuit: the Divider",
+    quest.62C1ADD5B4177CCC.quest_desc: [
+        "Relays, transformers, tubes and DIP chips have legs. This machine threads them through the holes, after the oven.",
+        "",
+        "&bSocket behind the entry: 24 V, 240 W.",
+        "",
+        "A panel with no such part goes through untouched: one line makes every kind of board."
+    ],
+    quest.62C1ADD5B4177CCC.title: "Parts with Legs",
+    quest.6348040AEB0A5242.quest_desc: [
+        "A laser draws your plan, the bath dissolves the copper, water rinses. Three panels follow one another inside, and one comes out every 4 seconds.",
+        "",
+        "&bSocket behind the entry: 24 V, 360 W."
+    ],
+    quest.6348040AEB0A5242.title: "Etch without Stopping",
+    quest.646805D0DBC62905.quest_desc: [
+        "Every accepted gate gives an invention sheet, with its delay, power and noise margins: a real data sheet.",
+        "",
+        "Give it to another player: they learn your gate from it."
+    ],
+    quest.646805D0DBC62905.title: "An Invention Can Be Shared",
+    quest.65C616F4497E9644.quest_desc: [
+        "Heat drives the impurities into silicon, layer by layer. You choose the layers, from top to bottom, and the furnace makes the part they describe.",
+        "",
+        "&bSocket at the back: 24 V, 240 W.",
+        "",
+        "Each batch takes one silicon, plus copper wire for the legs, and gives 4 parts."
+    ],
+    quest.65C616F4497E9644.title: "Diffusion Furnace",
+    quest.65E929F81FA99A18.quest_desc: [
+        "This is where you draw circuits. The simulator runs while you draw: you see voltages and currents at once.",
+        "",
+        "Drawing is free and burns nothing. Try things."
+    ],
+    quest.65E929F81FA99A18.title: "Electronics Workbench",
+    quest.666ECFCC9D01C515.quest_desc: [
+        "All that a wafer needs in its 7 layers: one photoresist each time, 3 process gases, 2 bone meal, 1 clay and 1 copper wire.",
+        "",
+        "Gas grows the oxides, bone meal and clay dope, copper makes the tracks."
+    ],
+    quest.666ECFCC9D01C515.title: "Shopping for a Wafer",
+    quest.6807FE9FF794575B.quest_desc: [
+        "A placing machine cannot pick from a heap. The reel winder puts loose components on a tape, 256 per reel, one kind at a time.",
+        "",
+        "&bSocket at the back: 24 V, 48 W."
+    ],
+    quest.6807FE9FF794575B.title: "Components on Reels",
+    quest.69CCC5D6B5DD7C5F.quest_desc: [
+        "In the electronics editor, choose the Relay technology: the board then gets the grid voltage as it is.",
+        "",
+        "Wire an input A to A1 and the ground to A2. Wire VCC to COM and NO to an output Y. Solder, place, power with 12 V, and send redstone into A: click.",
+        "",
+        "About 12 mA in the coil command up to 1 A in the contact, and no wire joins the two. That is the whole point of a relay."
+    ],
+    quest.69CCC5D6B5DD7C5F.title: "Click-Clack",
+    quest.6A172D4DE9433B29.quest_desc: [
+        "The end of the road: a processor drawn by you, gate by gate, certified against the official RISC-V tests, running your program.",
+        "",
+        "You started with copper wire. Everything in between, you made.",
+        "",
+        '["",{"text":"» Draw a Processor","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"5351D69108836421"}}]'
+    ],
+    quest.6A172D4DE9433B29.title: "Your Own Processor",
+    quest.6FB2B4F84C8B9C31.quest_desc: [
+        "Put in one component as a model: the line never uses it up. Add raw materials and an empty reel, and it makes 256 copies at once.",
+        "",
+        "&bSocket behind the entry: 24 V, 360 W.",
+        "",
+        "With a signal cable, it keeps one full reel ahead for each model. With a supervision station, it only makes what your orders need."
+    ],
+    quest.6FB2B4F84C8B9C31.title: "Resistors by the Reel",
+    quest.701BBA111FD16396.quest_desc: [
+        "Quartz is silicon bound to oxygen. At about 1900 °C, carbon takes the oxygen away: one quartz and 2 coals give one silicon.",
+        "",
+        "&bSocket at the back: 24 V, 360 W.",
+        "",
+        "Quartz comes from the Nether: this is the time to go."
+    ],
+    quest.701BBA111FD16396.title: "Make Silicon",
+    quest.70D501AFF3763697.quest_desc: [
+        "Put in the drilled board, its plan, then every component of the circuit. For the divider: two resistors.",
+        "",
+        "&bSocket at the back: 24 V, 48 W.",
+        "",
+        "The screen names whatever is missing."
+    ],
+    quest.70D501AFF3763697.title: "4. Solder",
+    quest.71E5461047EC03C8.quest_desc: [
+        "Hold a schematic and click the bench. It tries every combination of inputs, recognises the gate, and measures its delay, its power and its noise margins.",
+        "",
+        "Have the components of the circuit on you: the bench checks them, and does not use them up.",
+        "",
+        "&cIt only accepts transistors, resistors and the like. Relays and tubes are refused."
+    ],
+    quest.71E5461047EC03C8.title: "Test Bench",
+    quest.726229D037C7532E.quest_desc: [
+        "A panel carries several identical boards: 8 for a small circuit, 4, 2 or 1 for larger ones. It is pressed, etched and drilled in the workshop, in the time of a single board.",
+        "",
+        "This is where the gain is: same work, eight boards."
+    ],
+    quest.726229D037C7532E.title: "Panels",
+    quest.73CF98BE4DBEDFF3.quest_desc: [
+        "Hang a rail 2 to 6 blocks above the machines, over their ports, with the dock at one end. The hoist finds its own way and carries the most urgent pod first.",
+        "",
+        "&bSocket at the back: 24 V, 120 W.",
+        "",
+        "In a supervision station, a mask set is an order for chips, counted in wafers.",
+        "",
+        "&6From quartz to boards, your factory now makes everything."
+    ],
+    quest.73CF98BE4DBEDFF3.title: "The Ceiling Hoist",
+    quest.766820CDC33C014E.quest_desc: [
+        "A relay is a switch moved by a coil. It is slow and noisy, but it was enough to build the first computers.",
+        "",
+        "You can skip relays, but not the coil winder of this era: later on, the computer and the factory need the inductors it makes.",
+        "",
+        '["",{"text":"» Coil Winder","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15C00E7F61145E62"}}]'
+    ],
+    quest.766820CDC33C014E.title: "Era 1: Relays",
+    quest.77BD8F1ABA0CE636.quest_desc: [
+        "N, P, N: bone meal, clay, bone meal, with 3 wires. Here are 4 NPN transistors.",
+        "",
+        "A small current into the base lets a large one through, from collector to emitter: 100 times larger or so.",
+        "",
+        "&6Keep a few: the machines of the next chapters need them."
+    ],
+    quest.77BD8F1ABA0CE636.title: "The Turning Point",
+    quest.78A2BF0AF3D8AE38.quest_desc: [
+        "Connect the inverted output of a D flip-flop to its own input: it changes state at every clock edge, so it halves the frequency.",
+        "",
+        "Put four in a row, each clocked by the inverted output of the one before: they count from 0 to 15. A quartz crystal gives the beat, from 0.5 Hz so that you can watch it.",
+        "",
+        "&6On a board, this takes over a hundred transistors. On silicon, it is a speck: next chapter.",
+        "",
+        '["",{"text":"» A Single Crystal","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"467C0DCCCFD15E88"}}]'
+    ],
+    quest.78A2BF0AF3D8AE38.title: "A 4-Bit Counter",
+    quest.7920B5C98263769E.quest_desc: [
+        "It copies the program tape into the ROM card, chips included. The tape is kept.",
+        "",
+        "&bSocket at the back: 24 V, 48 W.",
+        "",
+        "To change program, just burn the same card again."
+    ],
+    quest.7920B5C98263769E.title: "Burn the ROM",
+    quest.7A87015642F166E1.quest_desc: [
+        "One PMOS on top, its source on VCC. One NMOS below, its source on ground. Join both gates: that is input A. Join both drains: that is output Y.",
+        "",
+        "A low: the top one conducts, Y is high. A high: the bottom one conducts, Y is low. This is a NOT gate.",
+        "",
+        "Take it to the bench. If it passes, it is yours, with its data sheet."
+    ],
+    quest.7A87015642F166E1.title: "Eureka: the Inverter",
+    quest.7B4F91D73382A8C3.quest_desc: [
+        "N, glass pane, N makes an NMOS. P, glass pane, P makes a PMOS. The gate is insulated: a voltage is enough to command them, with no current.",
+        "",
+        "One conducts when its gate is high, the other when it is low. Together, they make gates that use almost nothing at rest.",
+        "",
+        "&6You now have everything to invent a logic gate.",
+        "",
+        '["",{"text":"» Test Bench","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"71E5461047EC03C8"}}]'
+    ],
+    quest.7B4F91D73382A8C3.title: "The CMOS Pair",
+    quest.7C0381096338C657.quest_desc: [
+        "Run network cable under the machines and the arms, up to the station, and set them all to Remote. Put in your plans, choose how many boards, and start.",
+        "",
+        "&bSocket at the back: 24 V, 12 W.",
+        "",
+        "The screen shows the state of each machine and what it lacks. Once the order is done, the line stops by itself."
+    ],
+    quest.7C0381096338C657.title: "Order Boards",
+    task.02E2A2E1D9AC2DF0.title: "Place a board and power it",
+    task.04F4192D6ABFC5C0.title: "Invent a NAND: every other gate can be built from it",
+    task.09F791036B447CBD.title: "Run a program on a processor drawn gate by gate",
+    task.0CFC76995A2CC3F5.title: "Have a computer run a program",
+    task.0D4AADC9C52195B8.title: "Make a transistor",
+    task.133DD1399995117A.title: "Wire a logic gate and have it accepted by the test bench",
+    task.1AF2D744C33348A0.title: "Make a 5 V regulator or an operational amplifier",
+    task.28193ACE0B409535.title: "Hear a relay click on one of your boards",
+    task.2A1EBBC27D8857E9.title: "Get a tested and packaged chip",
+    task.2E999BECA475B487.title: "Got it: click here",
+    task.33055020E84EA34C.title: "Wait for the tubes of a board to get hot",
+    task.3544EADBBD5580EB.title: "Have a processor of your own design certified as RV32I",
+    task.392D5CC98427EDA4.title: "Have a computer run a program",
+    task.3AAC78319AAF3B10.title: "Run a program on a processor drawn gate by gate",
+    task.4A0513FAE03A0841.title: "Wire a logic gate and have it accepted by the test bench",
+    task.541D5D954C7B6D00.title: "Got it: click here",
+    task.567BFBE3F7D8D232.title: "Got it: click here",
+    task.57AAB80022D1B89C.title: "Wait for the tubes of a board to get hot",
+    task.5C3DFBBCAF852B8A.title: "Hear a relay click on one of your boards",
+    task.5EBB27FDB532B695.title: "Light a lamp through copper cables",
+    task.621E65B2BE5B1C48.title: "Invent a latch or a flip-flop",
+    task.62552F99C0938571.title: "Got it: click here",
+    task.68C928DC9CF0B5C8.title: "Light a lamp through copper cables",
+    task.6ABD2E0AE956B22E.title: "Invent the three CMOS gates that open the plan of the reference processor",
+    task.703A740BFCF8A6F2.title: "Let it out of a part: it cannot be put back in",
+    task.70ECB4958B1F03B7.title: "Get a tested and packaged chip",
+    task.7438DF27949092FF.title: "Place a board and power it",
+    task.7C6D5A89A7811252.title: "Got it: click here"
+}
