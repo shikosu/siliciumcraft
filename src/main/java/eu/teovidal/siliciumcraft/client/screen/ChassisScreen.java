@@ -17,6 +17,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -36,6 +37,10 @@ public class ChassisScreen extends AbstractContainerScreen<ChassisMenu> {
     private static final int TEXT_Y = 40;
     private static final int MARGIN = 8;
     private static final int LINE_HEIGHT = 10;
+    private static final int SCROLL_BAR_WIDTH = 3;
+
+    /** Première rangée de texte affichée, quand tout ne tient pas. */
+    private int firstRow;
 
     public ChassisScreen(ChassisMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -121,19 +126,45 @@ public class ChassisScreen extends AbstractContainerScreen<ChassisMenu> {
         return Component.translatable(PREFIX + key, arguments);
     }
 
+    /** Une ligne coupée à la largeur de la fenêtre. */
+    private record Row(FormattedCharSequence text, int color) {
+    }
+
+    private List<Row> rows() {
+        return lines().stream().flatMap(line -> font
+                .split(line.text(), imageWidth - 2 * MARGIN - SCROLL_BAR_WIDTH).stream()
+                .map(part -> new Row(part, line.color()))).toList();
+    }
+
+    /** @return le nombre de rangées visibles au-dessus de l'inventaire */
+    private int visibleRows() {
+        return (inventoryLabelY - TEXT_Y) / LINE_HEIGHT;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int hidden = Math.max(0, rows().size() - visibleRows());
+        firstRow = Mth.clamp(firstRow - (int) Math.signum(scrollY), 0, hidden);
+        return hidden > 0 || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
     /** Coordonnées relatives au coin de la fenêtre. */
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
-        int y = TEXT_Y;
-        for (Line line : lines()) {
-            for (FormattedCharSequence part : font.split(line.text(), imageWidth - 2 * MARGIN)) {
-                if (y > inventoryLabelY - LINE_HEIGHT) {
-                    return;
-                }
-                graphics.drawString(font, part, MARGIN, y, line.color(), false);
-                y += LINE_HEIGHT;
-            }
+        List<Row> rows = rows();
+        int visible = visibleRows();
+        firstRow = Mth.clamp(firstRow, 0, Math.max(0, rows.size() - visible)); // la liste a pu raccourcir
+        for (int i = 0; i < Math.min(visible, rows.size()); i++) {
+            Row row = rows.get(firstRow + i);
+            graphics.drawString(font, row.text(), MARGIN, TEXT_Y + i * LINE_HEIGHT, row.color(), false);
+        }
+        if (rows.size() > visible) { // barre : sa taille et sa place disent ce qui est caché
+            int x = imageWidth - MARGIN - SCROLL_BAR_WIDTH + 2;
+            int height = visible * LINE_HEIGHT;
+            int top = TEXT_Y + height * firstRow / rows.size();
+            graphics.fill(x, TEXT_Y, x + SCROLL_BAR_WIDTH, TEXT_Y + height, SLOT_BACKGROUND);
+            graphics.fill(x, top, x + SCROLL_BAR_WIDTH, top + Mth.positiveCeilDiv(height * visible, rows.size()), SHADOW);
         }
     }
 }
