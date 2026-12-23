@@ -35,6 +35,7 @@ import eu.teovidal.siliciumcraft.sim.logic.TimingReport;
 import eu.teovidal.siliciumcraft.sim.logicsheet.ChipLibrary;
 import eu.teovidal.siliciumcraft.sim.logicsheet.CompiledLogic;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicClip;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicEditor;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicElement;
@@ -127,6 +128,9 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                          String refusal) {
     }
 
+    /** Gardé d'un plan à l'autre tant que le jeu tourne. */
+    private static LogicClip clipboard;
+
     private final LogicEditor editor;
     private final List<GateModel> available;
     /** Plans logiques transportés, à importer comme puces. */
@@ -163,6 +167,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private List<String> framedPath;
     private NetMap nets;
     private Map<GridPoint, Integer> ends = Map.of();
+    /** Largeur de chaque équipotentielle, d'après ses broches : connue même si le circuit est faux. */
+    private Map<Integer, Integer> widths = Map.of();
     private CompiledLogic logic;
     private LogicSession session;
     private List<ErcIssue> issues = List.of();
@@ -350,6 +356,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         nets = LogicWiring.netMap(sheet, editor.design());
         lone = LogicWiring.loneLabels(sheet);
         ends = SheetGeometry.branches(pins, sheet.wires());
+        widths = netWidths(sheet, nets);
 
         logic = null;
         session = null;
@@ -404,6 +411,16 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         } catch (CombinationalLoopException looped) {
             loop = true;
         }
+    }
+
+    private Map<Integer, Integer> netWidths(LogicSheet sheet, NetMap map) {
+        Map<Integer, Integer> found = new HashMap<>();
+        for (LogicPart part : sheet.parts()) {
+            for (LogicPin pin : LogicSymbols.pins(part.element(), editor.design())) {
+                map.netAt(part.positionOf(pin)).ifPresent(net -> found.merge(net, pin.width(), Math::max));
+            }
+        }
+        return found;
     }
 
     /** Signale sur sa pièce le premier manque d'un circuit inachevé. */
@@ -656,6 +673,66 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     }
 
     @Override
+    protected boolean supportsGrab() {
+        return !editor.isReadOnly();
+    }
+
+    @Override
+    protected boolean applyMove(int dx, int dy) {
+        if (detached) {
+            return editor.move(dx, dy);
+        }
+        boolean same = editor.dragged(dx, dy).sameConnections();
+        if (!editor.drag(dx, dy)) {
+            return false;
+        }
+        if (!same) {
+            say(Component.translatable("screen.siliciumcraft.logic.reconnected"), WARNING);
+        }
+        return true;
+    }
+
+    /** Ctrl+C, Ctrl+X et Ctrl+V. @return {@code true} si la touche est l'une d'elles */
+    private boolean clipboardKey(char letter) {
+        if (letter != 'c' && letter != 'x' && letter != 'v') {
+            return false;
+        }
+        if (letter == 'v') {
+            if (clipboard != null) {
+                editor.paste(clipboard, pasteTarget(), this::owned).ifPresentOrElse(this::refusedPaste,
+                        () -> {
+                            // Sans passer par setTool, qui viderait la sélection fraîchement collée.
+                            tool = Tool.SELECT;
+                            wireStart = null;
+                        });
+            }
+        } else {
+            editor.copy().ifPresent(clip -> {
+                clipboard = clip;
+                if (letter == 'x' && !editor.delete()) {
+                    refused("limit");
+                } else if (letter == 'c') {
+                    say(Component.translatable("screen.siliciumcraft.logic.copied",
+                            clip.parts().size(), clip.wires().size()), WIRE);
+                }
+            });
+        }
+        refresh();
+        return true;
+    }
+
+    private void refusedPaste(LogicClip.Refusal refusal) {
+        say(Component.translatable(switch (refusal) {
+            case READ_ONLY -> "screen.siliciumcraft.logic.read_only";
+            case RECURSION -> "screen.siliciumcraft.logic.recursion";
+            case CLOCK -> "screen.siliciumcraft.logic.clock_top";
+            case GATE -> "screen.siliciumcraft.logic.paste_gate";
+            case CONFLICT -> "screen.siliciumcraft.logic.paste_conflict";
+            case LIMIT -> "screen.siliciumcraft.editor.limit";
+        }), ERROR);
+    }
+
+    @Override
     protected boolean leaveLevel() {
         return editor.up();
     }
@@ -686,6 +763,11 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             namingChip = false;
             setFocused(null);
             refresh();
+            return true;
+        }
+        if (!(getFocused() instanceof EditBox) && drag == Drag.NONE
+                && (hasControlDown() || (modifiers & GLFW.GLFW_MOD_CONTROL) != 0)
+                && clipboardKey(layoutLetter(keyCode, scanCode))) {
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -1178,12 +1260,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
 
     /** L'état de chaque équipotentielle, écrit au milieu de son plus long fil. */
     private void drawNetLabels(CanvasPainter painter, LogicSheet sheet, NetMap map) {
-        Map<Integer, WireSegment> longest = new HashMap<>();
-        for (int i = 0; i < sheet.wires().size(); i++) {
-            WireSegment wire = sheet.wires().get(i);
-            longest.merge(map.netOfWire(i), wire, (a, b) -> length(a) >= length(b) ? a : b);
-        }
-        longest.forEach((net, wire) -> {
+        longestWires(sheet, map).forEach((net, wire) -> {
             NetState state = state(net);
             if (state.text().isEmpty() || length(wire) * view.step()
                     < (font.width(state.text()) + 6) * textScale()) {
@@ -1192,6 +1269,36 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             badge(painter, state.text(), view.screenX((wire.x1() + wire.x2()) / 2.0),
                     view.screenY((wire.y1() + wire.y2()) / 2.0), state.color());
         });
+    }
+
+    /** Comme dans un vrai schéma : une barre oblique sur le bus, et son nombre de bits. */
+    private void drawBusWidths(CanvasPainter painter, LogicSheet sheet, NetMap map, Map<Integer, Integer> bits) {
+        double step = view.step();
+        if (step < 8) {
+            return;
+        }
+        Map<Integer, WireSegment> longest = longestWires(sheet, map);
+        longest.forEach((net, wire) -> {
+            int width = bits.getOrDefault(net, 1);
+            if (width == 1 || length(wire) < 2) {
+                return;
+            }
+            double x = view.screenX(wire.x1() + (wire.x2() - wire.x1()) * 0.2);
+            double y = view.screenY(wire.y1() + (wire.y2() - wire.y1()) * 0.2);
+            double r = step * 0.35;
+            painter.line(x - r, y + r, x + r, y - r, CanvasPainter.stroke(step), LABEL);
+            boolean flat = wire.y1() == wire.y2();
+            painter.text(Integer.toString(width), x + (flat ? r : r * 2.6), y - (flat ? r * 2 : 0), textScale(),
+                    LABEL);
+        });
+    }
+
+    private static Map<Integer, WireSegment> longestWires(LogicSheet sheet, NetMap map) {
+        Map<Integer, WireSegment> longest = new HashMap<>();
+        for (int i = 0; i < sheet.wires().size(); i++) {
+            longest.merge(map.netOfWire(i), sheet.wires().get(i), (a, b) -> length(a) >= length(b) ? a : b);
+        }
+        return longest;
     }
 
     private static int length(WireSegment wire) {
@@ -1233,7 +1340,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         boolean moving = drag == Drag.MOVE && dragged;
         if (moving) {
             GridPoint delta = moveDelta(mouseX, mouseY);
-            sheet = editor.moved(delta.x(), delta.y());
+            sheet = detached ? editor.moved(delta.x(), delta.y())
+                    : editor.dragged(delta.x(), delta.y()).sheet();
             List<GridPoint> pins = LogicEditor.pinPositions(sheet, design);
             map = LogicWiring.netMap(sheet, design);
             points = SheetGeometry.branches(pins, sheet.wires());
@@ -1254,10 +1362,12 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         Map<GridPoint, Integer> endsDrawn = points;
         OptionalInt lit = hovered;
         boolean live = !moving;
+        Map<Integer, Integer> drawnWidths = moving ? netWidths(drawn, netsDrawn) : widths;
         Set<String> criticalRefs = new HashSet<>();
         Set<Integer> critical = criticalNets(criticalRefs);
         Set<Integer> chosenParts = editor.selectedParts();
-        Set<Integer> chosenWires = editor.selectedWires();
+        // Pendant un déplacement avec les fils, leurs numéros changent : on ne surligne que les pièces.
+        Set<Integer> chosenWires = moving && !detached ? Set.of() : editor.selectedWires();
         painter.draw(() -> {
             drawGrid(painter);
             List<WireSegment> segments = drawn.wires();
@@ -1272,7 +1382,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                 if (chosenWires.contains(i)) {
                     wire(painter, segments.get(i), thick * 5, 0x80FFD54A);
                 }
-                drawWire(painter, segments.get(i), live ? state(net) : new NetState(WIRE, "", 1, false));
+                drawWire(painter, segments.get(i), live && session != null ? state(net)
+                        : new NetState(WIRE, "", drawnWidths.getOrDefault(net, 1), false));
             }
             for (int i = 0; i < drawn.parts().size(); i++) {
                 drawPart(painter, drawn.parts().get(i), chosenParts.contains(i),
@@ -1281,6 +1392,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             endsDrawn.forEach((point, count) -> drawEnd(painter, point, count,
                     live && netsDrawn.netAt(point).isPresent()
                             ? state(netsDrawn.netAt(point).getAsInt()).color() : WIRE));
+            drawBusWidths(painter, drawn, netsDrawn, drawnWidths);
             if (live) {
                 drawNetLabels(painter, drawn, netsDrawn);
                 drawPortValues(painter, drawn);
@@ -1347,6 +1459,20 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         int color = chosen ? SELECTION : unowned || lone.contains(part) ? WARNING
                 : critical ? CRITICAL : SYMBOL;
         painter.strokes(strokes, part.orientation(), x, y, step, CanvasPainter.stroke(step), color);
+        // Les broches de plusieurs bits d'une porte, d'une puce ou d'un éclateur : épaisses comme leur bus.
+        for (LogicPin pin : LogicSymbols.pins(part.element(), design)) {
+            int side = Integer.signum(pin.position().x());
+            boolean bus = part.element() instanceof LogicElement.Splitter
+                    || part.element() instanceof LogicElement.Slicer;
+            if (pin.width() == 1 || side == 0 && !bus) {
+                continue;
+            }
+            GridPoint from = part.positionOf(pin);
+            double dx = part.orientation().applyX(side == 0 ? 1 : -side, 0);
+            double dy = part.orientation().applyY(side == 0 ? 1 : -side, 0);
+            painter.line(view.screenX(from.x()), view.screenY(from.y()), view.screenX(from.x() + dx),
+                    view.screenY(from.y() + dy), CanvasPainter.stroke(step) * 3, color);
+        }
 
         SheetGeometry.Box box = LogicEditor.bounds(part, design);
         if (step >= 8) {

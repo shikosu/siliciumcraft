@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -14,6 +15,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import eu.teovidal.siliciumcraft.sim.logic.GateScale;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.History;
 import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
@@ -121,17 +123,17 @@ public final class LogicEditor implements SheetEditing {
 
     /** @return {@code false} si poser cette puce ici ferait qu'un circuit se contienne lui-même */
     public boolean canPlaceChip(String name) {
-        return path.isEmpty() || !contains(name, path.getLast(), new HashSet<>());
+        return path.isEmpty() || !contains(design(), name, path.getLast(), new HashSet<>());
     }
 
     /** La puce {@code from} est-elle, ou contient-elle, la puce {@code target} ? */
-    private boolean contains(String from, String target, Set<String> seen) {
+    private static boolean contains(LogicDesign design, String from, String target, Set<String> seen) {
         if (from.equals(target)) {
             return true;
         }
-        return seen.add(from) && design().chip(from).stream().flatMap(chip -> chip.parts().stream())
+        return seen.add(from) && design.chip(from).stream().flatMap(chip -> chip.parts().stream())
                 .anyMatch(part -> part.element() instanceof LogicElement.Chip inner
-                        && contains(inner.sheetName(), target, seen));
+                        && contains(design, inner.sheetName(), target, seen));
     }
 
     /** Renomme la feuille éditée ; pour une puce, toutes ses instances suivent. */
@@ -438,6 +440,135 @@ public final class LogicEditor implements SheetEditing {
         }
         selection.set(newParts, newWires);
         return true;
+    }
+
+    // ---- Déplacement avec les fils -------------------------------------------------
+
+    /** @return ce que donnerait le déplacement de la sélection avec les fils qui y tiennent */
+    public WireDrag.Result dragged(int dx, int dy) {
+        return WireDrag.drag(design(), sheet(), selectedParts(), selectedWires(), dx, dy);
+    }
+
+    /**
+     * Déplace la sélection en gardant ses fils attachés.
+     *
+     * @return {@code false} si la feuille est en consultation ou si une limite est dépassée
+     */
+    public boolean drag(int dx, int dy) {
+        Set<Integer> parts = selectedParts();
+        WireDrag.Result result = dragged(dx, dy);
+        if (!commit(withSheet(result.sheet(), design().gateModels()))) {
+            return false;
+        }
+        selection.set(parts, result.selectedWires());
+        return true;
+    }
+
+    // ---- Presse-papiers ------------------------------------------------------------
+
+    /** @return la sélection, ou vide s'il n'y en a pas */
+    public Optional<LogicClip> copy() {
+        if (!hasSelection()) {
+            return Optional.empty();
+        }
+        List<LogicPart> parts = selection.parts().stream().sorted().map(sheet().parts()::get).toList();
+        List<WireSegment> wires = selection.wires().stream().sorted().map(sheet().wires()::get).toList();
+        List<GridPoint> points = new ArrayList<>(parts.stream().map(LogicPart::origin).toList());
+        wires.forEach(wire -> points.add(wire.start()));
+        GridPoint anchor = new GridPoint(points.stream().mapToInt(GridPoint::x).min().orElse(0),
+                points.stream().mapToInt(GridPoint::y).min().orElse(0));
+        return Optional.of(new LogicClip(design(), parts, wires, anchor, this));
+    }
+
+    /**
+     * Colle une copie et la sélectionne. Les sous-circuits et les portes qui manquent au plan y sont
+     * ajoutés. Les repères déjà pris sont renumérotés ; les étiquettes gardent leur nom.
+     *
+     * @param at        où poser le coin haut gauche de la copie
+     * @param permitted les portes que le joueur a le droit d'utiliser
+     * @return vide si la copie est collée
+     */
+    public Optional<LogicClip.Refusal> paste(LogicClip clip, GridPoint at, Predicate<GateModel> permitted) {
+        if (isReadOnly()) {
+            return Optional.of(LogicClip.Refusal.READ_ONLY);
+        }
+        if (!isTop() && clip.parts().stream().anyMatch(part -> part.element() instanceof LogicElement.Clock)) {
+            return Optional.of(LogicClip.Refusal.CLOCK);
+        }
+        // Refus avant de renuméroter : une feuille ne prend pas plus de pièces que sa limite.
+        if (sheet().parts().size() + clip.parts().size() > LogicLimits.MAX_PARTS
+                || sheet().wires().size() + clip.wires().size() > LogicLimits.MAX_WIRES) {
+            return Optional.of(LogicClip.Refusal.LIMIT);
+        }
+        ChipLibrary.Adoption adopted;
+        try {
+            LogicDesign fragment = clip.source().withSheet(new LogicSheet("", clip.parts(), List.of()));
+            adopted = ChipLibrary.adopt(design(), fragment.withGateModels(usedModels(fragment)),
+                    clip.owner() == this);
+        } catch (ErcException impossible) {
+            return Optional.of(LogicClip.Refusal.CONFLICT);
+        }
+        LogicDesign library = adopted.design();
+        Set<String> brought = new HashSet<>();
+        for (LogicPart part : adopted.parts()) {
+            if (part.element() instanceof LogicElement.Chip chip) {
+                if (!path.isEmpty() && contains(library, chip.sheetName(), path.getLast(), new HashSet<>())) {
+                    return Optional.of(LogicClip.Refusal.RECURSION);
+                }
+                brought.add(chip.sheetName());
+            }
+        }
+        Set<UUID> gates = new HashSet<>();
+        Stream.concat(Stream.of(adopted.parts()), brought.stream().flatMap(name -> Stream.concat(Stream.of(name),
+                library.chip(name).map(library::chipsInside).orElse(Set.of()).stream()))
+                .flatMap(name -> library.chip(name).stream()).map(LogicSheet::parts))
+                .flatMap(List::stream).forEach(part -> {
+                    if (part.element() instanceof LogicElement.Gate gate) {
+                        gates.add(gate.modelId());
+                    }
+                });
+        if (!gates.stream().allMatch(id -> library.gateModel(id).map(permitted::test).orElse(false))) {
+            return Optional.of(LogicClip.Refusal.GATE);
+        }
+
+        int dx = at.x() - clip.anchor().x();
+        int dy = at.y() - clip.anchor().y();
+        List<LogicPart> parts = new ArrayList<>(sheet().parts());
+        List<WireSegment> wires = new ArrayList<>(sheet().wires());
+        List<Integer> newParts = new ArrayList<>();
+        List<Integer> newWires = new ArrayList<>();
+        for (LogicPart part : adopted.parts()) {
+            boolean taken = parts.stream().anyMatch(other -> other.ref().equals(part.ref()));
+            newParts.add(parts.size());
+            parts.add(new LogicPart(part.element(), part.x() + dx, part.y() + dy, part.orientation(),
+                    taken ? nextRef(part.element(), parts) : part.ref()));
+        }
+        for (WireSegment wire : clip.wires()) {
+            newWires.add(wires.size());
+            wires.add(wire.translated(dx, dy));
+        }
+        LogicDesign next = library;
+        LogicSheet pasted = sheet().withParts(parts).withWires(wires);
+        next = path.isEmpty() ? next.withSheet(pasted) : next.withChips(next.chips().stream()
+                .map(chip -> chip.name().equals(path.getLast()) ? pasted : chip).toList());
+        if (!commit(next)) {
+            return Optional.of(LogicClip.Refusal.LIMIT);
+        }
+        selection.set(newParts, newWires);
+        return Optional.empty();
+    }
+
+    /** @return les modèles que les pièces à coller et leurs sous-circuits utilisent */
+    private static List<GateModel> usedModels(LogicDesign fragment) {
+        Set<UUID> used = new HashSet<>();
+        Stream.concat(Stream.of(fragment.sheet()), fragment.chipsInside(fragment.sheet()).stream()
+                        .flatMap(name -> fragment.chip(name).stream()))
+                .flatMap(sheet -> sheet.parts().stream()).forEach(part -> {
+                    if (part.element() instanceof LogicElement.Gate gate) {
+                        used.add(gate.modelId());
+                    }
+                });
+        return fragment.gateModels().stream().filter(model -> used.contains(model.id())).toList();
     }
 
     /** Trace un fil en L, puis range les segments alignés. */

@@ -54,6 +54,35 @@ public final class ChipLibrary {
     }
 
     /**
+     * Ajoute à un plan les sous-circuits et les portes dont des pièces venues d'ailleurs ont besoin.
+     *
+     * @param target   plan d'arrivée
+     * @param fragment plan d'origine, dont la feuille principale ne porte que les pièces à coller
+     * @param samePlan vrai si les deux sont le même plan : un sous-circuit du même nom y est repris tel
+     *                 quel
+     * @return le plan complété, et les pièces désignant les noms définitifs ; la feuille de {@code target}
+     *         n'est pas modifiée
+     * @throws ErcException sous-circuit introuvable, porte contradictoire ou récursion
+     */
+    static Adoption adopt(LogicDesign target, LogicDesign fragment, boolean samePlan) {
+        ChipLibrary library = new ChipLibrary(target, fragment, null);
+        if (samePlan) {
+            target.chips().forEach(chip -> library.renamed.put(chip.name(), chip.name()));
+        }
+        List<LogicPart> parts = fragment.sheet().parts().stream().map(part ->
+                part.element() instanceof LogicElement.Chip chip ? new LogicPart(new LogicElement.Chip(
+                        library.resolve(chip.sheetName()), chip.repeat()), part.x(), part.y(), part.orientation(),
+                        part.ref()) : part).toList();
+        Map<String, Integer> heights = new HashMap<>();
+        library.chips.keySet().forEach(chip -> library.height(chip, heights));
+        return new Adoption(new LogicDesign(target.sheet(), List.copyOf(library.chips.values()),
+                mergeModels(target, fragment), library.silicon), parts);
+    }
+
+    record Adoption(LogicDesign design, List<LogicPart> parts) {
+    }
+
+    /**
      * Importe un plan : un sous-circuit en transistors, modifiable.
      *
      * @throws ErcException comme {@link #importSilicon}

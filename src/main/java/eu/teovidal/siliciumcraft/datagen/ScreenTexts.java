@@ -199,6 +199,18 @@ final class ScreenTexts {
             new Text("logic.pin_per_copy",
                     "%s: one per copy",
                     "%s : une par copie"),
+            new Text("logic.copied",
+                    "Copied: %s parts, %s wires",
+                    "Copié : %s pièces, %s fils"),
+            new Text("logic.paste_gate",
+                    "Cannot paste: a gate you have not invented.",
+                    "Collage refusé : une porte que vous n'avez pas inventée."),
+            new Text("logic.paste_conflict",
+                    "Cannot paste: missing chip, or a different gate with the same identity here.",
+                    "Collage refusé : puce introuvable, ou porte différente sous la même identité."),
+            new Text("logic.reconnected",
+                    "Careful: moving changed some connections (Ctrl+Z to undo).",
+                    "Attention : le déplacement a changé des connexions (Ctrl+Z pour annuler)."),
             new Text("logic.gates",
                     "Gates",
                     "Portes"),
@@ -396,8 +408,8 @@ final class ScreenTexts {
             new Text("logic.imported", "Chip %s added", "Puce %s ajoutée"),
             new Text("logic.import_failed", "Cannot import: %s", "Import impossible : %s"),
             new Text("logic.help_text",
-                    "Click: place, select\nDrag: move\nClick pin: wire\nW wire\nL net label\nR rotate · F flip\nDel: delete\nCtrl+D copy\nCtrl+Z / Y: undo\nWheel: zoom\nRight drag: pan\nDouble click:\ntoggle input,\nopen chip\nSpace: run/pause\nN: next edge",
-                    "Clic : poser, choisir\nGlisser : déplacer\nClic broche : fil\nW fil\nL étiquette\nR tourner · F retourner\nSuppr : effacer\nCtrl+D copier\nCtrl+Z / Y : annuler\nMolette : zoom\nClic droit : vue\nDouble clic :\nbasculer une entrée,\nouvrir une puce\nEspace : marche/arrêt\nN : front suivant"));
+                    "Click: place, select\nDrag or G: move\nM: move off wires\nClick pin: wire\nW wire\nL net label\nR rotate · F flip\nDel: delete\nCtrl+D copy\nCtrl+C/X/V\nCtrl+Z / Y: undo\nWheel: zoom\nRight drag: pan\nDouble click:\ntoggle input,\nopen chip\nSpace: run/pause\nN: next edge",
+                    "Clic : poser, choisir\nGlisser ou G : déplacer\nM : sans les fils\nClic broche : fil\nW fil\nL étiquette\nR tourner · F retourner\nSuppr : effacer\nCtrl+D copier\nCtrl+C/X/V\nCtrl+Z / Y : annuler\nMolette : zoom\nClic droit : vue\nDouble clic :\nbasculer une entrée,\nouvrir une puce\nEspace : marche/arrêt\nN : front suivant"));
 
     /** Écran d'une carte posée. */
     static final List<Text> BOARD = List.of(
