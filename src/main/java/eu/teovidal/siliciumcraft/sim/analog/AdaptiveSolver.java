@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.sim.analog;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Solveur transitoire du second ordre, qui choisit lui-même son pas : long quand rien ne bouge, court
@@ -24,6 +25,12 @@ import java.util.List;
  * <p><b>Choix du pas</b> : d·h·|k₂ − k₁| ≈ 0,2·h²·x'' est l'erreur d'une méthode du premier ordre qui
  * ferait le même pas. C'est une estimation pessimiste, puisque le résultat gardé est du second ordre.
  * Trop grande, le pas est refait plus court ; sinon le suivant s'allonge.
+ *
+ * <p><b>Composants évolutifs</b> ({@link EvolvingComponent} : armature d'un relais, filament). Leur
+ * grandeur lente avance avant chaque étape. Un pas ne dépasse jamais le prochain évènement annoncé
+ * ({@link EvolvingComponent#nextEventS}). Un évènement découvert en cours de pas, comme un seuil de
+ * courant franchi, fait refaire le pas plus court ({@link EvolvingComponent#redoS}). Il y a au plus un
+ * changement de contact par relais et par pas.
  */
 public final class AdaptiveSolver {
 
@@ -47,12 +54,20 @@ public final class AdaptiveSolver {
     private static final double MAX_SHRINK = 0.02;
     /** Réduction du pas quand le calcul échoue (sans unité). */
     private static final double FAILURE_SHRINK = 0.02;
+    /** Reprises d'un pas pour le terminer sur un évènement ; ensuite il est accepté tel quel. */
+    private static final int MAX_REDOS = 6;
+    /** Une reprise qui raccourcit le pas de moins que cette fraction (sans unité) ne sert à rien. */
+    private static final double REDO_TOLERANCE_REL = 1.0e-2;
+    /** Plafond de calculs d'un même pas, toutes causes confondues : au-delà, non convergé. */
+    private static final int MAX_TRIALS = 1_000;
 
     private final int nodeCount;
     private final double maxStepS;
     /** Composants dans leur état courant ; la liste est remplacée en bloc à chaque pas. */
     private List<Component> components;
     private List<VoltageSource> sources;
+    /** Positions des composants évolutifs dans {@link #components}. */
+    private int[] evolving;
     private double stepS;
     private double timeS;
     private double lastChange;
@@ -73,12 +88,26 @@ public final class AdaptiveSolver {
         components = newComponents;
         sources = newComponents.stream().filter(VoltageSource.class::isInstance)
                 .map(VoltageSource.class::cast).toList();
+        evolving = IntStream.range(0, newComponents.size())
+                .filter(i -> newComponents.get(i) instanceof EvolvingComponent).toArray();
     }
 
     /** Remplace un composant, par exemple une source dont la tension change. */
     public void replace(int index, Component component) {
         List<Component> changed = new ArrayList<>(components);
         changed.set(index, component);
+        setComponents(changed);
+    }
+
+    /** Change la tension des filaments, en volts (sans effet sur les relais). */
+    public void setHeaterVoltage(double heaterV) {
+        if (evolving.length == 0) {
+            return;
+        }
+        List<Component> changed = new ArrayList<>(components);
+        for (int i : evolving) {
+            changed.set(i, ((EvolvingComponent) changed.get(i)).powered(heaterV));
+        }
         setComponents(changed);
     }
 
@@ -124,8 +153,10 @@ public final class AdaptiveSolver {
      * @throws SingularMatrixException si le circuit n'a pas de solution unique ; état inchangé aussi
      */
     public double step(double limitS, StepResult result) {
-        double trialS = Math.min(Math.min(stepS, maxStepS), limitS);
-        while (true) {
+        double boundS = Math.min(limitS, nextEventS());
+        double trialS = Math.min(Math.min(stepS, maxStepS), boundS);
+        int redos = 0;
+        for (int trial = 0; trial < MAX_TRIALS; trial++) {
             Attempt attempt;
             try {
                 attempt = attempt(trialS, result);
@@ -141,18 +172,50 @@ public final class AdaptiveSolver {
                 trialS = Math.max(MIN_STEP_S, trialS * Math.max(MAX_SHRINK, ideal));
                 continue;
             }
+            if (redos < MAX_REDOS && attempt.redoS < trialS * (1.0 - REDO_TOLERANCE_REL)
+                    && trialS > MIN_STEP_S) {
+                trialS = Math.max(MIN_STEP_S, attempt.redoS);
+                redos++;
+                continue;
+            }
 
+            double change = finish(attempt, trialS);
             components = attempt.components;
             timeS += trialS;
-            lastChange = attempt.change;
+            lastChange = change;
             result.middle = attempt.middle;
             result.solution = attempt.end;
             double nextS = trialS * Math.min(MAX_GROWTH, ideal);
-            // Un pas raccourci par limitS ne dit rien contre un pas plus long.
-            boolean cutShort = trialS == limitS && ideal >= 1.0;
+            // Un pas raccourci par limitS ou par un évènement ne dit rien contre un pas plus long.
+            boolean cutShort = (trialS == boundS || redos > 0) && ideal >= 1.0;
             stepS = Math.clamp(cutShort ? Math.max(nextS, stepS) : nextS, MIN_STEP_S, maxStepS);
             return trialS;
         }
+        int culprit = evolving.length == 0 ? 0 : evolving[0];
+        // Filet de sécurité : pas d'écart de Newton à annoncer ici, d'où les NaN.
+        throw new NonConvergenceException(MAX_TRIALS, Double.NaN, Double.NaN, culprit);
+    }
+
+    /** @return le délai avant le prochain évènement annoncé, en secondes */
+    private double nextEventS() {
+        double nextS = Double.POSITIVE_INFINITY;
+        for (int i : evolving) {
+            nextS = Math.min(nextS, ((EvolvingComponent) components.get(i)).nextEventS());
+        }
+        return nextS;
+    }
+
+    /** Termine les composants évolutifs d'un pas accepté. @return la plus grande variation d'un état */
+    private double finish(Attempt attempt, double h) {
+        double change = attempt.change;
+        for (int k = 0; k < evolving.length; k++) {
+            int i = evolving[k];
+            EvolvingComponent start = attempt.starts[k];
+            EvolvingComponent end = ((EvolvingComponent) attempt.components.get(i)).finish(start, h);
+            attempt.components.set(i, end);
+            change = Math.max(change, end.change(start));
+        }
+        return change;
     }
 
     private static boolean isWiringFault(RuntimeException failure) {
@@ -163,11 +226,13 @@ public final class AdaptiveSolver {
     /**
      * Un pas calculé, pas encore accepté.
      *
+     * @param starts composants évolutifs au début du pas, dans l'ordre de {@link #evolving}
      * @param change plus grande variation d'un état, en volts ou en ampères
      * @param error  erreur estimée, en fraction de la tolérance
+     * @param redoS  durée qui terminerait le pas sur le premier évènement, en secondes
      */
-    private record Attempt(List<Component> components, Solution middle, Solution end, double change,
-                           double error) {
+    private record Attempt(List<Component> components, EvolvingComponent[] starts, Solution middle,
+                           Solution end, double change, double error, double redoS) {
     }
 
     private Attempt attempt(double h, StepResult result) {
@@ -175,6 +240,11 @@ public final class AdaptiveSolver {
         double[] firstSlope = new double[components.size()];
 
         List<Component> next = new ArrayList<>(components);
+        EvolvingComponent[] starts = new EvolvingComponent[evolving.length];
+        for (int k = 0; k < evolving.length; k++) {
+            starts[k] = ((EvolvingComponent) next.get(evolving[k])).begin();
+            next.set(evolving[k], starts[k].drift(stageS));
+        }
         Solution middle = solve(next, stageS, h, timeS + stageS, result);
         for (int i = 0; i < next.size(); i++) {
             if (next.get(i) instanceof ReactiveComponent start) {
@@ -183,6 +253,9 @@ public final class AdaptiveSolver {
             }
         }
 
+        for (int i : evolving) {
+            next.set(i, ((EvolvingComponent) next.get(i)).drift(h - stageS));
+        }
         Solution end = solve(next, stageS, h, timeS + h, result);
         double change = 0.0;
         double error = 0.0;
@@ -197,7 +270,11 @@ public final class AdaptiveSolver {
                         / tolerance(after, before));
             }
         }
-        return new Attempt(next, middle, end, change, error);
+        double redoS = h;
+        for (int k = 0; k < evolving.length; k++) {
+            redoS = Math.min(redoS, ((EvolvingComponent) next.get(evolving[k])).redoS(starts[k], h));
+        }
+        return new Attempt(next, starts, middle, end, change, error, redoS);
     }
 
     /**

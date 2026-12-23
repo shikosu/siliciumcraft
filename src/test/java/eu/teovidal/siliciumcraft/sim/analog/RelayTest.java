@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Relais immobile : bobine, contacts et état sauvegardé. */
+/** Valeurs, contacts et état sauvegardé d'un relais ; son mouvement est dans {@link RelayDynamicsTest}. */
 class RelayTest {
 
     private static Relay idle(double coilV) {
@@ -26,8 +26,8 @@ class RelayTest {
     }
 
     @Test
-    @DisplayName("Bobine : montée du courant de constante de temps L/(r ∥ Rp), 0,15 W établis ; NC fermé")
-    void coilAndContacts() {
+    @DisplayName("TransientSolver refuse un relais")
+    void refusedByTheFixedStepSolver() {
         Circuit circuit = new Circuit();
         Node coil = circuit.addNode();
         Node common = circuit.addNode();
@@ -38,26 +38,7 @@ class RelayTest {
         circuit.add(new VoltageSource(common, Node.GROUND, 5.0));
         circuit.add(new Resistor(nc, Node.GROUND, 1.0e3));
         circuit.add(new Resistor(no, Node.GROUND, 1.0e3));
-        Relay start = (Relay) circuit.components().get(1);
-        double tauS = start.coilH() * (start.coilOhm() + start.lossOhm()) / (start.coilOhm() * start.lossOhm());
-        TransientSolver solver = new TransientSolver(circuit, tauS / 2_000);
-        Solution solution = null;
-        for (int step = 0; step < 2_000; step++) {
-            solution = solver.step();
-        }
-        double finalA = 12.0 / start.coilOhm();
-        Relay after = (Relay) solver.components().get(1);
-        assertEquals(finalA * (1.0 - Math.exp(-1.0)), after.state(), finalA * 1.0e-3);
-        assertEquals(5.0, solution.voltage(nc), 1.0e-2);
-        assertEquals(0.0, solution.voltage(no), 1.0e-2);
-
-        for (int step = 0; step < 20_000; step++) {
-            solution = solver.step();
-        }
-        Stress stress = solver.components().get(1).stress(solution);
-        assertEquals(0.15, stress.powerW(), 1.0e-3);
-        assertEquals(5.0e-3, stress.currentA(), 1.0e-5);
-        assertEquals(12.0, stress.voltageV(), 1.0e-9);
+        assertThrows(IllegalArgumentException.class, () -> new TransientSolver(circuit, 1.0e-5));
     }
 
     @Test

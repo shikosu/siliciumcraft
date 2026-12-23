@@ -9,14 +9,18 @@ import java.util.List;
  * {@link AdaptiveSolver}.
  *
  * <p>Comme les autres composants, il reste immuable : chaque méthode renvoie un nouveau record. Pour
- * un pas de durée h, avec d la part de la première étape, l'ordre prévu est :
+ * un pas de durée h, avec d la part de la première étape, {@link AdaptiveSolver} appelle :
  *
  * <pre>
- *   begin() → drift(d·h) → étape 1 → drift(h − d·h) → étape 2 → advance(…) → finish(début, h)
+ *   nextEventS()                       h ne dépasse pas ce délai
+ *   début = begin()
+ *   début.drift(d·h) → étape 1 → drift(h − d·h) → étape 2 → advance(…) → fin
+ *   fin.redoS(début, h)                plus court que h : le pas est refait avec cette durée
+ *   fin.finish(début, h) → change(début)        une fois le pas accepté
  * </pre>
  *
- * <p><b>État actuel :</b> {@link AdaptiveSolver} n'appelle pas encore ces méthodes, et les trois
- * composants ne bougent pas : ils gardent l'état donné à la construction.
+ * Un pas peut donc être calculé plusieurs fois à partir du même début. {@link #drift} agit avant
+ * chaque étape : une grandeur continue, comme la température, ne fait ainsi aucun saut après le pas.
  */
 public sealed interface EvolvingComponent extends Component permits Relay, Triode, VacuumDiode {
 
@@ -30,6 +34,8 @@ public sealed interface EvolvingComponent extends Component permits Relay, Triod
     double nextEventS();
 
     /**
+     * Appelée sur le composant à la fin du pas calculé, avant {@link #finish}.
+     *
      * @param start le composant au début du pas
      * @param stepS durée du pas, en secondes
      * @return la durée avec laquelle refaire le pas, ou {@code stepS} s'il n'y a rien à refaire
