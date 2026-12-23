@@ -223,6 +223,29 @@ class AnalogBoardTest {
     }
 
     @Test
+    @DisplayName("Carte trop lente : une résistance en surcharge grille quand même en 3 s")
+    void slowBoardStillHeats() {
+        List<Part> parts = new ArrayList<>(astable(1.0e-9).parts()); // période : 68 µs
+        parts.add(part("supply", "VCC", 40, 10));
+        parts.add(part("resistor", "R9", 42, 10, Map.of("ohms", 10.0)));
+        parts.add(part("ground", "GND", 44, 10));
+        BoardDesign.Analog design = board(design(parts, astable(1.0e-9).wires().toArray(WireSegment[]::new)));
+        long[] nowNs = {0};
+        CompiledAnalogBoard compiled = CompiledAnalogBoard.compile(design.design());
+        AnalogBoard board = new AnalogBoard(compiled.circuit(), compiled.ports(), design.pinout(),
+                () -> nowNs[0] += 100_000); // un pas « dure » 100 µs : 50 pas par tick, environ 10 µs simulées
+        board.setVcc(5.0);
+        int ticks = 0;
+        for (List<Part> burnt = List.of(); burnt.isEmpty() && ticks < 200; ticks++) {
+            assertTrue(board.tick(5_000).late());
+            burnt = board.takeBurnt();
+            assertTrue(burnt.stream().allMatch(part -> part.ref().equals("R9")), burnt.toString());
+        }
+        // 2,5 W pour 1/4 W : t = τ·ln(10 / (10 − 2)) avec τ = 14 s, plus les deux premières fenêtres de mesure.
+        assertEquals(3.12, ticks * Board.TICK_S, 0.5);
+    }
+
+    @Test
     @DisplayName("Entrée de bus : 0, 1, indéterminé (VCC/2) et débranchée")
     void readsABus() {
         BoardDesign.Analog design = board(design(lowPass(1.0e3, 1.0e-7)));

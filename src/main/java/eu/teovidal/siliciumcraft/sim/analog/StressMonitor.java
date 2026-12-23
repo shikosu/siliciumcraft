@@ -17,7 +17,8 @@ import java.util.OptionalInt;
  *
  * <p>Chaque fenêtre dure autant que toutes les précédentes réunies. Un signal lent, dont la période
  * dépasse la première fenêtre, finit donc toujours par tenir plusieurs fois dans les suivantes, et
- * la moyenne tend vers la bonne valeur.
+ * la moyenne tend vers la bonne valeur. Une durée maximale évite, sur un circuit qui tourne depuis
+ * longtemps, de mettre autant de temps à remarquer une nouvelle surcharge.
  */
 public final class StressMonitor {
 
@@ -36,6 +37,7 @@ public final class StressMonitor {
     private double windowS;
     private double windowLengthS;
     private double totalS;
+    private final double maxWindowS;
 
     private int destroyed = -1;
 
@@ -44,7 +46,17 @@ public final class StressMonitor {
      * @param firstWindowS durée de la première fenêtre de mesure, en secondes
      */
     public StressMonitor(List<Ratings> ratings, double firstWindowS) {
+        this(ratings, firstWindowS, Double.POSITIVE_INFINITY);
+    }
+
+    /**
+     * @param ratings      limites des composants, dans l'ordre du circuit
+     * @param firstWindowS durée de la première fenêtre de mesure, en secondes
+     * @param maxWindowS   durée maximale d'une fenêtre, en secondes
+     */
+    public StressMonitor(List<Ratings> ratings, double firstWindowS, double maxWindowS) {
         this.windowLengthS = firstWindowS;
+        this.maxWindowS = maxWindowS;
         this.ratings = new ArrayList<>(ratings);
         int count = ratings.size();
         this.heat = new double[count];
@@ -93,7 +105,7 @@ public final class StressMonitor {
             windowSum[i] = 0.0;
         }
         windowS = 0.0;
-        windowLengthS = totalS;
+        windowLengthS = Math.min(totalS, maxWindowS);
     }
 
     /** Prolonge la charge persistante pendant une durée qui n'a pas été simulée, en secondes. */

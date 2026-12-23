@@ -64,6 +64,12 @@ public final class AnalogBoard implements Board {
     /** Après 1 s sans pouvoir calculer un seul pas, la carte est déclarée en panne. */
     private static final int MAX_STUCK_TICKS = 20;
 
+    /**
+     * Première fenêtre de mesure de la charge persistante, en secondes : ce qu'une carte très lente simule
+     * en un tick. Elle ne sert qu'aux cartes qui n'arrivent pas à suivre.
+     */
+    private static final double HEAT_WINDOW_S = 1.0e-5;
+
     /** Tension d'un condensateur à partir de laquelle une carte reprise est considérée chargée, en volts. */
     private static final double CHARGED_V = 1.0;
 
@@ -163,7 +169,7 @@ public final class AnalogBoard implements Board {
         this.circuit = circuit;
         this.nanoClock = nanoClock;
         this.solver = new AdaptiveSolver(circuit.circuit().nodeCount(), components, TICK_S);
-        this.stress = new StressMonitor(circuit.ratings(), TICK_S);
+        this.stress = new StressMonitor(circuit.ratings(), HEAT_WINDOW_S, TICK_S);
         for (BoardPort port : ports) {
             PinSlot slot = pinout.slots().get(port.name());
             if (port.input()) {
@@ -338,6 +344,13 @@ public final class AnalogBoard implements Board {
             accumulate(result.middle(), stepS * AdaptiveSolver.StepResult.MIDDLE_WEIGHT);
             accumulate(result.solution(), stepS * AdaptiveSolver.StepResult.END_WEIGHT);
             listen();
+            if (removeBurnt()) {
+                largestChange = Double.POSITIVE_INFINITY;
+            }
+        }
+        if (late) {
+            // La simulation est au ralenti, pas la chaleur : la charge qui persiste agit tout le tick.
+            stress.hold(wantedS - doneS);
             if (removeBurnt()) {
                 largestChange = Double.POSITIVE_INFINITY;
             }
