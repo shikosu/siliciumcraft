@@ -59,7 +59,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             Slot slot = menu.slots.get(i);
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
-            int border = i == menu.kind().outputSlot() && i < machineSlots ? OUTPUT_BORDER : SHADOW;
+            int border = i >= menu.kind().outputSlot() && i < machineSlots ? OUTPUT_BORDER : SHADOW;
             graphics.fill(x - 1, y - 1, x + 17, y + 17, border);
             graphics.fill(x, y, x + 17, y + 17, LIGHT);
             graphics.fill(x, y, x + 16, y + 16, SLOT_BACKGROUND);

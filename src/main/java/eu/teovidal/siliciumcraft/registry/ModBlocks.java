@@ -75,11 +75,21 @@ public final class ModBlocks {
             BLOCKS.registerBlock("pcb", PcbBlock::new, BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GREEN).strength(0.3F).sound(SoundType.METAL).noOcclusion());
 
-    // Chaîne PCB : quatre blocs d'une même classe.
-    public static final DeferredBlock<MachineBlock> LAMINATING_PRESS = pcbMachine(MachineKind.LAMINATING_PRESS);
-    public static final DeferredBlock<MachineBlock> ETCHING_STATION = pcbMachine(MachineKind.ETCHING_STATION);
-    public static final DeferredBlock<MachineBlock> CNC_DRILL = pcbMachine(MachineKind.CNC_DRILL);
-    public static final DeferredBlock<MachineBlock> SOLDERING_STATION = pcbMachine(MachineKind.SOLDERING_STATION);
+    // Machines de fabrication : des blocs d'une même classe.
+    public static final DeferredBlock<MachineBlock> LAMINATING_PRESS = fabricationMachine(MachineKind.LAMINATING_PRESS);
+    public static final DeferredBlock<MachineBlock> ETCHING_STATION = fabricationMachine(MachineKind.ETCHING_STATION);
+    public static final DeferredBlock<MachineBlock> CNC_DRILL = fabricationMachine(MachineKind.CNC_DRILL);
+    public static final DeferredBlock<MachineBlock> SOLDERING_STATION = fabricationMachine(MachineKind.SOLDERING_STATION);
+
+    public static final DeferredBlock<MachineBlock> DIFFUSION_FURNACE = fabricationMachine(MachineKind.DIFFUSION_FURNACE);
+    public static final DeferredBlock<MachineBlock> ARC_FURNACE = fabricationMachine(MachineKind.ARC_FURNACE);
+    public static final DeferredBlock<MachineBlock> CRYSTAL_PULLER = fabricationMachine(MachineKind.CRYSTAL_PULLER);
+    public static final DeferredBlock<MachineBlock> WAFER_SAW = fabricationMachine(MachineKind.WAFER_SAW);
+    public static final DeferredBlock<MachineBlock> CONTACT_ALIGNER = fabricationMachine(MachineKind.CONTACT_ALIGNER);
+    public static final DeferredBlock<MachineBlock> WAFER_STEPPER = fabricationMachine(MachineKind.WAFER_STEPPER);
+    public static final DeferredBlock<MachineBlock> EXCIMER_SCANNER = fabricationMachine(MachineKind.EXCIMER_SCANNER);
+    public static final DeferredBlock<MachineBlock> PROCESS_STATION = fabricationMachine(MachineKind.PROCESS_STATION);
+    public static final DeferredBlock<MachineBlock> CHIP_TESTER = fabricationMachine(MachineKind.CHIP_TESTER);
 
     // Câbles de signaux : 1, 8, 16 ou 32 conducteurs.
     public static final DeferredBlock<BusCableBlock> SIGNAL_CABLE = busCable("signal_cable", 1);
@@ -97,7 +107,7 @@ public final class ModBlocks {
                         .sound(SoundType.WOOL).forceSolidOn().noOcclusion());
     }
 
-    private static DeferredBlock<MachineBlock> pcbMachine(MachineKind kind) {
+    private static DeferredBlock<MachineBlock> fabricationMachine(MachineKind kind) {
         return BLOCKS.registerBlock(kind.getSerializedName(), properties -> new MachineBlock(kind, properties),
                 machine());
     }
@@ -107,6 +117,12 @@ public final class ModBlocks {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.METAL).strength(3.0F, 6.0F).sound(SoundType.METAL)
                 .requiresCorrectToolForDrops().noOcclusion();
+    }
+
+    /** @return les machines de fabrication */
+    public static MachineBlock[] fabricationMachines() {
+        return BLOCKS.getEntries().stream().map(DeferredHolder::get).filter(MachineBlock.class::isInstance)
+                .toArray(MachineBlock[]::new);
     }
 
     /** @return tous les blocs du mod (utilisé par la génération de données) */

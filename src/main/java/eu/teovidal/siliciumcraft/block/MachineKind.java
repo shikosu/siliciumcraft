@@ -1,33 +1,67 @@
 package eu.teovidal.siliciumcraft.block;
 
+import java.util.Optional;
+
 import com.mojang.serialization.Codec;
 
+import eu.teovidal.siliciumcraft.fabrication.BoardProcesses;
+import eu.teovidal.siliciumcraft.fabrication.MachineProcess;
+import eu.teovidal.siliciumcraft.fabrication.SiliconProcesses;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.Tags;
 
 /**
- * Tout ce qui distingue les quatre machines de la chaîne PCB ({@code docs/07-FABRICATION.md}) :
- * emplacements, durée et puissance. Le bloc, la BlockEntity, le menu et l'écran sont communs.
+ * Tout ce qui distingue les machines de fabrication ({@code docs/07-FABRICATION.md}) : emplacements,
+ * durée, puissance et procédé. Le bloc, le menu et l'écran sont communs.
  *
- * <p>Les emplacements sont numérotés dans cet ordre : entrées, composants à souder, sortie.
+ * <p>Les emplacements sont numérotés dans cet ordre : entrées (en haut), matières (la grille du bas),
+ * sorties.
  */
 public enum MachineKind implements StringRepresentable {
 
-    /** Stratifié + lingot de cuivre → plaque cuivrée. */
-    LAMINATING_PRESS("laminating_press", 24.0, 240.0, 200, 2, 0),
-    /** Plaque cuivrée + plan (non consommé) → plaque gravée. */
-    ETCHING_STATION("etching_station", 24.0, 48.0, 400, 2, 0),
-    /** Plaque gravée → plaque percée. */
-    CNC_DRILL("cnc_drill", 24.0, 96.0, 200, 1, 0),
-    /** Plaque percée + plan + composants → carte. Sa durée minimale est de 2 s. */
-    SOLDERING_STATION("soldering_station", 24.0, 48.0, 40, 2, 18);
+    // ---- Chaîne PCB ----
 
-    /** Emplacement de la plaque (ou du stratifié), commun à toutes les machines. */
+    /** Stratifié + lingot de cuivre → plaque cuivrée. */
+    LAMINATING_PRESS("laminating_press", 24.0, 240.0, 200, 2, 0, 1, BoardProcesses::press),
+    /** Plaque cuivrée + plan (non consommé) → plaque gravée. */
+    ETCHING_STATION("etching_station", 24.0, 48.0, 400, 2, 0, 1, BoardProcesses::etch),
+    /** Plaque gravée → plaque percée. */
+    CNC_DRILL("cnc_drill", 24.0, 96.0, 200, 1, 0, 1, BoardProcesses::drill),
+    /** Plaque percée + plan + composants → carte. Sa durée minimale est de 2 s. */
+    SOLDERING_STATION("soldering_station", 24.0, 48.0, 40, 2, 18, 1, null),
+
+    // ---- Semi-conducteurs discrets ----
+
+    /** Trois couches de dopants, du silicium et du fil → transistors et diodes. */
+    DIFFUSION_FURNACE("diffusion_furnace", 24.0, 240.0, 200, 3, 9, 1, SiliconProcesses::diffuse),
+
+    // ---- Chaîne silicium ----
+
+    /** Quartz + charbon → silicium polycristallin. */
+    ARC_FURNACE("arc_furnace", 24.0, 360.0, 600, 2, 0, 1, SiliconProcesses::melt),
+    /** Silicium + dopant P → lingot monocristallin (Czochralski). */
+    CRYSTAL_PULLER("crystal_puller", 48.0, 720.0, 3_600, 2, 0, 1, SiliconProcesses::pull),
+    /** Lingot → wafers polis. */
+    WAFER_SAW("wafer_saw", 24.0, 240.0, 400, 1, 0, 1, SiliconProcesses::saw),
+    /** Lithographie de tier 1 : fait aussi les masques. */
+    CONTACT_ALIGNER("contact_aligner", 24.0, 360.0, 200, 3, 0, 1, SiliconProcesses::expose),
+    /** Lithographie de tier 2. */
+    WAFER_STEPPER("wafer_stepper", 24.0, 360.0, 200, 3, 0, 1, SiliconProcesses::expose),
+    /** Lithographie de tier 3. */
+    EXCIMER_SCANNER("excimer_scanner", 48.0, 720.0, 200, 3, 0, 1, SiliconProcesses::expose),
+    /** Wafer insolé + matière → wafer avec une couche de plus. */
+    PROCESS_STATION("process_station", 24.0, 360.0, 200, 1, 9, 1, SiliconProcesses::process),
+    /** Wafer fini + plan (non consommé) + boîtiers → puces et rebuts. */
+    CHIP_TESTER("chip_tester", 24.0, 96.0, 100, 3, 0, 2, SiliconProcesses::test);
+
+    /** Emplacement de la pièce travaillée (plaque, wafer…), commun à toutes les machines. */
     public static final int BOARD_SLOT = 0;
-    /** Emplacement du lingot (presse) ou du plan (gravure et soudure). */
+    /** Emplacement du lingot (presse) ou du plan. */
     public static final int SECOND_SLOT = 1;
+    public static final int THIRD_SLOT = 2;
 
     public static final Codec<MachineKind> CODEC = StringRepresentable.fromEnum(MachineKind::values);
 
@@ -36,16 +70,21 @@ public enum MachineKind implements StringRepresentable {
     private final double nominalW;
     private final int durationTicks;
     private final int inputSlots;
-    private final int componentSlots;
+    private final int materialSlots;
+    private final int outputSlots;
+    private final MachineProcess process;
 
+    /** @param process {@code null} pour la soudure, qui consomme ses composants un par un */
     MachineKind(String id, double nominalV, double nominalW, int durationTicks, int inputSlots,
-                int componentSlots) {
+                int materialSlots, int outputSlots, MachineProcess process) {
         this.id = id;
         this.nominalV = nominalV;
         this.nominalW = nominalW;
         this.durationTicks = durationTicks;
         this.inputSlots = inputSlots;
-        this.componentSlots = componentSlots;
+        this.materialSlots = materialSlots;
+        this.outputSlots = outputSlots;
+        this.process = process;
     }
 
     @Override
@@ -72,32 +111,52 @@ public enum MachineKind implements StringRepresentable {
         return inputSlots;
     }
 
-    public int componentSlots() {
-        return componentSlots;
+    public int materialSlots() {
+        return materialSlots;
     }
 
+    public int outputSlots() {
+        return outputSlots;
+    }
+
+    /** @return le premier emplacement de sortie ; tous les suivants en sont aussi */
     public int outputSlot() {
-        return inputSlots + componentSlots;
+        return inputSlots + materialSlots;
     }
 
     public int slotCount() {
-        return outputSlot() + 1;
+        return outputSlot() + outputSlots;
     }
 
-    /** @return vrai si l'item peut être déposé dans cet emplacement ; la sortie n'accepte rien */
+    public MachineProcess process() {
+        return process;
+    }
+
+    /** @return la finesse de gravure, pour les machines de lithographie */
+    public Optional<Lithography> tier() {
+        return switch (this) {
+            case CONTACT_ALIGNER -> Optional.of(Lithography.T1);
+            case WAFER_STEPPER -> Optional.of(Lithography.T2);
+            case EXCIMER_SCANNER -> Optional.of(Lithography.T3);
+            default -> Optional.empty();
+        };
+    }
+
+    /** @return vrai si l'item peut être déposé dans cet emplacement ; une sortie n'accepte rien */
     public boolean accepts(int slot, ItemStack stack) {
         if (slot >= outputSlot()) {
             return false;
         }
-        if (slot >= inputSlots) {
-            return ModItems.components().stream().anyMatch(item -> stack.is(item.get()));
-        }
-        boolean board = slot == BOARD_SLOT;
+        boolean first = slot == BOARD_SLOT;
         return switch (this) {
-            case LAMINATING_PRESS -> board ? stack.is(ModItems.LAMINATE.get()) : stack.is(Tags.Items.INGOTS_COPPER);
-            case ETCHING_STATION -> board ? stack.is(ModItems.COPPER_CLAD.get()) : isPlan(stack);
+            case LAMINATING_PRESS -> first ? stack.is(ModItems.LAMINATE.get()) : stack.is(Tags.Items.INGOTS_COPPER);
+            case ETCHING_STATION -> first ? stack.is(ModItems.COPPER_CLAD.get()) : isPlan(stack);
             case CNC_DRILL -> stack.is(ModItems.ETCHED_BOARD.get());
-            case SOLDERING_STATION -> board ? stack.is(ModItems.DRILLED_BOARD.get()) : isPlan(stack);
+            case SOLDERING_STATION -> slot >= inputSlots
+                    ? ModItems.components().stream().anyMatch(item -> stack.is(item.get()))
+                    : first ? stack.is(ModItems.DRILLED_BOARD.get()) : isPlan(stack);
+            case DIFFUSION_FURNACE, ARC_FURNACE, CRYSTAL_PULLER, WAFER_SAW, CONTACT_ALIGNER, WAFER_STEPPER,
+                 EXCIMER_SCANNER, PROCESS_STATION, CHIP_TESTER -> false;
         };
     }
 

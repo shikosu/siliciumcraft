@@ -105,6 +105,40 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SOLDERING_STATION =
             ITEMS.registerSimpleBlockItem(ModBlocks.SOLDERING_STATION);
 
+    // Chaîne du silicium : le wafer, les masques et la puce portent des données.
+    public static final DeferredItem<Item> RAW_SILICON = ITEMS.registerSimpleItem("raw_silicon");
+    public static final DeferredItem<Item> SILICON_INGOT = ITEMS.registerSimpleItem("silicon_ingot");
+    public static final DeferredItem<Item> REFINED_SILICON_INGOT = ITEMS.registerSimpleItem("refined_silicon_ingot");
+    public static final DeferredItem<Item> WAFER = ITEMS.registerSimpleItem("wafer", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> PHOTORESIST = ITEMS.registerSimpleItem("photoresist");
+    public static final DeferredItem<Item> PROCESS_GAS = ITEMS.registerSimpleItem("process_gas");
+    public static final DeferredItem<Item> MASK_BLANK = ITEMS.registerSimpleItem("mask_blank");
+    public static final DeferredItem<Item> MASK_SET = ITEMS.registerSimpleItem("mask_set", new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> DIP_PACKAGE = ITEMS.registerSimpleItem("dip_package");
+    public static final DeferredItem<Item> QFP_PACKAGE = ITEMS.registerSimpleItem("qfp_package");
+    public static final DeferredItem<Item> CHIP = ITEMS.registerSimpleItem("chip");
+    public static final DeferredItem<Item> SILICON_SCRAP = ITEMS.registerSimpleItem("silicon_scrap");
+    public static final DeferredItem<Item> QUARTZ_CRYSTAL = ITEMS.registerSimpleItem("quartz_crystal");
+
+    public static final DeferredItem<BlockItem> DIFFUSION_FURNACE =
+            ITEMS.registerSimpleBlockItem(ModBlocks.DIFFUSION_FURNACE);
+    public static final DeferredItem<BlockItem> ARC_FURNACE =
+            ITEMS.registerSimpleBlockItem(ModBlocks.ARC_FURNACE);
+    public static final DeferredItem<BlockItem> CRYSTAL_PULLER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CRYSTAL_PULLER);
+    public static final DeferredItem<BlockItem> WAFER_SAW =
+            ITEMS.registerSimpleBlockItem(ModBlocks.WAFER_SAW);
+    public static final DeferredItem<BlockItem> CONTACT_ALIGNER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CONTACT_ALIGNER);
+    public static final DeferredItem<BlockItem> WAFER_STEPPER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.WAFER_STEPPER);
+    public static final DeferredItem<BlockItem> EXCIMER_SCANNER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.EXCIMER_SCANNER);
+    public static final DeferredItem<BlockItem> PROCESS_STATION =
+            ITEMS.registerSimpleBlockItem(ModBlocks.PROCESS_STATION);
+    public static final DeferredItem<BlockItem> CHIP_TESTER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CHIP_TESTER);
+
     public static final DeferredItem<BlockItem> SIGNAL_CABLE =
             ITEMS.registerSimpleBlockItem(ModBlocks.SIGNAL_CABLE);
     public static final DeferredItem<BlockItem> BUS_CABLE_8 =

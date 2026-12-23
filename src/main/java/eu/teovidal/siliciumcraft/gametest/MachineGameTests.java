@@ -10,6 +10,7 @@ import java.util.UUID;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.MachineStatus;
+import eu.teovidal.siliciumcraft.block.SolderingStationBlockEntity;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
@@ -71,7 +72,7 @@ public final class MachineGameTests {
     }
 
     /** Pose une source réglée à {@code volts}, un câble et la machine, prise tournée vers le câble. */
-    private static MachineBlockEntity place(GameTestHelper helper, Block block, int volts) {
+    private static <T extends MachineBlockEntity> T place(GameTestHelper helper, Block block, int volts) {
         helper.setBlock(SOURCE, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), Direction.EAST));
         CompoundTag tag = new CompoundTag();
         tag.putInt("setpoint_v", volts);
@@ -159,7 +160,7 @@ public final class MachineGameTests {
     /** Plan modifié entre gravure et soudure : la plaque ne lui correspond plus. */
     @GameTest(template = GridTestKit.EMPTY)
     public static void modifiedPlanIsRefused(GameTestHelper helper) {
-        MachineBlockEntity machine = place(helper, ModBlocks.SOLDERING_STATION.get(), 24);
+        SolderingStationBlockEntity machine = place(helper, ModBlocks.SOLDERING_STATION.get(), 24);
         put(machine, BOARD_SLOT, drilled(plan(10_000)));
         put(machine, SECOND_SLOT, plan(20_000));
         put(machine, 2, ModItems.NMOS.toStack());
@@ -176,7 +177,7 @@ public final class MachineGameTests {
     /** Il attend le composant manquant, puis finit. */
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)
     public static void waitsForMissingComponents(GameTestHelper helper) {
-        MachineBlockEntity machine = place(helper, ModBlocks.SOLDERING_STATION.get(), 24);
+        SolderingStationBlockEntity machine = place(helper, ModBlocks.SOLDERING_STATION.get(), 24);
         ItemStack plan = plan(10_000);
         put(machine, BOARD_SLOT, drilled(plan));
         put(machine, SECOND_SLOT, plan);
@@ -197,7 +198,7 @@ public final class MachineGameTests {
     /** Retirer la plaque rend les composants soudés ; casser la machine ne perd rien. */
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)
     public static void interruptedSolderingLosesNothing(GameTestHelper helper) {
-        MachineBlockEntity machine = place(helper, ModBlocks.SOLDERING_STATION.get(), 24);
+        SolderingStationBlockEntity machine = place(helper, ModBlocks.SOLDERING_STATION.get(), 24);
         ItemStack plan = plan(10_000);
         put(machine, BOARD_SLOT, drilled(plan));
         put(machine, SECOND_SLOT, plan);

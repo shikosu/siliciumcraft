@@ -27,8 +27,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Machine de la chaîne PCB : la prise réseau est à l'arrière, un clic droit ouvre l'écran. Les
- * quatre machines partagent cette classe ; {@link MachineKind} porte leurs différences.
+ * Machine de fabrication : la prise réseau est à l'arrière, un clic droit ouvre l'écran. Toutes les
+ * machines partagent cette classe ; {@link MachineKind} porte leurs différences.
  */
 public class MachineBlock extends GridMachineBlock {
 
@@ -40,7 +40,7 @@ public class MachineBlock extends GridMachineBlock {
     /** Allumée : la machine travaille. */
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
-    /** Socle et coffret de la prise, en pixels, communs aux quatre machines. */
+    /** Socle et coffret de la prise, en pixels, communs à toutes les machines. */
     private static final VoxelShape BASE = Shapes.or(Block.box(0, 0, 1, 16, 6, 16),
             Block.box(3, 6, 13, 13, 14, 16));
 
@@ -65,6 +65,9 @@ public class MachineBlock extends GridMachineBlock {
             case SOLDERING_STATION -> Shapes.or(Block.box(0.5, 6, 1.5, 15.5, 6.5, 12.5),
                     Block.box(9, 6.5, 8, 15, 12.5, 13), Block.box(10, 6.5, 2, 14.5, 9.5, 5),
                     Block.box(1, 6.5, 3, 9, 13, 12));
+            // Volumes provisoires, en attendant les modèles.
+            case DIFFUSION_FURNACE, ARC_FURNACE, CRYSTAL_PULLER, WAFER_SAW, CONTACT_ALIGNER, WAFER_STEPPER,
+                 EXCIMER_SCANNER, PROCESS_STATION, CHIP_TESTER -> Block.box(1, 6, 2, 15, 15, 12);
         };
     }
 
@@ -115,7 +118,7 @@ public class MachineBlock extends GridMachineBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new MachineBlockEntity(pos, state);
+        return MachineBlockEntity.create(pos, state);
     }
 
     @Nullable

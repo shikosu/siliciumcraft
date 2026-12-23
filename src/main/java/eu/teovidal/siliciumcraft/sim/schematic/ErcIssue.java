@@ -51,7 +51,12 @@ public record ErcIssue(Code code, GridPoint at, String detail) {
         /** Porte inventée avant les nomenclatures : on ne sait pas quels composants souder. */
         NO_BOM(Severity.ERROR),
         /** Porte que le joueur n'a ni inventée ni reçue avec ce plan. */
-        GATE_NOT_OWNED(Severity.ERROR);
+        GATE_NOT_OWNED(Severity.ERROR),
+        // ---- Puce de silicium ----
+        /** Porte qui n'est pas faite uniquement de NMOS et de PMOS. */
+        NOT_CMOS(Severity.ERROR),
+        /** Trop de broches, ou puce plus grande que le wafer. */
+        DIE_TOO_LARGE(Severity.ERROR);
 
         private final Severity severity;
 

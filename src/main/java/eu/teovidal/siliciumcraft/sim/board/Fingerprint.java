@@ -7,10 +7,12 @@ import java.io.UncheckedIOException;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.UnaryOperator;
 
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
@@ -44,13 +46,13 @@ public final class Fingerprint {
     public static String of(LogicDesign design, Pinout pinout) {
         return digest(out -> {
             out.writeUTF("logic");
-            writeSheet(out, design.sheet());
+            writeSheet(out, design.sheet(), UnaryOperator.identity());
             Map<String, LogicSheet> chips = new TreeMap<>();
             design.chips().forEach(chip -> chips.put(chip.name(), chip));
             out.writeInt(chips.size());
             for (LogicSheet chip : chips.values()) {
                 out.writeUTF(chip.name()); // une puce est désignée par son nom
-                writeSheet(out, chip);
+                writeSheet(out, chip, UnaryOperator.identity());
             }
             Map<String, GateModel> models = new TreeMap<>();
             design.gateModels().forEach(model -> models.put(model.id().toString(), model));
@@ -60,6 +62,54 @@ public final class Fingerprint {
             }
             writePinout(out, pinout);
         });
+    }
+
+    /**
+     * Empreinte d'une puce : ce qui est gravé dans le silicium. Le brochage de la carte n'y figure pas, ni
+     * les noms des sous-circuits : importer une puce dans un plan peut les renommer.
+     */
+    public static String silicon(LogicDesign design) {
+        return silicon(design, design.sheet(), new HashMap<>());
+    }
+
+    /** Empreinte de la puce que serait ce sous-circuit, gravé seul. */
+    public static String silicon(LogicDesign design, String chipName) {
+        return silicon(design, design.chip(chipName).orElseThrow(), new HashMap<>());
+    }
+
+    /** @param known empreintes déjà calculées, par nom de sous-circuit ; {@code null} si en cours */
+    private static String silicon(LogicDesign design, LogicSheet sheet, Map<String, String> known) {
+        Map<String, GateModel> models = new TreeMap<>();
+        Map<String, String> inside = new HashMap<>();
+        for (LogicPart part : sheet.parts()) {
+            if (part.element() instanceof LogicElement.Gate gate) {
+                design.gateModel(gate.modelId()).ifPresent(model -> models.put(model.id().toString(), model));
+            } else if (part.element() instanceof LogicElement.Chip chip) {
+                inside.put(chip.sheetName(), siliconOf(design, chip.sheetName(), known));
+            }
+        }
+        return digest(out -> {
+            out.writeUTF("silicon");
+            writeSheet(out, sheet, inside::get);
+            out.writeInt(models.size());
+            for (GateModel model : models.values()) {
+                writeModel(out, model);
+            }
+        });
+    }
+
+    private static String siliconOf(LogicDesign design, String name, Map<String, String> known) {
+        if (known.containsKey(name)) {
+            if (known.get(name) == null) {
+                throw new IllegalArgumentException("Sous-circuit qui se contient lui-même : " + name);
+            }
+            return known.get(name);
+        }
+        known.put(name, null);
+        String fingerprint = silicon(design, design.chip(name).orElseThrow(
+                () -> new IllegalArgumentException("Sous-circuit absent : " + name)), known);
+        known.put(name, fingerprint);
+        return fingerprint;
     }
 
     /** @return l'empreinte, en 64 chiffres hexadécimaux */
@@ -86,7 +136,9 @@ public final class Fingerprint {
         });
     }
 
-    private static void writeSheet(DataOutputStream out, LogicSheet sheet) throws IOException {
+    /** @param chipId ce qui désigne un sous-circuit dans l'empreinte, d'après son nom */
+    private static void writeSheet(DataOutputStream out, LogicSheet sheet, UnaryOperator<String> chipId)
+            throws IOException {
         out.writeInt(sheet.parts().size());
         for (LogicPart part : sheet.parts()) {
             out.writeInt(part.x());
@@ -101,7 +153,7 @@ public final class Fingerprint {
                         out.writeUTF("constant " + constant.width() + " " + constant.value());
                 case LogicElement.Clock clock -> out.writeUTF("clock"); // simple entrée sur la carte
                 case LogicElement.Splitter splitter -> out.writeUTF("splitter " + splitter.width());
-                case LogicElement.Chip chip -> out.writeUTF("chip " + chip.sheetName());
+                case LogicElement.Chip chip -> out.writeUTF("chip " + chipId.apply(chip.sheetName()));
             }
         }
         writeWires(out, sheet.wires());

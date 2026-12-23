@@ -5,6 +5,10 @@ import java.util.function.Supplier;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.design.BoardCodecs;
 import eu.teovidal.siliciumcraft.design.DesignRef;
+import eu.teovidal.siliciumcraft.design.MaskSet;
+import eu.teovidal.siliciumcraft.design.SiliconChip;
+import eu.teovidal.siliciumcraft.design.SiliconCodecs;
+import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.design.LogicCodecs;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.progression.Invention;
@@ -59,6 +63,24 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("design_ref", builder -> builder
                     .persistent(BoardCodecs.DESIGN_REF)
                     .networkSynchronized(BoardCodecs.DESIGN_REF_STREAM));
+
+    /** Dessins et finesse d'un jeu de masques. */
+    public static final Supplier<DataComponentType<MaskSet>> MASKS =
+            COMPONENTS.registerComponentType("masks", builder -> builder
+                    .persistent(SiliconCodecs.MASKS)
+                    .networkSynchronized(SiliconCodecs.MASKS_STREAM));
+
+    /** Avancement d'un wafer. */
+    public static final Supplier<DataComponentType<WaferState>> WAFER =
+            COMPONENTS.registerComponentType("wafer", builder -> builder
+                    .persistent(SiliconCodecs.WAFER)
+                    .networkSynchronized(SiliconCodecs.WAFER_STREAM));
+
+    /** Identité d'une puce ; son circuit est dans {@link #LOGIC}. */
+    public static final Supplier<DataComponentType<SiliconChip>> SILICON_CHIP =
+            COMPONENTS.registerComponentType("silicon_chip", builder -> builder
+                    .persistent(SiliconCodecs.CHIP)
+                    .networkSynchronized(SiliconCodecs.CHIP_STREAM));
 
     private ModDataComponents() {
         // Classe utilitaire : pas d'instance.

@@ -76,6 +76,7 @@ class ModLanguageProvider extends LanguageProvider {
 
         addInventionTexts();
         addFabricationTexts();
+        addSiliconTexts();
         addScreenTexts(ScreenTexts.MACHINE);
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);
@@ -97,6 +98,32 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.PCB.get().getDescriptionId(), "Circuit Board", "Carte électronique");
         text(DesignedPlateItem.DESIGN_KEY, "Design: %s", "Plan : %s");
         text(DesignedPlateItem.UNNAMED_KEY, "unnamed", "sans nom");
+    }
+
+    /** Phase 5 : chaîne du silicium. */
+    private void addSiliconTexts() {
+        text(ModItems.DIFFUSION_FURNACE.get().getDescriptionId(), "Diffusion Furnace", "Four à diffusion");
+        text(ModItems.ARC_FURNACE.get().getDescriptionId(), "Arc Furnace", "Four à arc");
+        text(ModItems.CRYSTAL_PULLER.get().getDescriptionId(), "Crystal Puller", "Tireuse Czochralski");
+        text(ModItems.WAFER_SAW.get().getDescriptionId(), "Wafer Saw", "Scie et polisseuse");
+        text(ModItems.CONTACT_ALIGNER.get().getDescriptionId(), "Contact Aligner", "Aligneur par contact");
+        text(ModItems.WAFER_STEPPER.get().getDescriptionId(), "Wafer Stepper", "Photorépéteur");
+        text(ModItems.EXCIMER_SCANNER.get().getDescriptionId(), "Excimer Scanner", "Scanner à excimère");
+        text(ModItems.PROCESS_STATION.get().getDescriptionId(), "Process Station", "Station de procédé");
+        text(ModItems.CHIP_TESTER.get().getDescriptionId(), "Chip Tester", "Testeur de puces");
+        text(ModItems.RAW_SILICON.get().getDescriptionId(), "Polycrystalline Silicon", "Silicium polycristallin");
+        text(ModItems.SILICON_INGOT.get().getDescriptionId(), "Silicon Ingot", "Lingot de silicium");
+        text(ModItems.REFINED_SILICON_INGOT.get().getDescriptionId(), "Refined Silicon Ingot", "Lingot de silicium raffiné");
+        text(ModItems.WAFER.get().getDescriptionId(), "Wafer", "Wafer");
+        text(ModItems.PHOTORESIST.get().getDescriptionId(), "Photoresist", "Résine photosensible");
+        text(ModItems.PROCESS_GAS.get().getDescriptionId(), "Process Gas", "Gaz de procédé");
+        text(ModItems.MASK_BLANK.get().getDescriptionId(), "Mask Blank", "Masque vierge");
+        text(ModItems.MASK_SET.get().getDescriptionId(), "Mask Set", "Jeu de masques");
+        text(ModItems.DIP_PACKAGE.get().getDescriptionId(), "DIP Package", "Boîtier DIP");
+        text(ModItems.QFP_PACKAGE.get().getDescriptionId(), "QFP Package", "Boîtier QFP");
+        text(ModItems.CHIP.get().getDescriptionId(), "Chip", "Puce");
+        text(ModItems.SILICON_SCRAP.get().getDescriptionId(), "Silicon Scrap", "Rebuts de silicium");
+        text(ModItems.QUARTZ_CRYSTAL.get().getDescriptionId(), "Quartz Oscillator", "Oscillateur à quartz");
     }
 
     private void addScreenTexts(List<ScreenTexts.Text> texts) {
@@ -218,6 +245,10 @@ class ModLanguageProvider extends LanguageProvider {
             case NO_BOM -> text(key, "Old gate: test it again on the bench to list its components",
                     "Porte ancienne : repassez-la au banc pour connaître ses composants");
             case GATE_NOT_OWNED -> text(key, "You have not invented this gate", "Vous n'avez pas inventé cette porte");
+            case NOT_CMOS -> text(key, "Only CMOS gates (NMOS and PMOS, nothing else) fit on silicon",
+                    "Seules les portes CMOS (des NMOS et des PMOS, rien d'autre) se gravent dans le silicium");
+            case DIE_TOO_LARGE -> text(key, "Too many pins, or larger than the wafer",
+                    "Trop de broches, ou plus grande que le wafer");
         }
     }
 

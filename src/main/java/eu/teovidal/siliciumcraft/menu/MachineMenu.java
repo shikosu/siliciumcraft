@@ -20,7 +20,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
 /**
- * Menu commun aux quatre machines.
+ * Menu commun à toutes les machines de fabrication.
  *
  * <p>Notion Minecraft, <b>Menu</b> : l'objet qui relie un écran à un inventaire. Il existe en double,
  * sur le serveur (qui fait autorité) et sur le client (une copie synchronisée) : les emplacements
@@ -41,7 +41,8 @@ public class MachineMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176;
     public static final int TOP_SLOTS_Y = 22;
     public static final int OUTPUT_X = 134;
-    private static final int FIRST_INPUT_X = 26;
+    /** Fin des entrées, alignées à droite contre la barre de progression ; il y a la place pour trois. */
+    private static final int INPUTS_END_X = 62;
     private static final int COMPONENTS_Y = 70;
     private static final int PLAYER_INVENTORY_Y = 80;
     private static final int PLAYER_INVENTORY_Y_WITH_COMPONENTS = 118;
@@ -114,15 +115,15 @@ public class MachineMenu extends AbstractContainerMenu {
     }
 
     private int slotX(int slot) {
-        if (slot == kind.outputSlot()) {
-            return OUTPUT_X;
+        if (slot >= kind.outputSlot()) {
+            return OUTPUT_X + (slot - kind.outputSlot()) * SLOT_SPACING;
         }
-        return slot < kind.inputSlots() ? FIRST_INPUT_X + slot * SLOT_SPACING
+        return slot < kind.inputSlots() ? INPUTS_END_X + (slot - kind.inputSlots()) * SLOT_SPACING
                 : GRID_X + (slot - kind.inputSlots()) % COLUMNS * SLOT_SPACING;
     }
 
     private int slotY(int slot) {
-        return slot < kind.inputSlots() || slot == kind.outputSlot() ? TOP_SLOTS_Y
+        return slot < kind.inputSlots() || slot >= kind.outputSlot() ? TOP_SLOTS_Y
                 : COMPONENTS_Y + (slot - kind.inputSlots()) / COLUMNS * SLOT_SPACING;
     }
 
@@ -131,7 +132,7 @@ public class MachineMenu extends AbstractContainerMenu {
     }
 
     public int playerInventoryY() {
-        return kind.componentSlots() > 0 ? PLAYER_INVENTORY_Y_WITH_COMPONENTS : PLAYER_INVENTORY_Y;
+        return kind.materialSlots() > 0 ? PLAYER_INVENTORY_Y_WITH_COMPONENTS : PLAYER_INVENTORY_Y;
     }
 
     public int height() {
