@@ -18,7 +18,8 @@ public final class LogicLimits {
     /** Coordonnée maximale, en pas de grille, dans les quatre directions. */
     public static final int MAX_COORDINATE = 512;
     public static final int MAX_NAME_LENGTH = 32;
-    public static final int MAX_REF_LENGTH = 8;
+    /** Assez pour « debug_retire », un port imposé aux processeurs. */
+    public static final int MAX_REF_LENGTH = 16;
     /**
      * Broches de tous les éléments, toutes feuilles confondues. Sans ce plafond, une puce à 512
      * ports posée 512 fois sur 65 feuilles épuiserait la mémoire du serveur à la compilation.

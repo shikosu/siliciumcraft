@@ -52,7 +52,7 @@ class LogicEditorTest {
         place(new LogicElement.Clock(500), 0, 8);
         assertEquals(List.of("A", "B", "Y", "Y1", "CLK"), refs());
         assertFalse(editor.setRef(1, "A"));
-        assertFalse(editor.setRef(1, "trop_long_"));
+        assertFalse(editor.setRef(1, "un_nom_trop_long_")); // 17 caractères, 16 au plus
         assertTrue(editor.setRef(1, "DATA"));
         assertEquals("DATA", refs().get(1));
     }

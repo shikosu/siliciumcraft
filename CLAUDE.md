@@ -31,7 +31,7 @@ La conception complète est dans `docs/`. En cas de doute sur un comportement, l
 | Décisions et questions ouvertes | `docs/13-DECISIONS.md` |
 | Glossaire | `docs/GLOSSAIRE.md` |
 
-**Phase actuelle : phase 5** (silicium). Les phases 0 à 4 sont codées ; la partie de démonstration du MVP reste à jouer (voir `docs/12-ROADMAP.md`).
+**Phase actuelle : phase 6** (processeur et châssis). Les phases 0 à 5 sont codées ; la partie de démonstration du MVP reste à jouer (voir `docs/12-ROADMAP.md`).
 
 ## Stack technique
 

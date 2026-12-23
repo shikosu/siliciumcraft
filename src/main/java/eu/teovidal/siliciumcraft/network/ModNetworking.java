@@ -8,7 +8,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetworking {
 
     /** Version du protocole : à changer si le format d'un paquet change. */
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
 
     private ModNetworking() {
         // Classe utilitaire : pas d'instance.

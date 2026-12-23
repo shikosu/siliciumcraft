@@ -84,7 +84,7 @@ Un accès hors des plages mappées déclenche une exception (le CPU s'arrête, e
 Simuler un CPU entier porte par porte est beaucoup trop lent pour tourner en continu dans le monde.
 
 1. Le joueur place son CPU (design logique) sur un **banc de certification**.
-2. Le banc fait tourner la suite **rv32ui** des [riscv-tests officiels](https://github.com/riscv-software-src/riscv-tests) en simulation porte par porte, en **comparant pas à pas** avec l'émulateur de référence : `pc` et registres après chaque instruction.
+2. Le banc fait tourner la suite **rv32ui** des [riscv-tests officiels](https://github.com/riscv-software-src/riscv-tests) en simulation porte par porte, en **comparant pas à pas** avec l'émulateur de référence : registre écrit, valeur et accès mémoire de chaque instruction.
 3. Si tout passe, le CPU est **certifié**. Il tourne alors sur l'émulateur rapide, avec :
    - son propre **f_max** (analyse temporelle, `06-SIMULATION-LOGIQUE.md`) ;
    - son propre **CPI** moyen, mesuré pendant les tests (monocycle : 1 ; multicycle : 3–5 ; pipeline : ~1,2 avec les aléas).
@@ -100,7 +100,11 @@ Pour que le banc puisse le piloter, le design doit exposer :
 | `imem_addr` / `imem_data` | 32 / 32 | Sortie / entrée |
 | `dmem_addr`, `dmem_wdata`, `dmem_we`, `dmem_be` | 32, 32, 1, 4 | Sorties |
 | `dmem_rdata` | 32 | Entrée |
-| `debug_pc`, `debug_retire` | 32, 1 | Sorties (pour la comparaison pas à pas) |
+| `debug_retire` | 1 | Sortie : une instruction se termine pendant ce cycle |
+| `debug_rd`, `debug_data` | 5, 32 | Sorties : registre écrit par cette instruction (0 si aucun) et valeur écrite |
+| `debug_halt` | 1 | Sortie : cette instruction arrête le processeur (ECALL, EBREAK, instruction illégale) |
+
+La mémoire se lit sans horloge et s'écrit au front montant, comme une vraie SRAM asynchrone. Les adresses sont celles du mot : le CPU choisit lui-même l'octet ou le demi-mot.
 
 ## CPU à jeu d'instructions libre (question ouverte)
 
