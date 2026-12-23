@@ -13,12 +13,15 @@ import eu.teovidal.siliciumcraft.sim.industry.ProductionOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -85,6 +88,7 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
     }
 
     private static final Codec<ProductionOrder> ORDER_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            UUIDUtil.CODEC.optionalFieldOf("id", ProductionOrder.NO_ID).forGetter(ProductionOrder::id),
             Codec.INT.fieldOf("requested").forGetter(ProductionOrder::requested),
             Codec.INT.fieldOf("started").forGetter(ProductionOrder::started),
             Codec.INT.fieldOf("finished").forGetter(ProductionOrder::finished),
@@ -181,31 +185,60 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
                 .mapToObj(this::planAt).toList();
     }
 
+    /** @return les plans dont il reste des cartes à lancer, dans l'ordre des commandes */
+    List<Plan> startablePlans() {
+        return IntStream.range(0, PLANS).filter(slot -> orders[slot].mayStart() && planAt(slot) != null)
+                .mapToObj(this::planAt).toList();
+    }
+
+    /** @return le nombre de panneaux qu'il reste à lancer pour ce plan, à tant de cartes par panneau */
+    int panelsToStart(String fingerprint, int boards) {
+        return openSlot(fingerprint).map(slot -> Math.ceilDiv(orders[slot].boardsToStart(), boards)).orElse(0);
+    }
+
     /** @return vrai si une commande au moins est en cours */
     boolean isBusy() {
         return Arrays.stream(orders).anyMatch(ProductionOrder::active);
     }
 
-    /** @return vrai si la commande de ce plan est en cours */
-    boolean wants(String fingerprint) {
-        return slotsOf(fingerprint).anyMatch(slot -> orders[slot].active());
+    /** @return le premier emplacement où il reste des cartes de ce plan à lancer */
+    private Optional<Integer> openSlot(String fingerprint) {
+        return slotsOf(fingerprint).boxed().filter(slot -> orders[slot].mayStart()).findFirst();
     }
 
-    /** @return vrai s'il reste des cartes de ce plan à lancer */
-    boolean mayStart(String fingerprint) {
-        return slotsOf(fingerprint).anyMatch(slot -> orders[slot].mayStart());
+    /** @return la commande où il reste des cartes de ce plan à lancer ; {@code null} s'il n'y en a pas */
+    @Nullable
+    UUID openOrder(String fingerprint) {
+        return openSlot(fingerprint).map(slot -> orders[slot].id()).orElse(null);
     }
 
-    void panelStarted(String fingerprint, int boards) {
-        slotsOf(fingerprint).filter(slot -> orders[slot].mayStart()).findFirst()
-                .ifPresent(slot -> change(slot, order -> order.withStarted(boards)));
+    private Optional<Integer> slotOf(@Nullable UUID order) {
+        return IntStream.range(0, PLANS).boxed()
+                .filter(slot -> order != null && orders[slot].id().equals(order)).findFirst();
     }
 
-    void boardsFinished(String fingerprint, int boards) {
-        // La commande en cours d'abord ; sinon, celle qu'on a arrêtée pendant que ces cartes étaient sur la ligne.
-        slotsOf(fingerprint).boxed().filter(slot -> orders[slot].active()).findFirst()
-                .or(() -> slotsOf(fingerprint).boxed().filter(slot -> orders[slot].onLine() > 0).findFirst())
-                .ifPresent(slot -> change(slot, order -> order.withFinished(boards)));
+    /** @return vrai si cette commande est une des siennes, même arrêtée ou terminée */
+    boolean owns(@Nullable UUID order) {
+        return slotOf(order).isPresent();
+    }
+
+    /** @return vrai si les panneaux de cette commande peuvent avancer */
+    boolean letsThrough(@Nullable UUID order) {
+        return slotOf(order).filter(slot -> orders[slot].letsThrough()).isPresent();
+    }
+
+    /** @param boards nombre de cartes lancées d'un coup */
+    void panelsStarted(UUID order, int boards) {
+        slotOf(order).ifPresent(slot -> change(slot, found -> found.withStarted(boards)));
+    }
+
+    /** Un panneau lancé est redevenu de la matière première. */
+    void panelReturned(@Nullable UUID order, int boards) {
+        slotOf(order).ifPresent(slot -> change(slot, found -> found.withReturned(boards)));
+    }
+
+    void boardsFinished(@Nullable UUID order, int boards) {
+        slotOf(order).ifPresent(slot -> change(slot, found -> found.withFinished(boards)));
     }
 
     // ---- Écran -----------------------------------------------------------------------------------
@@ -214,7 +247,7 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
     public void toggle(int slot) {
         if (planAt(slot) != null) {
             change(slot, order -> order.active() ? order.stop()
-                    : isLineEmpty() ? order.abandon().start() : order.start());
+                    : (isLineEmpty() ? order.abandon() : order).start(UUID.randomUUID()));
         }
     }
 
@@ -333,7 +366,9 @@ public class SupervisionStationBlockEntity extends GridDeviceBlockEntity impleme
         List<ProductionOrder> saved = ORDER_CODEC.listOf().parse(NbtOps.INSTANCE, tag.get(ORDERS_KEY))
                 .result().orElse(List.of());
         for (int slot = 0; slot < PLANS; slot++) {
-            orders[slot] = slot < saved.size() ? saved.get(slot) : ProductionOrder.NONE;
+            ProductionOrder order = slot < saved.size() ? saved.get(slot) : ProductionOrder.NONE;
+            // Commande d'avant les identités : ses panneaux ne se reconnaissent plus, il faut la relancer.
+            orders[slot] = order.id().equals(ProductionOrder.NO_ID) ? order.abandon() : order;
         }
         RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
         machines = MachineLine.CODEC.listOf().parse(ops, tag.get(MACHINES_KEY)).resultOrPartial().orElse(List.of());

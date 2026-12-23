@@ -13,6 +13,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,6 +55,8 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
 
     /** Tolérance d'arrondi sur l'avancement, en ticks. */
     static final double EPSILON_TICKS = 1.0e-6;
+    /** Durée du passage d'un panneau sur lequel la machine n'a rien à faire, en ticks (1 s). */
+    private static final double PASS_TICKS = 20;
     /** Attente entre deux vérifications, sans panneau en cours ou devant une sortie bouchée, en ticks. */
     private static final int IDLE_PERIOD_TICKS = 4;
     /** Part de la durée pendant laquelle le panneau entre, puis celle où il sort (sans unité). */
@@ -123,6 +126,8 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
     /** Crée la BlockEntity d'une machine : appelée par le jeu à la pose et au chargement. */
     public static AssemblyMachineBlockEntity create(BlockPos pos, BlockState state) {
         return switch (((AssemblyMachineBlock) state.getBlock()).kind()) {
+            case ETCHING_LINE -> new EtchingLineBlockEntity(pos, state);
+            case SPINDLE_DRILL -> new SpindleDrillBlockEntity(pos, state);
             case SCREEN_PRINTER -> new ScreenPrinterBlockEntity(pos, state);
             case PICK_AND_PLACE -> new PickAndPlaceBlockEntity(pos, state);
             case REFLOW_OVEN -> new ReflowOvenBlockEntity(pos, state);
@@ -223,12 +228,12 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         return status.shortText();
     }
 
-    /** Un panneau percé qui attend en tête de ligne n'est pas encore lancé. */
+    /** Un panneau en réserve, qu'aucune commande n'a encore pris, ne compte pas. */
     @Override
     public boolean isHoldingWork() {
-        ItemStack waiting = stack(AssemblyKind.PANEL_SLOT);
-        return isBusy() || !waiting.isEmpty() && !isLineStart(waiting)
-                || kind != AssemblyKind.DEPANELER && !stack(kind.outputSlot()).isEmpty();
+        SupervisionStationBlockEntity station = supervisor.get(level);
+        return isBusy() || station != null && (station.owns(order(stack(AssemblyKind.PANEL_SLOT)))
+                || station.owns(order(stack(kind.outputSlot()))));
     }
 
     // ---- Écran -----------------------------------------------------------------------------------
@@ -294,7 +299,7 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             terminalChanged();
         }
         show(AssemblyMachineBlock.LIT, isShining());
-        publish(status == AssemblyStatus.READY, isBusy(), !stack(kind.outputSlot()).isEmpty(), status.isFault());
+        publish(status.isReady(), isBusy(), !stack(kind.outputSlot()).isEmpty(), status.isFault());
         if (status != before || viewChanged || Math.abs(speed - sentSpeed) > SPEED_STEP) {
             sync();
         } else if (isBusy()) {
@@ -343,30 +348,51 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         if (inside.isEmpty()) {
             speed = 0;
             ItemStack next = stack(AssemblyKind.PANEL_SLOT);
+            // Marqué dès maintenant : la place en sortie se juge sur le panneau tel qu'il sortira.
+            next = withOrder(next.copyWithCount(Math.min(next.getCount(), batch(next))));
             AssemblyStatus ready = next.isEmpty() ? AssemblyStatus.IDLE
-                    : !next.has(ModDataComponents.DESIGN_REF) ? AssemblyStatus.BLANK_PANEL : prepare(next);
+                    : !next.has(ModDataComponents.DESIGN_REF) ? AssemblyStatus.BLANK_PANEL
+                    : !passes(next) ? prepare(next)
+                    : fits(kind.outputSlot(), next) ? AssemblyStatus.READY : AssemblyStatus.OUTPUT_FULL;
             boolean ordered = ready == AssemblyStatus.READY && isOrdered(next);
             cycleRequested = false; // un appui sur le bouton ne reste pas en attente
             if (!ordered) {
-                return ready;
+                boolean awaiting = ready == AssemblyStatus.READY && remote && supervisor.get(level) != null;
+                return awaiting ? AssemblyStatus.AWAITING_ORDER : ready;
             }
-            inside = items.extractItem(AssemblyKind.PANEL_SLOT, 1, false);
+            inside = launch(items.extractItem(AssemblyKind.PANEL_SLOT, next.getCount(), false));
             progress = 0;
-            duration = start(inside);
-            SupervisionStationBlockEntity station = supervisor.get(level);
-            if (station != null && isLineStart(inside)) {
-                station.panelStarted(design(inside).fingerprint(), boards(inside));
-            }
+            duration = passes(inside) ? PASS_TICKS : start(inside);
             viewChanged();
         }
-        AssemblyStatus result = process(inside);
+        AssemblyStatus result = passes(inside) ? advance(duration) : process(inside);
         if (progress + EPSILON_TICKS >= duration && result == AssemblyStatus.WORKING) {
-            store(kind.outputSlot(), finish(inside));
+            store(kind.outputSlot(), passes(inside) ? inside : finish(inside));
             inside = ItemStack.EMPTY;
             speed = 0;
             viewChanged();
         }
         return result;
+    }
+
+    /** @return vrai si la machine n'a rien à faire sur ce panneau : il la traverse sans être touché */
+    boolean passes(ItemStack panel) {
+        return false;
+    }
+
+    /** @return le nombre de panneaux identiques travaillés à la fois, au plus */
+    int batchLimit() {
+        return 1;
+    }
+
+    /** Aux ordres d'un poste, pas plus de panneaux que n'en demande la commande. */
+    private int batch(ItemStack panel) {
+        SupervisionStationBlockEntity station = supervisor.get(level);
+        if (batchLimit() == 1 || !remote || isRunning() || station == null || station.owns(order(panel))
+                || design(panel) == null) {
+            return batchLimit();
+        }
+        return Math.clamp(station.panelsToStart(design(panel).fingerprint(), boards(panel)), 1, batchLimit());
     }
 
     /** @return {@link AssemblyStatus#READY} si ce panneau peut être travaillé, ou ce qui manque */
@@ -380,9 +406,19 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
         return advance(duration);
     }
 
+    /** @return part de la puissance nominale reçue au dernier calcul */
+    final double speed() {
+        return speed;
+    }
+
+    /** Mesure la vitesse de la machine. @param working faux si elle est au repos */
+    final void measureSpeed(boolean working) {
+        speed = working ? speedFor(kind.nominalW()) : 0;
+    }
+
     /** Avance jusqu'à cette limite au plus. */
     final AssemblyStatus advance(double limit) {
-        speed = speedFor(kind.nominalW());
+        measureSpeed(true);
         progress = Math.max(progress, Math.min(limit, progress + speed));
         return speed > 0 || !measured ? AssemblyStatus.WORKING : AssemblyStatus.NO_POWER;
     }
@@ -411,26 +447,54 @@ public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEnti
             return cycleRequested;
         }
         SupervisionStationBlockEntity station = supervisor.get(level);
-        return isRunning() || station != null && isAuthorized(station, panel);
+        return isRunning() || station != null && station.letsThrough(order(panel));
+    }
+
+    /** @return la commande qui a compté ce panneau ; {@code null} si aucune */
+    @Nullable
+    static UUID order(ItemStack panel) {
+        return panel.get(ModDataComponents.ORDER);
     }
 
     /**
-     * Un panneau percé est au début de la ligne : devant le sérigraphe, ou devant l'inséreuse pour une carte
-     * sans composant de surface. C'est là que le poste compte les cartes lancées.
+     * La première machine à prendre un panneau le compte dans une commande, et il en garde la marque : la ligne peut
+     * donc commencer n'importe où, au panneau cuivré comme au panneau percé. La marque d'une commande disparue ne
+     * vaut plus rien.
+     *
+     * @return ce panneau, marqué de la commande qui le comptera ; le même s'il n'y a rien à compter
      */
-    private static boolean isLineStart(ItemStack panel) {
-        return panel.is(ModItems.DRILLED_PANEL.get());
+    private ItemStack withOrder(ItemStack panel) {
+        SupervisionStationBlockEntity station = supervisor.get(level);
+        if (station == null || design(panel) == null || station.owns(order(panel))) {
+            return panel;
+        }
+        UUID order = station.openOrder(design(panel).fingerprint());
+        if (order == null) {
+            return panel;
+        }
+        ItemStack marked = panel.copy();
+        marked.set(ModDataComponents.ORDER, order);
+        return marked;
     }
 
-    /** @return vrai si le poste autorise cette machine à travailler ce panneau : il arrête la ligne à sa tête */
-    private static boolean isAuthorized(SupervisionStationBlockEntity station, ItemStack panel) {
-        String fingerprint = design(panel).fingerprint();
-        return isLineStart(panel) ? station.mayStart(fingerprint) : station.wants(fingerprint);
+    /** À appeler quand un panneau entre : le compte dans sa commande. @return ce panneau, marqué */
+    final ItemStack launch(ItemStack panel) {
+        ItemStack marked = withOrder(panel);
+        if (marked != panel) {
+            supervisor.get(level).panelsStarted(order(marked), boards(marked) * marked.getCount());
+        }
+        return marked;
     }
 
     /** @return vrai si {@code RUN} vaut 1 */
     final boolean isRunning() {
         return command(Direction.UP).map(command -> command.run()).orElse(false);
+    }
+
+    /** @return vrai pour un panneau percé dont tous les composants sont traversants : ni pâte, ni placeuse, ni four */
+    static boolean isThroughHoleOnly(ItemStack panel) {
+        return panel.is(ModItems.DRILLED_PANEL.get())
+                && panel.getOrDefault(ModDataComponents.THROUGH_HOLE_ONLY, false);
     }
 
     @Nullable

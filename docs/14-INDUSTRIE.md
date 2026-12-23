@@ -109,9 +109,12 @@ Un **moteur de convoyeur** est à part : sans câble sur son connecteur, il tour
 
 Un **câble réseau** le relie à la face du dessous des machines et des bras. On y commande « N cartes de ce plan » ; les détails sont avec la ligne de montage. Une machine commandée par le poste **et** par `RUN` démarre si l'un des deux le demande.
 
-## Ligne de montage (livraisons 2 et 3)
+## Ligne de montage (livraisons 2 à 4)
 
 ```
+ panneau cuivré ─► [Ligne de gravure] ─► [Perceuse multibroche] ─► panneau percé
+                        plan                 quatre à la fois
+
  panneau percé ─► [Sérigraphe] ─► [Placeuse] ─► [Four à refusion] ─► [Dépaneleuse] ─► cartes
                    pâte, pochoir    bobines        chaud d'abord          1 → N
                                                       │
@@ -127,6 +130,8 @@ La façade regarde le joueur qui pose la machine. Les panneaux la traversent **d
 
 | Machine | Cases | Courant | Durée par panneau | Ère |
 | --- | --- | --- | --- | --- |
+| Ligne de gravure | 3 | 24 V, 360 W | 12 s de traversée, 4 s entre deux panneaux | 4 |
+| Perceuse multibroche | 2 | 24 V, 240 W | 10 s pour une pile de quatre au plus | 3 |
 | Sérigraphe | 1 | 24 V, 96 W | 3 s | 3 |
 | Placeuse | 2 | 24 V, 240 W | 40 composants par seconde, 2 s au moins | 4 |
 | Four à refusion | 3 | 48 V, 600 W pendant la chauffe | 12 s de traversée, 4 s entre deux panneaux | 3 |
@@ -136,6 +141,14 @@ La façade regarde le joueur qui pose la machine. Les panneaux la traversent **d
 | Embobineuse (atelier) | 1 | 24 V, 48 W | 40 composants par seconde | 3 |
 
 La placeuse va quatre fois plus vite que la station de soudure (10 composants par seconde). C'est elle qui fixe le débit, comme sur une vraie ligne.
+
+### Circuits nus : gravure et perçage
+
+- **Ligne de gravure.** Un laser dessine le plan sur le cuivre, sans film ni masque (LDI). Des buses arrosent ensuite le panneau de chlorure de cuivre, puis il est rincé et séché. Rien à changer entre deux plans : ils se suivent dans le tunnel. Le bain se régénère, il n'y a donc aucun produit à remettre. La vitesse du tapis suit la puissance reçue.
+- Aux ordres d'un poste, elle prend le premier plan dont il reste des cartes à lancer. Un plan refusé ne retient pas les autres. En Manuel, ou avec `RUN`, elle suit le plan de son emplacement.
+- **Perceuse multibroche.** Elle perce une pile de quatre panneaux identiques au plus, dans le même temps qu'un seul. Collée derrière la ligne de gravure, elle prend à chaque fois ce qui est arrivé : le débit suit tout seul.
+- Un panneau dont **tout** est traversant (relais, transformateurs, tubes) le garde en mémoire dès la gravure. Le sérigraphe, la placeuse et le four le laissent alors passer sans pâte, sans composant et sans chaleur. Une ligne complète fait donc toutes les cartes.
+- La presse et la station de gravure de l'atelier restent utiles : la première fait les panneaux cuivrés, la seconde les pochoirs.
 
 ### Panneau
 
@@ -196,7 +209,9 @@ Rien ne brûle et rien n'est raté : un four trop froid fait seulement attendre.
 
 Quatre plans, chacun avec sa commande : « N cartes ». Le poste consomme 12 W sous 24 V. Par le **câble réseau**, il trouve les machines (24 au plus, 256 câbles au plus) et leur transmet les plans.
 
-- La machine de tête (le sérigraphe, ou l'inséreuse pour un panneau percé) ne commence un panneau que s'il reste des cartes à lancer ; N est arrondi au panneau supérieur.
+- La **première machine** qui prend un panneau pour une commande le compte et le marque ; elle ne le fait que s'il reste des cartes à lancer. Une ligne peut donc commencer au panneau cuivré comme au panneau percé. N est arrondi au panneau supérieur.
+- Chaque commande lancée a son **identité**, que portent ses panneaux (« Compté dans une commande »). Ils ne s'empilent pas avec les autres. Deux commandes du même plan ne se mélangent donc pas, et un panneau d'une commande disparue est recompté dans la nouvelle.
+- Une machine dont le panneau n'est demandé par aucune commande affiche « Attend une commande ». Au milieu d'une ligne, c'est un panneau de trop : il bloque les suivants, il faut l'ôter.
 - Les autres machines et les bras travaillent, et le four reste chaud, tant que la commande n'est pas finie.
 - Les cartes sont comptées à la sortie de la dépaneleuse.
 - Arrêter puis relancer une commande recommence le compte ; les cartes encore sur la ligne en font partie.
@@ -207,6 +222,9 @@ Les machines du réseau doivent être sur Distance.
 
 ## Sources
 
+- [Laser Direct Imaging (Sierra Circuits)](https://www.protoexpress.com/blog/laser-direct-imaging-sharp-precise-technology/) : le laser dessine le fichier directement sur la résine, sans film.
+- [Cupric Chloride Process (Chemcut)](https://www.ondrovo.com/a/20221020-pcb-etching/Chemcut_Bulletin_8_Cupri_Chloride_Proces.pdf) : gravure au chlorure de cuivre et régénération du bain.
+- [US6857828](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6857828) : les perceuses à plusieurs broches percent des piles de quatre ou cinq panneaux. [US6960050](https://patents.google.com/patent/US6960050) : portique sur une poutre en granit.
 - [SMEMA (Wikipédia)](https://en.wikipedia.org/wiki/SMEMA) et [IPC/SMEMA 9851 (ANSI)](https://webstore.ansi.org/standards/ipc/ipcsmema98512007) : passage d'une carte d'une machine à l'autre.
 - [Modeling an SMT Line to Improve Throughput](https://iconnect007.com/article/110962/modeling-an-smt-line-to-improve-throughput/110965/smt) : la placeuse est d'ordinaire le goulot ; 2 à 6 s pour passer un panneau.
 - [Mixed Technology PCB Assembly (JLCPCB)](https://jlcpcb.com/blog/mixed-technology-pcb-assembly-combining-smt-and-tht) : refusion d'abord, traversants et vague ensuite.

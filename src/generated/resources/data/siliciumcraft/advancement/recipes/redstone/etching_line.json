@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_etching_station": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:etching_station"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siliciumcraft:etching_line"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_etching_station"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siliciumcraft:etching_line"
+    ]
+  }
+}

@@ -31,7 +31,13 @@ public enum AssemblyStatus {
     /** Le panneau attend encore ses composants de surface. */
     SURFACE_PARTS(true),
     /** Plus de soudure dans la machine à vague. */
-    NO_SOLDER(true);
+    NO_SOLDER(true),
+    /** Le plan est en cours de vérification. */
+    CHECKING(false),
+    /** Ligne de gravure sans plan ni poste. */
+    PLAN_NEEDED(true),
+    /** Tout est là, mais aucune commande du poste ne demande ce panneau. */
+    AWAITING_ORDER(false);
 
     private final boolean fault;
 
@@ -42,6 +48,11 @@ public enum AssemblyStatus {
     /** @return vrai si la machine ne repartira pas sans qu'on s'en occupe */
     public boolean isFault() {
         return fault;
+    }
+
+    /** @return vrai s'il ne manque que l'ordre de travailler */
+    public boolean isReady() {
+        return this == READY || this == AWAITING_ORDER;
     }
 
     private String key() {
@@ -56,7 +67,8 @@ public enum AssemblyStatus {
     /** @return un texte court, sans valeurs, pour la liste du poste de supervision */
     public Component shortText() {
         return switch (this) {
-            case NO_POWER, REFUSED, THROUGH_HOLE, SURFACE_PARTS -> Component.translatable(key() + ".short");
+            case NO_POWER, REFUSED, THROUGH_HOLE, SURFACE_PARTS, PLAN_NEEDED, AWAITING_ORDER ->
+                    Component.translatable(key() + ".short");
             default -> text();
         };
     }

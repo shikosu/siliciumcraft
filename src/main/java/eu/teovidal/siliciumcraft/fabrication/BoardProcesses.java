@@ -1,19 +1,17 @@
 package eu.teovidal.siliciumcraft.fabrication;
 
-import static eu.teovidal.siliciumcraft.block.MachineKind.BOARD_SLOT;
-import static eu.teovidal.siliciumcraft.block.MachineKind.SECOND_SLOT;
-
-import java.util.Map;
-import java.util.Optional;
-
 import eu.teovidal.siliciumcraft.block.MachineStatus;
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
 import eu.teovidal.siliciumcraft.design.DesignRef;
+import eu.teovidal.siliciumcraft.item.PanelItem;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
-import eu.teovidal.siliciumcraft.sim.industry.PanelLayout;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.world.item.ItemStack;
+import static eu.teovidal.siliciumcraft.block.MachineKind.BOARD_SLOT;
+import static eu.teovidal.siliciumcraft.block.MachineKind.SECOND_SLOT;
 
 /** Les trois premières machines de la chaîne PCB ; la soudure a sa propre classe. */
 public final class BoardProcesses {
@@ -63,12 +61,12 @@ public final class BoardProcesses {
         ItemStack blank = machine.stack(BOARD_SLOT);
         ItemStack result = (blank.is(ModItems.COPPER_CLAD.get()) ? ModItems.ETCHED_BOARD
                 : blank.is(ModItems.COPPER_CLAD_PANEL.get()) ? ModItems.ETCHED_PANEL : ModItems.STENCIL).toStack();
-        result.set(ModDataComponents.DESIGN_REF, new DesignRef(design.name(), plan.fingerprint()));
-        if (result.is(ModItems.ETCHED_PANEL.get())) {
-            if (plan.parts() == null) {
-                return Attempt.refused(plan.fingerprint(), plan.partsRefusal());
-            }
-            result.set(ModDataComponents.BOARDS, PanelLayout.boards(plan.parts().total()));
+        if (!result.is(ModItems.ETCHED_PANEL.get())) {
+            result.set(ModDataComponents.DESIGN_REF, new DesignRef(design.name(), plan.fingerprint()));
+        } else if (plan.parts() == null) {
+            return Attempt.refused(plan.fingerprint(), plan.partsRefusal());
+        } else {
+            PanelItem.withPlan(result, plan);
         }
         String job = result.is(ModItems.ETCHED_BOARD.get()) ? plan.fingerprint()
                 : plan.fingerprint() + " " + result.getItem();

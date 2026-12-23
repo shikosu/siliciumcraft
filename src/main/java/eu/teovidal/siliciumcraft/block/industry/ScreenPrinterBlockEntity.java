@@ -17,6 +17,11 @@ final class ScreenPrinterBlockEntity extends AssemblyMachineBlockEntity {
     }
 
     @Override
+    boolean passes(ItemStack panel) {
+        return isThroughHoleOnly(panel);
+    }
+
+    @Override
     AssemblyStatus prepare(ItemStack panel) {
         if (!hasStencil(design(panel))) {
             return AssemblyStatus.NO_STENCIL;
@@ -51,7 +56,7 @@ final class ScreenPrinterBlockEntity extends AssemblyMachineBlockEntity {
     /** La pâte est prise au début du cycle : interrompu, il la rend avec le panneau. */
     @Override
     void dropContents() {
-        if (isBusy()) {
+        if (isBusy() && !passes(inside())) {
             drop(ModItems.SOLDER_PASTE.toStack());
         }
         super.dropContents();

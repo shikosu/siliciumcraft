@@ -3,7 +3,6 @@ package eu.teovidal.siliciumcraft.block.industry;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import eu.teovidal.siliciumcraft.sim.industry.Belt;
-import eu.teovidal.siliciumcraft.sim.industry.SolderHeater;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -13,25 +12,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Machine à souder que les panneaux traversent sur un tapis : four à refusion ou machine à vague. Trois panneaux
- * tiennent dans le tunnel. En dessous de la température de fusion, le tapis s'arrête : rien n'est raté, tout attend.
- *
- * <p>Son ordre n'est pas « un cycle » mais « reste allumée » : le bouton de l'écran, {@code RUN} ou le poste.
+ * Machine que les panneaux traversent sans s'arrêter, sur un tapis : ligne de gravure, four, machine à vague. Trois
+ * panneaux tiennent dedans ; il en sort un toutes les 4 s.
  */
 abstract class TunnelMachineBlockEntity extends AssemblyMachineBlockEntity {
 
     /** Durée de la traversée, en ticks (12 s). */
     private static final double CROSSING_TICKS = 240;
     private static final int TUNNEL_PANELS = 3;
-    /** Durée d'un tick, en secondes. */
-    private static final double TICK_S = 0.05;
-    /** À moins d'un degré de l'air ambiant, elle est froide : plus rien à calculer. */
-    private static final double COLD_MARGIN_K = 1.0;
 
     private static final String TUNNEL_KEY = "tunnel";
-    private static final String TEMPERATURE_KEY = "temperature_c";
-    private static final String HEATING_KEY = "heating";
-    private static final String SWITCHED_ON_KEY = "switched_on";
     private static final String MOVING_KEY = "moving";
 
     private static final Codec<List<Belt.Piece<ItemStack>>> TUNNEL_CODEC =
@@ -41,97 +31,48 @@ abstract class TunnelMachineBlockEntity extends AssemblyMachineBlockEntity {
             ).apply(instance, (item, position) -> new Belt.Piece<>(item, Belt.Entry.BACK, position))).listOf();
 
     private final Belt<ItemStack> tunnel = new Belt<>(Belt.END / TUNNEL_PANELS, TUNNEL_PANELS);
-    private final SolderHeater heater;
-    /** En Manuel : allumé par le bouton. */
-    private boolean switchedOn;
     private boolean moving;
-    /** Avance du tapis par tick, en part du tunnel. */
+    /** Avance du tapis par tick à pleine vitesse, en part du tunnel. */
     private double stepPerTick = Belt.END / CROSSING_TICKS;
 
-    TunnelMachineBlockEntity(BlockPos pos, BlockState state, SolderHeater.Profile profile) {
+    TunnelMachineBlockEntity(BlockPos pos, BlockState state) {
         super(pos, state);
-        this.heater = new SolderHeater(profile);
     }
 
-    /** @return vrai si ce panneau a des soudures à faire ici ; sinon il traverse, même à froid */
-    abstract boolean needsHeat(ItemStack panel);
-
-    /** @return vrai si une des commandes du poste a besoin de cette machine chaude */
-    abstract boolean isHeatWanted(SupervisionStationBlockEntity station);
-
-    /** @return {@link AssemblyStatus#READY}, ou la matière qui manque pour ce panneau */
-    abstract AssemblyStatus supply(ItemStack panel);
-
-    /** Prend la matière qu'il faut pour ce panneau, qui entre. */
-    abstract void takeSupply(ItemStack panel);
-
-    @Override
-    public double temperatureC() {
-        return heater.temperatureC();
+    final List<Belt.Piece<ItemStack>> crossing() {
+        return tunnel.pieces();
     }
 
-    @Override
-    public boolean isSwitchedOn() {
-        return switchedOn;
+    /** @return vrai si le tapis avance */
+    final boolean isMoving() {
+        return moving;
     }
 
-    @Override
-    public void requestCycle() {
-        switchedOn = !isRemote() && !switchedOn;
-        contentsChanged();
+    /** @return vitesse du tapis, en part de sa pleine vitesse */
+    double beltSpeed() {
+        return 1;
     }
 
-    @Override
-    public void toggleRemote() {
-        switchedOn = false;
-        super.toggleRemote();
-    }
-
-    @Override
-    AssemblyStatus work() {
-        SupervisionStationBlockEntity station = supervisor().get(level);
-        boolean ordered = isRemote() ? isRunning() : switchedOn;
-        boolean enabled = ordered || isRemote() && station != null && station.isBusy();
-        boolean heated = ordered || enabled && isHeatWanted(station);
-        double powerW = isDrawing() ? voltageV() * currentA() : 0;
-        // Un tick entre l'allumage et la première mesure : on ne crie pas à la panne avant.
-        boolean starved = heater.isHeating() && isMeasured() && !heater.profile().canReachEntry(powerW);
-        heater.step(powerW, TICK_S);
-        heater.control(heated);
-        setProgress();
-
-        boolean nowMoving = !tunnel.isEmpty()
-                && (heater.melts() || tunnel.pieces().stream().noneMatch(piece -> needsHeat(piece.load())));
+    /**
+     * Fait avancer le tapis d'un tick, puis sort le panneau de tête.
+     *
+     * @param runs faux pour laisser le tapis arrêté
+     * @return faux si le panneau de tête attend devant une sortie pleine
+     */
+    final boolean moveBelt(boolean runs) {
+        boolean nowMoving = runs && !tunnel.isEmpty();
         if (nowMoving) {
-            tunnel.advance(stepPerTick);
-        }
-        boolean blocked = tunnel.hasArrived() && !deliver();
-        ItemStack next = stack(AssemblyKind.PANEL_SLOT).copyWithCount(1);
-        AssemblyStatus supply = next.isEmpty() ? AssemblyStatus.READY : supply(next);
-        if (enabled && !next.isEmpty() && supply == AssemblyStatus.READY && (heater.isReady() || !needsHeat(next))
-                && tunnel.add(next, Belt.Entry.BACK, 0)) {
-            takeSupply(next);
-            items().extractItem(AssemblyKind.PANEL_SLOT, 1, false);
-            viewChanged();
+            tunnel.advance(stepPerTick * beltSpeed());
         }
         if (nowMoving != moving) {
             moving = nowMoving;
             viewChanged();
         }
-        if (blocked) {
-            return AssemblyStatus.OUTPUT_FULL;
-        }
-        if (starved) {
-            return AssemblyStatus.NO_POWER;
-        }
-        if (!enabled) {
-            return moving ? AssemblyStatus.WORKING : AssemblyStatus.OFF;
-        }
-        if (supply != AssemblyStatus.READY) {
-            return supply;
-        }
-        return heated && !heater.isReady() && !moving ? AssemblyStatus.HEATING
-                : tunnel.isEmpty() ? AssemblyStatus.READY : AssemblyStatus.WORKING;
+        boolean delivered = !tunnel.hasArrived() || deliver();
+        // La barre de l'écran suit le panneau de tête.
+        duration = Belt.END;
+        progress = tunnel.isEmpty() ? 0 : tunnel.pieces().getFirst().position();
+        return delivered;
     }
 
     /** Sort le panneau de tête. @return faux si la sortie est pleine */
@@ -146,10 +87,16 @@ abstract class TunnelMachineBlockEntity extends AssemblyMachineBlockEntity {
         return true;
     }
 
-    /** La barre de l'écran suit le panneau de tête. */
-    private void setProgress() {
-        duration = Belt.END;
-        progress = tunnel.isEmpty() ? 0 : tunnel.pieces().getFirst().position();
+    /** @return vrai s'il y a la place d'un panneau à l'entrée du tunnel */
+    final boolean hasRoom() {
+        return tunnel.hasRoom(0);
+    }
+
+    /** Fait entrer un panneau de la pile qui attend ; à n'appeler que s'il y a la place. */
+    final void enter(ItemStack panel) {
+        items().extractItem(AssemblyKind.PANEL_SLOT, 1, false);
+        tunnel.add(launch(panel), Belt.Entry.BACK, 0);
+        viewChanged();
     }
 
     @Override
@@ -168,29 +115,15 @@ abstract class TunnelMachineBlockEntity extends AssemblyMachineBlockEntity {
     }
 
     @Override
-    boolean needsTick() {
-        return super.needsTick() || heater.temperatureC() > SolderHeater.AMBIENT_C + COLD_MARGIN_K;
-    }
-
-    @Override
-    boolean isDrawing() {
-        return heater.isHeating();
-    }
-
-    @Override
-    boolean isShining() {
-        return heater.melts();
-    }
-
-    @Override
     void clientTick() {
         if (moving) {
-            tunnel.advance(stepPerTick);
+            tunnel.advance(stepPerTick * beltSpeed());
         }
     }
 
     @Override
     public void demonstrate(ItemStack panel, int ticks) {
+        super.demonstrate(panel, ticks);
         tunnel.clear();
         moving = !panel.isEmpty() && tunnel.add(panel, Belt.Entry.BACK, 0);
         stepPerTick = Belt.END / ticks;
@@ -198,21 +131,27 @@ abstract class TunnelMachineBlockEntity extends AssemblyMachineBlockEntity {
 
     @Override
     public List<PanelView> panels(double partialTick) {
-        double step = moving ? partialTick * stepPerTick : 0;
-        return tunnel.pieces().stream()
-                .map(piece -> new PanelView(piece.load(), Math.min(Belt.END, piece.position() + step))).toList();
+        double step = moving ? partialTick * stepPerTick * beltSpeed() : 0;
+        return tunnel.pieces().stream().map(piece -> {
+            double position = Math.min(Belt.END, piece.position() + step);
+            return new PanelView(look(piece.load(), position), position);
+        }).toList();
     }
 
-    /** @return ce que rend la machine cassée pour ce panneau, qui n'a pas fini de la traverser : sa matière */
-    abstract ItemStack refund(ItemStack panel);
+    /** @return l'aspect d'un panneau à cet endroit du tunnel, de 0 à 1 */
+    ItemStack look(ItemStack panel, double position) {
+        return panel;
+    }
+
+    /** @return ce que rend la machine cassée pour ce panneau, qui n'a pas fini de la traverser */
+    List<ItemStack> refund(ItemStack panel) {
+        return List.of(panel);
+    }
 
     @Override
     void dropContents() {
         super.dropContents();
-        for (Belt.Piece<ItemStack> piece : tunnel.pieces()) {
-            drop(refund(piece.load()));
-            drop(piece.load());
-        }
+        tunnel.pieces().forEach(piece -> refund(piece.load()).forEach(this::drop));
         tunnel.clear();
     }
 
@@ -222,9 +161,6 @@ abstract class TunnelMachineBlockEntity extends AssemblyMachineBlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         saveTunnel(tag, tunnel.pieces(), registries);
-        tag.putDouble(TEMPERATURE_KEY, heater.temperatureC());
-        tag.putBoolean(HEATING_KEY, heater.isHeating());
-        tag.putBoolean(SWITCHED_ON_KEY, switchedOn);
     }
 
     private void saveTunnel(CompoundTag tag, List<Belt.Piece<ItemStack>> pieces, HolderLookup.Provider registries) {
@@ -239,9 +175,6 @@ abstract class TunnelMachineBlockEntity extends AssemblyMachineBlockEntity {
         tunnel.restore(TUNNEL_CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(TUNNEL_KEY))
                 .resultOrPartial().orElse(List.of()));
         moving = tag.getBoolean(MOVING_KEY);
-        heater.restore(tag.contains(TEMPERATURE_KEY) ? tag.getDouble(TEMPERATURE_KEY) : SolderHeater.AMBIENT_C,
-                tag.getBoolean(HEATING_KEY));
-        switchedOn = tag.getBoolean(SWITCHED_ON_KEY);
     }
 
     /** Les panneaux partent sans leur plan, qui peut être gros. */

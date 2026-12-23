@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.datagen;
 
 import eu.teovidal.siliciumcraft.datagen.IndustryTexts.Text;
 import eu.teovidal.siliciumcraft.item.ComponentItem;
+import eu.teovidal.siliciumcraft.item.PanelItem;
 import java.util.List;
 
 /** Textes de la ligne de montage et du poste de supervision. */
@@ -16,6 +17,8 @@ final class AssemblyTexts {
 
     static final List<Text> ALL = List.of(
             new Text(BLOCK + "reel_winder", "Reel Winder", "Embobineuse"),
+            new Text(BLOCK + "etching_line", "Etching Line", "Ligne de gravure"),
+            new Text(BLOCK + "spindle_drill", "Multi-Spindle Drill", "Perceuse multibroche"),
             new Text(BLOCK + "screen_printer", "Solder Paste Printer", "Sérigraphe"),
             new Text(BLOCK + "pick_and_place", "Pick-and-Place Machine", "Placeuse"),
             new Text(BLOCK + "reflow_oven", "Reflow Oven", "Four à refusion"),
@@ -42,6 +45,7 @@ final class AssemblyTexts {
             new Text(ITEM + "component_reel.of", "Reel: %s", "Bobine : %s"),
             new Text("tooltip.siliciumcraft.component_reel.count", "%s of %s parts", "%s composants sur %s"),
             new Text("tooltip.siliciumcraft.panel.boards", "Boards on the panel: %s", "Cartes sur le panneau : %s"),
+            new Text(PanelItem.ORDER_KEY, "Counted in an order", "Compté dans une commande"),
             new Text(ComponentItem.THROUGH_HOLE_KEY, "Through-hole: goes loose into an inserter",
                     "Traversant : en vrac dans une inséreuse"),
             new Text(ComponentItem.SURFACE_KEY, "Surface mount: on a reel, for a pick-and-place machine",
@@ -78,6 +82,13 @@ final class AssemblyTexts {
             new Text(STATUS + "surface_parts", "Surface-mount parts first: paste, placement, oven",
                     "Composants de surface d'abord : pâte, placeuse, four"),
             new Text(STATUS + "no_solder", "No solder bar", "Plus de barre de soudure"),
+            new Text(STATUS + "checking", "Checking the design", "Vérification du plan"),
+            new Text(STATUS + "plan_needed", "Put in a plan, or use a supervision station",
+                    "Posez un plan, ou passez par un poste de supervision"),
+            new Text(STATUS + "plan_needed.short", "No plan", "Pas de plan"),
+            new Text(STATUS + "awaiting_order", "Ready: no order asks for this panel",
+                    "Prête : aucune commande ne demande ce panneau"),
+            new Text(STATUS + "awaiting_order.short", "Waiting for an order", "Attend une commande"),
             new Text(STATUS + "missing_parts", "Parts missing", "Composants manquants"),
             new Text(STATUS + "off", "Turned off", "Éteint"),
             new Text(STATUS + "heating", "Heating up", "En chauffe"),
@@ -98,6 +109,10 @@ final class AssemblyTexts {
                     "Aucune machine au bout du câble réseau."),
             new Text(STATION + "no_power", "No power: needs 24 V, 12 W.", "Pas de courant : il faut 24 V, 12 W."),
 
+            new Text(RECIPE + "etching_line", "The plan is kept. Three panels at a time.",
+                    "Le plan est gardé. Trois panneaux à la fois."),
+            new Text(RECIPE + "spindle_drill", "Up to four identical panels at a time.",
+                    "Jusqu'à quatre panneaux identiques à la fois."),
             new Text(RECIPE + "screen_printer", "One pot per panel. The stencil of the same design is kept.",
                     "Un pot par panneau. Le pochoir du même plan est gardé."),
             new Text(RECIPE + "pick_and_place", "Its surface-mount parts, for each board of the panel.",

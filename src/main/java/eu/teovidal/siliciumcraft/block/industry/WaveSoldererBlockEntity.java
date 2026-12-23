@@ -5,6 +5,7 @@ import eu.teovidal.siliciumcraft.fabrication.Plan;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import eu.teovidal.siliciumcraft.sim.industry.SolderHeater;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
@@ -16,9 +17,9 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  * <p>Un panneau sans composant traversant la traverse sans rien consommer, même à froid.
  */
-final class WaveSoldererBlockEntity extends TunnelMachineBlockEntity {
+final class WaveSoldererBlockEntity extends SolderingTunnelBlockEntity {
 
-    /** Plan du dernier panneau à souder qui s'est présenté : la commande en amènera d'autres. */
+    /** Plan du dernier panneau soudé : la commande en amènera d'autres. */
     @Nullable
     private DesignRef solderedDesign;
 
@@ -37,11 +38,6 @@ final class WaveSoldererBlockEntity extends TunnelMachineBlockEntity {
      */
     @Override
     boolean isHeatWanted(SupervisionStationBlockEntity station) {
-        ItemStack next = stack(AssemblyKind.PANEL_SLOT);
-        if (needsHeat(next)) {
-            solderedDesign = design(next);
-            return true;
-        }
         return station.activePlans().stream().anyMatch(plan -> plan.parts() != null
                 && (!Mounting.throughHole(plan.parts(), false).isEmpty() || isSoldered(plan)));
     }
@@ -59,13 +55,14 @@ final class WaveSoldererBlockEntity extends TunnelMachineBlockEntity {
     @Override
     void takeSupply(ItemStack panel) {
         if (needsHeat(panel)) {
+            solderedDesign = design(panel);
             items().extractItem(AssemblyKind.FIRST_SUPPLY_SLOT, 1, false);
         }
     }
 
     @Override
-    ItemStack refund(ItemStack panel) {
-        return needsHeat(panel) ? ModItems.SOLDER_BAR.toStack() : ItemStack.EMPTY;
+    List<ItemStack> refund(ItemStack panel) {
+        return needsHeat(panel) ? List.of(panel, ModItems.SOLDER_BAR.toStack()) : List.of(panel);
     }
 
     @Override

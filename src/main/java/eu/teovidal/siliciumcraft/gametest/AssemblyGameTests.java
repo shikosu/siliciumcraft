@@ -62,10 +62,10 @@ public final class AssemblyGameTests {
 
     /** Façade au sud : les panneaux vont vers l'est, et la prise de courant est au nord. */
     private static final Direction FRONT = Direction.SOUTH;
-    private static final int Z = 4;
-    private static final BlockPos ENTRY = new BlockPos(5, 2, Z);
+    static final int Z = 4;
+    static final BlockPos ENTRY = new BlockPos(5, 2, Z);
     /** Cartes d'un panneau pour un petit plan. */
-    private static final int BOARDS = 8;
+    static final int BOARDS = 8;
     /** Four prêt à l'emploi : le chauffer prendrait une minute à chaque test. */
     private static final double HOT_C = 245;
 
@@ -75,8 +75,7 @@ public final class AssemblyGameTests {
     // ---- Outils ----------------------------------------------------------------------------------
 
     /** Pose une machine, avec un câble dans sa prise et une source toujours pleine au bout. */
-    private static AssemblyMachineBlockEntity place(GameTestHelper helper, AssemblyKind kind, BlockPos entry,
-                                                    int volts) {
+    static AssemblyMachineBlockEntity place(GameTestHelper helper, AssemblyKind kind, BlockPos entry, int volts) {
         for (int part = 0; part < kind.cells(); part++) {
             helper.setBlock(entry.east(part), GridTestKit.machine(ModBlocks.assemblyOf(kind), FRONT)
                     .setValue(AssemblyMachineBlock.PART, part));
@@ -85,7 +84,7 @@ public final class AssemblyGameTests {
         return helper.getBlockEntity(entry);
     }
 
-    private static AssemblyMachineBlockEntity place(GameTestHelper helper, AssemblyKind kind) {
+    static AssemblyMachineBlockEntity place(GameTestHelper helper, AssemblyKind kind) {
         return place(helper, kind, ENTRY, (int) kind.nominalV());
     }
 
@@ -103,7 +102,7 @@ public final class AssemblyGameTests {
         });
     }
 
-    private static void preheat(GameTestHelper helper, AssemblyMachineBlockEntity oven) {
+    static void preheat(GameTestHelper helper, AssemblyMachineBlockEntity oven) {
         CompoundTag tag = oven.saveCustomOnly(helper.getLevel().registryAccess());
         tag.putDouble("temperature_c", HOT_C);
         GridTestKit.load(helper, oven, tag);
@@ -130,16 +129,15 @@ public final class AssemblyGameTests {
         return ComponentReelItem.of(new ReelContent(item.asItem(), count));
     }
 
-    private static void put(AssemblyMachineBlockEntity machine, int slot, ItemStack stack) {
+    static void put(AssemblyMachineBlockEntity machine, int slot, ItemStack stack) {
         machine.items().setStackInSlot(slot, stack);
     }
 
-    private static ItemStack output(AssemblyMachineBlockEntity machine) {
+    static ItemStack output(AssemblyMachineBlockEntity machine) {
         return machine.items().getStackInSlot(machine.kind().outputSlot());
     }
 
-    private static void assertOutput(GameTestHelper helper, AssemblyMachineBlockEntity machine, ItemLike item,
-                                     int count) {
+    static void assertOutput(GameTestHelper helper, AssemblyMachineBlockEntity machine, ItemLike item, int count) {
         helper.assertTrue(output(machine).is(item.asItem()) && output(machine).getCount() == count,
                 "sortie attendue " + count + " " + item.asItem() + ", trouvé " + output(machine) + ", état "
                         + machine.status());
@@ -149,12 +147,12 @@ public final class AssemblyGameTests {
         return helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(pos), side);
     }
 
-    private static int dropped(GameTestHelper helper, BlockPos around, Item item) {
+    static int dropped(GameTestHelper helper, BlockPos around, Item item) {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(around)).inflate(4))
                 .stream().filter(drop -> drop.getItem().is(item)).mapToInt(drop -> drop.getItem().getCount()).sum();
     }
 
-    private static void discardDrops(GameTestHelper helper, BlockPos around) {
+    static void discardDrops(GameTestHelper helper, BlockPos around) {
         helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(around)).inflate(4))
                 .forEach(ItemEntity::discard);
     }
@@ -386,7 +384,7 @@ public final class AssemblyGameTests {
     }
 
     /** Un relais seul : rien à monter en surface. */
-    private static BoardDesign relayOnly() {
+    static BoardDesign relayOnly() {
         return BoardTestKit.analog(BoardTestKit.schematic("RELAIS", "RELAY", BoardTestKit.wired(new ArrayList<>(),
                 "relay", "K1", Map.of(), "B", "0", "VCC", "B", "-")));
     }
@@ -779,7 +777,7 @@ public final class AssemblyGameTests {
                 .thenIdle(60)
                 .thenExecute(() -> {
                     helper.assertValueEqual(station.machines().size(), 4, "machines trouvées");
-                    helper.assertValueEqual(printer.status(), AssemblyStatus.READY, "pas encore d'ordre");
+                    helper.assertValueEqual(printer.status(), AssemblyStatus.AWAITING_ORDER, "pas encore d'ordre");
                     station.toggle(1);
                 })
                 .thenWaitUntil(() -> helper.assertValueEqual(out.countItem(ModItems.PCB.get()), 16, "cartes, four "
@@ -795,7 +793,7 @@ public final class AssemblyGameTests {
                 .thenSucceed();
     }
 
-    private static SupervisionStationBlockEntity station(GameTestHelper helper, BlockPos pos) {
+    static SupervisionStationBlockEntity station(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, GridTestKit.machine(ModBlocks.SUPERVISION_STATION.get(), FRONT));
         power(helper, pos.north(), 24);
         return helper.getBlockEntity(pos);

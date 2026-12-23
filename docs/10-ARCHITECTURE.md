@@ -58,7 +58,8 @@ eu.teovidal.siliciumcraft
 │   └── SiliconCodecs             MaskSet, WaferState, SiliconChip
 ├── block/                        blocs et BlockEntities (PCB, châssis, machines, câbles)
 │   └── industry/                 convoyeur, moteur, aiguillage, capteur, bras robotisé ; AssemblyMachineBlock
-│                                 (machines de ligne), SupervisionStationBlock, SupervisionNetwork
+│                                 (machines de ligne), TunnelMachineBlockEntity (celles à tapis),
+│                                 SupervisionStationBlock, SupervisionNetwork
 ├── fabrication/                  MachineProcess : ce que fait chaque machine ; MachineRecipes : le
 │                                 catalogue de leurs recettes, calculé en les faisant tourner
 ├── certification/                registre des processeurs certifiés (SavedData), fil de calcul des essais

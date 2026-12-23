@@ -34,6 +34,11 @@ final class PickAndPlaceBlockEntity extends MountingMachineBlockEntity {
     }
 
     @Override
+    boolean passes(ItemStack panel) {
+        return isThroughHoleOnly(panel);
+    }
+
+    @Override
     double partsPerTick() {
         return PARTS_PER_TICK;
     }

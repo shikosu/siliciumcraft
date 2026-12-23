@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import com.mojang.serialization.Codec;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
@@ -22,6 +23,7 @@ import eu.teovidal.siliciumcraft.sim.industry.PanelLayout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -125,6 +127,18 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("boards", builder -> builder
                     .persistent(Codec.intRange(1, PanelLayout.MAX_BOARDS))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** Présent et vrai sur un panneau dont tous les composants sont traversants : il n'a pas besoin de pâte. */
+    public static final Supplier<DataComponentType<Boolean>> THROUGH_HOLE_ONLY =
+            COMPONENTS.registerComponentType("through_hole_only", builder -> builder
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL));
+
+    /** Commande d'un poste de supervision qui a déjà compté ce panneau. */
+    public static final Supplier<DataComponentType<UUID>> ORDER =
+            COMPONENTS.registerComponentType("order", builder -> builder
+                    .persistent(UUIDUtil.CODEC)
+                    .networkSynchronized(UUIDUtil.STREAM_CODEC));
 
     /** Présent et vrai sur un panneau dont les puces de 40 broches au plus, en DIP, attendent l'inséreuse. */
     public static final Supplier<DataComponentType<Boolean>> SMALL_CHIPS_IN_DIP =

@@ -90,6 +90,31 @@ abstract class AssemblyRecipes extends RecipeProvider {
                 .unlockedBy("has_conveyor_motor", has(ModItems.CONVEYOR_MOTOR))
                 .save(output);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.ETCHING_LINE)
+                .pattern("GCG")
+                .pattern("VEV")
+                .pattern("IMI")
+                .define('G', Tags.Items.GLASS_PANES) // hublots
+                .define('C', ModItems.CHIP) // pilote le laser qui dessine le plan
+                .define('V', ModItems.CONVEYOR)
+                .define('E', ModItems.ETCHING_STATION)
+                .define('M', ModItems.CONVEYOR_MOTOR) // pompe des buses
+                .define('I', Tags.Items.INGOTS_IRON)
+                .unlockedBy("has_etching_station", has(ModItems.ETCHING_STATION))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.SPINDLE_DRILL)
+                .pattern("MTM")
+                .pattern("VDV")
+                .pattern("PPP")
+                .define('M', ModItems.CONVEYOR_MOTOR) // portique
+                .define('T', transistor)
+                .define('V', ModItems.CONVEYOR)
+                .define('D', ModItems.CNC_DRILL)
+                .define('P', Items.POLISHED_GRANITE) // socle lourd, qui ne vibre pas
+                .unlockedBy("has_cnc_drill", has(ModItems.CNC_DRILL))
+                .save(output);
+
         ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.SCREEN_PRINTER)
                 .pattern("GMG")
                 .pattern("TVT")

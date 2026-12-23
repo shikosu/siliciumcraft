@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -31,9 +32,10 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
     private static final ModelResourceLocation SQUEEGEE = part("screen_printer_squeegee");
     private static final ModelResourceLocation HEAD = part("pick_and_place_head");
     private static final ModelResourceLocation INSERTER_HEAD = part("inserter_head");
+    private static final ModelResourceLocation GANTRY = part("spindle_drill_gantry");
     private static final ModelResourceLocation SAW = part("depaneler_saw");
     /** Modèles à charger en plus de ceux des blocs. */
-    static final List<ModelResourceLocation> PARTS = List.of(SQUEEGEE, HEAD, INSERTER_HEAD, SAW);
+    static final List<ModelResourceLocation> PARTS = List.of(GANTRY, SQUEEGEE, HEAD, INSERTER_HEAD, SAW);
 
     private static final double PX = 1.0 / 16.0;
     /** Taille d'un panneau : il tient entre les rails, écartés de 10 pixels. */
@@ -52,6 +54,17 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
     /** Durée d'un aller de la tête, en ticks. */
     private static final double HEAD_TICKS = 7;
     private static final double INSERTER_HEAD_TICKS = 12;
+
+    /** Un trou : la moitié du temps pour s'y rendre, l'autre pour descendre et remonter, en ticks. */
+    private static final double HOLE_TICKS = 6;
+    private static final double GANTRY_DIP = 1.0;
+    /** Rangées de trous, d'avant en arrière, et trous par rangée. */
+    private static final int HOLE_ROWS = 3;
+    private static final int HOLES_PER_ROW = 6;
+    private static final double HOLE_STEP_X = 1.5;
+    private static final double HOLE_STEP_Z = 1.5;
+    /** Part du travail pendant laquelle le portique quitte ou regagne sa place de repos. */
+    private static final double GANTRY_EASE = 0.05;
 
     private static final double SAW_Y = 11;
     private static final double SAW_STROKE_X = 5;
@@ -89,6 +102,10 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
         double work = machine.panels(partialTick).isEmpty() ? 0 : machine.work(partialTick);
         double ticks = work * machine.workTicks();
         switch (machine.kind()) {
+            case SPINDLE_DRILL -> {
+                moveGantry(pose, ticks / HOLE_TICKS, Math.min(1, Math.min(work, 1 - work) / GANTRY_EASE));
+                draw(GANTRY, pose, buffers, light, overlay);
+            }
             case SCREEN_PRINTER -> {
                 double sweep = 1 - Math.abs(1 - 2 * work); // un aller, un retour
                 pose.translate(0, SQUEEGEE_Y * PX,
@@ -109,7 +126,7 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
                         (float) (SAW_AXIS_X * PX), (float) (SAW_AXIS_Y * PX), 0);
                 draw(SAW, pose, buffers, light, overlay);
             }
-            case REFLOW_OVEN, WAVE_SOLDERER -> { }
+            case ETCHING_LINE, REFLOW_OVEN, WAVE_SOLDERER -> { }
         }
         pose.popPose();
     }
@@ -119,6 +136,32 @@ final class AssemblyRenderer implements BlockEntityRenderer<AssemblyMachineBlock
         double swing = Math.cos(Math.PI * strokes); // 1 et −1 : au-dessus des chargeurs
         pose.translate((HEAD_MIDDLE_X + swing * HEAD_STROKE_X) * PX,
                 (HEAD_Y - dip * (1 - Math.abs(swing))) * PX, 0);
+    }
+
+    /**
+     * @param holes nombre de trous percés depuis le début
+     * @param reach 0 à la place de repos, 1 au-dessus du trou
+     */
+    private static void moveGantry(PoseStack pose, double holes, double reach) {
+        int hole = (int) holes;
+        double phase = holes - hole;
+        double slide = Math.min(1, 2 * phase);
+        double x = Mth.lerp(slide, holeX(hole - 1), holeX(hole));
+        double z = Mth.lerp(slide, holeZ(hole - 1), holeZ(hole));
+        double dip = phase < 0.5 ? 0 : Math.sin(Math.PI * (2 * phase - 1));
+        pose.translate((HEAD_MIDDLE_X + reach * x) * PX, (HEAD_Y - reach * dip * GANTRY_DIP) * PX, reach * z * PX);
+    }
+
+    /** Il parcourt une rangée dans un sens, la suivante dans l'autre. */
+    private static double holeX(int hole) {
+        int column = Math.floorMod(hole, HOLES_PER_ROW);
+        boolean back = Math.floorMod(Math.floorDiv(hole, HOLES_PER_ROW), 2) == 1;
+        return ((back ? HOLES_PER_ROW - 1 - column : column) - (HOLES_PER_ROW - 1) / 2.0) * HOLE_STEP_X;
+    }
+
+    private static double holeZ(int hole) {
+        int row = Math.floorMod(Math.floorDiv(hole, HOLES_PER_ROW), HOLE_ROWS);
+        return (row - (HOLE_ROWS - 1) / 2.0) * HOLE_STEP_Z;
     }
 
     private void draw(ModelResourceLocation model, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {

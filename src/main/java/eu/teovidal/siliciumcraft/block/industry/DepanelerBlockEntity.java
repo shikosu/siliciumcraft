@@ -56,7 +56,7 @@ final class DepanelerBlockEntity extends AssemblyMachineBlockEntity {
         if (result == AssemblyStatus.WORKING && progress + EPSILON_TICKS >= duration) {
             SupervisionStationBlockEntity station = supervisor().get(level);
             if (station != null) {
-                station.boardsFinished(design(panel).fingerprint(), boards(panel));
+                station.boardsFinished(order(panel), boards(panel));
             }
         }
         return result;

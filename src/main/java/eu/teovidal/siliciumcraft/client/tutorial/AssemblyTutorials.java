@@ -58,6 +58,10 @@ final class AssemblyTutorials {
                         "Putting parts on reels", "Mettre des composants en bobine",
                         Workshop.stage(ModBlocks.REEL_WINDER.get()),
                         List.of(ModBlocks.REEL_WINDER), AssemblyTutorials::reelWinder),
+                machine(AssemblyKind.ETCHING_LINE, "Etching without stopping", "Graver sans s'arrêter",
+                        AssemblyTutorials::etchingLine),
+                machine(AssemblyKind.SPINDLE_DRILL, "Drilling four panels at once", "Percer quatre panneaux d'un coup",
+                        AssemblyTutorials::spindleDrill),
                 machine(AssemblyKind.SCREEN_PRINTER, "Printing solder paste", "Déposer la pâte à braser",
                         AssemblyTutorials::screenPrinter),
                 machine(AssemblyKind.PICK_AND_PLACE, "Placing the parts", "Poser les composants",
@@ -174,8 +178,8 @@ final class AssemblyTutorials {
         BlockPos end = d.at(0, 1, LINE_Z);
         d.reveal(Direction.EAST, start);
         d.say(d.top(start),
-                "A line starts with drilled panels. A panel holds up to 8 identical boards.",
-                "Une ligne part de panneaux percés. Un panneau porte jusqu'à 8 cartes identiques.");
+                "This line starts with drilled panels. A panel holds up to 8 identical boards.",
+                "Cette ligne part de panneaux percés. Un panneau porte jusqu'à 8 cartes identiques.");
         d.reveal(Direction.EAST, printer);
         d.say(d.top(printer),
                 "1. The printer spreads solder paste through a stencil.",
@@ -231,6 +235,46 @@ final class AssemblyTutorials {
                 ReelContent.CAPACITY);
         shop.tip("You can take a half-filled reel out by hand, and put it back later to finish it.",
                 "Une bobine entamée se retire à la main, et se remet plus tard pour la finir.");
+    }
+
+    private static void etchingLine(Director d) {
+        BlockPos entry = open(d, AssemblyKind.ETCHING_LINE,
+                "The etching line turns copper-clad panels into etched ones, one after the other.",
+                "La ligne de gravure transforme les panneaux cuivrés en panneaux gravés, à la suite.");
+        BlockPos bath = entry.west();
+        d.sayDuring(PonderPalette.WHITE, d.top(entry),
+                "A laser draws your plan straight on the copper. Put the plan in, or let a supervision station choose.",
+                "Un laser dessine votre plan sur le cuivre. Posez le plan, ou laissez un poste de supervision choisir.",
+                () -> d.insert(ModItems.SCHEMATIC_PLAN, entry));
+        for (BlockPos cell : cells(d, AssemblyKind.ETCHING_LINE, ENTRY_X, 1, ROW_Z)) {
+            d.light(cell, true);
+        }
+        d.say(d.top(bath),
+                "Nozzles spray copper chloride: it dissolves the bare copper. Then the panel is rinsed and dried.",
+                "Des buses arrosent de chlorure de cuivre : le cuivre à nu se dissout. Puis on rince et on sèche.");
+        pass(d, AssemblyKind.ETCHING_LINE, ModItems.COPPER_CLAD_PANEL.toStack(), ModItems.ETCHED_PANEL.toStack(),
+                OVEN_TICKS);
+        d.say(d.top(bath),
+                "Three panels fit inside: one comes out every 4 s, five times faster than the Etching Station.",
+                "Trois panneaux y tiennent : il en sort un toutes les 4 s, cinq fois plus vite qu'à l'atelier.");
+        d.tip(d.top(entry),
+                "Two different plans can follow each other. Put a Multi-Spindle Drill right after it.",
+                "Deux plans différents peuvent se suivre. Collez une perceuse multibroche juste après.");
+    }
+
+    private static void spindleDrill(Director d) {
+        BlockPos entry = open(d, AssemblyKind.SPINDLE_DRILL,
+                "Its four spindles drill a whole stack of panels at once.",
+                "Ses quatre broches percent d'un coup toute une pile de panneaux.");
+        pass(d, AssemblyKind.SPINDLE_DRILL, ModItems.ETCHED_PANEL.toStack(4), ModItems.DRILLED_PANEL.toStack(4),
+                WORK_TICKS * 2);
+        d.say(d.top(entry),
+                "It takes up to four identical panels at once: 10 s for one panel, and 10 s for four.",
+                "Elle prend jusqu'à quatre panneaux identiques : 10 s pour un seul, et 10 s pour quatre.");
+        d.say(d.top(entry.west()),
+                "The Solder Paste Printer can stand right after it: a whole line, from copper to finished boards.",
+                "Le sérigraphe se colle juste après : une ligne entière, du cuivre à la carte finie.");
+        control(d, entry);
     }
 
     private static void screenPrinter(Director d) {

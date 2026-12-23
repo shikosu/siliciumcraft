@@ -20,6 +20,10 @@ import net.minecraft.world.item.ItemStack;
  */
 public enum AssemblyKind implements StringRepresentable {
 
+    /** Panneau cuivré + plan → panneau gravé. Matière : le plan. */
+    ETCHING_LINE("etching_line", 3, 24.0, 360.0, 1, false),
+    /** Panneaux gravés → panneaux percés. */
+    SPINDLE_DRILL("spindle_drill", 2, 24.0, 240.0, 0, false),
     /** Panneau percé + pâte, à travers un pochoir. Matières : la pâte, puis quatre pochoirs. */
     SCREEN_PRINTER("screen_printer", 1, 24.0, 96.0, 5, false),
     /** Panneau pâté + composants. Matières : le plan, puis dix-huit chargeurs. */
@@ -98,17 +102,22 @@ public enum AssemblyKind implements StringRepresentable {
             return false;
         }
         return switch (this) {
+            case ETCHING_LINE -> slot == PANEL_SLOT ? stack.is(ModItems.COPPER_CLAD_PANEL.get())
+                    : SupervisionStationBlockEntity.isPlan(stack);
+            case SPINDLE_DRILL -> stack.is(ModItems.ETCHED_PANEL.get());
             case SCREEN_PRINTER -> switch (slot) {
                 case PANEL_SLOT -> stack.is(ModItems.DRILLED_PANEL.get());
                 case FIRST_SUPPLY_SLOT -> stack.is(ModItems.SOLDER_PASTE.get());
                 default -> stack.is(ModItems.STENCIL.get());
             };
             case PICK_AND_PLACE -> switch (slot) {
-                case PANEL_SLOT -> stack.is(ModItems.PASTED_PANEL.get());
+                case PANEL_SLOT -> stack.is(ModItems.PASTED_PANEL.get())
+                        || AssemblyMachineBlockEntity.isThroughHoleOnly(stack);
                 case FIRST_SUPPLY_SLOT -> SupervisionStationBlockEntity.isPlan(stack);
                 default -> stack.has(ModDataComponents.REEL) || isChip(stack, chipBox());
             };
-            case REFLOW_OVEN -> stack.is(ModItems.POPULATED_PANEL.get());
+            case REFLOW_OVEN -> stack.is(ModItems.POPULATED_PANEL.get())
+                    || AssemblyMachineBlockEntity.isThroughHoleOnly(stack);
             case INSERTER -> switch (slot) {
                 // Un panneau percé, sans détour par le four, si tout son plan est traversant.
                 case PANEL_SLOT -> stack.is(ModItems.ASSEMBLED_PANEL.get()) || stack.is(ModItems.DRILLED_PANEL.get());
@@ -133,7 +142,8 @@ public enum AssemblyKind implements StringRepresentable {
         return switch (this) {
             case PICK_AND_PLACE -> Mounting.surface(parts, smallChipsInDip);
             case INSERTER -> Mounting.throughHole(parts, smallChipsInDip);
-            case SCREEN_PRINTER, REFLOW_OVEN, WAVE_SOLDERER, DEPANELER -> PartsList.EMPTY;
+            case ETCHING_LINE, SPINDLE_DRILL, SCREEN_PRINTER, REFLOW_OVEN, WAVE_SOLDERER, DEPANELER ->
+                    PartsList.EMPTY;
         };
     }
 

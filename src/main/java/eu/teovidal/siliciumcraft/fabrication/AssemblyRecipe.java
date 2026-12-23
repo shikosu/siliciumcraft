@@ -32,6 +32,11 @@ public record AssemblyRecipe(AssemblyKind kind, List<Input> inputs, List<ItemSta
         List<ItemStack> throughHole = ModItems.components().stream()
                 .filter(item -> Mounting.isThroughHole(item.getId().getPath())).map(DeferredItem::toStack).toList();
         return List.of(
+                recipe(AssemblyKind.ETCHING_LINE,
+                        List.of(used(ModItems.COPPER_CLAD_PANEL.toStack()), new Input(plans, true)),
+                        ModItems.ETCHED_PANEL.toStack()),
+                recipe(AssemblyKind.SPINDLE_DRILL, List.of(used(ModItems.ETCHED_PANEL.toStack())),
+                        ModItems.DRILLED_PANEL.toStack()),
                 recipe(AssemblyKind.SCREEN_PRINTER, List.of(used(ModItems.DRILLED_PANEL.toStack()),
                                 used(ModItems.SOLDER_PASTE.toStack()),
                                 new Input(List.of(ModItems.STENCIL.toStack()), true)),
