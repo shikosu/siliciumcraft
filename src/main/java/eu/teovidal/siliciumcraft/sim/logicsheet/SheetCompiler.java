@@ -154,8 +154,9 @@ public final class SheetCompiler {
             return new CompiledLogic(NetlistCompiler.compile(circuit, library, scale), top.nets,
                     top.wiresOfNets(), top.clocks);
         } catch (InvalidCircuitException invalid) { // récursion, taille…
-            throw new ErcException(new ErcIssue(Code.BAD_CIRCUIT, new GridPoint(0, 0),
-                    invalid.getMessage()));
+            Code code = invalid.fault() == InvalidCircuitException.Fault.SHORT ? Code.SHORTED_PORTS
+                    : Code.BAD_CIRCUIT;
+            throw new ErcException(new ErcIssue(code, new GridPoint(0, 0), invalid.getMessage()));
         }
     }
 
