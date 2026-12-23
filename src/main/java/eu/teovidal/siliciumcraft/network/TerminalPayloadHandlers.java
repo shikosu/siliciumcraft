@@ -40,6 +40,9 @@ public final class TerminalPayloadHandlers {
     /** Assemblages : jusqu'à quelques dizaines de millisecondes, donc hors du fil du serveur. */
     public static final PlayerTaskQueue ASSEMBLY = new PlayerTaskQueue("SiliciumCraft-assembleur", 8);
 
+    /** Tout morceau compte au moins pour 1 Kio : des paquets minuscules ne passent pas en masse. */
+    private static final int MIN_CHUNK_COST = 1024;
+
     private TerminalPayloadHandlers() {
         // Classe utilitaire : pas d'instance.
     }
@@ -175,8 +178,8 @@ public final class TerminalPayloadHandlers {
                                                        BlobStore store) {
         TerminalSession session = session(player);
         long now = now(player);
-        if (payload.data().length > ChunkAssembler.CHUNK_BYTES
-                || !session.uploadBytes.tryTake(now, payload.data().length)) {
+        if (payload.data().length == 0 || payload.data().length > ChunkAssembler.CHUNK_BYTES
+                || !session.uploadBytes.tryTake(now, Math.max(MIN_CHUNK_COST, payload.data().length))) {
             return Optional.empty();
         }
         if (watched(player, payload.pos()).isEmpty()) {
@@ -268,7 +271,7 @@ public final class TerminalPayloadHandlers {
         }
         byte[] image = result.image();
         if (image.length == 0 || image.length > MAX_PROGRAM_BYTES) {
-            return UploadResultPayload.of(pos, UploadResultPayload.Status.INVALID);
+            return UploadResultPayload.of(pos, UploadResultPayload.Status.NO_PROGRAM);
         }
         ItemStack tape = player.getItemInHand(upload.hand());
         if (tape != upload.tape() || !source.equals(tape.get(ModDataComponents.SOURCE))) {

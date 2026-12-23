@@ -193,16 +193,16 @@ public final class ModItems {
         return Optional.ofNullable(COMPONENTS.get(kindId)).map(DeferredItem::get);
     }
 
-    private ModItems() {
-        // Classe utilitaire : pas d'instance.
-    }
-
     public static final DeferredItem<BlockItem> TERMINAL =
             ITEMS.registerSimpleBlockItem(ModBlocks.TERMINAL);
 
     /** Bande de programme (components PROGRAM et SOURCE). */
     public static final DeferredItem<Item> PROGRAM_TAPE =
             ITEMS.registerSimpleItem("program_tape", new Item.Properties().stacksTo(1));
+
+    private ModItems() {
+        // Classe utilitaire : pas d'instance.
+    }
 
     /** Branche le registre sur le bus du mod ; appelée par le constructeur de {@link SiliciumCraft}. */
     public static void register(IEventBus modEventBus) {

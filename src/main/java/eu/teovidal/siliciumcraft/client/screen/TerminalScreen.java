@@ -1,17 +1,19 @@
 package eu.teovidal.siliciumcraft.client.screen;
 
 import java.io.IOException;
-import java.nio.charset.CodingErrorAction;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 import org.lwjgl.glfw.GLFW;
 
+import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.client.ProgramFolder;
 import eu.teovidal.siliciumcraft.client.UploadSender;
 import eu.teovidal.siliciumcraft.design.BlobStore;
@@ -49,7 +51,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class TerminalScreen extends Screen {
 
-    private static final double REACH_MARGIN = 4.0;
     private static final int MAX_QUEUED_KEYS = 4096;
     /** Sans réponse au bout de 10 s après le dernier morceau, l'envoi est tenu pour perdu. */
     private static final int ANSWER_TICKS = 200;
@@ -65,6 +66,7 @@ public class TerminalScreen extends Screen {
     private static final int REGISTER_COLUMN = 15 * MonoText.CELL_WIDTH;
     private static final int REGISTER_PANEL = 2 * REGISTER_COLUMN + 6;
     private static final int MARGIN = 4;
+    private static final int GAP = 2;
 
     private static final int BACKGROUND = 0xFF0B0E0C;
     private static final int EDGE = 0xFF3A414D;
@@ -101,8 +103,8 @@ public class TerminalScreen extends Screen {
     private int results;
     private long lastBell;
 
-    private Button[] computerButtons = new Button[0];
-    private Button[] tapeButtons = new Button[0];
+    private List<Button> computerButtons = List.of();
+    private List<Button> tapeButtons = List.of();
 
     public TerminalScreen(BlockPos pos) {
         super(Component.translatable("screen.siliciumcraft.terminal.title"));
@@ -133,6 +135,10 @@ public class TerminalScreen extends Screen {
     }
 
     public void openEditor(SourceTextPayload source) {
+        // Une seconde réponse (double clic) ne doit pas remplacer un éditeur déjà ouvert.
+        if (minecraft.screen != this) {
+            return;
+        }
         minecraft.setScreen(new ProgramEditorScreen(this, source.hand(), source.name(),
                 new String(source.utf8(), StandardCharsets.UTF_8)));
     }
@@ -237,8 +243,8 @@ public class TerminalScreen extends Screen {
             }
             byte[] data = Files.readAllBytes(file);
             if (source) {
-                StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                        .decode(java.nio.ByteBuffer.wrap(data));
+                // Refuse ce qui n'est pas de l'UTF-8 (le décodeur lève au lieu de remplacer).
+                StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data));
             }
             return Optional.of(data);
         } catch (IOException unreadable) {
@@ -261,7 +267,7 @@ public class TerminalScreen extends Screen {
      */
     boolean pump() {
         if (!minecraft.level.getBlockState(pos).is(ModBlocks.TERMINAL)
-                || !minecraft.player.canInteractWithBlock(pos, REACH_MARGIN)) {
+                || !minecraft.player.canInteractWithBlock(pos, TerminalBlockEntity.REACH_MARGIN)) {
             leave();
             minecraft.setScreen(null);
             return false;
@@ -378,34 +384,42 @@ public class TerminalScreen extends Screen {
 
     @Override
     protected void init() {
-        int width7 = Math.min(62, (width - 2 * MARGIN) / 7 - 2);
-        int x = (width - 7 * (width7 + 2) + 2) / 2;
-        int y = height - 20;
-        computerButtons = new Button[4];
         Computer.Control[] controls = {Computer.Control.RESET, Computer.Control.RUN, Computer.Control.PAUSE,
                 Computer.Control.STEP};
-        for (int i = 0; i < controls.length; i++) {
-            Computer.Control control = controls[i];
-            computerButtons[i] = button("screen.siliciumcraft.terminal." + control.name().toLowerCase(Locale.ROOT),
-                    x + i * (width7 + 2), y, width7,
-                    () -> PacketDistributor.sendToServer(new ComputerControlPayload(pos, control)));
+        List<Component> labels = new ArrayList<>();
+        for (Computer.Control control : controls) {
+            labels.add(Component.translatable(
+                    "screen.siliciumcraft.terminal." + control.name().toLowerCase(Locale.ROOT)));
         }
-        button("screen.siliciumcraft.terminal.registers", x + 4 * (width7 + 2), y, width7,
-                () -> showRegisters = !showRegisters);
-        tapeButtons = new Button[] {
-                button("screen.siliciumcraft.terminal.editor", x + 5 * (width7 + 2), y, width7,
-                        () -> tapeHand().ifPresent(hand ->
-                                PacketDistributor.sendToServer(new RequestSourcePayload(pos, hand)))),
-                button("screen.siliciumcraft.terminal.import", x + 6 * (width7 + 2), y, width7,
-                        () -> minecraft.setScreen(new ProgramImportScreen(this)))};
+        labels.add(Component.translatable("screen.siliciumcraft.terminal.registers"));
+        labels.add(Component.translatable("screen.siliciumcraft.terminal.editor"));
+        labels.add(Component.translatable("screen.siliciumcraft.terminal.import"));
+        // Chacun selon son texte, plus une marge commune : sept boutons doivent tenir dans 320 pixels.
+        int texts = labels.stream().mapToInt(font::width).sum();
+        int margin = Math.clamp((width - 2 * MARGIN - texts - (labels.size() - 1) * GAP) / labels.size(), 2, 16);
+        int x = (width - texts - labels.size() * margin - (labels.size() - 1) * GAP) / 2;
+        List<Button> buttons = new ArrayList<>();
+        for (int i = 0; i < labels.size(); i++) {
+            int index = i;
+            int buttonWidth = font.width(labels.get(i)) + margin;
+            buttons.add(addRenderableWidget(Button.builder(labels.get(i), button -> {
+                if (index < controls.length) {
+                    PacketDistributor.sendToServer(new ComputerControlPayload(pos, controls[index]));
+                } else if (index == controls.length) {
+                    showRegisters = !showRegisters;
+                } else if (index == controls.length + 1) {
+                    tapeHand().ifPresent(hand ->
+                            PacketDistributor.sendToServer(new RequestSourcePayload(pos, hand)));
+                } else {
+                    minecraft.setScreen(new ProgramImportScreen(this));
+                }
+                setFocused(null);
+            }).bounds(x, height - 20, buttonWidth, 18).build()));
+            x += buttonWidth + GAP;
+        }
+        computerButtons = buttons.subList(0, controls.length);
+        tapeButtons = buttons.subList(controls.length + 1, buttons.size());
         updateButtons();
-    }
-
-    private Button button(String key, int x, int y, int buttonWidth, Runnable action) {
-        return addRenderableWidget(Button.builder(Component.translatable(key), b -> {
-            action.run();
-            setFocused(null);
-        }).bounds(x, y, buttonWidth, 18).build());
     }
 
     private void updateButtons() {

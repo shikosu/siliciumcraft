@@ -489,6 +489,7 @@
   "screen.siliciumcraft.terminal.waiting": "Waiting for the server…",
   "screen.siliciumcraft.upload.busy": "A transfer is already running.",
   "screen.siliciumcraft.upload.invalid": "File refused: unreadable, empty or too large.",
+  "screen.siliciumcraft.upload.no_program": "Source saved, but the program is empty or larger than 256 KiB.",
   "screen.siliciumcraft.upload.no_tape": "Hold a program tape.",
   "screen.siliciumcraft.upload.ok": "Program written to the tape: %s bytes.",
   "screen.siliciumcraft.upload.refused": "The server refused the transfer; try again shortly.",

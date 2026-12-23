@@ -489,6 +489,7 @@
   "screen.siliciumcraft.terminal.waiting": "En attente du serveur…",
   "screen.siliciumcraft.upload.busy": "Un envoi est déjà en cours.",
   "screen.siliciumcraft.upload.invalid": "Fichier refusé : illisible, vide ou trop gros.",
+  "screen.siliciumcraft.upload.no_program": "Source enregistrée, mais le programme est vide ou dépasse 256 Kio.",
   "screen.siliciumcraft.upload.no_tape": "Tenez une bande de programme en main.",
   "screen.siliciumcraft.upload.ok": "Programme écrit sur la bande : %s octets.",
   "screen.siliciumcraft.upload.refused": "Envoi refusé par le serveur ; réessayez dans un instant.",

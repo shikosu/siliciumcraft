@@ -432,6 +432,10 @@ public final class TerminalGameTests {
         helper.assertTrue(send(player, setup.pos, tiny, false, new byte[4]).orElseThrow().status()
                 == UploadResultPayload.Status.NO_TAPE, "écrit sans bande");
 
+        // Un morceau vide est ignoré sans réponse.
+        helper.assertTrue(TerminalPayloadHandlers.upload(player, new UploadChunkPayload(setup.pos,
+                InteractionHand.MAIN_HAND, "x", false, 4, 0, new byte[0]), tiny).isEmpty(), "morceau vide");
+
         // Envois trop rapprochés : la cinquième demande est repoussée.
         holdTape(player);
         helper.assertTrue(send(player, setup.pos, tiny, false, new byte[4]).orElseThrow().status()

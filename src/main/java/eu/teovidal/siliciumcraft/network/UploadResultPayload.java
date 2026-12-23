@@ -24,6 +24,8 @@ public record UploadResultPayload(BlockPos pos, Status status, int bytes, int er
         OK,
         /** Source enregistrée, mais avec des erreurs : la bande n'a plus de programme. */
         SOURCE_ERRORS,
+        /** Source enregistrée, mais son programme est vide ou dépasse la plus grande ROM. */
+        NO_PROGRAM,
         /** Fichier illisible, vide ou trop gros. */
         INVALID,
         NO_TAPE,

@@ -30,12 +30,13 @@ import net.minecraft.world.InteractionHand;
  */
 public class ProgramEditorScreen extends TerminalChildScreen {
 
-    /** Une seconde moitié après la dernière frappe : un assemblage peut prendre 35 ms. */
+    /** Demi-seconde de calme avant l'aperçu : un assemblage peut prendre 35 ms. */
     private static final int PREVIEW_TICKS = 10;
     private static final int LINE = 10;
     private static final int TOP = 26;
     private static final int ERROR_ROWS = 4;
-    private static final int BOTTOM = ERROR_ROWS * LINE + 18;
+    /** Les erreurs, la réponse du serveur et la position. */
+    private static final int BOTTOM = ERROR_ROWS * LINE + 28;
     private static final int GUTTER = 6 * MonoText.CELL_WIDTH;
     private static final int SCROLLBAR = 6;
     private static final int WHEEL_LINES = 3;
@@ -90,6 +91,7 @@ public class ProgramEditorScreen extends TerminalChildScreen {
         terminal.show(Component.empty(), DIM_TEXT);
         changed();
         preview = Assembler.assemble(buffer.text());
+        quietTicks = PREVIEW_TICKS;
     }
 
     @Override
@@ -147,7 +149,8 @@ public class ProgramEditorScreen extends TerminalChildScreen {
             knownResults = terminal().results();
             boolean kept = terminal().lastResult()
                     .filter(status -> status == UploadResultPayload.Status.OK
-                            || status == UploadResultPayload.Status.SOURCE_ERRORS)
+                            || status == UploadResultPayload.Status.SOURCE_ERRORS
+                            || status == UploadResultPayload.Status.NO_PROGRAM)
                     .isPresent();
             if (kept && sentText != null) {
                 savedText = sentText;
@@ -170,7 +173,7 @@ public class ProgramEditorScreen extends TerminalChildScreen {
             buffer.selectAll();
             buffer.insert(new String(data, StandardCharsets.UTF_8));
             buffer.move(Move.TEXT_START, false);
-            nameBox.setValue(font.plainSubstrByWidth(file.getFileName().toString(), 1000));
+            nameBox.setValue(file.getFileName().toString());
             changed();
             revealCursor();
         });
@@ -455,7 +458,10 @@ public class ProgramEditorScreen extends TerminalChildScreen {
         if (Math.abs(targetScroll - scroll) < 0.5) {
             scroll = targetScroll;
         }
-        graphics.drawString(font, font.plainSubstrByWidth(title.getString(), width - 340), 120, 8, TITLE, false);
+        // Le titre seulement s'il tient entre le nom et le bouton.
+        if (font.width(title) <= width - 214 - 126) {
+            graphics.drawString(font, title, 120, 8, TITLE, false);
+        }
         drawText(graphics);
         drawScrollbar(graphics);
         drawErrors(graphics, mouseY);
@@ -525,6 +531,10 @@ public class ProgramEditorScreen extends TerminalChildScreen {
     private void drawErrors(GuiGraphics graphics, int mouseY) {
         int y = textBottom() + 4;
         graphics.fill(0, textBottom() + 1, width, textBottom() + 2, GUTTER_FILL);
+        if (preview.errors().isEmpty() && quietTicks < PREVIEW_TICKS) {
+            graphics.drawString(font, "…", 4, y, DIM_TEXT, false);
+            return;
+        }
         if (preview.errors().isEmpty()) {
             graphics.drawString(font, Component.translatable("screen.siliciumcraft.program.ok",
                     preview.image().length), 4, y, OK, false);
@@ -545,14 +555,10 @@ public class ProgramEditorScreen extends TerminalChildScreen {
     }
 
     private void drawFooter(GuiGraphics graphics) {
-        int y = height - 12;
         Component position = Component.translatable("screen.siliciumcraft.program.position",
                 buffer.cursorLine() + 1, buffer.cursorColumn() + 1, buffer.utf8Length(),
                 Assembler.MAX_SOURCE_BYTES);
-        int left = width - 4 - font.width(position);
-        graphics.drawString(font, position, left, y, DIM_TEXT, false);
-        Component message = terminal().message();
-        graphics.drawString(font, font.split(message, left - 8).stream().findFirst()
-                .orElse(net.minecraft.util.FormattedCharSequence.EMPTY), 4, y, terminal().messageColor(), false);
+        graphics.drawString(font, position, width - 4 - font.width(position), height - 11, DIM_TEXT, false);
+        graphics.drawString(font, terminal().message(), 4, height - 22, terminal().messageColor(), false);
     }
 }
