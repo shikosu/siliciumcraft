@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
@@ -56,6 +57,9 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PcbBlockEntity>>
             PCB = register(ModBlocks.PCB, PcbBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TerminalBlockEntity>>
+            TERMINAL = register(ModBlocks.TERMINAL, TerminalBlockEntity::new);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChassisBlockEntity>>
             CHASSIS = register(ModBlocks.CHASSIS, ChassisBlockEntity::new);

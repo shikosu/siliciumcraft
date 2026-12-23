@@ -215,6 +215,9 @@ public final class ModItems {
         return Optional.ofNullable(COMPONENTS.get(kindId)).map(DeferredItem::get);
     }
 
+    public static final DeferredItem<BlockItem> TERMINAL =
+            ITEMS.registerSimpleBlockItem(ModBlocks.TERMINAL);
+
     private ModItems() {
         // Classe utilitaire : pas d'instance.
     }

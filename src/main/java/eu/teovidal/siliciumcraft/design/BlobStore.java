@@ -45,7 +45,8 @@ public final class BlobStore {
         this(folder, MAX_TOTAL_BYTES);
     }
 
-    BlobStore(Path folder, long maxTotalBytes) {
+    /** Quota choisi : pour les tests. */
+    public BlobStore(Path folder, long maxTotalBytes) {
         this.folder = folder;
         this.maxTotalBytes = maxTotalBytes;
     }

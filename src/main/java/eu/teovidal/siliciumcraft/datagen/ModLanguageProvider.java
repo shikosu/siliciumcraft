@@ -92,6 +92,8 @@ class ModLanguageProvider extends LanguageProvider {
         addScreenTexts(ProgramTexts.all());
         addScreenTexts(ScreenTexts.LOGIC);
         addScreenTexts(ScreenTexts.BOARD);
+        addScreenTexts(TerminalTexts.ALL);
+        text(ModItems.TERMINAL.get().getDescriptionId(), "Serial Terminal", "Terminal série");
         ComputerTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
     }
 

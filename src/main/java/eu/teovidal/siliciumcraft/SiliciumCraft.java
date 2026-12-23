@@ -11,6 +11,7 @@ import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
 import eu.teovidal.siliciumcraft.datagen.ModDataGenerators;
 import eu.teovidal.siliciumcraft.energy.GridManager;
 import eu.teovidal.siliciumcraft.network.ModNetworking;
+import eu.teovidal.siliciumcraft.network.TerminalPayloadHandlers;
 import eu.teovidal.siliciumcraft.progression.BenchService;
 import eu.teovidal.siliciumcraft.registry.ModArmorMaterials;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
@@ -76,6 +77,8 @@ public class SiliciumCraft {
         modEventBus.addListener(ModNetworking::register);
         NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(TerminalPayloadHandlers.ASSEMBLY::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(TerminalPayloadHandlers.ASSEMBLY::onServerStopping);
         NeoForge.EVENT_BUS.addListener(BoardCompiler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(BoardManager::onServerStopping);
