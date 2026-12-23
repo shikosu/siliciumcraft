@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.block.industry;
 
+import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,16 @@ final class ItemPorts {
 
     /** Objets déplacés en une fois, par un bras ou à l'entrée d'une ligne. */
     static final int LIFT_LIMIT = 16;
+
+    /**
+     * Une bobine se porte seule : une placeuse n'en prend que deux par composant, et un bras garderait les autres
+     * en main sans pouvoir les poser.
+     *
+     * @return objets de cette pile déplacés en une fois, au plus
+     */
+    static int liftLimit(ItemStack stack) {
+        return stack.has(ModDataComponents.REEL) ? 1 : LIFT_LIMIT;
+    }
 
     private ItemPorts() {
         // Classe utilitaire : pas d'instance.
@@ -49,7 +60,8 @@ final class ItemPorts {
             if (!filter.test(source.getStackInSlot(slot))) {
                 continue;
             }
-            ItemStack taken = source.extractItem(slot, limit, simulate);
+            ItemStack taken = source.extractItem(slot, Math.min(limit, liftLimit(source.getStackInSlot(slot))),
+                    simulate);
             if (!taken.isEmpty()) {
                 return taken;
             }

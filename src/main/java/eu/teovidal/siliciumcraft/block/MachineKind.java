@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import com.mojang.serialization.Codec;
 
+import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.fabrication.BoardProcesses;
 import eu.teovidal.siliciumcraft.fabrication.ChipProcesses;
 import eu.teovidal.siliciumcraft.fabrication.MachineProcess;
@@ -11,8 +12,10 @@ import eu.teovidal.siliciumcraft.fabrication.RomProcesses;
 import eu.teovidal.siliciumcraft.fabrication.SiliconProcesses;
 import eu.teovidal.siliciumcraft.fabrication.TubeProcesses;
 import eu.teovidal.siliciumcraft.fabrication.WireProcesses;
+import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModTags;
+import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.StringRepresentable;
@@ -79,7 +82,12 @@ public enum MachineKind implements StringRepresentable {
     // ---- Électricité ----
 
     /** Lingot de cuivre → fils ; lingots et papier → câble de puissance. */
-    WIRE_DRAWER("wire_drawer", 12.0, 36.0, 100, 2, 0, 1, WireProcesses::draw);
+    WIRE_DRAWER("wire_drawer", 12.0, 36.0, 100, 2, 0, 1, WireProcesses::draw),
+
+    // ---- Industrie ----
+
+    /** Composants en vrac + bobine vide → bobine pleine, en 6,4 s (40 composants par seconde). */
+    REEL_WINDER("reel_winder", 24.0, 48.0, 128, 1, 9, 2, null);
 
     /** Emplacement de la pièce travaillée (plaque, wafer…), commun à toutes les machines. */
     public static final int BOARD_SLOT = 0;
@@ -98,7 +106,7 @@ public enum MachineKind implements StringRepresentable {
     private final int outputSlots;
     private final MachineProcess process;
 
-    /** @param process {@code null} pour la soudure, qui consomme ses composants un par un */
+    /** @param process {@code null} pour la soudure et l'embobineuse, qui prennent leurs composants un par un */
     MachineKind(String id, double nominalV, double nominalW, int durationTicks, int inputSlots,
                 int materialSlots, int outputSlots, MachineProcess process) {
         this.id = id;
@@ -173,9 +181,14 @@ public enum MachineKind implements StringRepresentable {
         }
         boolean first = slot == BOARD_SLOT;
         return switch (this) {
-            case LAMINATING_PRESS -> first ? stack.is(ModItems.LAMINATE.get()) : stack.is(Tags.Items.INGOTS_COPPER);
-            case ETCHING_STATION -> first ? stack.is(ModItems.COPPER_CLAD.get()) : isPlan(stack);
-            case CNC_DRILL -> stack.is(ModItems.ETCHED_BOARD.get());
+            case LAMINATING_PRESS -> first
+                    ? stack.is(ModItems.LAMINATE.get()) || stack.is(ModItems.LAMINATE_PANEL.get())
+                    : stack.is(Tags.Items.INGOTS_COPPER);
+            case ETCHING_STATION -> first
+                    ? stack.is(ModItems.COPPER_CLAD.get()) || stack.is(ModItems.COPPER_CLAD_PANEL.get())
+                            || stack.is(Tags.Items.INGOTS_IRON) // pochoir
+                    : isPlan(stack);
+            case CNC_DRILL -> stack.is(ModItems.ETCHED_BOARD.get()) || stack.is(ModItems.ETCHED_PANEL.get());
             case SOLDERING_STATION -> slot >= inputSlots
                     ? stack.is(ModItems.CHIP.get())
                             || ModItems.components().stream().anyMatch(item -> stack.is(item.get()))
@@ -211,12 +224,25 @@ public enum MachineKind implements StringRepresentable {
                         || stack.is(ModItems.COPPER_WIRE.get());
             };
             case WIRE_DRAWER -> first ? stack.is(Tags.Items.INGOTS_COPPER) : stack.is(Items.PAPER);
+            case REEL_WINDER -> first ? stack.is(ModItems.EMPTY_REEL.get()) || isOpenReel(stack)
+                    : isTapeable(stack);
         };
     }
 
     /** Un dessin de puce : circuit du joueur, ou plan de mémoire ou de processeur. */
     private static boolean isDie(ItemStack stack) {
         return stack.is(ModItems.LOGIC_PLAN.get()) || stack.is(ModItems.MACRO_PLAN.get());
+    }
+
+    private static boolean isOpenReel(ItemStack stack) {
+        ReelContent content = stack.get(ModDataComponents.REEL);
+        return content != null && !content.isFull();
+    }
+
+    /** Un composant traversant ne se met pas en bobine : la placeuse n'en ferait rien. */
+    private static boolean isTapeable(ItemStack stack) {
+        return ModItems.components().stream()
+                .anyMatch(item -> stack.is(item.get()) && !Mounting.isThroughHole(item.getId().getPath()));
     }
 
     private static boolean isDopant(ItemStack stack) {

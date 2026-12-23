@@ -13,11 +13,13 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 
 /** Masques, wafers et puces : aller-retour et données impossibles. */
@@ -42,6 +44,24 @@ class SiliconCodecsTest {
                     SiliconCodecs.WAFER.encodeStart(NbtOps.INSTANCE, wafer).getOrThrow()).getOrThrow());
         }
         assertEquals(0, buffer.readableBytes());
+    }
+
+    @Test
+    @DisplayName("Boîtier d'une puce : gardé, et le plus simple pour une puce d'avant ce choix")
+    void packages() {
+        ChipKey key = new ChipKey("c".repeat(64), Lithography.T1);
+        SiliconChip flat = new SiliconChip(key, 24, 6, ChipPackage.QFP);
+        ByteBuf buffer = Unpooled.buffer();
+        SiliconCodecs.CHIP_STREAM.encode(buffer, flat);
+        assertEquals(flat, SiliconCodecs.CHIP_STREAM.decode(buffer));
+        for (int pins : List.of(6, 41)) {
+            CompoundTag saved = (CompoundTag) SiliconCodecs.CHIP.encodeStart(NbtOps.INSTANCE,
+                    new SiliconChip(key, 24, pins, ChipPackage.QFP)).getOrThrow();
+            assertEquals(ChipPackage.QFP, SiliconCodecs.CHIP.parse(NbtOps.INSTANCE, saved).getOrThrow().box());
+            saved.remove("package");
+            assertEquals(pins > 40 ? ChipPackage.QFP : ChipPackage.DIP,
+                    SiliconCodecs.CHIP.parse(NbtOps.INSTANCE, saved).getOrThrow().box());
+        }
     }
 
     @Test

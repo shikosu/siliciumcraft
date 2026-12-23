@@ -94,7 +94,7 @@ Ce sont les ères les plus simples à simuler, mais les moins critiques pour val
 Conception et ordre des livraisons : `14-INDUSTRIE.md`.
 
 - [x] Livraison 1 : convoyeur, moteur, aiguillage, capteur, bras robotisé, connecteur de signal
-- [ ] Livraison 2 : montage des cartes et poste de supervision
+- [x] Livraison 2 : montage des cartes et poste de supervision
 - [ ] Livraison 3 : composants traversants, soudure à la vague
 - [ ] Livraison 4 : circuits nus en continu
 - [ ] Livraison 5 : composants en masse

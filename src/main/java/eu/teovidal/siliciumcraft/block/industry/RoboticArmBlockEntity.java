@@ -38,7 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>En Manuel, le bouton Cycle demande un seul mouvement. En Distance, il enchaîne tant que {@code RUN}
  * vaut 1 ; {@code SEL} choisit le mouvement de 1 à 6, et 0 laisse le bras prendre le premier possible.
  */
-public class RoboticArmBlockEntity extends ControlledGridBlockEntity implements MenuProvider {
+public class RoboticArmBlockEntity extends ControlledGridBlockEntity implements MenuProvider, Supervised {
 
     /** Mouvements qu'un bras peut apprendre. */
     public static final int MAX_MOVES = 6;
@@ -113,6 +113,7 @@ public class RoboticArmBlockEntity extends ControlledGridBlockEntity implements 
         }
     }
 
+    private final SupervisorLink supervisor = new SupervisorLink();
     private final List<ArmMove> moves = new ArrayList<>();
     private Motion motion;
     private ItemStack held = ItemStack.EMPTY;
@@ -318,10 +319,30 @@ public class RoboticArmBlockEntity extends ControlledGridBlockEntity implements 
         retryTicks = MIN_RETRY_TICKS;
     }
 
-    /** Les deux côtés du socle portent le même connecteur : leurs mots se réunissent. */
+    /**
+     * Les deux côtés du socle portent le même connecteur : leurs mots se réunissent. Un poste de supervision
+     * fait travailler ses bras tant qu'une commande est en cours.
+     */
     private ControlPins.Command orders() {
         Direction side = getBlockState().getValue(RoboticArmBlock.FACING).getClockWise();
-        return ControlPins.read(received(side).merge(received(side.getOpposite())));
+        ControlPins.Command wired = ControlPins.read(received(side).merge(received(side.getOpposite())));
+        SupervisionStationBlockEntity station = supervisor.get(level);
+        return new ControlPins.Command(wired.run() || station != null && station.isBusy(), wired.select());
+    }
+
+    @Override
+    public SupervisorLink supervisor() {
+        return supervisor;
+    }
+
+    @Override
+    public Component report() {
+        return status.text();
+    }
+
+    @Override
+    public boolean isHoldingWork() {
+        return !held.isEmpty();
     }
 
     private BusWord received(Direction side) {
@@ -369,7 +390,7 @@ public class RoboticArmBlockEntity extends ControlledGridBlockEntity implements 
     }
 
     private static int accepted(ItemEndpoint target, ItemStack stack) {
-        ItemStack lifted = stack.copyWithCount(Math.min(stack.getCount(), ItemPorts.LIFT_LIMIT));
+        ItemStack lifted = stack.copyWithCount(Math.min(stack.getCount(), ItemPorts.liftLimit(stack)));
         return lifted.getCount() - target.put(lifted, true).getCount();
     }
 

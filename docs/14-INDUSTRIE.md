@@ -12,7 +12,7 @@ L'**atelier** (les 17 machines de `07-FABRICATION.md`) fait une pièce à la foi
 | Gain par lots et panneaux | Un panneau porte plusieurs cartes identiques |
 | Pas de défauts sur les cartes | Ni inspection, ni réparation |
 | Mise en bobine des composants actuels | Aucun composant en double |
-| Relais, transformateurs, tubes : étape de plus, à la vague | Inséreuse et machine à vague, seulement pour ces cartes |
+| Relais, transformateurs, tubes et puces DIP : étape de plus, à la vague | Inséreuse et machine à vague, seulement pour ces cartes |
 | Autres mods : objets seulement | Capability standard `ItemHandler`, aucune dépendance (ferme Q10) |
 
 ## Livraisons
@@ -75,13 +75,13 @@ La durée d'un cycle vient des angles à parcourir, à vitesse angulaire bornée
 
 - **Prendre** : par le dessous si le bloc a un inventaire de ce côté, comme un entonnoir. Un four ne donne donc que ce qu'il a cuit, jamais son minerai ni son charbon.
 - **Déposer** : un convoyeur pousse par la face qu'il touche, un bras pose par le dessus.
-- Un filtre compare l'objet seul, sans son nom ni son contenu.
+- Un filtre compare l'objet, sans son nom ni son contenu ; il distingue seulement les bobines par leur composant, et les puces par leur circuit et leur boîtier.
 
 ## Commander une machine
 
 ### Connecteur de signal
 
-Sur le dessus d'un moteur, sous un aiguillage, et à gauche et à droite du socle d'un bras, dont le dessus bouge. Les machines des livraisons suivantes l'auront sur le dessus. Un câble simple ne touche que le conducteur 0 : il suffit pour la marche. Un bus de 8 donne tout.
+Sur le dessus d'un moteur, sous un aiguillage, et à gauche et à droite du socle d'un bras, dont le dessus bouge. Les machines de ligne l'ont sur le dessus de leur entrée. Un câble simple ne touche que le conducteur 0 : il suffit pour la marche. Un bus de 8 donne tout.
 
 | Conducteur | Nom | Sens | Rôle |
 | --- | --- | --- | --- |
@@ -105,9 +105,9 @@ Entre deux vraies machines d'une ligne de cartes, la norme **IPC-SMEMA-9851** fa
 
 Un **moteur de convoyeur** est à part : sans câble sur son connecteur, il tourne dès qu'il a du courant ; avec un câble, il obéit à `RUN`. Trente boutons à presser pour une ligne n'auraient aucun intérêt.
 
-### Poste de supervision (livraison 2)
+### Poste de supervision
 
-Un **câble réseau** le relie à la face du dessous des machines. On y commande « N cartes de ce plan ». Il transmet le plan aux machines, autorise leurs cycles jusqu'à N, et affiche leur état, les matières manquantes et les pannes. Une machine commandée par le poste **et** par `RUN` démarre si l'un des deux le demande.
+Un **câble réseau** le relie à la face du dessous des machines et des bras. On y commande « N cartes de ce plan » ; les détails sont avec la ligne de montage. Une machine commandée par le poste **et** par `RUN` démarre si l'un des deux le demande.
 
 ## Ligne de montage (livraison 2)
 
@@ -115,17 +115,82 @@ Un **câble réseau** le relie à la face du dessous des machines. On y commande
  panneau percé ─► [Sérigraphe] ─► [Placeuse] ─► [Four à refusion] ─► [Dépaneleuse] ─► cartes
                    pâte, pochoir    bobines        chaud d'abord          1 → N
                                                       │
-                          relais, transfos, tubes :   └─► [Inséreuse] ─► [Vague] ─► (livraison 3)
+                 relais, transfos, tubes, DIP :       └─► [Inséreuse] ─► [Vague] ─► (livraison 3)
 ```
 
 C'est l'ordre d'une vraie ligne : chargeur, sérigraphie de la pâte, placement, refusion. Les composants traversants viennent toujours après.
 
-- **Panneau** : plaque cuivrée de grand format. L'atelier sait le presser, le graver et le percer. Il porte 8 petites cartes, 4 moyennes, 2 grandes ou 1 très grande, selon le nombre de pièces du plan.
-- **Pochoir** : feuille de métal percée aux endroits à souder, gravée depuis le plan dans la station de gravure. Il ne s'use pas.
-- **Bobine** : 256 composants identiques, sur une bobine vide. Elle se vide dans la placeuse et la bobine vide ressort.
-- **Four** : il doit chauffer avant de servir, et reste chaud. Température du premier ordre, `C·dT/dt = P − G·(T − T_amb)`. La soudure SAC305 fond vers 217 °C, le pic visé est de 245 °C.
+### Machines
 
-Les valeurs de cette livraison seront fixées et testées à son début.
+La façade regarde le joueur qui pose la machine. Les panneaux la traversent **de gauche à droite, vu de face**, à la hauteur d'un convoyeur. La case posée est l'entrée ; les autres se placent à sa droite. La prise de courant est au dos de l'entrée, le connecteur de signal sur son dessus, et la prise réseau dessous.
+
+| Machine | Cases | Courant | Durée par panneau | Ère |
+| --- | --- | --- | --- | --- |
+| Sérigraphe | 1 | 24 V, 96 W | 3 s | 3 |
+| Placeuse | 2 | 24 V, 240 W | 40 composants par seconde, 2 s au moins | 4 |
+| Four à refusion | 3 | 48 V, 600 W pendant la chauffe | 12 s de traversée, 4 s entre deux panneaux | 3 |
+| Dépaneleuse | 1 | 24 V, 96 W | 2 s | 3 |
+| Embobineuse (atelier) | 1 | 24 V, 48 W | 40 composants par seconde | 3 |
+
+La placeuse va quatre fois plus vite que la station de soudure (10 composants par seconde). C'est elle qui fixe le débit, comme sur une vraie ligne.
+
+### Panneau
+
+Deux stratifiés assemblés donnent un stratifié de grand format ; la presse y met deux lingots de cuivre. La station de gravure et la perceuse de l'atelier le traitent comme une plaque, dans le même temps.
+
+| Pièces d'une carte | Cartes par panneau |
+| --- | --- |
+| 32 au plus | 8 |
+| 128 au plus | 4 |
+| 512 au plus | 2 |
+| au-delà | 1 |
+
+Un panneau coûte deux plaques : il fait gagner du stratifié sur les petites cartes, et du temps sur toutes.
+
+### Matières
+
+- **Pochoir** : un lingot de fer gravé d'après le plan, à la station de gravure. Il ne s'use pas. Le sérigraphe en garde quatre et prend celui du panneau qui arrive.
+- **Pâte à braser** : un pot par panneau.
+- **Bobine** : 256 composants identiques. L'embobineuse remplit une bobine vide ; pleine, elle sort seule ; entamée, elle se retire à la main et se complète plus tard. Vidée par la placeuse, la bobine vide ressort par le dessus ou les côtés, jamais sur la ligne.
+- La placeuse a 18 chargeurs. Un bras ou un entonnoir n'y met que ce que ses plans demandent, deux bobines au plus par composant. Un bras et un convoyeur portent les bobines une par une.
+
+### Composants de surface et traversants
+
+| Sorte | Composants | Monté par |
+| --- | --- | --- |
+| Traversants | relais, transformateur, diode à vide, triode, **puces en boîtier DIP** | la station de soudure, ou l'inséreuse et la vague (livraison 3) |
+| De surface | tous les autres, et les **puces en boîtier QFP** | la station de soudure, ou la placeuse |
+
+Une petite puce peut maintenant être mise en boîtier **QFP** : c'est au joueur de choisir, au testeur. La même puce en DIP ou en QFP a le même circuit ; un plan accepte les deux. La placeuse prend les puces QFP en pile, comme sur un plateau, sans bobine.
+
+En attendant la livraison 3, la placeuse refuse un plan qui a des composants traversants.
+
+### Four
+
+Température du premier ordre, comme un circuit RC : `C·dT/dt = P − G·(T − T_amb)`.
+
+| Grandeur | Valeur de jeu |
+| --- | --- |
+| Capacité thermique C | 120 J/K |
+| Pertes G | 1,2 W/K, donc une constante de temps C/G = 100 s |
+| Chauffe de 20 à 245 °C | environ 1 min à 600 W |
+| Maintien à 245 °C | 270 W en moyenne ; le thermostat coupe à 250 °C et rallume à 240 °C |
+| Fusion de la soudure (SAC305) | 217 °C : en dessous, le tapis s'arrête et les panneaux attendent |
+
+Rien ne brûle et rien n'est raté : un four trop froid fait seulement attendre. En Manuel, son bouton allume ou éteint la chauffe.
+
+### Poste de supervision
+
+Quatre plans, chacun avec sa commande : « N cartes ». Le poste consomme 12 W sous 24 V. Par le **câble réseau**, il trouve les machines (24 au plus, 256 câbles au plus) et leur transmet les plans.
+
+- Le sérigraphe ne commence un panneau que s'il reste des cartes à lancer ; N est arrondi au panneau supérieur.
+- La placeuse, la dépaneleuse et les bras travaillent, et le four reste chaud, tant que la commande n'est pas finie.
+- Les cartes sont comptées à la sortie de la dépaneleuse.
+- Arrêter puis relancer une commande recommence le compte ; les cartes encore sur la ligne en font partie.
+- Si toutes les cartes sont lancées et que la ligne reste vide pendant une minute, des panneaux ont été retirés ou perdus : la commande s'arrête. Elle ne se relance pas seule, car un câble coupé viderait alors le stock de panneaux.
+- L'écran montre l'état de chaque machine, et ce qui lui manque.
+
+Les machines du réseau doivent être sur Distance.
 
 ## Sources
 

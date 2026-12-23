@@ -18,11 +18,11 @@ import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModTags;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import eu.teovidal.siliciumcraft.sim.silicon.DieReport;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import eu.teovidal.siliciumcraft.sim.silicon.ProcessStep;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Lithographie, station de procédé et testeur de puces ({@code docs/07-FABRICATION.md}). */
@@ -184,14 +184,15 @@ public final class ChipProcesses {
         if (dies == 0) {
             return Attempt.refused("", ErcIssue.Code.DIE_TOO_LARGE);
         }
-        Item box = report.fitsDip() ? ModItems.DIP_PACKAGE.get() : ModItems.QFP_PACKAGE.get();
+        // Au joueur de choisir : une petite puce va aussi dans un QFP, que la placeuse sait monter.
         ItemStack boxes = machine.stack(THIRD_SLOT);
-        if (!boxes.is(box) || boxes.getCount() < dies) {
+        ChipPackage box = boxes.is(ModItems.DIP_PACKAGE.get()) ? ChipPackage.DIP : ChipPackage.QFP;
+        if (!box.fits(report.pins()) || boxes.getCount() < dies) {
             return Attempt.stopped(MachineStatus.MISSING);
         }
-        ItemStack chip = die.chip(report, tier);
+        ItemStack chip = die.chip(report, tier, box);
         // La place est prévue pour les deux extrêmes : tout bon, ou tout raté.
-        return new Attempt.Run("test " + report.fingerprint() + " " + state.defects(),
+        return new Attempt.Run("test " + report.fingerprint() + " " + state.defects() + " " + box,
                 machine.kind().durationTicks() + TEST_TICKS_PER_DIE * dies,
                 List.of(chip.copyWithCount(dies), ModItems.SILICON_SCRAP.toStack(ChipYield.SCRAP_PER_WAFER)), () -> {
                     int good = ChipYield.draw(dies, ChipYield.of(report.areaCm2(tier), state.defects()),

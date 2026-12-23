@@ -10,6 +10,7 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.item.CardItem;
 import eu.teovidal.siliciumcraft.item.ChipItem;
+import eu.teovidal.siliciumcraft.item.ComponentReelItem;
 import eu.teovidal.siliciumcraft.item.MacroPlanItem;
 import eu.teovidal.siliciumcraft.item.ProgramTapeItem;
 import eu.teovidal.siliciumcraft.item.DesignedPlateItem;
@@ -18,6 +19,7 @@ import eu.teovidal.siliciumcraft.item.WaferItem;
 import eu.teovidal.siliciumcraft.item.InventionSheetItem;
 import eu.teovidal.siliciumcraft.item.LogicPlanItem;
 import eu.teovidal.siliciumcraft.item.MultimeterItem;
+import eu.teovidal.siliciumcraft.item.PanelItem;
 import eu.teovidal.siliciumcraft.item.PcbItem;
 import eu.teovidal.siliciumcraft.item.SchematicPlanItem;
 import eu.teovidal.siliciumcraft.item.TeachPendantItem;
@@ -270,6 +272,36 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ROBOTIC_ARM = ITEMS.registerSimpleBlockItem(ModBlocks.ROBOTIC_ARM);
     public static final DeferredItem<TeachPendantItem> TEACH_PENDANT =
             ITEMS.registerItem("teach_pendant", TeachPendantItem::new, new Item.Properties().stacksTo(1));
+
+    // Ligne de montage : le panneau change d'item à chaque étape, un tri ou un bras peut donc le reconnaître.
+    public static final DeferredItem<Item> LAMINATE_PANEL = panel("laminate_panel", Item::new);
+    public static final DeferredItem<Item> COPPER_CLAD_PANEL = panel("copper_clad_panel", Item::new);
+    public static final DeferredItem<PanelItem> ETCHED_PANEL = panel("etched_panel", PanelItem::new);
+    public static final DeferredItem<PanelItem> DRILLED_PANEL = panel("drilled_panel", PanelItem::new);
+    public static final DeferredItem<PanelItem> PASTED_PANEL = panel("pasted_panel", PanelItem::new);
+    public static final DeferredItem<PanelItem> POPULATED_PANEL = panel("populated_panel", PanelItem::new);
+    public static final DeferredItem<PanelItem> ASSEMBLED_PANEL = panel("assembled_panel", PanelItem::new);
+    public static final DeferredItem<DesignedPlateItem> STENCIL =
+            ITEMS.registerItem("stencil", DesignedPlateItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<Item> SOLDER_PASTE = ITEMS.registerSimpleItem("solder_paste");
+    public static final DeferredItem<Item> EMPTY_REEL = ITEMS.registerSimpleItem("empty_reel");
+    public static final DeferredItem<ComponentReelItem> COMPONENT_REEL =
+            ITEMS.registerItem("component_reel", ComponentReelItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<BlockItem> REEL_WINDER = ITEMS.registerSimpleBlockItem(ModBlocks.REEL_WINDER);
+    public static final DeferredItem<BlockItem> SCREEN_PRINTER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.SCREEN_PRINTER);
+    public static final DeferredItem<BlockItem> PICK_AND_PLACE =
+            ITEMS.registerSimpleBlockItem(ModBlocks.PICK_AND_PLACE);
+    public static final DeferredItem<BlockItem> REFLOW_OVEN = ITEMS.registerSimpleBlockItem(ModBlocks.REFLOW_OVEN);
+    public static final DeferredItem<BlockItem> DEPANELER = ITEMS.registerSimpleBlockItem(ModBlocks.DEPANELER);
+    public static final DeferredItem<BlockItem> SUPERVISION_STATION =
+            ITEMS.registerSimpleBlockItem(ModBlocks.SUPERVISION_STATION);
+    public static final DeferredItem<BlockItem> NETWORK_CABLE =
+            ITEMS.registerSimpleBlockItem(ModBlocks.NETWORK_CABLE);
+
+    private static <T extends Item> DeferredItem<T> panel(String name, Function<Item.Properties, T> factory) {
+        return ITEMS.registerItem(name, factory, new Item.Properties().stacksTo(16));
+    }
 
     private ModItems() {
         // Classe utilitaire : pas d'instance.

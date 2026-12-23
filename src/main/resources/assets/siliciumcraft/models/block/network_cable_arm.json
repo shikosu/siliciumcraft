@@ -1,0 +1,64 @@
+{
+  "textures": {
+    "particle": "siliciumcraft:block/network_cable",
+    "cable": "siliciumcraft:block/network_cable",
+    "joint": "siliciumcraft:block/network_cable_joint",
+    "end": "siliciumcraft:block/network_cable_end",
+    "plug": "siliciumcraft:block/network_cable_plug"
+  },
+  "elements": [
+    {
+      "from": [6, 6, 0],
+      "to": [10, 10, 6],
+      "faces": {
+        "up": {
+          "uv": [0, 4, 6, 0],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [6, 0, 0, 4],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "east": {
+          "uv": [6, 0, 0, 4],
+          "texture": "#cable"
+        },
+        "west": {
+          "uv": [16, 0, 10, 4],
+          "texture": "#cable"
+        }
+      }
+    },
+    {
+      "from": [5.75, 5.75, 0],
+      "to": [10.25, 10.25, 1.5],
+      "faces": {
+        "up": {
+          "uv": [0, 0, 4.5, 1.5],
+          "texture": "#plug"
+        },
+        "down": {
+          "uv": [0, 0, 4.5, 1.5],
+          "texture": "#plug"
+        },
+        "east": {
+          "uv": [0, 0, 1.5, 4.5],
+          "texture": "#plug"
+        },
+        "west": {
+          "uv": [0, 0, 1.5, 4.5],
+          "texture": "#plug"
+        },
+        "north": {
+          "uv": [0, 0, 4.5, 4.5],
+          "texture": "#end",
+          "cullface": "north"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "parent": "minecraft:block/block"
+}

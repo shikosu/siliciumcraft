@@ -1,9 +1,12 @@
 package eu.teovidal.siliciumcraft.design;
 
+import java.util.Optional;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
@@ -57,16 +60,21 @@ public final class SiliconCodecs {
             TIER_STREAM, ChipKey::tier,
             ChipKey::new);
 
+    /** Une puce d'avant la livraison 2 de l'industrie n'a pas de boîtier écrit : elle a le plus simple. */
     public static final Codec<SiliconChip> CHIP = RecordCodecBuilder.create(instance -> instance.group(
             CHIP_KEY.fieldOf("key").forGetter(SiliconChip::key),
             ExtraCodecs.POSITIVE_INT.fieldOf("transistors").forGetter(SiliconChip::transistors),
-            ExtraCodecs.POSITIVE_INT.fieldOf("pins").forGetter(SiliconChip::pins)
-    ).apply(instance, SiliconChip::new));
+            ExtraCodecs.POSITIVE_INT.fieldOf("pins").forGetter(SiliconChip::pins),
+            CheckedCodecs.enumByName(ChipPackage.class).optionalFieldOf("package")
+                    .forGetter(chip -> Optional.of(chip.box()))
+    ).apply(instance, (key, transistors, pins, box) ->
+            new SiliconChip(key, transistors, pins, box.orElse(ChipPackage.simplest(pins)))));
 
     public static final StreamCodec<ByteBuf, SiliconChip> CHIP_STREAM = StreamCodec.composite(
             CHIP_KEY_STREAM, SiliconChip::key,
             ByteBufCodecs.VAR_INT, SiliconChip::transistors,
             ByteBufCodecs.VAR_INT, SiliconChip::pins,
+            CheckedCodecs.enumStream(ChipPackage.class), SiliconChip::box,
             SiliconChip::new);
 
     public static final Codec<MacroKind> MACRO_KIND = CheckedCodecs.enumByName(MacroKind.class);

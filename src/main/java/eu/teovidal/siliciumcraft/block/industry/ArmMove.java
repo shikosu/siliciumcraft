@@ -21,12 +21,11 @@ public record ArmMove(BlockPos pick, BlockPos place, ItemStack filter) {
             ItemStack.OPTIONAL_CODEC.fieldOf("filter").forGetter(ArmMove::filter)
     ).apply(instance, ArmMove::new));
 
-    /** Le filtre ne garde que l'objet, sans contenu ni nom : c'est tout ce que l'on compare. */
     ArmMove withFilter(ItemStack newFilter) {
-        return new ArmMove(pick, place, newFilter.isEmpty() ? ItemStack.EMPTY : new ItemStack(newFilter.getItem()));
+        return new ArmMove(pick, place, ItemFilter.of(newFilter));
     }
 
     boolean takes(ItemStack stack) {
-        return !stack.isEmpty() && (filter.isEmpty() || ItemStack.isSameItem(filter, stack));
+        return !stack.isEmpty() && (filter.isEmpty() || ItemFilter.matches(filter, stack));
     }
 }

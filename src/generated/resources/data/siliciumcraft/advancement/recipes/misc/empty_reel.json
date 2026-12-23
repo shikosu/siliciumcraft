@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_reel_winder": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:reel_winder"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siliciumcraft:empty_reel"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_reel_winder"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siliciumcraft:empty_reel"
+    ]
+  }
+}

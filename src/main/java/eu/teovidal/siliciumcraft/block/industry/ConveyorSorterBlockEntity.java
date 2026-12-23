@@ -107,7 +107,7 @@ public class ConveyorSorterBlockEntity extends ConveyorBlockEntity implements Si
             return order.run() && order.select() < EXITS ? order.select() : -1;
         }
         for (int i = 0; i < EXITS; i++) {
-            if (!filters[i].isEmpty() && ItemStack.isSameItem(filters[i], piece)) {
+            if (!filters[i].isEmpty() && ItemFilter.matches(filters[i], piece)) {
                 return i;
             }
         }

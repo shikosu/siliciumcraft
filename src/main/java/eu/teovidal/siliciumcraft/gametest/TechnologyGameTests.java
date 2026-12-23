@@ -55,7 +55,7 @@ public final class TechnologyGameTests {
     }
 
     /** Relais alimenté par son propre contact NC, buzzer en parallèle sur la bobine. */
-    private static SchematicDesign vibrator() {
+    static SchematicDesign vibrator() {
         List<Part> sheet = new ArrayList<>();
         BoardTestKit.wired(sheet, "relay", "K1", Map.of(), "B", "0", "VCC", "B", "-");
         BoardTestKit.wired(sheet, "buzzer", "BZ1", Map.of(), "B", "0");
@@ -147,7 +147,8 @@ public final class TechnologyGameTests {
     }
 
     /** Muette à 1 s, active à 10 s ; la chauffe survit au rechargement, une coupure refroidit. */
-    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 1500)
+    // Seule dans son lot : les cartes se partagent un temps de calcul réel, et d'autres la ralentiraient.
+    @GameTest(template = GridTestKit.EMPTY, batch = "tubes", timeoutTicks = 1500)
     public static void tubeBoardWarmsUp(GameTestHelper helper) {
         PcbBlockEntity pcb = BoardTestKit.place(helper, BOARD, Direction.EAST,
                 BoardTestKit.analog(follower()));
@@ -167,7 +168,9 @@ public final class TechnologyGameTests {
                     warmth[0] = pcb.warmth();
                     reload(helper, BOARD);
                 })
-                .thenIdle(3)
+                // La carte rechargée est recompilée hors du tick, et sa chauffe n'est lue qu'au tick suivant.
+                .thenWaitUntil(() -> helper.assertTrue(helper.<PcbBlockEntity>getBlockEntity(BOARD).warmth() >= 0,
+                        "pas encore recompilée"))
                 .thenExecute(() -> {
                     PcbBlockEntity reloaded = helper.getBlockEntity(BOARD);
                     helper.assertTrue(reloaded.warmth() >= warmth[0] - 0.02,

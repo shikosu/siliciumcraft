@@ -92,7 +92,7 @@ public class OpticalSensorBlock extends BaseEntityBlock implements SignalConnect
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
-            sensor.setFilter(new ItemStack(stack.getItem())); // sans contenu ni nom : on compare l'objet
+            sensor.setFilter(ItemFilter.of(stack));
             player.displayClientMessage(Component.translatable(FILTER_SET, stack.getHoverName()), true);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

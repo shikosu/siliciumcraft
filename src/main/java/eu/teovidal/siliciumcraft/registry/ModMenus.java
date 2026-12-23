@@ -1,11 +1,13 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.menu.AssemblyMenu;
 import eu.teovidal.siliciumcraft.menu.CertificationBenchMenu;
 import eu.teovidal.siliciumcraft.menu.ChassisMenu;
 import eu.teovidal.siliciumcraft.menu.CombustionGeneratorMenu;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
 import eu.teovidal.siliciumcraft.menu.RoboticArmMenu;
+import eu.teovidal.siliciumcraft.menu.SupervisionMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.bus.api.IEventBus;
@@ -34,6 +36,12 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<RoboticArmMenu>> ROBOTIC_ARM =
             MENUS.register("robotic_arm", () -> IMenuTypeExtension.create(RoboticArmMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<AssemblyMenu>> ASSEMBLY =
+            MENUS.register("assembly", () -> IMenuTypeExtension.create(AssemblyMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<SupervisionMenu>> SUPERVISION =
+            MENUS.register("supervision", () -> IMenuTypeExtension.create(SupervisionMenu::new));
 
     private ModMenus() {
         // Classe utilitaire : pas d'instance.

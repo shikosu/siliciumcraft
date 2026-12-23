@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "siliciumcraft:item/chip"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "siliciumcraft:qfp": 1
+      },
+      "model": "siliciumcraft:item/chip_qfp"
+    }
+  ]
 }

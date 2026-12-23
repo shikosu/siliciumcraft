@@ -9,6 +9,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
+import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -34,6 +35,8 @@ public class ChipItem extends Item {
         return macro == null ? super.getDescriptionId(stack) : MacroPlanItem.chipNameKey(macro.kind());
     }
 
+    private static final String PACKAGE_PREFIX = "tooltip.siliciumcraft.chip.package.";
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         SiliconChip chip = stack.get(ModDataComponents.SILICON_CHIP);
@@ -47,6 +50,8 @@ public class ChipItem extends Item {
             }
             SiliconTooltips.add(tooltip, TRANSISTORS_KEY, chip.transistors());
             SiliconTooltips.add(tooltip, PINS_KEY, chip.pins());
+            tooltip.add(Component.translatable(PACKAGE_PREFIX + chip.box().name().toLowerCase(Locale.ROOT))
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 

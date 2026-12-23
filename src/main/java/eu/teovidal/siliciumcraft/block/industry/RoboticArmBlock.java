@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Bras robotisé : prise à l'arrière, connecteurs de signal à gauche et à droite du socle. */
-public class RoboticArmBlock extends GridMachineBlock implements SignalConnectable, IndustrialPart {
+public class RoboticArmBlock extends GridMachineBlock implements SignalConnectable, NetworkConnectable, IndustrialPart {
 
     public static final MapCodec<RoboticArmBlock> CODEC = simpleCodec(RoboticArmBlock::new);
 
@@ -60,6 +60,11 @@ public class RoboticArmBlock extends GridMachineBlock implements SignalConnectab
     @Override
     public boolean connectsToSignals(BlockState state, Direction side) {
         return side.getAxis().isHorizontal() && side.getAxis() != state.getValue(FACING).getAxis();
+    }
+
+    @Override
+    public boolean connectsToNetwork(BlockState state, Direction side) {
+        return side == Direction.DOWN;
     }
 
     @Override

@@ -43,6 +43,13 @@
     "siliciumcraft:conveyor_sorter",
     "siliciumcraft:conveyor_motor",
     "siliciumcraft:optical_sensor",
-    "siliciumcraft:robotic_arm"
+    "siliciumcraft:robotic_arm",
+    "siliciumcraft:reel_winder",
+    "siliciumcraft:screen_printer",
+    "siliciumcraft:pick_and_place",
+    "siliciumcraft:reflow_oven",
+    "siliciumcraft:depaneler",
+    "siliciumcraft:supervision_station",
+    "siliciumcraft:network_cable"
   ]
 }

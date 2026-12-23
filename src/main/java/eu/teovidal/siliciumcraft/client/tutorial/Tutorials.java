@@ -7,8 +7,8 @@ import java.util.stream.Stream;
 public final class Tutorials {
 
     private static final List<Tutorial> ALL = Stream.of(EnergyTutorials.all(), DesignTutorials.all(),
-            ComponentTutorials.all(), BoardTutorials.all(), IndustryTutorials.all(), SiliconTutorials.all(),
-            ComputerTutorials.all(),
+            ComponentTutorials.all(), BoardTutorials.all(), IndustryTutorials.all(), AssemblyTutorials.all(),
+            SiliconTutorials.all(), ComputerTutorials.all(),
             // En dernier : elle vaut pour toutes les machines, et se lit après la leur.
             List.of(MachineTutorials.automation())).flatMap(List::stream).toList();
 

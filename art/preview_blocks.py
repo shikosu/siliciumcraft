@@ -527,6 +527,93 @@ def shoot_phase9(out):
         render(out / f"scene_phase9{suffix}.png", (-2.2, 4.8, -4.6), (2.4, 0.5, 1.7), lens=40, size=(1200, 760))
 
 
+LINE = (("screen_printer", 1), ("pick_and_place", 2), ("reflow_oven", 3), ("depaneler", 1))
+
+
+def part_state(part, count, lit, facing="north"):
+    state = {"facing": facing, "lit": lit}
+    if count > 1:
+        state["part"] = str(part)
+    return state
+
+
+def place_machine(block, count, lit, x, z=0):
+    """Machine posée avec sa case d'entrée en x ; les suivantes vont vers l'ouest."""
+    for part in range(count):
+        place(block, part_state(part, count, lit), x - part, 0, z)
+
+
+def place_part(name, offset):
+    """Pièce mobile : `offset` en pixels depuis son repère (base à y = 0)."""
+    quads = mcmodel.model_quads(mcmodel.load_model(f"siliciumcraft:block/{name}"))
+    add_quads(name, quads, lambda p: tuple(c + o / 16 for c, o in zip(p, offset)))
+
+
+def panel_quads(x0, x1):
+    """Panneau témoin posé à y = 12, comme le dessinera le code."""
+    quads, colors = [], []
+    lo, hi = (x0, 12 / 16, 3.5 / 16), (x1, 12.5 / 16, 12.5 / 16)
+    for direction in DIRECTIONS:
+        pos = [tuple((lo, hi)[v[i]][i] for i in range(3)) for v in mcmodel.FACE_VERTICES[direction]]
+        quads.append(mcmodel.Quad(pos, [(0, 0)] * 4, None, "minecraft:solid"))
+        colors.append((0.85, 0.45, 0.2))
+    add_quads("panneau", quads, colors=colors)
+
+
+def shoot_phase10(out):
+    """Chaque machine éteinte et allumée, les machines longues assemblées, les pièces, la ligne."""
+    for block, count in (*LINE, ("supervision_station", 1), ("reel_winder", 1)):
+        for suffix, lit in (("", "false"), ("_lit", "true")):
+            clear()
+            place_machine(block, count, lit, 0)
+            cx = 0.5 - (count - 1) / 2
+            target, far = (cx, 0.45, 0.5), 1.3 + (count - 1) * 0.5
+            for view, at in (("avant", (-1.25 * far, 1.25 * far, -2.25 * far)),
+                             ("arriere", (1.25 * far, 1.25 * far, 2.25 * far))):
+                render(out / f"{block}{suffix}__{view}.png", (cx + at[0], 0.5 + at[1], 0.5 + at[2]), target,
+                       lens=62, size=(600, 450))
+            render(out / f"{block}{suffix}__face.png", (cx, 0.5, -6), (cx, 0.5, 0.5), ortho=max(count, 1.35) + 0.15,
+                   size=(600, 450))
+            render(out / f"{block}{suffix}__dessus.png", (cx, 6, 0.499), (cx, 0.5, 0.5), ortho=max(count, 1.35) + 0.15,
+                   size=(600, 450))
+            # Bouts : entrée (est, +x) et sortie (ouest).
+            render(out / f"{block}{suffix}__entree.png", (6, 0.5, 0.5), (0.5, 0.5, 0.5), ortho=1.6, size=(600, 450))
+        clear()
+        place_machine(block, count, "false", 0)
+        render(out / f"{block}__dessous.png", (cx - 1.25, -1.3, -2.0), (cx, 0.5, 0.5), lens=62, size=(600, 450))
+        shoot_gui(out, block, block)
+    shoot_block(out, "network_cable_droit", "network_cable", cable_state("north", "south"))
+    shoot_block(out, "network_cable_complet", "network_cable", cable_state(*DIRECTIONS))
+    shoot_gui(out, "network_cable", "network_cable")
+    for name in ("screen_printer_squeegee", "pick_and_place_head", "depaneler_saw"):
+        clear()
+        place_part(name, (0, 0, 0))
+        render(out / f"{name}__vue.png", (-0.6, 0.8, -0.9), (0.5, 0.1, 0.55), lens=62, size=(600, 450))
+
+    for suffix, lit in (("", "false"), ("_lit", "true")):
+        clear()
+        floor(-9, 3, -2, 4)
+        # D'est (+x, à gauche de l'image) en ouest : convoyeur, les quatre machines, convoyeur.
+        x = 0
+        place("conveyor", conveyor_state(running=lit, facing="west"), 1, 0, 0)
+        for block, count in LINE:
+            place_machine(block, count, lit, x)
+            x -= count
+        place("conveyor", conveyor_state(running=lit, facing="west"), x, 0, 0)
+        place_part("screen_printer_squeegee", (0, 13.25, 1))
+        place_part("pick_and_place_head", (-12, 12.5, 0))
+        place_part("depaneler_saw", (-6 * 16, 11, 0))
+        panel_quads(0.6, 1.9)
+        panel_quads(-1.1, 0.2)
+        place("network_cable", cable_state("up", "east", "west"), 0, -0.001, 1)
+        place("supervision_station", {"facing": "north", "lit": lit}, -1, 0, 2)
+        place("reel_winder", {"facing": "north", "lit": lit}, 0, 0, 2)
+        for i, cable in enumerate((("east", "west"),) * 3):
+            place("network_cable", cable_state(*cable), -2 - i, 0, 2)
+        render(out / f"scene_phase10{suffix}.png", (-0.2, 5.6, -7.2), (-2.8, 0.1, 0.9), lens=40, size=(1500, 760))
+        render(out / f"scene_phase10_face{suffix}.png", (-3.0, 1.8, -15), (-3.0, 0.5, 0.5), lens=62, size=(1500, 420))
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
@@ -539,6 +626,9 @@ def main():
         return
     if "phase9" in sys.argv:                  # seulement la phase 9, pour itérer
         shoot_phase9(out)
+        return
+    if "phase10" in sys.argv:                 # seulement la phase 10, pour itérer
+        shoot_phase10(out)
         return
     if "phase8" in sys.argv:                  # seulement la phase 8, pour itérer
         shoot_phase8(out)
@@ -567,6 +657,7 @@ def main():
     shoot_phase7(out)
     shoot_phase8(out)
     shoot_phase9(out)
+    shoot_phase10(out)
 
 
 if __name__ == "__main__":

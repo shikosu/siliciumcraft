@@ -10,12 +10,14 @@ import java.util.stream.IntStream;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.MachineKind;
+import eu.teovidal.siliciumcraft.fabrication.AssemblyRecipe;
 import eu.teovidal.siliciumcraft.fabrication.Attempt;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipe;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipes;
 import eu.teovidal.siliciumcraft.recipe.CardAssemblyRecipe;
 import eu.teovidal.siliciumcraft.recipe.ItemGuide;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -37,7 +39,8 @@ public final class RecipeBookGameTests {
 
     /** Machines dont la fiche est écrite à la main, parce que leur travail dépend du plan du joueur. */
     private static final Set<MachineKind> PLANNED =
-            Set.of(MachineKind.ETCHING_STATION, MachineKind.CNC_DRILL, MachineKind.SOLDERING_STATION);
+            Set.of(MachineKind.ETCHING_STATION, MachineKind.CNC_DRILL, MachineKind.SOLDERING_STATION,
+                    MachineKind.REEL_WINDER);
     /** Fin du nom des fiches du testeur pour une puce dessinée par le joueur, écrites à la main elles aussi. */
     private static final String LOGIC_CHIP = "_logic";
 
@@ -64,8 +67,8 @@ public final class RecipeBookGameTests {
             layers += tier.steps().size();
         }
         Map<MachineKind, Long> expected = Map.ofEntries(
-                Map.entry(MachineKind.LAMINATING_PRESS, 1L), Map.entry(MachineKind.ETCHING_STATION, 1L),
-                Map.entry(MachineKind.CNC_DRILL, 1L), Map.entry(MachineKind.SOLDERING_STATION, 1L),
+                Map.entry(MachineKind.LAMINATING_PRESS, 2L), Map.entry(MachineKind.ETCHING_STATION, 3L),
+                Map.entry(MachineKind.CNC_DRILL, 2L), Map.entry(MachineKind.SOLDERING_STATION, 1L),
                 Map.entry(MachineKind.DIFFUSION_FURNACE, 7L), Map.entry(MachineKind.ARC_FURNACE, 1L),
                 Map.entry(MachineKind.CRYSTAL_PULLER, 2L), Map.entry(MachineKind.WAFER_SAW, 2L),
                 Map.entry(MachineKind.CONTACT_ALIGNER, 1L + Lithography.T1.steps().size()),
@@ -73,7 +76,9 @@ public final class RecipeBookGameTests {
                 Map.entry(MachineKind.EXCIMER_SCANNER, 1L + Lithography.T3.steps().size()),
                 Map.entry(MachineKind.PROCESS_STATION, (long) layers), Map.entry(MachineKind.CHIP_TESTER, 18L),
                 Map.entry(MachineKind.ROM_BURNER, 1L), Map.entry(MachineKind.COIL_WINDER, 3L),
-                Map.entry(MachineKind.VACUUM_PUMP, 2L), Map.entry(MachineKind.WIRE_DRAWER, 2L));
+                Map.entry(MachineKind.VACUUM_PUMP, 2L), Map.entry(MachineKind.WIRE_DRAWER, 2L),
+                Map.entry(MachineKind.REEL_WINDER, ModItems.components().stream()
+                        .filter(item -> !Mounting.isThroughHole(item.getId().getPath())).count()));
         helper.assertTrue(counts.equals(expected), "fiches par machine : " + counts);
         helper.assertTrue(all.stream().map(MachineRecipe::name).distinct().count() == all.size(),
                 "deux fiches portent le même nom");
@@ -168,6 +173,8 @@ public final class RecipeBookGameTests {
         helper.getLevel().getRecipeManager().getRecipes().forEach(recipe ->
                 explained.add(recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem()));
         MachineRecipes.all().forEach(recipe ->
+                recipe.results().forEach(result -> explained.add(result.getItem())));
+        AssemblyRecipe.all().forEach(recipe ->
                 recipe.results().forEach(result -> explained.add(result.getItem())));
         ItemGuide.all().forEach(guide -> guide.items().forEach(stack -> explained.add(stack.getItem())));
         String missing = BuiltInRegistries.ITEM.stream()

@@ -3,7 +3,10 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.fabrication.MacroSamples;
+import eu.teovidal.siliciumcraft.item.ComponentReelItem;
+import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -110,6 +113,22 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.OPTICAL_SENSOR);
                         output.accept(ModItems.ROBOTIC_ARM);
                         output.accept(ModItems.TEACH_PENDANT);
+                        output.accept(ModItems.REEL_WINDER);
+                        output.accept(ModItems.SCREEN_PRINTER);
+                        output.accept(ModItems.PICK_AND_PLACE);
+                        output.accept(ModItems.REFLOW_OVEN);
+                        output.accept(ModItems.DEPANELER);
+                        output.accept(ModItems.SUPERVISION_STATION);
+                        output.accept(ModItems.NETWORK_CABLE);
+                        output.accept(ModItems.LAMINATE_PANEL);
+                        output.accept(ModItems.COPPER_CLAD_PANEL);
+                        output.accept(ModItems.SOLDER_PASTE);
+                        output.accept(ModItems.EMPTY_REEL);
+                        // Bobines pleines, pour le mode créatif : une par composant monté en surface.
+                        ModItems.components().stream()
+                                .filter(item -> !Mounting.isThroughHole(item.getId().getPath()))
+                                .forEach(item -> output.accept(ComponentReelItem.of(
+                                        new ReelContent(item.get(), ReelContent.CAPACITY))));
                         output.accept(ModItems.CHASSIS);
                         output.accept(ModItems.POWER_CARD);
                         output.accept(ModItems.CPU_CARD);

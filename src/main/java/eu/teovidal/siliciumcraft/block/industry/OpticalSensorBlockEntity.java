@@ -43,7 +43,7 @@ public class OpticalSensorBlockEntity extends BlockEntity implements SignalDevic
     private boolean seesPiece() {
         BlockPos target = worldPosition.relative(getBlockState().getValue(OpticalSensorBlock.FACING));
         return level.isLoaded(target) && level.getBlockEntity(target) instanceof ConveyorBlockEntity conveyor
-                && conveyor.find(stack -> filter.isEmpty() || ItemStack.isSameItem(filter, stack)) >= 0;
+                && conveyor.find(stack -> filter.isEmpty() || ItemFilter.matches(filter, stack)) >= 0;
     }
 
     @Override

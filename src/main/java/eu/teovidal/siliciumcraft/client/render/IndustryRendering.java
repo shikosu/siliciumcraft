@@ -5,28 +5,39 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.industry.ArmMove;
 import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlockEntity;
+import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.item.TeachState;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /** Déclare les rendus animés de l'industrie, et montre les positions apprises d'un bras. */
 @EventBusSubscriber(modid = SiliciumCraft.MODID, value = Dist.CLIENT)
 final class IndustryRendering {
+
+    /** Propriété lue par {@code models/item/chip.json}. */
+    private static final ResourceLocation QFP_PROPERTY =
+            ResourceLocation.fromNamespaceAndPath(SiliciumCraft.MODID, "qfp");
 
     /** Couleurs des cadres, RVB. */
     private static final int ARM_COLOR = 0xFFFFFF;
@@ -47,12 +58,32 @@ final class IndustryRendering {
         event.registerBlockEntityRenderer(ModBlockEntities.CONVEYOR_SORTER.get(),
                 context -> new SorterRenderer(new ConveyorRenderer(context)));
         event.registerBlockEntityRenderer(ModBlockEntities.ROBOTIC_ARM.get(), RoboticArmRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.ASSEMBLY_MACHINE.get(), AssemblyRenderer::new);
     }
 
     /** Aucun bloc ne cite les pièces mobiles : il faut demander leur chargement. */
     @SubscribeEvent
     static void onRegisterModels(ModelEvent.RegisterAdditional event) {
         RoboticArmRenderer.PARTS.forEach(event::register);
+        AssemblyRenderer.PARTS.forEach(event::register);
+    }
+
+    @SubscribeEvent
+    static void onRegisterDecorations(RegisterItemDecorationsEvent event) {
+        event.register(ModItems.COMPONENT_REEL, new ReelDecorator());
+    }
+
+    /**
+     * Une puce en boîtier QFP a son propre dessin : le modèle de l'item lit cette propriété. {@code enqueueWork}
+     * la déclare sur le fil principal, car le jeu prépare les mods en parallèle.
+     */
+    @SubscribeEvent
+    static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ItemProperties.register(ModItems.CHIP.get(), QFP_PROPERTY,
+                (stack, level, entity, seed) -> {
+                    SiliconChip chip = stack.get(ModDataComponents.SILICON_CHIP);
+                    return chip != null && chip.box() == ChipPackage.QFP ? 1 : 0;
+                }));
     }
 
     /** Boîtier en main : encadre le bras relié en blanc, les prises en orange, les déposes en bleu. */

@@ -23,6 +23,9 @@ SHEETS = {
                      "zener", "led", "potentiometer", "capacitor_hv", "buzzer",
                      "diode", "capacitor", "regulator", "op_amp"],
     "items_phase9": ["teach_pendant"],
+    "items_phase10": ["laminate_panel", "copper_clad_panel", "etched_panel", "drilled_panel", "pasted_panel",
+                      "populated_panel", "assembled_panel", "stencil", "solder_paste", "empty_reel",
+                      "component_reel", "chip_qfp", "chip", "dip_package", "qfp_package"],
 }
 COLUMNS = 5
 ZOOM = 16

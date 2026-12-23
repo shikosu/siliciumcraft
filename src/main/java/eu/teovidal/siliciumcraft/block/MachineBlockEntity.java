@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.block;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.IntPredicate;
 import java.util.random.RandomGenerator;
 
 import javax.annotation.Nullable;
@@ -13,10 +14,11 @@ import eu.teovidal.siliciumcraft.energy.GridTerminal;
 import eu.teovidal.siliciumcraft.fabrication.Attempt;
 import eu.teovidal.siliciumcraft.fabrication.Die;
 import eu.teovidal.siliciumcraft.fabrication.MachineView;
+import eu.teovidal.siliciumcraft.fabrication.PartsCounter;
 import eu.teovidal.siliciumcraft.fabrication.Plan;
 import eu.teovidal.siliciumcraft.menu.MachineMenu;
+import eu.teovidal.siliciumcraft.menu.PartsData;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
-import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.PartsList;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
@@ -50,7 +52,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * <p>Sans rien à faire, elle s'endort : son ticker sort immédiatement jusqu'à ce que son contenu
  * change. Ce qu'elle fait est décrit par son {@link eu.teovidal.siliciumcraft.fabrication.MachineProcess}.
  */
-public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuProvider, MachineView {
+public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuProvider, MachineView, PartsCounter {
 
     /** Accélération maximale en surtension (sans unité). */
     private static final double MAX_SPEED = 1.5;
@@ -102,13 +104,16 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
                 contentsChanged();
             }
         };
-        this.automation = new Automation(items, kind.inputSlots(), kind.outputSlot());
+        this.automation = new Automation(items, kind.inputSlots(), kind.outputSlot(), this::isFinished);
     }
 
     /** Crée la BlockEntity d'une machine : appelée par le jeu à la pose et au chargement. */
     public static MachineBlockEntity create(BlockPos pos, BlockState state) {
-        return ((MachineBlock) state.getBlock()).kind() == MachineKind.SOLDERING_STATION
-                ? new SolderingStationBlockEntity(pos, state) : new MachineBlockEntity(pos, state);
+        return switch (((MachineBlock) state.getBlock()).kind()) {
+            case SOLDERING_STATION -> new SolderingStationBlockEntity(pos, state);
+            case REEL_WINDER -> new ReelWinderBlockEntity(pos, state);
+            default -> new MachineBlockEntity(pos, state);
+        };
     }
 
     /**
@@ -117,7 +122,8 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
      * <p>Une même matière n'occupe qu'un emplacement : un entonnoir plein de fil prendrait sinon toutes les
      * places, et la machine attendrait pour toujours la matière qui ne peut plus entrer.
      */
-    private record Automation(ItemStackHandler items, int materialSlot, int outputSlot) implements IItemHandler {
+    private record Automation(ItemStackHandler items, int materialSlot, int outputSlot, IntPredicate finished)
+            implements IItemHandler {
         @Override
         public int getSlots() {
             return items.getSlots();
@@ -147,7 +153,7 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return slot >= outputSlot ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+            return finished.test(slot) ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
         }
 
         @Override
@@ -182,6 +188,11 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
 
     public double progressTicks() {
         return progress;
+    }
+
+    /** @return vrai si un entonnoir peut vider cet emplacement */
+    boolean isFinished(int slot) {
+        return slot >= kind.outputSlot();
     }
 
     /** À appeler après tout changement du contenu, même fait directement sur une pile. */
@@ -255,22 +266,22 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
         return speed > 0 ? MachineStatus.WORKING : MachineStatus.NO_POWER;
     }
 
-    /** @return les composants à souder d'après le plan posé ; vide pour une machine qui n'en soude pas */
+    @Override
     public Map<String, Integer> requiredComponents() {
         return Map.of();
     }
 
-    /** @return composants de ce type déjà soudés ou en attente dans les emplacements */
+    @Override
     public int ownedComponents(String kindId) {
         return 0;
     }
 
-    /** @return les puces à souder d'après le plan posé */
+    @Override
     public List<PartsList.Chips> requiredChips() {
         return List.of();
     }
 
-    /** @return ces puces, déjà soudées ou en attente dans les emplacements */
+    @Override
     public int ownedChips(ChipKey key) {
         return 0;
     }
@@ -404,31 +415,8 @@ public class MachineBlockEntity extends GridDeviceBlockEntity implements MenuPro
                     case MachineMenu.DATA_PROGRESS -> (int) Math.min(MachineMenu.PROGRESS_SCALE,
                             MachineMenu.PROGRESS_SCALE * progress / duration);
                     case MachineMenu.DATA_REFUSAL -> refusal.ordinal();
-                    default -> componentData(index - MachineMenu.DATA_COMPONENTS);
+                    default -> PartsData.encode(MachineBlockEntity.this, index - MachineMenu.DATA_COMPONENTS);
                 };
-            }
-
-            /** Quatre valeurs de 16 bits par ligne : besoin puis quantité détenue, poids faible d'abord. */
-            private int componentData(int offset) {
-                int line = offset / MachineMenu.VALUES_PER_COMPONENT;
-                int part = offset % MachineMenu.VALUES_PER_COMPONENT;
-                int value = lineValue(line, part < 2);
-                return part % 2 == 0 ? value & 0xFFFF : value >>> 16;
-            }
-
-            /** Les types de composants d'abord, puis les puces du plan. */
-            private int lineValue(int line, boolean required) {
-                int kinds = ModItems.components().size();
-                if (line < kinds) {
-                    String id = ModItems.components().get(line).getId().getPath();
-                    return required ? requiredComponents().getOrDefault(id, 0) : ownedComponents(id);
-                }
-                List<PartsList.Chips> chips = requiredChips();
-                if (line - kinds >= chips.size()) {
-                    return 0;
-                }
-                PartsList.Chips chip = chips.get(line - kinds);
-                return required ? chip.count() : ownedChips(chip.key());
             }
 
             @Override

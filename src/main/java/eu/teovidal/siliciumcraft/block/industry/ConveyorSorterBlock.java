@@ -86,7 +86,7 @@ public class ConveyorSorterBlock extends ConveyorBlock implements SignalConnecta
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // on prolonge la ligne
         }
         if (!level.isClientSide) {
-            sorter.setFilter(side, new ItemStack(stack.getItem())); // sans contenu ni nom : on compare l'objet
+            sorter.setFilter(side, ItemFilter.of(stack));
             player.displayClientMessage(Component.translatable(FILTER_SET, stack.getHoverName()), true);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

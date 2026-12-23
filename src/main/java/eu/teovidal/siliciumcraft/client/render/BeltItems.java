@@ -25,6 +25,22 @@ public final class BeltItems {
         // Classe utilitaire : pas d'instance.
     }
 
+    /**
+     * Dessine un objet plat, seul, couché sur la surface.
+     *
+     * @param scale taille, en part d'un bloc
+     */
+    static void drawSheet(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                          Level level, float scale) {
+        pose.pushPose();
+        pose.translate(0, scale / 16.0F / 2.0F, 0);
+        pose.mulPose(Axis.XP.rotationDegrees(90));
+        pose.scale(scale, scale, scale);
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, light, overlay, pose,
+                buffers, level, 0);
+        pose.popPose();
+    }
+
     /** L'origine de {@code pose} est le point de contact avec la surface. */
     public static void draw(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
                             Level level) {

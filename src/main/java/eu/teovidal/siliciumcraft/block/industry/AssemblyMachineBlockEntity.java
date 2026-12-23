@@ -1,0 +1,631 @@
+package eu.teovidal.siliciumcraft.block.industry;
+
+import eu.teovidal.siliciumcraft.design.DesignRef;
+import eu.teovidal.siliciumcraft.energy.GridTerminal;
+import eu.teovidal.siliciumcraft.fabrication.PartsCounter;
+import eu.teovidal.siliciumcraft.menu.AssemblyMenu;
+import eu.teovidal.siliciumcraft.menu.PartsData;
+import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
+import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.sim.board.PartsList;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
+import java.util.List;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+/**
+ * Machine de la ligne de montage. Elle prend un panneau, le travaille, et le range en sortie.
+ *
+ * <p>Elle ne commence que sur un ordre : le bouton Cycle en Manuel ; {@code RUN} ou le poste de supervision en
+ * Distance. Un panneau commencé se termine toujours.
+ */
+public abstract class AssemblyMachineBlockEntity extends ControlledGridBlockEntity
+        implements MenuProvider, PartsCounter, Supervised {
+
+    /** « Manque : … », pour l'écran du poste de supervision. */
+    static final String MISSING_KEY = "screen.siliciumcraft.assembly.missing";
+
+    /** Tolérance d'arrondi sur l'avancement, en ticks. */
+    static final double EPSILON_TICKS = 1.0e-6;
+    /** Attente entre deux vérifications, sans panneau en cours ou devant une sortie bouchée, en ticks. */
+    private static final int IDLE_PERIOD_TICKS = 4;
+    /** Part de la durée pendant laquelle le panneau entre, puis celle où il sort (sans unité). */
+    private static final double SLIDE_SHARE = 0.15;
+    /** Changement de vitesse trop faible pour prévenir le client (sans unité). */
+    private static final double SPEED_STEP = 0.05;
+
+    private static final String REMOTE_KEY = "remote";
+    private static final String STATUS_KEY = "status";
+    private static final String INSIDE_KEY = "inside";
+    private static final String PROGRESS_KEY = "progress_ticks";
+    private static final String DURATION_KEY = "duration_ticks";
+    private static final String SPEED_KEY = "speed";
+
+    private final AssemblyKind kind;
+    private final NonNullList<ItemStack> stacks;
+    private final ItemStackHandler items;
+    private final IItemHandler automation = new Automation(false);
+    private final IItemHandler lineExit = new Automation(true);
+    private final SupervisorLink supervisor = new SupervisorLink();
+
+    private boolean remote;
+    boolean cycleRequested;
+    private AssemblyStatus status = AssemblyStatus.IDLE;
+    /** Défaut du plan, avec l'état {@link AssemblyStatus#REFUSED}. */
+    ErcIssue.Code refusal = ErcIssue.Code.BAD_CIRCUIT;
+
+    /** Panneau en cours de travail ; vide au repos. */
+    private ItemStack inside = ItemStack.EMPTY;
+    /** Avancement et durée du travail, en ticks à puissance nominale. */
+    double progress;
+    double duration = 1;
+    /** Part de la puissance nominale reçue ; 0 à l'arrêt. */
+    private double speed;
+    private double sentSpeed;
+    private boolean drawing;
+    /** Vrai une fois que le réseau a mesuré cette charge : au moins un tick après {@link #drawing}. */
+    private boolean measured;
+    private boolean contentsChanged = true;
+    /** Instant avant lequel il est inutile de réessayer une sortie bouchée, en ticks de jeu. */
+    private long deliverAt;
+    /** Vrai si le client doit recevoir le nouvel état. */
+    private boolean viewChanged;
+
+    protected AssemblyMachineBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.ASSEMBLY_MACHINE.get(), pos, state);
+        this.kind = ((AssemblyMachineBlock) state.getBlock()).kind();
+        this.stacks = NonNullList.withSize(kind.slotCount(), ItemStack.EMPTY);
+        this.items = new ItemStackHandler(stacks) {
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return kind.accepts(slot, stack);
+            }
+
+            @Override
+            protected int getStackLimit(int slot, ItemStack stack) {
+                return kind.stackLimit(stack);
+            }
+
+            @Override
+            protected void onContentsChanged(int slot) {
+                contentsChanged();
+            }
+        };
+    }
+
+    /** Crée la BlockEntity d'une machine : appelée par le jeu à la pose et au chargement. */
+    public static AssemblyMachineBlockEntity create(BlockPos pos, BlockState state) {
+        return switch (((AssemblyMachineBlock) state.getBlock()).kind()) {
+            case SCREEN_PRINTER -> new ScreenPrinterBlockEntity(pos, state);
+            case PICK_AND_PLACE -> new PickAndPlaceBlockEntity(pos, state);
+            case REFLOW_OVEN -> new ReflowOvenBlockEntity(pos, state);
+            case DEPANELER -> new DepanelerBlockEntity(pos, state);
+        };
+    }
+
+    // ---- Accès -----------------------------------------------------------------------------------
+
+    public AssemblyKind kind() {
+        return kind;
+    }
+
+    public ItemStackHandler items() {
+        return items;
+    }
+
+    /** @return les emplacements vus par les bras, les entonnoirs et les autres mods */
+    public IItemHandler automation() {
+        return automation;
+    }
+
+    /** @return les emplacements vus du bout de la ligne : seul le panneau fini en sort */
+    public IItemHandler lineExit() {
+        return lineExit;
+    }
+
+    public AssemblyStatus status() {
+        return status;
+    }
+
+    public boolean isRemote() {
+        return remote;
+    }
+
+    /** @return le panneau en cours de travail ; vide au repos */
+    public ItemStack inside() {
+        return inside;
+    }
+
+    /** @return avancement du panneau en cours, de 0 à 1 */
+    public double progress(double partialTick) {
+        return Math.clamp((progress + speed * partialTick) / duration, 0.0, 1.0);
+    }
+
+    /** @return température du four, en degrés Celsius ; 0 pour une machine qui ne chauffe pas */
+    public double temperatureC() {
+        return 0;
+    }
+
+    /** @return vrai si la chauffe a été allumée à la main ; toujours faux pour une machine qui ne chauffe pas */
+    public boolean isSwitchedOn() {
+        return false;
+    }
+
+    /**
+     * Un panneau dans la machine, pour le rendu.
+     *
+     * @param position part de la longueur de la machine déjà parcourue, de 0 à 1
+     */
+    public record PanelView(ItemStack stack, double position) {
+    }
+
+    /** @return les panneaux à dessiner : il entre, s'arrête au milieu pendant le travail, puis repart */
+    public List<PanelView> panels(double partialTick) {
+        if (inside.isEmpty()) {
+            return List.of();
+        }
+        double done = progress(partialTick);
+        double position = done < SLIDE_SHARE ? 0.5 * done / SLIDE_SHARE
+                : done > 1 - SLIDE_SHARE ? 1 - 0.5 * (1 - done) / SLIDE_SHARE : 0.5;
+        return List.of(new PanelView(inside, position));
+    }
+
+    /** @return durée du travail lui-même, en ticks, pour cadencer une pièce mobile */
+    public double workTicks() {
+        return duration * (1 - 2 * SLIDE_SHARE);
+    }
+
+    /** @return avancement du travail lui-même, de 0 à 1, sans l'entrée ni la sortie du panneau */
+    public double work(double partialTick) {
+        return Math.clamp((progress(partialTick) - SLIDE_SHARE) / (1 - 2 * SLIDE_SHARE), 0.0, 1.0);
+    }
+
+    final ItemStack stack(int slot) {
+        return items.getStackInSlot(slot);
+    }
+
+    @Override
+    public SupervisorLink supervisor() {
+        return supervisor;
+    }
+
+    @Override
+    public Component report() {
+        return status.shortText();
+    }
+
+    /** Les panneaux percés qui attendent devant le sérigraphe ne sont pas encore lancés. */
+    @Override
+    public boolean isHoldingWork() {
+        return isBusy() || kind != AssemblyKind.SCREEN_PRINTER && !stack(AssemblyKind.PANEL_SLOT).isEmpty()
+                || kind != AssemblyKind.DEPANELER && !stack(kind.outputSlot()).isEmpty();
+    }
+
+    // ---- Écran -----------------------------------------------------------------------------------
+
+    public void toggleRemote() {
+        remote = !remote;
+        cycleRequested = false;
+        contentsChanged();
+    }
+
+    public void requestCycle() {
+        cycleRequested = !remote;
+        contentsChanged();
+    }
+
+    /** À appeler après tout changement du contenu, même fait directement sur une pile. */
+    public void contentsChanged() {
+        contentsChanged = true;
+        setChanged();
+    }
+
+    // ---- Fonctionnement ------------------------------------------------------------------------------
+
+    @Override
+    public boolean hasPins(Direction side) {
+        return side == Direction.UP;
+    }
+
+    @Override
+    public GridTerminal terminal() {
+        return drawing ? GridTerminal.Load.fromRating(kind.nominalV(), kind.nominalW()) : GridTerminal.OPEN;
+    }
+
+    /**
+     * Pour les tutoriels : travaille un panneau en un temps donné, sans rien simuler.
+     *
+     * @param panel vide pour s'arrêter
+     */
+    public void demonstrate(ItemStack panel, int ticks) {
+        inside = panel;
+        progress = 0;
+        duration = ticks;
+        speed = panel.isEmpty() ? 0 : 1;
+    }
+
+    void clientTick() {
+        progress = Math.min(duration, progress + speed);
+    }
+
+    void serverTick() {
+        if (!needsTick() && !contentsChanged
+                && Math.floorMod(level.getGameTime() + worldPosition.hashCode(), IDLE_PERIOD_TICKS) != 0) {
+            return;
+        }
+        contentsChanged = false;
+        deliver();
+        AssemblyStatus before = status;
+        status = work();
+        measured = drawing;
+        boolean nowDrawing = isDrawing();
+        if (nowDrawing != drawing) {
+            drawing = nowDrawing;
+            terminalChanged();
+        }
+        show(AssemblyMachineBlock.LIT, isShining());
+        publish(status == AssemblyStatus.READY, isBusy(), !stack(kind.outputSlot()).isEmpty(), status.isFault());
+        if (status != before || viewChanged || Math.abs(speed - sentSpeed) > SPEED_STEP) {
+            sync();
+        } else if (isBusy()) {
+            markChunkUnsaved();
+        }
+    }
+
+    /**
+     * Pousse ce qui est fini au bout de la ligne : dans la machine voisine, sur un convoyeur ou dans un coffre.
+     * Deux machines côte à côte n'ont donc besoin de rien entre elles.
+     */
+    private void deliver() {
+        ItemStack finished = stack(kind.outputSlot());
+        if (finished.isEmpty() || level.getGameTime() < deliverAt) {
+            return;
+        }
+        deliverAt = level.getGameTime() + IDLE_PERIOD_TICKS;
+        Direction flow = AssemblyMachineBlock.flow(getBlockState());
+        IItemHandler next = ItemPorts.at(level, worldPosition.relative(flow, kind.cells()), flow.getOpposite());
+        if (next == null) {
+            return;
+        }
+        ItemStack rest = ItemPorts.insert(next, finished.copy(), false);
+        if (rest.getCount() != finished.getCount()) {
+            items.setStackInSlot(kind.outputSlot(), rest);
+        }
+    }
+
+    /** À appeler quand un panneau entre, sort, ou s'arrête. */
+    final void viewChanged() {
+        viewChanged = true;
+    }
+
+    /** @return vrai s'il faut calculer cette machine à chaque tick */
+    boolean needsTick() {
+        return isBusy() || drawing;
+    }
+
+    /** @return vrai si la tension et le courant mesurés sont ceux de cette machine en marche */
+    final boolean isMeasured() {
+        return measured;
+    }
+
+    /** Fait avancer la machine d'un tick. @return ce qu'elle a fait */
+    AssemblyStatus work() {
+        if (inside.isEmpty()) {
+            speed = 0;
+            ItemStack next = stack(AssemblyKind.PANEL_SLOT);
+            AssemblyStatus ready = next.isEmpty() ? AssemblyStatus.IDLE
+                    : !next.has(ModDataComponents.DESIGN_REF) ? AssemblyStatus.BLANK_PANEL : prepare(next);
+            boolean ordered = ready == AssemblyStatus.READY && isOrdered(next);
+            cycleRequested = false; // un appui sur le bouton ne reste pas en attente
+            if (!ordered) {
+                return ready;
+            }
+            inside = items.extractItem(AssemblyKind.PANEL_SLOT, 1, false);
+            progress = 0;
+            duration = start(inside);
+            viewChanged();
+        }
+        AssemblyStatus result = process(inside);
+        if (progress + EPSILON_TICKS >= duration && result == AssemblyStatus.WORKING) {
+            store(kind.outputSlot(), finish(inside));
+            inside = ItemStack.EMPTY;
+            speed = 0;
+            viewChanged();
+        }
+        return result;
+    }
+
+    /** @return {@link AssemblyStatus#READY} si ce panneau peut être travaillé, ou ce qui manque */
+    abstract AssemblyStatus prepare(ItemStack panel);
+
+    /** Commence un panneau : prend les matières. @return la durée du travail, en ticks */
+    abstract double start(ItemStack panel);
+
+    /** Avance d'un tick. */
+    AssemblyStatus process(ItemStack panel) {
+        return advance(duration);
+    }
+
+    /** Avance jusqu'à cette limite au plus. */
+    final AssemblyStatus advance(double limit) {
+        speed = speedFor(kind.nominalW());
+        progress = Math.max(progress, Math.min(limit, progress + speed));
+        return speed > 0 || !measured ? AssemblyStatus.WORKING : AssemblyStatus.NO_POWER;
+    }
+
+    final void pause() {
+        speed = 0;
+    }
+
+    /** @return ce que devient le panneau */
+    abstract ItemStack finish(ItemStack panel);
+
+    boolean isBusy() {
+        return !inside.isEmpty();
+    }
+
+    boolean isDrawing() {
+        return status == AssemblyStatus.WORKING || status == AssemblyStatus.NO_POWER;
+    }
+
+    boolean isShining() {
+        return status == AssemblyStatus.WORKING;
+    }
+
+    private boolean isOrdered(ItemStack panel) {
+        if (!remote) {
+            return cycleRequested;
+        }
+        SupervisionStationBlockEntity station = supervisor.get(level);
+        return isRunning() || station != null && isAuthorized(station, design(panel));
+    }
+
+    /** @return vrai si {@code RUN} vaut 1 */
+    final boolean isRunning() {
+        return command(Direction.UP).map(command -> command.run()).orElse(false);
+    }
+
+    /** @return vrai si le poste autorise cette machine à travailler un panneau de ce plan */
+    boolean isAuthorized(SupervisionStationBlockEntity station, DesignRef design) {
+        return station.wants(design.fingerprint());
+    }
+
+    static DesignRef design(ItemStack panel) {
+        return panel.get(ModDataComponents.DESIGN_REF);
+    }
+
+    /** @return le nombre de cartes de ce panneau */
+    static int boards(ItemStack panel) {
+        return panel.getOrDefault(ModDataComponents.BOARDS, 1);
+    }
+
+    final boolean fits(int slot, ItemStack result) {
+        ItemStack present = stack(slot);
+        return present.isEmpty() || ItemStack.isSameItemSameComponents(present, result)
+                && present.getCount() + result.getCount() <= present.getMaxStackSize();
+    }
+
+    final void store(int slot, ItemStack result) {
+        if (!result.isEmpty()) {
+            items.setStackInSlot(slot, result.copyWithCount(stack(slot).getCount() + result.getCount()));
+        }
+    }
+
+    /** Lâche le contenu : rien ne se perd quand on casse la machine. */
+    void dropContents() {
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            drop(stack(slot).copy());
+            items.setStackInSlot(slot, ItemStack.EMPTY);
+        }
+        drop(inside);
+        inside = ItemStack.EMPTY;
+    }
+
+    final void drop(ItemStack stack) {
+        if (!stack.isEmpty()) {
+            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+        }
+    }
+
+    // ---- Entonnoirs, bras et convoyeurs --------------------------------------------------------------
+
+    /** @return vrai si l'automatisation peut déposer cet objet ; à la main, on range comme on veut */
+    boolean isWanted(int slot, ItemStack stack) {
+        return true;
+    }
+
+    /** Vue offerte aux autres blocs : on insère ce qui sert, on ne retire que ce qui est fini. */
+    private final class Automation implements IItemHandler {
+
+        private final boolean exit;
+
+        /** @param exit vrai pour le bout de la ligne, qui ne rend que le panneau fini */
+        private Automation(boolean exit) {
+            this.exit = exit;
+        }
+
+        @Override
+        public int getSlots() {
+            return items.getSlots();
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return items.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return exit || !isWanted(slot, stack) ? stack : items.insertItem(slot, stack, simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            boolean finished = slot == kind.outputSlot() || !exit && slot > kind.outputSlot();
+            return finished ? items.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return items.getSlotLimit(slot);
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return items.isItemValid(slot, stack);
+        }
+    }
+
+    // ---- Composants ----------------------------------------------------------------------------------
+
+    @Override
+    public Map<String, Integer> requiredComponents() {
+        return Map.of();
+    }
+
+    @Override
+    public int ownedComponents(String kindId) {
+        return 0;
+    }
+
+    @Override
+    public List<PartsList.Chips> requiredChips() {
+        return List.of();
+    }
+
+    @Override
+    public int ownedChips(ChipKey key) {
+        return 0;
+    }
+
+    /** @return vrai si les pièces demandées sont celles du plan posé dans la machine, et non d'un plan du poste */
+    boolean isFollowingOwnPlan() {
+        return false;
+    }
+
+    // ---- Menu ----------------------------------------------------------------------------------------
+
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        buffer.writeEnum(kind);
+    }
+
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+        return new AssemblyMenu(containerId, inventory, this, menuData());
+    }
+
+    /** Valeurs que le menu recopie vers le client à chaque changement. */
+    private ContainerData menuData() {
+        return new ContainerData() {
+            @Override
+            public int get(int index) {
+                return switch (index) {
+                    case AssemblyMenu.DATA_STATUS -> status.ordinal();
+                    case AssemblyMenu.DATA_PROGRESS -> (int) (AssemblyMenu.PROGRESS_SCALE * progress(0));
+                    case AssemblyMenu.DATA_REFUSAL -> refusal.ordinal();
+                    case AssemblyMenu.DATA_REMOTE -> remote ? 1 : 0;
+                    case AssemblyMenu.DATA_SWITCHED_ON -> isSwitchedOn() ? 1 : 0;
+                    case AssemblyMenu.DATA_TEMPERATURE -> (int) Math.round(temperatureC());
+                    case AssemblyMenu.DATA_OWN_PLAN -> isFollowingOwnPlan() ? 1 : 0;
+                    default -> PartsData.encode(AssemblyMachineBlockEntity.this, index - AssemblyMenu.DATA_PARTS);
+                };
+            }
+
+            @Override
+            public void set(int index, int value) {
+                // Lecture seule côté serveur.
+            }
+
+            @Override
+            public int getCount() {
+                return AssemblyMenu.dataCount();
+            }
+        };
+    }
+
+    // ---- Sauvegarde et envoi au client ---------------------------------------------------------------
+
+    private void sync() {
+        viewChanged = false;
+        sentSpeed = speed;
+        setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        ContainerHelper.saveAllItems(tag, stacks, registries);
+        tag.putBoolean(REMOTE_KEY, remote);
+        tag.put(INSIDE_KEY, inside.saveOptional(registries));
+        saveMotion(tag);
+    }
+
+    private void saveMotion(CompoundTag tag) {
+        tag.putInt(STATUS_KEY, status.ordinal());
+        tag.putDouble(PROGRESS_KEY, progress);
+        tag.putDouble(DURATION_KEY, duration);
+        tag.putDouble(SPEED_KEY, speed);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stacks.clear(); // NonNullList : remet chaque case à vide, sans changer la taille
+        ContainerHelper.loadAllItems(tag, stacks, registries);
+        remote = tag.getBoolean(REMOTE_KEY);
+        inside = ItemStack.parseOptional(registries, tag.getCompound(INSIDE_KEY));
+        status = AssemblyStatus.values()[Math.clamp(tag.getInt(STATUS_KEY), 0, AssemblyStatus.values().length - 1)];
+        duration = Math.max(1.0, tag.getDouble(DURATION_KEY));
+        progress = Math.clamp(tag.getDouble(PROGRESS_KEY), 0.0, duration);
+        speed = tag.getDouble(SPEED_KEY);
+        contentsChanged = true;
+    }
+
+    /**
+     * Le client ne reçoit que ce qu'il dessine : un panneau sans son plan, qui peut être gros. Le contenu, lui,
+     * passe par le menu.
+     */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.put(INSIDE_KEY, new ItemStack(inside.getItem()).saveOptional(registries));
+        saveMotion(tag);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+}

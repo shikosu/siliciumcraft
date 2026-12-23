@@ -40,6 +40,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import net.minecraft.core.BlockPos;
@@ -379,8 +380,6 @@ public final class SiliconGameTests {
                 dirty.copy(), plan(design(20_000)), ModItems.DIP_PACKAGE.toStack(64)));
         stops(sequence, helper, machine, MachineStatus.MISSING,
                 () -> fill(machine, dirty.copy(), plan(design), ModItems.DIP_PACKAGE.toStack(63)));
-        stops(sequence, helper, machine, MachineStatus.MISSING,
-                () -> fill(machine, dirty.copy(), plan(design), ModItems.QFP_PACKAGE.toStack(64)));
         produces(sequence, helper, machine, ModItems.CHIP.get(),
                 () -> fill(machine, dirty.copy(), plan(design), ModItems.DIP_PACKAGE.toStack(64)), () -> {
                     ItemStack chips = output(machine);
@@ -400,10 +399,12 @@ public final class SiliconGameTests {
                             new ChipKey(masks.design().fingerprint(), Lithography.T1), 2, 4), "puce");
                     helper.assertValueEqual(chips.getHoverName().getString(), "INV", "nom");
                 });
-        // Wafer parfait : aucune puce perdue, donc aucun rebut.
+        // Wafer parfait : aucune puce perdue, donc aucun rebut. Une petite puce va aussi dans un boîtier QFP.
         produces(sequence, helper, machine, ModItems.CHIP.get(),
-                () -> fill(machine, wafer(masks, 7, false, 0), plan(design), ModItems.DIP_PACKAGE.toStack(64)),
+                () -> fill(machine, wafer(masks, 7, false, 0), plan(design), ModItems.QFP_PACKAGE.toStack(64)),
                 () -> {
+                    helper.assertValueEqual(output(machine).get(ModDataComponents.SILICON_CHIP).box(),
+                            ChipPackage.QFP, "boîtier");
                     helper.assertValueEqual(output(machine).getCount(), 64, "puces");
                     helper.assertTrue(in(machine, scrapSlot).isEmpty(), "rebuts d'un wafer parfait");
                     helper.assertTrue(in(machine, THIRD_SLOT).isEmpty(), "boîtiers");

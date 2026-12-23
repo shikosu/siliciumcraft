@@ -90,6 +90,7 @@ public class MachineBlock extends GridMachineBlock {
             case COIL_WINDER -> Block.box(0, 6, 1, 16, 15, 13);
             case VACUUM_PUMP -> Block.box(0, 6, 3, 16, 16, 12);
             case WIRE_DRAWER -> Block.box(0, 6, 3, 16, 16, 13);
+            case REEL_WINDER -> Block.box(1, 6, 3, 15, 15, 11);
         };
         return Shapes.or(kind == MachineKind.ROM_BURNER ? DESK : BASE, tool);
     }

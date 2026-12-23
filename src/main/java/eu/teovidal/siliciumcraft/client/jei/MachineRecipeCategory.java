@@ -96,7 +96,7 @@ final class MachineRecipeCategory extends AbstractRecipeCategory<MachineRecipe> 
     }
 
     /** Un plan ou un jeu de masques n'est pas consommé : pour JEI c'est un catalyseur, comme la machine. */
-    private static void addInput(IRecipeLayoutBuilder builder, MachineRecipe.Input input, int x, int y) {
+    static void addInput(IRecipeLayoutBuilder builder, MachineRecipe.Input input, int x, int y) {
         IRecipeSlotBuilder slot = builder
                 .addSlot(input.kept() ? RecipeIngredientRole.CATALYST : RecipeIngredientRole.INPUT, x, y)
                 .setStandardSlotBackground().addItemStacks(input.choices());

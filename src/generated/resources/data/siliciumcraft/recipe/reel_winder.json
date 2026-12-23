@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "M": {
+      "item": "siliciumcraft:conveyor_motor"
+    },
+    "T": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ]
+  },
+  "pattern": [
+    " M ",
+    "ITI",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:reel_winder"
+  }
+}

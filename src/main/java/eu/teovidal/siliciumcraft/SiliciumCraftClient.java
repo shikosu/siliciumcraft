@@ -1,10 +1,12 @@
 package eu.teovidal.siliciumcraft;
 
+import eu.teovidal.siliciumcraft.client.screen.AssemblyScreen;
 import eu.teovidal.siliciumcraft.client.screen.CertificationBenchScreen;
 import eu.teovidal.siliciumcraft.client.screen.ChassisScreen;
 import eu.teovidal.siliciumcraft.client.screen.CombustionGeneratorScreen;
 import eu.teovidal.siliciumcraft.client.screen.MachineScreen;
 import eu.teovidal.siliciumcraft.client.screen.RoboticArmScreen;
+import eu.teovidal.siliciumcraft.client.screen.SupervisionScreen;
 import eu.teovidal.siliciumcraft.client.tutorial.TutorialPlugin;
 import eu.teovidal.siliciumcraft.registry.ModMenus;
 import net.createmod.ponder.foundation.PonderIndex;
@@ -45,5 +47,7 @@ public class SiliciumCraftClient {
         event.register(ModMenus.CERTIFICATION_BENCH.get(), CertificationBenchScreen::new);
         event.register(ModMenus.COMBUSTION_GENERATOR.get(), CombustionGeneratorScreen::new);
         event.register(ModMenus.ROBOTIC_ARM.get(), RoboticArmScreen::new);
+        event.register(ModMenus.ASSEMBLY.get(), AssemblyScreen::new);
+        event.register(ModMenus.SUPERVISION.get(), SupervisionScreen::new);
     }
 }

@@ -24,11 +24,15 @@ import eu.teovidal.siliciumcraft.block.PcbBlock;
 import eu.teovidal.siliciumcraft.block.PowerCableBlock;
 import eu.teovidal.siliciumcraft.block.TerminalBlock;
 import eu.teovidal.siliciumcraft.block.TestBenchBlock;
+import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
+import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlock;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorBlock;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorMotorBlock;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorSorterBlock;
+import eu.teovidal.siliciumcraft.block.industry.NetworkCableBlock;
 import eu.teovidal.siliciumcraft.block.industry.OpticalSensorBlock;
 import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlock;
+import eu.teovidal.siliciumcraft.block.industry.SupervisionStationBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -161,14 +165,33 @@ public final class ModBlocks {
     public static final DeferredBlock<RoboticArmBlock> ROBOTIC_ARM =
             BLOCKS.registerBlock("robotic_arm", RoboticArmBlock::new, machine());
 
+    // Ligne de montage.
+    public static final DeferredBlock<MachineBlock> REEL_WINDER = fabricationMachine(MachineKind.REEL_WINDER);
+    public static final DeferredBlock<AssemblyMachineBlock> SCREEN_PRINTER = assembly(AssemblyKind.SCREEN_PRINTER);
+    public static final DeferredBlock<AssemblyMachineBlock> PICK_AND_PLACE = assembly(AssemblyKind.PICK_AND_PLACE);
+    public static final DeferredBlock<AssemblyMachineBlock> REFLOW_OVEN = assembly(AssemblyKind.REFLOW_OVEN);
+    public static final DeferredBlock<AssemblyMachineBlock> DEPANELER = assembly(AssemblyKind.DEPANELER);
+    public static final DeferredBlock<SupervisionStationBlock> SUPERVISION_STATION =
+            BLOCKS.registerBlock("supervision_station", SupervisionStationBlock::new, machine());
+    public static final DeferredBlock<NetworkCableBlock> NETWORK_CABLE =
+            BLOCKS.registerBlock("network_cable", NetworkCableBlock::new, signalCable());
+
     private ModBlocks() {
         // Classe utilitaire : pas d'instance.
     }
 
     private static DeferredBlock<BusCableBlock> busCable(String name, int width) {
-        return BLOCKS.registerBlock(name, properties -> new BusCableBlock(width, properties),
-                BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.3F)
-                        .sound(SoundType.WOOL).forceSolidOn().noOcclusion());
+        return BLOCKS.registerBlock(name, properties -> new BusCableBlock(width, properties), signalCable());
+    }
+
+    private static BlockBehaviour.Properties signalCable() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.3F)
+                .sound(SoundType.WOOL).forceSolidOn().noOcclusion();
+    }
+
+    private static DeferredBlock<AssemblyMachineBlock> assembly(AssemblyKind kind) {
+        return BLOCKS.registerBlock(kind.getSerializedName(), properties -> new AssemblyMachineBlock(kind, properties),
+                machine());
     }
 
     private static DeferredBlock<MachineBlock> fabricationMachine(MachineKind kind) {
@@ -203,6 +226,22 @@ public final class ModBlocks {
             }
         }
         throw new IllegalArgumentException("Machine sans bloc : " + kind);
+    }
+
+    /** @return le bloc de cette machine de ligne */
+    public static AssemblyMachineBlock assemblyOf(AssemblyKind kind) {
+        return switch (kind) {
+            case SCREEN_PRINTER -> SCREEN_PRINTER.get();
+            case PICK_AND_PLACE -> PICK_AND_PLACE.get();
+            case REFLOW_OVEN -> REFLOW_OVEN.get();
+            case DEPANELER -> DEPANELER.get();
+        };
+    }
+
+    /** @return les machines de la ligne de montage */
+    public static AssemblyMachineBlock[] assemblyMachines() {
+        return BLOCKS.getEntries().stream().map(DeferredHolder::get).filter(AssemblyMachineBlock.class::isInstance)
+                .toArray(AssemblyMachineBlock[]::new);
     }
 
     /** @return tous les blocs du mod (utilisé par la génération de données) */

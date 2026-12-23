@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "K": {
+      "item": "minecraft:dried_kelp"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "KKK",
+    "WWW",
+    "KKK"
+  ],
+  "result": {
+    "count": 8,
+    "id": "siliciumcraft:network_cable"
+  }
+}

@@ -17,12 +17,15 @@ import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.CardStacks;
 import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.MaskSet;
+import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipe.Input;
+import eu.teovidal.siliciumcraft.item.ComponentReelItem;
 import eu.teovidal.siliciumcraft.item.WaferItem;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModTags;
+import eu.teovidal.siliciumcraft.sim.board.Mounting;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import eu.teovidal.siliciumcraft.sim.silicon.DiffusionStack;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
@@ -45,9 +48,10 @@ import net.neoforged.neoforge.common.Tags;
  * fichiers JSON : aucun autre mod ne peut les deviner.
  *
  * <p>On ne recopie pas les quantités ici. On pose des piles pleines dans une machine fictive, on lance le
- * <b>vrai</b> procédé, et on note ce qu'il consomme et ce qu'il rend : la fiche suit donc le code. Quatre
- * fiches sont écrites à la main ({@link #planned}), car elles dépendent du plan du joueur : la gravure, le
- * perçage, la soudure, et le test d'une puce qu'il a dessinée.
+ * <b>vrai</b> procédé, et on note ce qu'il consomme et ce qu'il rend : la fiche suit donc le code.
+ * Quelques fiches sont écrites à la main ({@link #planned}), car elles dépendent du plan du joueur : la gravure,
+ * le perçage, la soudure, et le test d'une puce qu'il a dessinée ; ou parce que la machine avance pièce par
+ * pièce, comme l'embobineuse.
  */
 public final class MachineRecipes {
 
@@ -235,11 +239,21 @@ public final class MachineRecipes {
     /** La presse, puis les trois machines qui suivent le plan du joueur. */
     private static void addBoards(Book book) {
         book.add(MachineKind.LAMINATING_PRESS, "copper_clad", of(ModItems.LAMINATE), of(Tags.Items.INGOTS_COPPER));
+        book.add(MachineKind.LAMINATING_PRESS, "copper_clad_panel", of(ModItems.LAMINATE_PANEL),
+                of(Tags.Items.INGOTS_COPPER));
         Input plan = new Input(of(ModItems.SCHEMATIC_PLAN, ModItems.LOGIC_PLAN), true);
         book.recipes.add(planned(MachineKind.ETCHING_STATION, "etched_board", false,
                 List.of(once(ModItems.COPPER_CLAD), plan), of(ModItems.ETCHED_BOARD)));
         book.recipes.add(planned(MachineKind.CNC_DRILL, "drilled_board", false,
                 List.of(once(ModItems.ETCHED_BOARD)), of(ModItems.DRILLED_BOARD)));
+        book.recipes.add(planned(MachineKind.ETCHING_STATION, "etched_panel", false,
+                List.of(once(ModItems.COPPER_CLAD_PANEL), plan), of(ModItems.ETCHED_PANEL)));
+        book.recipes.add(planned(MachineKind.ETCHING_STATION, "stencil", false,
+                List.of(new Input(of(Tags.Items.INGOTS_IRON), false), plan), of(ModItems.STENCIL)));
+        book.recipes.add(planned(MachineKind.CNC_DRILL, "drilled_panel", false,
+                List.of(once(ModItems.ETCHED_PANEL)), of(ModItems.DRILLED_PANEL)));
+        ModItems.components().stream().filter(item -> !Mounting.isThroughHole(item.getId().getPath()))
+                .forEach(item -> book.recipes.add(reel(item.get())));
         List<ItemStack> parts = new ArrayList<>(ModItems.components().stream().map(item -> item.toStack()).toList());
         MacroSamples.all().stream().filter(spec -> !spec.kind().isAnalog())
                 .forEach(spec -> parts.addAll(MacroSamples.chips(spec)));
@@ -247,6 +261,17 @@ public final class MachineRecipes {
         book.recipes.add(planned(MachineKind.SOLDERING_STATION, "pcb", true,
                 List.of(once(ModItems.DRILLED_BOARD), plan, new Input(parts, false)), of(ModItems.PCB))
                 .withNote(Component.translatable(BOARD_PARTS_KEY)));
+    }
+
+    /** Quatre piles de composants remplissent une bobine. */
+    private static MachineRecipe reel(Item item) {
+        List<Input> inputs = new ArrayList<>(List.of(once(ModItems.EMPTY_REEL)));
+        int stack = item.getDefaultMaxStackSize();
+        for (int left = ReelContent.CAPACITY; left > 0; left -= stack) {
+            inputs.add(new Input(List.of(new ItemStack(item, Math.min(left, stack))), false));
+        }
+        return planned(MachineKind.REEL_WINDER, BuiltInRegistries.ITEM.getKey(item).getPath(), false, inputs,
+                List.of(ComponentReelItem.of(new ReelContent(item, ReelContent.CAPACITY))));
     }
 
     private static Input once(ItemLike item) {
@@ -297,11 +322,12 @@ public final class MachineRecipes {
         }
         for (MacroSpec spec : MacroSamples.all()) {
             DesignRef design = new DesignRef(spec.kind().name(), spec.die(tier).fingerprint());
-            ItemStack box = (spec.die(tier).fitsDip() ? ModItems.DIP_PACKAGE : ModItems.QFP_PACKAGE).toStack();
+            List<ItemStack> boxes = spec.die(tier).fitsDip() ? of(ModItems.DIP_PACKAGE, ModItems.QFP_PACKAGE)
+                    : of(ModItems.QFP_PACKAGE);
             book.add(MachineKind.CHIP_TESTER, prefix + "_" + spec.kind().name().toLowerCase(Locale.ROOT),
                     Component.translatable(YIELD_KEY),
                     List.of(List.of(wafer(tier, design, steps.size(), false)), List.of(MacroSamples.plan(spec)),
-                            List.of(box)));
+                            boxes));
         }
         // La puce que le joueur a dessinée : son nombre et son boîtier dépendent de la taille du circuit.
         book.recipes.add(planned(MachineKind.CHIP_TESTER, prefix + "_logic", true,

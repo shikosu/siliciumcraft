@@ -6,11 +6,14 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
+import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** Lit et écrit ce qui définit une carte sur un item : un plan ou une carte fabriquée. */
@@ -61,6 +64,16 @@ public final class BoardStacks {
         chosen.complete(ports).ifPresentOrElse(
                 pinout -> plan.set(ModDataComponents.PINOUT, pinout),
                 () -> plan.remove(ModDataComponents.PINOUT));
+    }
+
+    /** @return des cartes montées de ce plan, à son nom */
+    public static ItemStack card(BoardDesign design, int count) {
+        ItemStack card = ModItems.PCB.toStack(count);
+        write(card, design);
+        if (!design.name().isBlank()) {
+            card.set(DataComponents.ITEM_NAME, Component.literal(design.name()));
+        }
+        return card;
     }
 
     public static void write(ItemStack stack, BoardDesign design) {

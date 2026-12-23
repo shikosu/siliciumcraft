@@ -1,0 +1,127 @@
+package eu.teovidal.siliciumcraft.client.screen;
+
+import eu.teovidal.siliciumcraft.block.industry.AssemblyKind;
+import eu.teovidal.siliciumcraft.block.industry.AssemblyStatus;
+import eu.teovidal.siliciumcraft.client.tutorial.TutorialSubject;
+import eu.teovidal.siliciumcraft.menu.AssemblyMenu;
+import eu.teovidal.siliciumcraft.registry.ModBlocks;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
+
+/** Écran des machines de la ligne de montage : sélecteur Manuel / Distance, ordre, état et matières. */
+public class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> implements TutorialSubject {
+
+    /** Mêmes mots que pour le bras robotisé. */
+    private static final String CONTROL = "screen.siliciumcraft.robotic_arm.";
+    private static final String KEY = "screen.siliciumcraft.assembly.";
+
+    private static final int MARGIN = 8;
+    private static final int BUTTON_Y = 17;
+    private static final int BUTTON_HEIGHT = 14;
+    private static final int MODE_WIDTH = 72;
+    private static final int CYCLE_X = 84;
+    private static final int CYCLE_WIDTH = 48;
+    private static final int TEMPERATURE_Y = BUTTON_Y + 3;
+    private static final int STATUS_Y = 57;
+    private static final int LINE_HEIGHT = 10;
+    /** Barre de progression, depuis le coin de la fenêtre. */
+    public static final Rect2i PROGRESS_BAR = new Rect2i(56, AssemblyMenu.TOP_SLOTS_Y + 4, 60, 8);
+
+    private final PartsPanel parts;
+    private Button mode;
+    private Button cycle;
+
+    public AssemblyScreen(AssemblyMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        this.imageWidth = AssemblyMenu.WIDTH;
+        this.imageHeight = menu.height();
+        this.inventoryLabelY = menu.playerInventoryY() - 11;
+        this.parts = new PartsPanel(menu::required, menu::owned,
+                () -> menu.isFollowingOwnPlan() ? menu.slots.get(AssemblyKind.FIRST_SUPPLY_SLOT).getItem()
+                        : ItemStack.EMPTY);
+    }
+
+    @Override
+    public ItemLike tutorialSubject() {
+        return ModBlocks.assemblyOf(menu.kind());
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        mode = addRenderableWidget(Button.builder(Component.empty(), button -> press(AssemblyMenu.BUTTON_MODE))
+                .bounds(leftPos + MARGIN, topPos + BUTTON_Y, MODE_WIDTH, BUTTON_HEIGHT).build());
+        cycle = addRenderableWidget(Button.builder(Component.empty(), button -> press(AssemblyMenu.BUTTON_CYCLE))
+                .bounds(leftPos + CYCLE_X, topPos + BUTTON_Y, CYCLE_WIDTH, BUTTON_HEIGHT).build());
+        containerTick();
+    }
+
+    /** Le serveur exécute le clic : l'écran ne fait que le lui transmettre. */
+    private void press(int button) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        mode.setMessage(Component.translatable(CONTROL + (menu.isRemote() ? "remote" : "manual")));
+        cycle.setMessage(Component.translatable(menu.kind() != AssemblyKind.REFLOW_OVEN ? CONTROL + "cycle"
+                : KEY + (menu.isSwitchedOn() ? "switch_off" : "switch_on")));
+        cycle.active = !menu.isRemote();
+    }
+
+    /** @return le volet des composants ; vide quand il n'est pas affiché */
+    public Optional<Rect2i> partsPanel() {
+        return parts.area(leftPos + imageWidth, topPos);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        WindowStyle.panel(graphics, leftPos, topPos, imageWidth, imageHeight);
+        AssemblyKind kind = menu.kind();
+        WindowStyle.slots(graphics, menu.slots, leftPos, topPos, kind.outputSlot(), kind.slotCount());
+        WindowStyle.bar(graphics, leftPos + PROGRESS_BAR.getX(), topPos + PROGRESS_BAR.getY(),
+                PROGRESS_BAR.getWidth(), PROGRESS_BAR.getHeight(), menu.progress());
+        parts.renderBackground(graphics, leftPos + imageWidth, topPos);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        super.renderLabels(graphics, mouseX, mouseY);
+        AssemblyStatus status = menu.status();
+        Component text = switch (status) {
+            case REFUSED -> status.text(InventionReportScreen.issueText(
+                    new ErcIssue(menu.refusal(), new GridPoint(0, 0), "")));
+            case NO_POWER -> status.text(Math.round(menu.kind().nominalV()), Math.round(menu.kind().nominalW()));
+            default -> status.text();
+        };
+        List<FormattedCharSequence> lines = font.split(text, imageWidth - 2 * MARGIN);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            graphics.drawString(font, lines.get(i), MARGIN, STATUS_Y + i * LINE_HEIGHT,
+                    status.isFault() ? WindowStyle.ERROR_TEXT : WindowStyle.TEXT, false);
+        }
+        if (menu.kind() == AssemblyKind.REFLOW_OVEN) {
+            String temperature = menu.temperatureC() + " °C";
+            graphics.drawString(font, temperature, imageWidth - MARGIN - font.width(temperature), TEMPERATURE_Y,
+                    WindowStyle.TEXT, false);
+        }
+        parts.renderLabels(graphics, font, imageWidth);
+    }
+}

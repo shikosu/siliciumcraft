@@ -12,6 +12,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipKey;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
 import eu.teovidal.siliciumcraft.sim.silicon.DieReport;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
@@ -58,14 +59,14 @@ public sealed interface Die {
     /** @return vrai si cette puce vient de ces données ; les comparer par référence suffit (immuables) */
     boolean isFrom(ItemStack stack);
 
-    /** @return une puce neuve, à la sortie du testeur */
-    ItemStack chip(DieReport report, Lithography tier);
+    /** @return une puce neuve dans ce boîtier, à la sortie du testeur */
+    ItemStack chip(DieReport report, Lithography tier, ChipPackage box);
 
     /** @return une puce de silicium qui porte son identité */
-    private static ItemStack identified(DieReport report, Lithography tier) {
+    private static ItemStack identified(DieReport report, Lithography tier, ChipPackage box) {
         ItemStack chip = ModItems.CHIP.toStack();
         chip.set(ModDataComponents.SILICON_CHIP, new SiliconChip(
-                new ChipKey(report.fingerprint(), tier), report.transistors(), report.pins()));
+                new ChipKey(report.fingerprint(), tier), report.transistors(), report.pins(), box));
         return chip;
     }
 
@@ -95,8 +96,8 @@ public sealed interface Die {
         }
 
         @Override
-        public ItemStack chip(DieReport report, Lithography tier) {
-            ItemStack chip = identified(report, tier);
+        public ItemStack chip(DieReport report, Lithography tier, ChipPackage box) {
+            ItemStack chip = identified(report, tier, box);
             chip.set(ModDataComponents.LOGIC, design);
             if (!name().isBlank()) {
                 chip.set(DataComponents.ITEM_NAME, Component.literal(name()));
@@ -130,12 +131,12 @@ public sealed interface Die {
         }
 
         @Override
-        public ItemStack chip(DieReport report, Lithography tier) {
+        public ItemStack chip(DieReport report, Lithography tier, ChipPackage box) {
             if (spec.kind().isAnalog()) {
                 // Un composant ordinaire : un 7805 est le même, quelle que soit la finesse de gravure.
                 return ModItems.forComponent(name().toLowerCase(Locale.ROOT)).orElseThrow().getDefaultInstance();
             }
-            ItemStack chip = identified(report, tier);
+            ItemStack chip = identified(report, tier, box);
             chip.set(ModDataComponents.MACRO, spec);
             chip.set(DataComponents.ITEM_NAME, Component.translatable(MacroPlanItem.chipNameKey(spec.kind())));
             return chip;

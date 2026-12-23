@@ -8,6 +8,7 @@ import java.util.function.IntFunction;
 import java.util.function.UnaryOperator;
 
 import eu.teovidal.siliciumcraft.block.MachineKind;
+import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.ConveyorBlock;
 import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlockEntity;
 import eu.teovidal.siliciumcraft.client.tutorial.element.BeltElement;
@@ -367,6 +368,21 @@ public final class Director {
         scene.world().modifyBlockEntity(arm, RoboticArmBlockEntity.class,
                 robot -> robot.demonstrate(target, held, SWING_TICKS));
         pause(SWING_TICKS);
+    }
+
+    /** Fait travailler une machine de ligne sur un panneau ; la scène attend la fin. */
+    public void process(ItemStack panel, int ticks, BlockPos... cells) {
+        for (BlockPos cell : cells) {
+            light(cell, true);
+        }
+        scene.world().modifyBlockEntity(cells[0], AssemblyMachineBlockEntity.class,
+                machine -> machine.demonstrate(panel, ticks));
+        pause(ticks);
+        scene.world().modifyBlockEntity(cells[0], AssemblyMachineBlockEntity.class,
+                machine -> machine.demonstrate(ItemStack.EMPTY, ticks));
+        for (BlockPos cell : cells) {
+            light(cell, false);
+        }
     }
 
     // ---- Machines ----

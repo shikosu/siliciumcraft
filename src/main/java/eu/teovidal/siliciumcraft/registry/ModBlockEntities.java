@@ -1,17 +1,11 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
-import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
-import eu.teovidal.siliciumcraft.block.industry.ConveyorBlockEntity;
-import eu.teovidal.siliciumcraft.block.industry.ConveyorMotorBlockEntity;
-import eu.teovidal.siliciumcraft.block.industry.ConveyorSorterBlockEntity;
-import eu.teovidal.siliciumcraft.block.industry.OpticalSensorBlockEntity;
-import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlockEntity;
-import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
-import eu.teovidal.siliciumcraft.block.CircuitBreakerBlockEntity;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CertificationBenchBlockEntity;
+import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
+import eu.teovidal.siliciumcraft.block.CircuitBreakerBlockEntity;
 import eu.teovidal.siliciumcraft.block.CleanRoomFilterBlockEntity;
 import eu.teovidal.siliciumcraft.block.CombustionGeneratorBlockEntity;
 import eu.teovidal.siliciumcraft.block.ContactorBlockEntity;
@@ -22,6 +16,15 @@ import eu.teovidal.siliciumcraft.block.LampBlockEntity;
 import eu.teovidal.siliciumcraft.block.LeadAccumulatorBlockEntity;
 import eu.teovidal.siliciumcraft.block.MachineBlockEntity;
 import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
+import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlock;
+import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorMotorBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.ConveyorSorterBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.OpticalSensorBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.RoboticArmBlockEntity;
+import eu.teovidal.siliciumcraft.block.industry.SupervisionStationBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -105,6 +108,14 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RoboticArmBlockEntity>>
             ROBOTIC_ARM = register(ModBlocks.ROBOTIC_ARM, RoboticArmBlockEntity::new);
 
+    /** Un seul type pour toutes les machines de la ligne de montage. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AssemblyMachineBlockEntity>>
+            ASSEMBLY_MACHINE = BLOCK_ENTITIES.register("assembly_machine", () -> BlockEntityType.Builder.of(
+                    AssemblyMachineBlockEntity::create, ModBlocks.assemblyMachines()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SupervisionStationBlockEntity>>
+            SUPERVISION_STATION = register(ModBlocks.SUPERVISION_STATION, SupervisionStationBlockEntity::new);
+
     /** Un seul type pour les quatre largeurs de bus. */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BusCableBlockEntity>>
             BUS_CABLE = BLOCK_ENTITIES.register("bus_cable", () -> BlockEntityType.Builder.of(
@@ -148,6 +159,9 @@ public final class ModBlockEntities {
                 (conveyor, side) -> conveyor.automation());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CONVEYOR_SORTER.get(),
                 (sorter, side) -> sorter.automation());
+        // Par bloc et non par BlockEntity : seule la première case d'une machine longue en a une.
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, blockEntity, side) ->
+                AssemblyMachineBlock.itemsAt(level, pos, state, side), ModBlocks.assemblyMachines());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, COMBUSTION_GENERATOR.get(),
                 (generator, side) -> generator.automation());
     }

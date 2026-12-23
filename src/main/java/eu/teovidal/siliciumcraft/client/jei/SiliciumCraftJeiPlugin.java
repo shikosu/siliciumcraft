@@ -7,7 +7,10 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.MachineBlock;
 import eu.teovidal.siliciumcraft.block.MachineKind;
 import eu.teovidal.siliciumcraft.client.screen.CombustionGeneratorScreen;
+import eu.teovidal.siliciumcraft.client.screen.AssemblyScreen;
 import eu.teovidal.siliciumcraft.client.screen.MachineScreen;
+import eu.teovidal.siliciumcraft.block.industry.AssemblyMachineBlock;
+import eu.teovidal.siliciumcraft.fabrication.AssemblyRecipe;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipe;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipes;
 import eu.teovidal.siliciumcraft.recipe.CardAssemblyRecipe;
@@ -69,12 +72,19 @@ public final class SiliciumCraftJeiPlugin implements IModPlugin {
             registration.addRecipeCategories(new MachineRecipeCategory(machine, noted,
                     registration.getJeiHelpers().getGuiHelper()));
         }
+        for (AssemblyMachineBlock machine : ModBlocks.assemblyMachines()) {
+            registration.addRecipeCategories(new AssemblyRecipeCategory(machine,
+                    registration.getJeiHelpers().getGuiHelper()));
+        }
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         MachineRecipes.all().stream().collect(Collectors.groupingBy(MachineRecipe::kind))
                 .forEach((kind, recipes) -> registration.addRecipes(MachineRecipeCategory.type(kind), recipes));
+        for (AssemblyRecipe recipe : AssemblyRecipe.all()) {
+            registration.addRecipes(AssemblyRecipeCategory.type(ModBlocks.assemblyOf(recipe.kind())), List.of(recipe));
+        }
         registration.addRecipes(RecipeTypes.CRAFTING, CardAssemblyRecipe.examples());
         for (ItemGuide guide : ItemGuide.all()) {
             registration.addIngredientInfo(guide.items(), VanillaTypes.ITEM_STACK, guide.text());
@@ -86,6 +96,9 @@ public final class SiliciumCraftJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         for (MachineBlock machine : ModBlocks.fabricationMachines()) {
             registration.addRecipeCatalyst(machine, MachineRecipeCategory.type(machine.kind()));
+        }
+        for (AssemblyMachineBlock machine : ModBlocks.assemblyMachines()) {
+            registration.addRecipeCatalyst(machine, AssemblyRecipeCategory.type(machine));
         }
         registration.addRecipeCatalyst(ModItems.COMBUSTION_GENERATOR, RecipeTypes.FUELING);
     }
@@ -100,6 +113,7 @@ public final class SiliciumCraftJeiPlugin implements IModPlugin {
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         registration.addGuiContainerHandler(MachineScreen.class, new MachineGuiHandler());
+        registration.addGuiContainerHandler(AssemblyScreen.class, new AssemblyGuiHandler());
         Rect2i flame = CombustionGeneratorScreen.FUEL_BAR;
         registration.addRecipeClickArea(CombustionGeneratorScreen.class, flame.getX(), flame.getY(),
                 flame.getWidth(), flame.getHeight(), RecipeTypes.FUELING);

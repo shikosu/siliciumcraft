@@ -58,4 +58,19 @@ class BeltTest {
         assertEquals(0.6, positions(belt).getFirst(), TOLERANCE);
         assertEquals(0.1, positions(belt).getLast(), TOLERANCE);
     }
+
+    /** Tunnel d'un four : trois panneaux, un tiers de longueur entre deux. */
+    @Test
+    void aLongTunnelHoldsThreePieces() {
+        Belt<String> tunnel = new Belt<>(Belt.END / 3, 3);
+        for (String piece : List.of("a", "b", "c")) {
+            assertTrue(tunnel.add(piece, Entry.BACK, 0), piece);
+            assertFalse(tunnel.hasRoom(0), "trop près");
+            tunnel.advance(Belt.END / 3);
+        }
+        assertTrue(tunnel.hasArrived());
+        assertFalse(tunnel.add("d", Entry.BACK, 0), "plein");
+        assertEquals("a", tunnel.remove(0));
+        assertTrue(tunnel.add("d", Entry.BACK, 0));
+    }
 }

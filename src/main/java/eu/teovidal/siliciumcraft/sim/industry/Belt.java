@@ -40,8 +40,26 @@ public final class Belt<T> {
     /** Tolérance d'arrondi, en blocs. */
     private static final double EPSILON = 1.0e-6;
 
+    private final double spacing;
+    private final int capacity;
     /** De la plus avancée à la plus en arrière. */
-    private final List<Piece<T>> pieces = new ArrayList<>(CAPACITY);
+    private final List<Piece<T>> pieces = new ArrayList<>();
+
+    /** Segment de convoyeur ordinaire. */
+    public Belt() {
+        this(SPACING, CAPACITY);
+    }
+
+    /**
+     * Tapis d'une machine : sa longueur entière compte pour {@link #END}.
+     *
+     * @param spacing  écart minimal entre deux pièces, en part de la longueur
+     * @param capacity nombre de pièces, au plus
+     */
+    public Belt(double spacing, int capacity) {
+        this.spacing = spacing;
+        this.capacity = capacity;
+    }
 
     /** @return les pièces, de la plus avancée à la plus en arrière */
     public List<Piece<T>> pieces() {
@@ -54,8 +72,8 @@ public final class Belt<T> {
 
     /** @return vrai si une pièce peut entrer à cette position sans en toucher une autre */
     public boolean hasRoom(double position) {
-        return pieces.size() < CAPACITY && pieces.stream()
-                .allMatch(piece -> Math.abs(piece.position() - position) >= SPACING - EPSILON);
+        return pieces.size() < capacity && pieces.stream()
+                .allMatch(piece -> Math.abs(piece.position() - position) >= spacing - EPSILON);
     }
 
     /** Ajoute une pièce. @return faux s'il n'y a pas la place ; rien n'a alors changé */
@@ -84,7 +102,7 @@ public final class Belt<T> {
             // max : une pièce déjà trop avancée attend, elle ne recule pas.
             double position = Math.max(piece.position(), Math.min(limit, piece.position() + distance));
             pieces.set(i, new Piece<>(piece.load(), piece.entry(), position));
-            limit = position - SPACING;
+            limit = position - spacing;
         }
     }
 
@@ -115,6 +133,6 @@ public final class Belt<T> {
     /** Remet des pièces enregistrées. Ce qui dépasse la capacité est ignoré. */
     public void restore(List<Piece<T>> saved) {
         pieces.clear();
-        saved.stream().limit(CAPACITY).forEach(pieces::add);
+        saved.stream().limit(capacity).forEach(pieces::add);
     }
 }

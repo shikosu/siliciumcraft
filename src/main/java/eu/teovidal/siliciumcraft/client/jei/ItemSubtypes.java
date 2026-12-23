@@ -5,6 +5,7 @@ import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
+import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.design.CardStacks;
 import eu.teovidal.siliciumcraft.design.MaskSet;
 import eu.teovidal.siliciumcraft.design.SiliconChip;
@@ -53,6 +54,10 @@ final class ItemSubtypes {
             return masks == null ? null : masks.tier();
         }));
         registration.registerSubtypeInterpreter(ModItems.CHIP.get(), new Interpreter(ItemSubtypes::chip));
+        registration.registerSubtypeInterpreter(ModItems.COMPONENT_REEL.get(), new Interpreter(stack -> {
+            ReelContent content = stack.get(ModDataComponents.REEL);
+            return content == null ? null : content.item();
+        }));
         registration.registerSubtypeInterpreter(ModItems.MACRO_PLAN.get(), new Interpreter(stack -> {
             MacroSpec spec = stack.get(ModDataComponents.MACRO);
             return spec == null ? null : spec.kind();

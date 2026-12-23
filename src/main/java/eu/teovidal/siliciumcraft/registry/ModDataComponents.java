@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.registry;
 
+import com.mojang.serialization.Codec;
 import java.util.function.Supplier;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
@@ -12,15 +13,18 @@ import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.design.SiliconCodecs;
 import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.design.LogicCodecs;
+import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.item.TeachState;
 import eu.teovidal.siliciumcraft.progression.Invention;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
+import eu.teovidal.siliciumcraft.sim.industry.PanelLayout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -115,6 +119,18 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("teaching", builder -> builder
                     .persistent(TeachState.CODEC)
                     .networkSynchronized(TeachState.STREAM_CODEC));
+
+    /** Nombre de cartes identiques que porte un panneau. */
+    public static final Supplier<DataComponentType<Integer>> BOARDS =
+            COMPONENTS.registerComponentType("boards", builder -> builder
+                    .persistent(Codec.intRange(1, PanelLayout.MAX_BOARDS))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** Composants enroulés sur une bobine. */
+    public static final Supplier<DataComponentType<ReelContent>> REEL =
+            COMPONENTS.registerComponentType("reel", builder -> builder
+                    .persistent(ReelContent.CODEC)
+                    .networkSynchronized(ReelContent.STREAM_CODEC));
 
     private ModDataComponents() {
         // Classe utilitaire : pas d'instance.

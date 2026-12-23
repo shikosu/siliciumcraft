@@ -62,6 +62,15 @@ SHEETS = {
     "robotic_arm_parts": [f"robotic_arm_{part}__{view}" for view in ("vue", "profil")
                           for part in ("turret", "lower", "upper", "tool")],
     "robotic_arm_assembly": [f"arm_{pose}__{view}" for view in ("profil", "vue") for pose in ("plie", "tendu", "droit")],
+    # Phase 10 : une planche par machine, quatre vues par ligne.
+    **{block: [f"{block}{state}__{view}" for state in ("", "_lit")
+               for view in ("avant", "face", "dessus", "arriere")]
+              + [f"{block}__entree", f"{block}_lit__entree", f"{block}__dessous", f"{block}__inventaire"]
+       for block in ("screen_printer", "pick_and_place", "reflow_oven", "depaneler",
+                     "supervision_station", "reel_winder")},
+    "network_cable": ["network_cable_droit__avant", "network_cable_complet__avant", "network_cable__inventaire"],
+    "moving_parts_phase10": [f"{name}__vue" for name in
+                             ("screen_printer_squeegee", "pick_and_place_head", "depaneler_saw")],
 }
 COLUMNS = 3
 GAP = 6
@@ -75,7 +84,10 @@ def main():
             continue                                  # rendu partiel
         images = [Image.open(source / f"{name}.png").convert("RGB") for name in names]
         w, h = images[0].size
-        columns = 4 if sheet in ("conveyor", "conveyor_sorter", "robotic_arm_parts") else 6 if sheet in ("conveyor_motor", "optical_sensor", "robotic_arm") else 5 if sheet == "lead_battery" else 2 if sheet in ("circuit_breaker", "wire_drawer") else 2 if len(images) in (2, 4) or sheet == "contactor" else 4 if len(images) == 12 else COLUMNS
+        phase10 = sheet in ("screen_printer", "pick_and_place", "reflow_oven", "depaneler",
+                            "supervision_station", "reel_winder")
+        images = [image.resize((w, h), Image.LANCZOS) if image.size != (w, h) else image for image in images]
+        columns = 4 if phase10 else 4 if sheet in ("conveyor", "conveyor_sorter", "robotic_arm_parts") else 6 if sheet in ("conveyor_motor", "optical_sensor", "robotic_arm") else 5 if sheet == "lead_battery" else 2 if sheet in ("circuit_breaker", "wire_drawer") else 2 if len(images) in (2, 4) or sheet == "contactor" else 4 if len(images) == 12 else COLUMNS
         rows = -(-len(images) // columns)
         board = Image.new("RGB", (columns * (w + GAP) - GAP, rows * (h + GAP) - GAP), (30, 30, 34))
         for i, image in enumerate(images):
@@ -85,7 +97,8 @@ def main():
                  "scene_phase6", "scene_phase6_lit", "scene_phase6_cables",
                  "scene_phase7", "scene_phase7_lit",
                  "scene_phase8", "scene_phase8_lit", "scene_phase8_dos", "scene_phase8_lit_dos",
-                 "scene_phase9", "scene_phase9_lit"):
+                 "scene_phase9", "scene_phase9_lit",
+                 "scene_phase10", "scene_phase10_lit", "scene_phase10_face", "scene_phase10_face_lit"):
         if not (source / f"{name}.png").is_file():
             continue
         Image.open(source / f"{name}.png").convert("RGB").save(PREVIEWS_DIR / f"{name}.png", optimize=True)

@@ -33,10 +33,6 @@ public class MachineMenu extends AbstractContainerMenu {
     public static final int DATA_REFUSAL = 2;
     /** Première valeur des composants. */
     public static final int DATA_COMPONENTS = 3;
-    /** Besoin et quantité détenue, chacun sur deux valeurs : le réseau n'en transmet que 16 bits. */
-    public static final int VALUES_PER_COMPONENT = 4;
-    /** Puces différentes affichées, au plus ; les suivantes sont soudées quand même. */
-    public static final int MAX_CHIP_LINES = 12;
     /** Valeur de {@link #DATA_PROGRESS} pour une opération terminée. */
     public static final int PROGRESS_SCALE = 1000;
 
@@ -113,7 +109,7 @@ public class MachineMenu extends AbstractContainerMenu {
     }
 
     public static int dataCount() {
-        return DATA_COMPONENTS + (ModItems.components().size() + MAX_CHIP_LINES) * VALUES_PER_COMPONENT;
+        return DATA_COMPONENTS + PartsData.size();
     }
 
     private int slotX(int slot) {
@@ -157,17 +153,12 @@ public class MachineMenu extends AbstractContainerMenu {
 
     /** @param index rang du composant dans {@link ModItems#components()} ; les puces viennent ensuite */
     public int required(int index) {
-        return componentValue(index, 0);
+        return PartsData.required(data, DATA_COMPONENTS, index);
     }
 
     /** @return composants déjà soudés ou présents dans la machine */
     public int owned(int index) {
-        return componentValue(index, 2);
-    }
-
-    private int componentValue(int index, int offset) {
-        int low = DATA_COMPONENTS + index * VALUES_PER_COMPONENT + offset;
-        return (data.get(low) & 0xFFFF) | (data.get(low + 1) & 0xFFFF) << 16;
+        return PartsData.owned(data, DATA_COMPONENTS, index);
     }
 
     /** Maj-clic : de la machine vers le joueur, ou du joueur vers les entrées. */

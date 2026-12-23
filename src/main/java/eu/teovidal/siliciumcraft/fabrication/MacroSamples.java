@@ -5,6 +5,8 @@ import java.util.List;
 
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.silicon.ChipPackage;
+import eu.teovidal.siliciumcraft.sim.silicon.DieReport;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
@@ -43,6 +45,7 @@ public final class MacroSamples {
 
     /** @return cette puce, telle que la sort le testeur */
     public static ItemStack chip(MacroSpec spec, Lithography tier) {
-        return new Die.Macro(spec).chip(spec.die(tier), tier);
+        DieReport die = spec.die(tier);
+        return new Die.Macro(spec).chip(die, tier, ChipPackage.simplest(die.pins()));
     }
 }

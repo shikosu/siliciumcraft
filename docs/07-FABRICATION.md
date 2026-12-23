@@ -60,7 +60,7 @@ A = N_transistors × surface_par_transistor(tier) + N_broches × 4·10⁻⁴ cm�
 
 *(Valeurs de gameplay à équilibrer, pas des valeurs physiques. Retard et énergie : par rapport aux mêmes portes en transistors discrets.)*
 
-Les plots des broches ne rétrécissent pas avec le tier : une petite puce à beaucoup de broches ne gagne rien à être gravée plus fin. Un wafer porte 64 puces au plus. Jusqu'à 40 broches (alimentation comprise), un boîtier DIP suffit ; au-delà et jusqu'à 208, il faut un QFP.
+Les plots des broches ne rétrécissent pas avec le tier : une petite puce à beaucoup de broches ne gagne rien à être gravée plus fin. Un wafer porte 64 puces au plus. Jusqu'à 40 broches (alimentation comprise), un boîtier DIP suffit ; au-delà et jusqu'à 208, il faut un QFP. Une petite puce va dans les deux : le DIP est traversant et se soude à la station, le QFP est monté en surface et passe aussi par la placeuse (D93).
 
 ### Les couches
 
