@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:cpu_certified",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "own_cpu_running"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.own_cpu.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:cpu_card"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.own_cpu.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

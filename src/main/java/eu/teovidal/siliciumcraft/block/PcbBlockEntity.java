@@ -13,6 +13,7 @@ import eu.teovidal.siliciumcraft.design.BoardCodecs;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.design.LogicCodecs;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
+import eu.teovidal.siliciumcraft.progression.Milestone;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.sim.board.AnalogBoard;
@@ -53,6 +54,8 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     private static final List<String> DESIGN_KEYS = List.of(LOGIC_KEY, SCHEMATIC_KEY, PINOUT_KEY);
 
     private static final double NO_TUBE = -1.0;
+    /** Chauffe à partir de laquelle un tube est chaud (sans unité, de 0 à 1). */
+    private static final double HOT = 0.9;
     /** Débits des sons d'une carte, en ticks, et leurs volumes (sans unité). */
     private static final int CLICK_PERIOD_TICKS = 4;
     private static final int BUZZ_PERIOD_TICKS = 10;
@@ -117,13 +120,22 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     @Override
     protected void afterStep(Board computed) {
         if (computed instanceof AnalogBoard analog) {
+            double before = warmth;
             warmth = analog.warmth().orElse(NO_TUBE);
+            if (warmth >= HOT && before < HOT) {
+                Milestone.TUBES_WARM.reachedAt(level, worldPosition);
+            }
             play(analog.takeSounds());
         }
         List<Part> burnt = computed.takeBurnt();
         if (!burnt.isEmpty()) {
             removeBurnt(burnt);
         }
+    }
+
+    @Override
+    protected void onRunning() {
+        Milestone.BOARD_RUNNING.reachedAt(level, worldPosition);
     }
 
     @Override
@@ -147,6 +159,7 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
             }
             if (click) {
                 lastClickTick = now;
+                Milestone.RELAY_CLICKED.reachedAt(level, worldPosition);
             } else {
                 lastBuzzTick = now;
             }
@@ -178,6 +191,7 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
         design = design.without(burnt);
         fingerprint = design.fingerprint();
         markChunkUnsaved();
+        Milestone.PART_BURNT.reachedAt(level, worldPosition);
         if (level instanceof ServerLevel serverLevel) {
             double x = worldPosition.getX() + 0.5;
             double y = worldPosition.getY() + 0.25;

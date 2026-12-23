@@ -220,6 +220,8 @@ def main():
 
     check_armor()
     for path in sorted((ASSETS_DIR / "textures").rglob("*.png")):
+        if "gui" in path.relative_to(ASSETS_DIR).parts:
+            continue  # images d'écran, citées par le code Java et non par un modèle
         check(path in used_textures, f"texture jamais utilisée : {path.relative_to(ASSETS_DIR)}")
     for path in sorted((ASSETS_DIR / "models").rglob("*.json")):
         check(path in used_models, f"modèle jamais utilisé : {path.relative_to(ASSETS_DIR)}")

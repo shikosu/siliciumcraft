@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:gate",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "memory_invented"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.memory.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:quartz_crystal"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.memory.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

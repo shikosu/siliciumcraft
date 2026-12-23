@@ -1,0 +1,34 @@
+{
+  "parent": "siliciumcraft:root",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:electronic_workbench"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.workbench.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:electronic_workbench"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.workbench.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

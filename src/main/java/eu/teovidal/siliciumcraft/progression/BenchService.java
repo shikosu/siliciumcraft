@@ -109,6 +109,10 @@ public final class BenchService {
         }
         if (verdict instanceof InventionReport.Accepted accepted) {
             reward(player, designName, bom, accepted);
+            Milestone.GATE_INVENTED.reachedBy(player);
+            if (accepted.type().isMemory()) {
+                Milestone.MEMORY_INVENTED.reachedBy(player);
+            }
         }
         report(player, designName, List.of(), Optional.of(verdict));
     }

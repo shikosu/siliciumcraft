@@ -86,6 +86,8 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D78 | 2026-12-23 | **Ères 1 et 2 en survie** : bobineuse et pompe à vide seulement. Ni souffleur de verre ni tungstène (ampoule = fiole, filament = charbon) ; zener et LED par une troisième couche au four à diffusion. Contacteur pour la puissance | Deux machines suffisent à raconter ces ères ; les premières lampes avaient un filament au charbon |
 | D79 | 2026-12-23 | **Régulateur 7805 et AOP LM321** : macromodèles validés sous LTspice, fabriqués avec un plan de puce tout fait, débloqué par une porte à BJT. Remplace D46 (2) et une partie de D51 | Ce sont des puces : les faire sortir de la chaîne du silicium est plus juste qu'une recette d'établi. Le joueur ne les dessine pas, l'éditeur logique ne connaît pas l'analogique |
 | D80 | 2026-12-23 | **Un contrôle de plan s'arrête à 64 défauts** | Un plan de 27 Ko fait exprès occupait le serveur 14 s |
+| D81 | 2026-12-23 | **Arbre de progrès** qui guide sans rien donner ni bloquer ; les étapes d'un bloc comptent pour les joueurs à moins de 32 blocs | Six ères et une vingtaine de machines ne se devinent pas. Un livre-guide aurait demandé une dépendance |
+| D82 | 2026-12-23 | **Les entrées d'une carte consomment** : leur puissance est prise au réseau par la carte. Une carte trop lente chauffe quand même en temps réel | Une bobine pilotée par la redstone avait une énergie gratuite ; une surcharge ne grillait jamais sur une carte ralentie |
 
 ## Questions ouvertes
 

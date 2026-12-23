@@ -17,6 +17,7 @@ python3 make_item_textures_phase5.py
 python3 make_item_textures_phase6.py
 python3 make_item_textures_phase7.py
 python3 make_item_textures_phase8.py
+python3 make_advancement_background.py
 python3 make_block_textures.py
 python3 make_block_textures_phase5.py
 python3 make_block_textures_phase6.py

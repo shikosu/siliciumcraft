@@ -15,6 +15,7 @@ import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.design.CardStacks;
 import eu.teovidal.siliciumcraft.menu.ChassisMenu;
+import eu.teovidal.siliciumcraft.progression.Milestone;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.sim.board.Board;
@@ -262,6 +263,20 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
                 computer.control(control);
             }
             markChunkUnsaved(); // un ordinateur en pause ne signale aucun changement de lui-même
+        }
+    }
+
+    @Override
+    protected void onRunning() {
+        if (program != ProgramState.LOADED) {
+            return;
+        }
+        Milestone.COMPUTER_RUNNING.reachedAt(level, worldPosition);
+        boolean drawn = stacks.stream().flatMap(card -> CardStacks.content(card).stream())
+                .filter(card -> card.kind() == CardKind.CPU).flatMap(card -> card.chips().stream())
+                .anyMatch(chip -> chip.macro().isEmpty());
+        if (drawn) {
+            Milestone.OWN_CPU_RUNNING.reachedAt(level, worldPosition);
         }
     }
 

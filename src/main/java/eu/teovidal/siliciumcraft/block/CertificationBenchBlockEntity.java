@@ -13,6 +13,7 @@ import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
 import eu.teovidal.siliciumcraft.menu.CertificationBenchMenu;
+import eu.teovidal.siliciumcraft.progression.Milestone;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
@@ -272,6 +273,7 @@ public class CertificationBenchBlockEntity extends GridDeviceBlockEntity impleme
         job = null;
         if (verdict instanceof CertificationReport.Certified certified) {
             registry.add(certified.certificate());
+            Milestone.CPU_CERTIFIED.reachedAt(level, worldPosition);
         }
         setChanged();
     }

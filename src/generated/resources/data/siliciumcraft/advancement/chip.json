@@ -1,0 +1,34 @@
+{
+  "parent": "siliciumcraft:mask_set",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:chip"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.chip.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:chip"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.chip.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

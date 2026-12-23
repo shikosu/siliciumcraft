@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:computer",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "cpu_certified"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.cpu_certified.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:certification_bench"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.cpu_certified.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

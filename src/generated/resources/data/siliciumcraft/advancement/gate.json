@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:transistor",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "gate_invented"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.gate.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:invention_sheet"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.gate.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

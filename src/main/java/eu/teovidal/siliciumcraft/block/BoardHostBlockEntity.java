@@ -106,6 +106,8 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
     /** Faux avant le premier calcul du réseau : 0 V voudrait dire « inconnu », pas « éteint ». */
     private boolean supplyKnown;
     private int wakeUpTicks;
+    /** La carte prête a déjà avancé au moins une fois sous tension. */
+    private boolean running;
     private double loadOhm = BoardSupply.LOGIC_5V.inputOhm(0.0, 0.0);
 
     /** Durées de la période en cours, pour afficher la vitesse. */
@@ -137,6 +139,10 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
 
     /** Appelée après chaque calcul réussi : la carte n'est sur aucun autre fil. */
     protected void afterStep(Board computed) {
+    }
+
+    /** Appelée une fois, quand une carte neuve ou rechargée avance pour la première fois sous tension. */
+    protected void onRunning() {
     }
 
     /** @return l'alimentation montée sur ce bloc */
@@ -232,6 +238,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
             breakDown(bug);
         }
         savedState = null;
+        running = false;
     }
 
     private Board resume(Supplier<Board> fresh, Function<BoardState, Board> resume) {
@@ -314,6 +321,10 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity {
         }
         afterStep(board);
         setLit(powered());
+        if (!running && powered()) {
+            running = true;
+            onRunning();
+        }
         long period = level.getGameTime() / POWER_PERIOD_TICKS;
         if (period != powerPeriod) {
             powerPeriod = period;

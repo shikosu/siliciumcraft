@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:pcb",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "board_running"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.board_running.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:soldering_station"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.board_running.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

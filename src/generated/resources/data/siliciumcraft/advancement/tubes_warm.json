@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:triode",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "tubes_warm"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.tubes_warm.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:vacuum_diode"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.tubes_warm.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:dynamo",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "lamp_lit"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.lamp.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:lamp"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.lamp.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

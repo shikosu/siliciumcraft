@@ -23,6 +23,7 @@ import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.registry.ModMenus;
 import eu.teovidal.siliciumcraft.registry.ModRecipes;
+import eu.teovidal.siliciumcraft.registry.ModTriggers;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -71,6 +72,7 @@ public class SiliciumCraft {
         ModDataComponents.register(modEventBus);
         ModMenus.register(modEventBus);
         ModRecipes.register(modEventBus);
+        ModTriggers.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
 
         modEventBus.addListener(this::commonSetup);

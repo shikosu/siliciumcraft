@@ -2,7 +2,7 @@
 
 > Réinvente l'électronique dans Minecraft, du premier relais jusqu'à ton propre processeur RISC-V.
 
-**Minecraft 1.21.1 · NeoForge · Java 21** — statut : *phases 0 à 3 codées, phase 4 en cours*
+**Minecraft 1.21.1 · NeoForge · Java 21** — statut : *phases 0 à 7 codées, équilibrage en survie à faire*
 
 ## Le concept
 

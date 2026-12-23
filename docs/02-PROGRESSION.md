@@ -46,6 +46,14 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 | 4 · CI | Régulateur 5 V et AOP ; quartz et puces (éditeur logique) | 5 V | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
 | 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |
 
+## Progrès en jeu
+
+L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre au joueur : 31 progrès, du lingot de cuivre au processeur dessiné porte par porte. Ils ne donnent rien et ne bloquent rien.
+
+- La plupart s'obtiennent en ayant l'item. Les autres viennent d'une **étape** (`Milestone`) : lampe allumée, porte validée, carte en service, relais qui claque, tubes chauds, composant grillé, programme lancé, processeur certifié.
+- Un bloc n'a pas de propriétaire : une étape franchie par un bloc compte pour tous les joueurs à moins de 32 blocs.
+- L'arbre et ses textes sont dans une seule table, `ModAdvancements`.
+
 ## Principes d'équilibrage
 
 - **Chaque ère rend la précédente obsolète en partie, pas en totalité.** Le relais reste utile pour commuter de fortes puissances, et les tubes pour les hautes tensions.

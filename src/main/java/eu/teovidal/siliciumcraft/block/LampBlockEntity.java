@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.block;
 
 import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
+import eu.teovidal.siliciumcraft.progression.Milestone;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
@@ -49,6 +50,9 @@ public class LampBlockEntity extends GridDeviceBlockEntity {
             // zone chargée (en contrepartie, un observateur ne voit pas la lampe changer).
             level.setBlock(worldPosition, state.setValue(LampBlock.LIT, lit),
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            if (lit) {
+                Milestone.LAMP_LIT.reachedAt(level, worldPosition);
+            }
         }
     }
 }

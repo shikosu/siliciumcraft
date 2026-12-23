@@ -76,6 +76,9 @@ public final class BenchGameTests {
                     helper.assertTrue(player.getInventory().countItem(ModItems.NMOS.get()) == 1
                             && player.getInventory().countItem(ModItems.PMOS.get()) == 1, "composants consommés");
                     first[0] = known.getFirst();
+                    helper.assertTrue(MilestoneGameTests.hasDone(player, "gate"), "progrès « gate » manquant");
+                    helper.assertTrue(!MilestoneGameTests.hasDone(player, "memory"),
+                            "un inverseur n'est pas une mémoire");
 
                     // Invention d'avant la nomenclature : repasser au banc la complète.
                     Invention old = new Invention(first[0].id(), first[0].name(), first[0].inventor(),
