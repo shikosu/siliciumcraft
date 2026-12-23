@@ -173,6 +173,7 @@ public final class Fingerprint {
                 case LogicElement.Clock clock -> out.writeUTF(clock.quartz()
                         ? "quartz " + clock.halfPeriodPs() : "clock"); // sans quartz : simple entrée sur la carte
                 case LogicElement.Splitter splitter -> out.writeUTF("splitter " + splitter.width());
+                case LogicElement.Label label -> out.writeUTF("label " + label.width() + " " + label.name());
                 case LogicElement.Chip chip -> out.writeUTF("chip " + chipId.apply(chip.sheetName()));
             }
         }

@@ -151,6 +151,18 @@ final class ScreenTexts {
             new Text("logic.splitter",
                     "Splitter",
                     "Éclateur"),
+            new Text("logic.label",
+                    "Net label",
+                    "Étiquette"),
+            new Text("logic.net_name",
+                    "Net name",
+                    "Nom du net"),
+            new Text("logic.bad_net_name",
+                    "Name refused: 1 to 32 characters, no § or outer space.",
+                    "Nom refusé : 1 à 32 caractères, sans § ni blanc aux bouts."),
+            new Text("logic.lone_label",
+                    "Only label with this name on the sheet",
+                    "Seule étiquette de ce nom sur la feuille"),
             new Text("logic.gates",
                     "Gates",
                     "Portes"),
@@ -230,8 +242,8 @@ final class ScreenTexts {
                     "Value: %s",
                     "Valeur : %s"),
             new Text("logic.bad_ref",
-                    "Name refused: 1 to 8 letters, digits or _, unique.",
-                    "Nom refusé : 1 à 8 lettres, chiffres ou _, unique."),
+                    "Name refused: 1 to 16 letters, digits or _, unique.",
+                    "Nom refusé : 1 à 16 lettres, chiffres ou _, unique."),
             new Text("logic.bad_width",
                     "Width refused (1 to 32 bits, splitter 2 to 32; a constant must fit).",
                     "Largeur refusée (1 à 32 bits, éclateur 2 à 32 ; une constante doit y tenir)."),
@@ -348,8 +360,8 @@ final class ScreenTexts {
             new Text("logic.imported", "Chip %s added", "Puce %s ajoutée"),
             new Text("logic.import_failed", "Cannot import: %s", "Import impossible : %s"),
             new Text("logic.help_text",
-                    "Click: place, select\nDrag: move\nClick pin: wire\nW wire\nR rotate · F flip\nDel: delete\nCtrl+D copy\nCtrl+Z / Y: undo\nWheel: zoom\nRight drag: pan\nDouble click:\ntoggle input,\nopen chip\nSpace: run/pause\nN: next edge",
-                    "Clic : poser, choisir\nGlisser : déplacer\nClic broche : fil\nW fil\nR tourner · F retourner\nSuppr : effacer\nCtrl+D copier\nCtrl+Z / Y : annuler\nMolette : zoom\nClic droit : vue\nDouble clic :\nbasculer une entrée,\nouvrir une puce\nEspace : marche/arrêt\nN : front suivant"));
+                    "Click: place, select\nDrag: move\nClick pin: wire\nW wire\nL net label\nR rotate · F flip\nDel: delete\nCtrl+D copy\nCtrl+Z / Y: undo\nWheel: zoom\nRight drag: pan\nDouble click:\ntoggle input,\nopen chip\nSpace: run/pause\nN: next edge",
+                    "Clic : poser, choisir\nGlisser : déplacer\nClic broche : fil\nW fil\nL étiquette\nR tourner · F retourner\nSuppr : effacer\nCtrl+D copier\nCtrl+Z / Y : annuler\nMolette : zoom\nClic droit : vue\nDouble clic :\nbasculer une entrée,\nouvrir une puce\nEspace : marche/arrêt\nN : front suivant"));
 
     /** Écran d'une carte posée. */
     static final List<Text> BOARD = List.of(

@@ -78,7 +78,8 @@ public final class SheetCompiler {
             pinsOf.put(part, pins);
             pins.forEach(pin -> positions.add(part.positionOf(pin)));
         }
-        this.nets = NetMap.of(positions, sheet.wires(), List.of());
+        checkLabelWidths();
+        this.nets = LogicWiring.netMap(sheet, positions);
         this.firstBit = placeBits();
         budget.add(0, firstBit[nets.netCount()]); // avant de créer un fil par bit
         this.bits = new UnionFind(firstBit[nets.netCount()]);
@@ -133,6 +134,20 @@ public final class SheetCompiler {
     }
 
     // ---- Bus -----------------------------------------------------------------------
+
+    /** Deux étiquettes de même nom désignent le même net : elles doivent avoir la même largeur. */
+    private void checkLabelWidths() {
+        Map<String, Integer> widths = new HashMap<>();
+        for (LogicPart part : sheet.parts()) {
+            if (part.element() instanceof LogicElement.Label label) {
+                Integer first = widths.putIfAbsent(label.name(), label.width());
+                if (first != null && first != label.width()) {
+                    throw new ErcException(new ErcIssue(Code.WIDTH_MISMATCH, part.origin(),
+                            label.name() + " : " + first + " ≠ " + label.width()));
+                }
+            }
+        }
+    }
 
     /** La largeur d'une équipotentielle est celle de ses broches : elles doivent être d'accord. */
     private int[] placeBits() {
@@ -253,6 +268,7 @@ public final class SheetCompiler {
             case LogicElement.Gate gate -> { }
             case LogicElement.Output output -> { }
             case LogicElement.Splitter splitter -> { }
+            case LogicElement.Label label -> { }
             case LogicElement.Chip chip -> { }
         }
     }
@@ -298,6 +314,7 @@ public final class SheetCompiler {
             case LogicElement.Clock clock -> { }
             case LogicElement.Constant constant -> { }
             case LogicElement.Splitter splitter -> { }
+            case LogicElement.Label label -> { }
         }
     }
 }

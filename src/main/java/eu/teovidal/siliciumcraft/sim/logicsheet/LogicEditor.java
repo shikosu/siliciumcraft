@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 import eu.teovidal.siliciumcraft.sim.logic.GateScale;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.History;
+import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.Selection;
 import eu.teovidal.siliciumcraft.sim.sheet.SheetEditing;
@@ -247,12 +248,7 @@ public final class LogicEditor implements SheetEditing {
 
     /** @return les positions des broches d'une feuille, doublons compris */
     public static List<GridPoint> pinPositions(LogicSheet sheet, LogicDesign design) {
-        List<GridPoint> pins = new ArrayList<>();
-        for (LogicPart part : sheet.parts()) {
-            LogicSymbols.pins(part.element(), design)
-                    .forEach(pin -> pins.add(part.positionOf(pin)));
-        }
-        return pins;
+        return LogicWiring.pinPositions(sheet, design);
     }
 
     // ---- Modifications -------------------------------------------------------------
@@ -285,12 +281,50 @@ public final class LogicEditor implements SheetEditing {
             return false;
         }
         List<LogicPart> parts = new ArrayList<>(sheet().parts());
-        parts.add(new LogicPart(element, at.x(), at.y(), orientation, nextRef(element, parts)));
+        LogicElement placed = element instanceof LogicElement.Label label ? fitted(label, at) : element;
+        parts.add(new LogicPart(placed, at.x(), at.y(), orientation, nextRef(placed, parts)));
         if (!commit(withSheet(sheet().withParts(parts), models))) {
             return false;
         }
         selectPart(parts.size() - 1);
         return true;
+    }
+
+    /**
+     * Une étiquette prend la largeur de ce qu'elle touche : celle des broches du fil visé, sinon celle
+     * des étiquettes de même nom.
+     */
+    private LogicElement.Label fitted(LogicElement.Label label, GridPoint at) {
+        LogicSheet sheet = sheet();
+        NetMap nets = LogicWiring.netMap(sheet, design());
+        OptionalInt net = nets.netAt(at);
+        if (net.isPresent()) {
+            for (LogicPart part : sheet.parts()) {
+                for (LogicPin pin : LogicSymbols.pins(part.element(), design())) {
+                    if (nets.netAt(part.positionOf(pin)).equals(net)) {
+                        return new LogicElement.Label(label.name(), pin.width());
+                    }
+                }
+            }
+        }
+        return sheet.parts().stream().map(LogicPart::element)
+                .filter(element -> element instanceof LogicElement.Label other && other.name().equals(label.name()))
+                .map(LogicElement.Label.class::cast).findFirst().orElse(label);
+    }
+
+    /** @return un nom de net encore libre sur la feuille : « N1 », « N2 »… */
+    public String freeLabelName() {
+        Set<String> used = new HashSet<>();
+        sheet().parts().forEach(part -> {
+            if (part.element() instanceof LogicElement.Label label) {
+                used.add(label.name());
+            }
+        });
+        int number = 1;
+        while (used.contains("N" + number)) {
+            number++;
+        }
+        return "N" + number;
     }
 
     /** Entrées A, B, C…, sorties Y, Y1…, horloges CLK, CLK1… ; les autres sont numérotés. */
@@ -311,6 +345,7 @@ public final class LogicEditor implements SheetEditing {
             case LogicElement.Constant constant -> "K";
             case LogicElement.Clock clock -> "CLK";
             case LogicElement.Splitter splitter -> "SP";
+            case LogicElement.Label label -> "L";
             case LogicElement.Chip chip -> "IC";
         };
         return preferred.filter(ref -> !used.contains(ref)).findFirst().orElseGet(() -> {
@@ -457,6 +492,7 @@ public final class LogicEditor implements SheetEditing {
                     && (constant.width() == 32 || constant.value() >>> constant.width() == 0);
             case LogicElement.Splitter splitter -> isWidth(splitter.width(), 2);
             case LogicElement.Clock clock -> isTop() && clock.isValid();
+            case LogicElement.Label label -> isWidth(label.width(), 1) && LogicValidator.isValidLabel(label.name());
             case LogicElement.Gate gate -> true;
             case LogicElement.Chip chip -> true;
         };

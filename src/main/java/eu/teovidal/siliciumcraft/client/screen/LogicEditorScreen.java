@@ -44,6 +44,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSession;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSheet;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicSymbols;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicValidator;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicWiring;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetCompiler;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
@@ -143,6 +144,10 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private int infoTop;
     private EditBox testBox;
     private boolean focusTestBox;
+    private EditBox labelBox;
+    private boolean focusLabelBox;
+    /** Dernière étiquette réglée : la suivante posée porte le même nom, donc s'y relie. */
+    private LogicElement.Label labelTemplate;
 
     // ---- État dérivé ------------------------------------------------------------
     private LogicDesign analysed;
@@ -154,6 +159,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private LogicSession session;
     private List<ErcIssue> issues = List.of();
     private boolean incomplete;
+    private List<LogicPart> lone = List.of();
     private TimingReport timing;
     private boolean loop;
     private final Map<String, List<Component>> partWarnings = new HashMap<>();
@@ -333,7 +339,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private void analyse() {
         LogicSheet sheet = editor.sheet();
         List<GridPoint> pins = LogicEditor.pinPositions(sheet, editor.design());
-        nets = NetMap.of(pins, sheet.wires(), List.of());
+        nets = LogicWiring.netMap(sheet, editor.design());
+        lone = LogicWiring.loneLabels(sheet);
         ends = SheetGeometry.branches(pins, sheet.wires());
 
         logic = null;
@@ -444,6 +451,10 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
 
     // ---- Palette ------------------------------------------------------------------
 
+    private LogicElement.Label label() {
+        return labelTemplate != null ? labelTemplate : new LogicElement.Label(editor.freeLabelName(), 1);
+    }
+
     /** @return les portes proposées : celles du joueur, et celles du plan */
     private List<GateModel> models() {
         Map<java.util.UUID, GateModel> models = new HashMap<>();
@@ -472,7 +483,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         List<Entry> entries = new ArrayList<>();
         Stream.of(new LogicElement.Input(1), new LogicElement.Output(1), new LogicElement.Constant(1, 1),
                         new LogicElement.Clock(DEFAULT_HALF_PERIOD_PS),
-                        new LogicElement.Clock(DEFAULT_QUARTZ_HALF_PERIOD_PS, true), new LogicElement.Splitter(4))
+                        new LogicElement.Clock(DEFAULT_QUARTZ_HALF_PERIOD_PS, true), new LogicElement.Splitter(4),
+                        label())
                 .forEach(element -> entries.add(Entry.element(typeName(element), element, null)));
         entries.add(Entry.title("screen.siliciumcraft.logic.gates"));
         List<GateModel> models = models();
@@ -538,6 +550,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             case LogicElement.Constant constant -> "constant";
             case LogicElement.Clock clock -> clock.quartz() ? "quartz" : "clock";
             case LogicElement.Splitter splitter -> "splitter";
+            case LogicElement.Label label -> "label";
             case LogicElement.Chip chip -> "chip";
         });
     }
@@ -610,6 +623,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                     setInput(part, 1, inputValue(part) ^ 1);
             case LogicElement.Input input -> focusTestBox = true;
             case LogicElement.Chip chip -> editor.openChip(chip.sheetName());
+            case LogicElement.Label label -> focusLabelBox = true;
             default -> {
                 return false;
             }
@@ -628,6 +642,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             toggleRunning();
         } else if (letter == 'n') {
             step();
+        } else if (letter == 'l') {
+            startPlacing(label(), null);
         } else {
             return super.typed(letter);
         }
@@ -708,6 +724,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             fields.clear();
             widgetLabels.clear();
             testBox = null;
+            labelBox = null;
             infoTop = TOP + 26;
             if (part != null) {
                 buildProperties(single.getAsInt(), part);
@@ -721,6 +738,12 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             testBox.setHighlightPos(0);
         }
         focusTestBox = false;
+        if (focusLabelBox && labelBox != null) {
+            setFocused(labelBox);
+            labelBox.moveCursorToEnd(false);
+            labelBox.setHighlightPos(0);
+        }
+        focusLabelBox = false;
     }
 
     private void buildChipNaming() {
@@ -759,8 +782,10 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private void buildProperties(int index, LogicPart part) {
         boolean port = part.element() instanceof LogicElement.Input
                 || part.element() instanceof LogicElement.Output;
-        field(port ? "screen.siliciumcraft.logic.port_name" : "screen.siliciumcraft.logic.part_ref",
-                part.ref(), "screen.siliciumcraft.logic.bad_ref", text -> editor.setRef(index, text));
+        if (!(part.element() instanceof LogicElement.Label)) { // son repère ne sert à rien au joueur
+            field(port ? "screen.siliciumcraft.logic.port_name" : "screen.siliciumcraft.logic.part_ref",
+                    part.ref(), "screen.siliciumcraft.logic.bad_ref", text -> editor.setRef(index, text));
+        }
         switch (part.element()) {
             case LogicElement.Input input -> {
                 widthField(index, input.width(), LogicElement.Input::new);
@@ -811,6 +836,12 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
                     });
             case LogicElement.Splitter splitter ->
                     widthField(index, splitter.width(), LogicElement.Splitter::new);
+            case LogicElement.Label label -> {
+                labelBox = field("screen.siliciumcraft.logic.net_name", label.name(),
+                        "screen.siliciumcraft.logic.bad_net_name",
+                        text -> setLabel(index, new LogicElement.Label(text.strip(), label.width())));
+                widthField(index, label.width(), w -> new LogicElement.Label(label.name(), w));
+            }
             case LogicElement.Chip chip -> {
                 add(Button.builder(Component.translatable("screen.siliciumcraft.logic.open_chip"), b -> {
                     editor.openChip(chip.sheetName());
@@ -822,6 +853,14 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             case LogicElement.Gate gate -> {
             }
         }
+    }
+
+    private boolean setLabel(int index, LogicElement.Label label) {
+        if (!editor.setElement(index, label)) {
+            return false;
+        }
+        labelTemplate = label;
+        return true;
     }
 
     private void widthField(int index, int width,
@@ -1078,7 +1117,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             GridPoint delta = moveDelta(mouseX, mouseY);
             sheet = editor.moved(delta.x(), delta.y());
             List<GridPoint> pins = LogicEditor.pinPositions(sheet, design);
-            map = NetMap.of(pins, sheet.wires(), List.of());
+            map = LogicWiring.netMap(sheet, design);
             points = SheetGeometry.branches(pins, sheet.wires());
         }
 
@@ -1169,6 +1208,9 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             partWarnings.getOrDefault(part.ref(), List.of())
                     .forEach(warning -> tip.add(warning.copy().withColor(WARNING)));
         }
+        if (under.isPresent() && lone.contains(editor.sheet().parts().get(under.getAsInt()))) {
+            tip.add(Component.translatable("screen.siliciumcraft.logic.lone_label").withColor(WARNING));
+        }
         return tip;
     }
 
@@ -1184,7 +1226,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             painter.strokes(strokes, part.orientation(), x, y, step, CanvasPainter.stroke(step) * 4,
                     0x7000E5FF);
         }
-        int color = chosen ? SELECTION : unowned ? WARNING : critical ? CRITICAL : SYMBOL;
+        int color = chosen ? SELECTION : unowned || lone.contains(part) ? WARNING
+                : critical ? CRITICAL : SYMBOL;
         painter.strokes(strokes, part.orientation(), x, y, step, CanvasPainter.stroke(step), color);
 
         SheetGeometry.Box box = LogicEditor.bounds(part, design);

@@ -39,7 +39,7 @@ public final class LogicCodecs {
 
     /** Valeur de la clé « type » d'un élément. */
     private enum Kind {
-        GATE, INPUT, OUTPUT, CONSTANT, CLOCK, SPLITTER, CHIP;
+        GATE, INPUT, OUTPUT, CONSTANT, CLOCK, SPLITTER, CHIP, LABEL;
 
         static Kind of(LogicElement element) {
             return switch (element) {
@@ -50,6 +50,7 @@ public final class LogicCodecs {
                 case LogicElement.Clock clock -> CLOCK;
                 case LogicElement.Splitter splitter -> SPLITTER;
                 case LogicElement.Chip chip -> CHIP;
+                case LogicElement.Label label -> LABEL;
             };
         }
     }
@@ -76,6 +77,10 @@ public final class LogicCodecs {
             case SPLITTER -> WIDTH.fieldOf("width")
                     .xmap(LogicElement.Splitter::new, LogicElement.Splitter::width);
             case CHIP -> NAME.fieldOf("sheet").xmap(LogicElement.Chip::new, LogicElement.Chip::sheetName);
+            case LABEL -> RecordCodecBuilder.<LogicElement.Label>mapCodec(instance -> instance.group(
+                    NAME.fieldOf("name").forGetter(LogicElement.Label::name),
+                    WIDTH.fieldOf("width").forGetter(LogicElement.Label::width)
+            ).apply(instance, LogicElement.Label::new));
         };
     }
 
@@ -147,6 +152,10 @@ public final class LogicCodecs {
                     LogicElement.Clock::new);
             case SPLITTER -> WIDTH_STREAM.map(LogicElement.Splitter::new, LogicElement.Splitter::width);
             case CHIP -> NAME_STREAM.map(LogicElement.Chip::new, LogicElement.Chip::sheetName);
+            case LABEL -> StreamCodec.composite(
+                    NAME_STREAM, LogicElement.Label::name,
+                    WIDTH_STREAM, LogicElement.Label::width,
+                    LogicElement.Label::new);
         };
     }
 

@@ -19,6 +19,8 @@ public final class LogicSymbols {
     /** Écart entre deux broches d'un même côté. */
     private static final int PIN_PITCH = 2;
     private static final int CURVE_SIDES = 10;
+    /** Place d'une lettre dans un fanion d'étiquette, en pas de grille. */
+    private static final double LABEL_LETTER = 0.55;
 
     private LogicSymbols() {
     }
@@ -38,6 +40,7 @@ public final class LogicSymbols {
             case LogicElement.Constant constant -> List.of(new LogicPin("", 0, 0, constant.width()));
             case LogicElement.Clock clock -> List.of(new LogicPin("", 0, 0, 1));
             case LogicElement.Splitter splitter -> splitterPins(splitter.width());
+            case LogicElement.Label label -> List.of(new LogicPin("", 0, 0, label.width()));
             case LogicElement.Chip chip -> design.chip(chip.sheetName())
                     .map(LogicSymbols::chipPins).orElse(List.of());
         };
@@ -115,9 +118,18 @@ public final class LogicSymbols {
                     line(0, 0, -0.4, 0), box(-2.4, -0.8, -0.4, 0.8),
                     line(-2.1, 0.4, -1.75, 0.4, -1.75, -0.4, -1.05, -0.4, -1.05, 0.4, -0.7, 0.4));
             case LogicElement.Splitter splitter -> splitterSymbol(splitter.width());
+            case LogicElement.Label label -> labelSymbol(label);
             case LogicElement.Chip chip -> design.chip(chip.sheetName())
                     .map(LogicSymbols::chipSymbol).orElseGet(LogicSymbols::unknown);
         };
+    }
+
+    /** Fanion portant le nom du net, et sa largeur pour un bus : « addr/5 ». */
+    private static List<Stroke> labelSymbol(LogicElement.Label label) {
+        String text = label.width() == 1 ? label.name() : label.name() + "/" + label.width();
+        double right = 1.4 + LABEL_LETTER * text.length();
+        return List.of(line(0, 0, 0.6, -0.7, right, -0.7, right, 0.7, 0.6, 0.7, 0, 0),
+                new Stroke.Text((0.6 + right) / 2, 0, text));
     }
 
     private static List<Stroke> unknown() {

@@ -40,6 +40,7 @@ public record BoardPort(String name, int width, boolean input) {
                 case LogicElement.Gate gate -> { }
                 case LogicElement.Constant constant -> { }
                 case LogicElement.Splitter splitter -> { }
+                case LogicElement.Label label -> { }
                 case LogicElement.Chip chip -> { }
             }
         }

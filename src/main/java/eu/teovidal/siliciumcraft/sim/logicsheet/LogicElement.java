@@ -55,6 +55,13 @@ public sealed interface LogicElement {
     record Splitter(int width) implements LogicElement {
     }
 
+    /**
+     * Étiquette de net, comme les « labels » de KiCad : toutes les étiquettes de même nom d'une même
+     * feuille sont reliées, sans fil. Le nom désigne le net ; le repère de l'élément reste unique.
+     */
+    record Label(String name, int width) implements LogicElement {
+    }
+
     /** Sous-circuit, désigné par le nom de sa feuille dans la bibliothèque du plan. */
     record Chip(String sheetName) implements LogicElement {
     }
