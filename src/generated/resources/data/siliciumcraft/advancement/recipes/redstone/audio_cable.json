@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_jack": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:jack"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siliciumcraft:audio_cable"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_jack"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siliciumcraft:audio_cable"
+    ]
+  }
+}

@@ -3,13 +3,14 @@ package eu.teovidal.siliciumcraft.network;
 import eu.teovidal.siliciumcraft.client.ClientPayloadHandlers;
 import eu.teovidal.siliciumcraft.client.TerminalClientHandlers;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.DirectionalPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** Déclaration des paquets du mod. Les réceptions s'exécutent sur le fil principal (par défaut). */
 public final class ModNetworking {
 
     /** Version du protocole : à changer si le format d'un paquet change. */
-    private static final String PROTOCOL = "8";
+    private static final String PROTOCOL = "9";
 
     private ModNetworking() {
         // Classe utilitaire : pas d'instance.
@@ -25,6 +26,13 @@ public final class ModNetworking {
                 BoardPayloadHandlers::watch);
         registrar.playToServer(SetSlowdownPayload.TYPE, SetSlowdownPayload.STREAM_CODEC,
                 BoardPayloadHandlers::setSlowdown);
+        // Un geste de façade va dans les deux sens : demandé au serveur, puis annoncé aux autres joueurs.
+        registrar.playBidirectional(RackEditPayload.TYPE, RackEditPayload.STREAM_CODEC, new DirectionalPayloadHandler<>(
+                (payload, context) -> ClientPayloadHandlers.rackEdit(payload, context), RackPayloadHandlers::edit));
+        registrar.playToClient(RackSettingsPayload.TYPE, RackSettingsPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.rackSettings(payload, context));
+        registrar.playToClient(OpenRackPayload.TYPE, OpenRackPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.openRack(payload, context));
         TerminalPayloadHandlers.register(registrar);
         registrar.playToClient(TerminalSnapshotPayload.TYPE, TerminalSnapshotPayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.snapshot(payload));

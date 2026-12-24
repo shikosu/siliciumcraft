@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.audio.engine;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -28,6 +29,14 @@ final class CellBank {
         }
         this.state1 = new double[firstOrder.length];
         this.state2 = new double[firstOrder.length];
+    }
+
+    /** Reprend la mémoire d'un autre banc s'il a les mêmes cellules : une résonance en cours ne repart pas de zéro. */
+    void continueFrom(CellBank before) {
+        if (Arrays.equals(firstOrder, before.firstOrder)) {
+            System.arraycopy(before.state1, 0, state1, 0, state1.length);
+            System.arraycopy(before.state2, 0, state2, 0, state2.length);
+        }
     }
 
     /**

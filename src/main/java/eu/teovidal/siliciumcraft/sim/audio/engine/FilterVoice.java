@@ -88,6 +88,13 @@ public final class FilterVoice implements ModuleVoice {
     }
 
     @Override
+    public void continueFrom(ModuleVoice before) {
+        if (before instanceof FilterVoice old) {
+            cells.continueFrom(old.cells);
+        }
+    }
+
+    @Override
     public void process(double[][] inputs, double[] output, int count) {
         double[] signal = path.enter(inputs[0], count);
         if (commanded) {

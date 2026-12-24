@@ -34,6 +34,13 @@ public final class OscillatorVoice implements ModuleVoice {
     }
 
     @Override
+    public void continueFrom(ModuleVoice before) {
+        if (before instanceof OscillatorVoice old) {
+            phase = old.phase;
+        }
+    }
+
+    @Override
     public void process(double[][] in, double[] output, int count) {
         double[] pitch = inputs.isEmpty() ? null : in[0];
         for (int i = 0; i < count; i++) {

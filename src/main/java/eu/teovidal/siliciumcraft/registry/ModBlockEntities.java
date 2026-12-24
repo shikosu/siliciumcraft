@@ -1,6 +1,8 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.AudioRackBlockEntity;
+import eu.teovidal.siliciumcraft.block.AudioSpeakerBlockEntity;
 import eu.teovidal.siliciumcraft.block.BusCableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CertificationBenchBlockEntity;
@@ -131,6 +133,12 @@ public final class ModBlockEntities {
     }
 
     /** Enregistre un type de BlockEntity sous le même identifiant que son bloc. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AudioRackBlockEntity>>
+            AUDIO_RACK = register(ModBlocks.AUDIO_RACK, AudioRackBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AudioSpeakerBlockEntity>>
+            AUDIO_SPEAKER = register(ModBlocks.AUDIO_SPEAKER, AudioSpeakerBlockEntity::new);
+
     private static <T extends BlockEntity> DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> register(
             DeferredBlock<? extends Block> block, BlockEntityType.BlockEntitySupplier<T> factory) {
         // build(null) : le paramètre sert aux conversions de sauvegardes de Mojang, inutiles à un mod.

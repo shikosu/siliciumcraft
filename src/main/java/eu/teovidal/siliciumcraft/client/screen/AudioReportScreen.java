@@ -92,7 +92,8 @@ public class AudioReportScreen extends PaperReportScreen {
 
     // ---- Refus ------------------------------------------------------------------------------------------
 
-    private static Component sentence(AudioReport.Rejected refusal) {
+    /** @return la phrase traduite d'un refus, reprise par la façade du rack */
+    static Component sentence(AudioReport.Rejected refusal) {
         Component text = Component.translatable(
                 "audio_bench.siliciumcraft." + refusal.reason().name().toLowerCase(Locale.ROOT), arguments(refusal));
         // Le repère du composant n'est pas toujours connu : il s'ajoute après la phrase.

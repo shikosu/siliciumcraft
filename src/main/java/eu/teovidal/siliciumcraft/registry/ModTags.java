@@ -14,6 +14,9 @@ public final class ModTags {
     /** Dopants de type P : la motte d'argile (aluminium). */
     public static final TagKey<Item> P_DOPANTS = item("dopants/p");
 
+    /** Façades des modules de rack. */
+    public static final TagKey<Item> RACK_FACEPLATES = item("rack_faceplates");
+
     private ModTags() {
         // Classe utilitaire : pas d'instance.
     }

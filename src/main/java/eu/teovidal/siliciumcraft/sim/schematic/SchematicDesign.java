@@ -1,6 +1,9 @@
 package eu.teovidal.siliciumcraft.sim.schematic;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -26,6 +29,20 @@ public record SchematicDesign(String name, String family, List<Part> parts, List
         parts = List.copyOf(parts);
         wires = List.copyOf(wires);
         probes = List.copyOf(probes);
+    }
+
+    /**
+     * Le nom et les sondes ne changent rien au circuit. L'ordre des composants et des fils non plus.
+     *
+     * @return vrai si les deux schémas décrivent le même circuit : technologie, composants, valeurs, positions et fils
+     */
+    public boolean sameCircuit(SchematicDesign other) {
+        return family.equals(other.family) && counted(parts).equals(counted(other.parts))
+                && counted(wires).equals(counted(other.wires));
+    }
+
+    private static <T> Map<T, Long> counted(List<T> items) {
+        return items.stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
     }
 
     public SchematicDesign withName(String newName) {

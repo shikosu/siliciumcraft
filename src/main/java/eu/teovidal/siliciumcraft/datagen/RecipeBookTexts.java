@@ -56,6 +56,11 @@ final class RecipeBookTexts {
                             + "it onto a ROM card, and keeps the tape.",
                     "Tenez-la et cliquez sur un terminal série : écrivez un programme ou importez un fichier. Le "
                             + "graveur de ROM le copie ensuite dans une carte ROM, et garde la bande."),
+            guide("rack_module",
+                    "In the crafting grid: an assembled audio board, the invention sheet of the same schematic and "
+                            + "an iron faceplate. The sheet stays in the grid.",
+                    "Dans la grille de fabrication : une carte audio assemblée, la fiche d'invention du même schéma "
+                            + "et une façade (lingot de fer). La fiche reste dans la grille."),
             guide("cards",
                     "Mount the chips in the crafting grid, one per slot: one processor, or four identical RAM or ROM "
                             + "chips. A mounted card placed alone in the grid gives its chips back; a ROM card then "

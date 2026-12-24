@@ -25,6 +25,7 @@ import eu.teovidal.siliciumcraft.sim.industry.PanelLayout;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -63,6 +64,12 @@ public final class ModDataComponents {
                     .persistent(AudioInvention.CODEC)
                     .networkSynchronized(AudioInvention.STREAM_CODEC)
                     .cacheEncoding());
+
+    /** Premier bloc cliqué avec un câble audio. */
+    public static final Supplier<DataComponentType<GlobalPos>> AUDIO_CABLE_END =
+            COMPONENTS.registerComponentType("audio_cable_end", builder -> builder
+                    .persistent(GlobalPos.CODEC)
+                    .networkSynchronized(GlobalPos.STREAM_CODEC));
 
     /** Circuit dessiné sur un plan logique. Absent : plan vierge. */
     public static final Supplier<DataComponentType<LogicDesign>> LOGIC =

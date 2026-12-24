@@ -29,4 +29,14 @@ public interface ModuleVoice {
      * @param count  nombre d'échantillons, de 1 à {@link #MAX_BLOCK}
      */
     void process(double[][] inputs, double[] output, int count);
+
+    /**
+     * Prend la suite d'une voix du même module, dont le circuit a été remesuré : une note tenue ne rejoue pas son
+     * attaque, une période ne repart pas du début. À appeler juste avant le premier {@link #process}, sur le fil des
+     * deux voix. Sans effet sur une voix qui n'a rien à reprendre, ou d'un autre genre.
+     *
+     * @param before ancienne voix ; elle n'est pas modifiée
+     */
+    default void continueFrom(ModuleVoice before) {
+    }
 }

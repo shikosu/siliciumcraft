@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import eu.teovidal.siliciumcraft.item.AudioCableItem;
 import eu.teovidal.siliciumcraft.item.AudioSummary;
 import eu.teovidal.siliciumcraft.progression.AudioCodecs.ModuleType;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.ControlledAmplifier;
@@ -179,6 +180,24 @@ final class AudioTexts {
     }
 
     private static final List<ScreenTexts.Text> OTHERS = List.of(
+            new ScreenTexts.Text("block.siliciumcraft.audio_rack", "Synth Rack", "Rack de synthé"),
+            new ScreenTexts.Text("block.siliciumcraft.audio_speaker", "Speaker", "Haut-parleur"),
+            new ScreenTexts.Text("item.siliciumcraft.rack_module", "Rack Module", "Module de rack"),
+            new ScreenTexts.Text("item.siliciumcraft.audio_cable", "Audio Cable", "Câble audio"),
+            new ScreenTexts.Text(AudioCableItem.FIRST_KEY, "First end: %s. Now click the other block",
+                    "Premier bout : %s. Cliquez maintenant sur l'autre bloc"),
+            new ScreenTexts.Text(AudioCableItem.LINKED_KEY, "Speaker connected to the rack",
+                    "Haut-parleur relié au rack"),
+            new ScreenTexts.Text(AudioCableItem.UNLINKED_KEY, "Speaker disconnected", "Haut-parleur détaché"),
+            new ScreenTexts.Text(AudioCableItem.TOO_FAR_KEY, "Too far: the cable is 16 blocks long at most",
+                    "Trop loin : le câble porte à 16 blocs au plus"),
+            new ScreenTexts.Text(AudioCableItem.FULL_KEY, "This rack already has 4 speakers",
+                    "Ce rack a déjà 4 haut-parleurs"),
+            new ScreenTexts.Text(AudioCableItem.TAKEN_KEY, "This speaker is already connected to another rack",
+                    "Ce haut-parleur est déjà relié à un autre rack"),
+            new ScreenTexts.Text(AudioCableItem.LOST_KEY, "The first end is gone or too far: start again",
+                    "Le premier bout a disparu ou est trop loin : recommencez"),
+            new ScreenTexts.Text(AudioCableItem.PENDING_KEY, "First end at %s", "Premier bout en %s"),
             new ScreenTexts.Text("jack_signal.siliciumcraft.bus", "bus", "bus"),
             new ScreenTexts.Text(AudioSummary.MODULE_KEY, "Audio module: %s", "Module audio : %s"),
             new ScreenTexts.Text(AudioSummary.LINE_KEY, "%s: %s", "%s : %s"),

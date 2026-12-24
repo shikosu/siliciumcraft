@@ -126,6 +126,15 @@ class AudioCodecsTest {
         assertRefused(modules.get(4), json -> json.addProperty("full_v", -1.0));
     }
 
+    /** Un rack désigne une entrée par son signal : avec deux entrées son, un tel filtre faisait taire tous les racks. */
+    @Test
+    void refusesAFilterCommandedByASound() {
+        AudioModule filter = AudioSamples.modules().get(1);
+        for (String signal : List.of("AUDIO", "GATE", "LIGHT")) {
+            assertRefused(filter, json -> json.addProperty("command", signal));
+        }
+    }
+
     @Test
     void refusesAnImpossibleHarmonic() {
         for (AudioModule module : AudioSamples.modules().subList(1, 3)) {

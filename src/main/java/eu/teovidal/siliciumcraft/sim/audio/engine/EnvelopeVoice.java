@@ -89,6 +89,23 @@ public final class EnvelopeVoice implements ModuleVoice {
         }
     }
 
+    /** Repart de la même tension, dans la même partie de la note. */
+    @Override
+    public void continueFrom(ModuleVoice before) {
+        if (!(before instanceof EnvelopeVoice old)) {
+            return;
+        }
+        gateOpen = old.gateOpen;
+        levelV = old.levelV;
+        if (!gateOpen) {
+            fall(old.trace == old.closed ? closed : closedAtPeak, 0, closeFadeS);
+        } else if (old.segment < old.opened.peak) {
+            open();
+        } else {
+            fall(opened, opened.peak, openFadeS);
+        }
+    }
+
     private double next() {
         timeS = Math.min(timeS + SAMPLE_S, trace.endS());
         while (segment < trace.last() && timeS >= trace.timesS[segment + 1]) {
@@ -111,6 +128,15 @@ public final class EnvelopeVoice implements ModuleVoice {
             }
         }
         start(opened, atS, openFadeS);
+    }
+
+    /** Reprend la descente d'une courbe, à partir de ce point, là où elle vaut la tension actuelle ; sinon, sa fin. */
+    private void fall(Trace next, int from, double fadeS) {
+        double atS = next.timeOf(levelV, from, next.last(), Slope.FALLING);
+        if (Double.isNaN(atS)) {
+            atS = levelV > next.volts[from] ? next.timesS[from] : next.endS();
+        }
+        start(next, atS, fadeS);
     }
 
     /** Porte fermée au maintien : la fin d'une longue note. Ailleurs, dans la montée ou le déclin : celle d'une courte. */

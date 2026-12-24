@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import eu.teovidal.siliciumcraft.block.AudioRackBlockEntity;
+import eu.teovidal.siliciumcraft.block.AudioRackView;
+import eu.teovidal.siliciumcraft.client.screen.AudioRackScreen;
 import eu.teovidal.siliciumcraft.client.screen.AudioReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.BoardScreen;
 import eu.teovidal.siliciumcraft.client.screen.ElectronicEditorScreen;
@@ -18,6 +21,9 @@ import eu.teovidal.siliciumcraft.network.BoardStatusPayload;
 import eu.teovidal.siliciumcraft.network.OpenBoardPayload;
 import eu.teovidal.siliciumcraft.network.OpenEditorPayload;
 import eu.teovidal.siliciumcraft.network.OpenLogicEditorPayload;
+import eu.teovidal.siliciumcraft.network.OpenRackPayload;
+import eu.teovidal.siliciumcraft.network.RackEditPayload;
+import eu.teovidal.siliciumcraft.network.RackSettingsPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignResultPayload;
 import eu.teovidal.siliciumcraft.network.SaveLogicPayload;
@@ -78,6 +84,26 @@ public final class ClientPayloadHandlers {
                 plan.getOrDefault(ModDataComponents.PINOUT, Pinout.EMPTY), gates, importable,
                 (edited, pinout) -> PacketDistributor.sendToServer(
                         new SaveLogicPayload(payload.pos(), payload.hand(), edited, pinout))));
+    }
+
+    public static void openRack(OpenRackPayload payload, IPayloadContext context) {
+        AudioRackScreen.open(payload.pos());
+    }
+
+    /** Geste d'un autre joueur, ou porte relâchée par le serveur. */
+    public static void rackEdit(RackEditPayload payload, IPayloadContext context) {
+        if (context.player().level().getBlockEntity(payload.pos()) instanceof AudioRackView rack) {
+            rack.apply(payload.edit());
+        }
+    }
+
+    public static void rackSettings(RackSettingsPayload payload, IPayloadContext context) {
+        if (context.player().level().getBlockEntity(payload.pos()) instanceof AudioRackBlockEntity rack) {
+            if (Minecraft.getInstance().screen instanceof AudioRackScreen facade) {
+                facade.flush(); // un bouton tourné depuis le dernier tick n'est pas encore parti : il serait effacé
+            }
+            rack.settle(payload.settings(), payload.heard());
+        }
     }
 
     public static void openBoard(OpenBoardPayload payload, IPayloadContext context) {

@@ -34,6 +34,8 @@ BLOCK_STATES = {
        for m in ("chassis", "terminal", "rom_burner", "certification_bench")},
     **{m: {"facing": FACING, "lit": BOOLEAN} for m in ("coil_winder", "vacuum_pump")},
     "contactor": {"facing": FACING, "closed": BOOLEAN},
+    "audio_rack": {"facing": FACING, "lit": BOOLEAN},
+    "audio_speaker": {"facing": FACING},
     "lead_battery": {"facing": FACING, "charge": ("0", "1", "2", "3", "4")},
     "circuit_breaker": {"facing": FACING, "closed": BOOLEAN},
     "power_cable": {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")},
@@ -85,7 +87,8 @@ NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw",
               "screen_printer", "pick_and_place", "reflow_oven", "depaneler", "supervision_station", "reel_winder",
               "inserter", "wave_solderer", "etching_line", "spindle_drill",
               "passives_line", "discretes_line",
-              "pod_loader", "photo_cell", "process_cell", "wafer_prober", "ceiling_rail", "hoist_dock")
+              "pod_loader", "photo_cell", "process_cell", "wafer_prober", "ceiling_rail", "hoist_dock",
+              "audio_rack", "audio_speaker")
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES. Les cylindres faits
 # de tranches coûtent plus cher que les pavés des premières machines.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400,
@@ -114,7 +117,8 @@ ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "
          "laminate_panel", "copper_clad_panel", "etched_panel", "drilled_panel", "pasted_panel",
          "populated_panel", "assembled_panel", "stencil", "solder_paste", "empty_reel", "component_reel", "chip_qfp",
          "inserted_panel", "wave_soldered_panel", "solder_bar",
-         "capacitor_polarized", "op_amp_audio", "speaker", "jack", "ota", "jfet_n", "jfet_p")
+         "capacitor_polarized", "op_amp_audio", "speaker", "jack", "ota", "jfet_n", "jfet_p",
+         "rack_module", "audio_cable")
 # Calques d'armure : lus par le jeu d'après le matériau, aucun modèle ne les cite.
 ARMOR_LAYERS = ("clean_suit_layer_1", "clean_suit_layer_2")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}

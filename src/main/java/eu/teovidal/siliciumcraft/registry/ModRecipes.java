@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.recipe.CardAssemblyRecipe;
+import eu.teovidal.siliciumcraft.recipe.RackModuleRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
@@ -19,6 +20,11 @@ public final class ModRecipes {
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<CardAssemblyRecipe>>
             CARD_ASSEMBLY = SERIALIZERS.register("card_assembly",
                     () -> new SimpleCraftingRecipeSerializer<>(CardAssemblyRecipe::new));
+
+    /** Montage d'un module de rack. */
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<RackModuleRecipe>>
+            RACK_MODULE = SERIALIZERS.register("rack_module",
+                    () -> new SimpleCraftingRecipeSerializer<>(RackModuleRecipe::new));
 
     private ModRecipes() {
         // Classe utilitaire : pas d'instance.

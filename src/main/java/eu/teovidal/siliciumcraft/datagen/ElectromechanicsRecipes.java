@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.datagen;
 
 import java.util.concurrent.CompletableFuture;
 
+import eu.teovidal.siliciumcraft.recipe.RackModuleRecipe;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -10,6 +11,7 @@ import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -121,8 +123,42 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
                 .unlockedBy("has_op_amp", has(ModItems.OP_AMP))
                 .save(output);
 
+        rack(output);
+
         jfet(output, ModItems.JFET_N, ModItems.NMOS, "has_nmos");
         jfet(output, ModItems.JFET_P, ModItems.PMOS, "has_pmos");
+    }
+
+    /** Rack, haut-parleur et câble audio, et le montage des modules (recette spéciale). */
+    private static void rack(RecipeOutput output) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.AUDIO_RACK)
+                .pattern("IJI") // prise de sortie
+                .pattern("IOI") // convertisseur ±12 V
+                .pattern("ITI")
+                .define('I', Tags.Items.INGOTS_IRON)
+                .define('J', ModItems.JACK)
+                .define('O', ModItems.OP_AMP) // régulation
+                .define('T', ModItems.TRANSFORMER)
+                .unlockedBy("has_jack", has(ModItems.JACK))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.AUDIO_SPEAKER)
+                .pattern("PPP") // enceinte
+                .pattern("PSP")
+                .pattern("PJP")
+                .define('P', ItemTags.PLANKS)
+                .define('S', ModItems.SPEAKER)
+                .define('J', ModItems.JACK)
+                .unlockedBy("has_speaker", has(ModItems.SPEAKER))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModItems.AUDIO_CABLE)
+                .requires(ModItems.JACK, 2) // une fiche à chaque bout
+                .requires(ModItems.COPPER_WIRE, 2)
+                .unlockedBy("has_jack", has(ModItems.JACK))
+                .save(output);
+
+        SpecialRecipeBuilder.special(RackModuleRecipe::new).save(output, "siliciumcraft:rack_module");
     }
 
     /** Un JFET se tire du MOSFET de même canal. */

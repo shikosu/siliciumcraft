@@ -85,6 +85,27 @@ public final class CanvasPainter {
         quad(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny, color);
     }
 
+    /**
+     * Ligne brisée d'un seul tenant : les segments se raccordent sans se recouvrir, donc une couleur translucide
+     * reste régulière.
+     */
+    public void polyline(double[] xs, double[] ys, double width, int color) {
+        int last = xs.length - 1;
+        double[] nx = new double[xs.length];
+        double[] ny = new double[xs.length];
+        for (int i = 0; i <= last; i++) {
+            double dx = xs[Math.min(i + 1, last)] - xs[Math.max(i - 1, 0)];
+            double dy = ys[Math.min(i + 1, last)] - ys[Math.max(i - 1, 0)];
+            double length = Math.max(1.0e-9, Math.hypot(dx, dy));
+            nx[i] = -dy / length * width / 2;
+            ny[i] = dx / length * width / 2;
+        }
+        for (int i = 1; i <= last; i++) {
+            quad(xs[i - 1] + nx[i - 1], ys[i - 1] + ny[i - 1], xs[i] + nx[i], ys[i] + ny[i],
+                    xs[i] - nx[i], ys[i] - ny[i], xs[i - 1] - nx[i - 1], ys[i - 1] - ny[i - 1], color);
+        }
+    }
+
     public void circle(double cx, double cy, double radius, double width, int color) {
         for (int i = 0; i < CIRCLE_SIDES; i++) {
             double a = 2 * Math.PI * i / CIRCLE_SIDES;

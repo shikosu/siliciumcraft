@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.design.WaferState;
+import eu.teovidal.siliciumcraft.item.AudioCableItem;
+import eu.teovidal.siliciumcraft.item.RackModuleItem;
 import eu.teovidal.siliciumcraft.item.CardItem;
 import eu.teovidal.siliciumcraft.item.ChipItem;
 import eu.teovidal.siliciumcraft.item.ComponentItem;
@@ -264,6 +266,14 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.VACUUM_PUMP);
     public static final DeferredItem<BlockItem> CONTACTOR =
             ITEMS.registerSimpleBlockItem(ModBlocks.CONTACTOR);
+    public static final DeferredItem<BlockItem> AUDIO_RACK =
+            ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_RACK);
+    public static final DeferredItem<BlockItem> AUDIO_SPEAKER =
+            ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_SPEAKER);
+    public static final DeferredItem<RackModuleItem> RACK_MODULE =
+            ITEMS.registerItem("rack_module", RackModuleItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<AudioCableItem> AUDIO_CABLE =
+            ITEMS.registerItem("audio_cable", AudioCableItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> POWER_CABLE =
             ITEMS.registerSimpleBlockItem(ModBlocks.POWER_CABLE);
     /** Non empilable : chaque accumulateur porte sa charge. */

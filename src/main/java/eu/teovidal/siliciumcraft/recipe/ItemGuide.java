@@ -32,6 +32,7 @@ public record ItemGuide(List<ItemStack> items, Component text) {
                 page("lots", ModItems.WAFER_POD, ModItems.POD_LOADER, ModItems.PHOTO_CELL, ModItems.PROCESS_CELL,
                         ModItems.WAFER_PROBER, ModItems.CEILING_RAIL, ModItems.HOIST_DOCK),
                 page("cards", ModItems.CPU_CARD, ModItems.RAM_CARD, ModItems.ROM_CARD),
+                page("rack_module", ModItems.RACK_MODULE),
                 new ItemGuide(List.of(ModItems.WAFER.toStack()), Component.translatable(PREFIX + "wafer",
                         Lithography.T1.steps().size(), Lithography.T2.steps().size(),
                         Lithography.T3.steps().size())));

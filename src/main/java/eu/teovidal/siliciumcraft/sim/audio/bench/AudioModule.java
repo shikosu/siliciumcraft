@@ -166,6 +166,10 @@ public sealed interface AudioModule {
         }
 
         public Filter {
+            // Une entrée de module se désigne par son signal : une commande « son » se confondrait avec l'entrée son.
+            if (command.isPresent() && command.get() != JackSignal.PITCH && command.get() != JackSignal.CONTROL) {
+                throw new IllegalArgumentException("Un filtre ne se commande pas par " + command.get());
+            }
             points = bounded(points, 1, MAX_COMMANDS);
             requireRising(points, Point::commandV);
             harmonics = bounded(harmonics, 1, MAX_HARMONICS);

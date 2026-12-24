@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "J": {
+      "item": "siliciumcraft:jack"
+    },
+    "O": {
+      "item": "siliciumcraft:op_amp"
+    },
+    "T": {
+      "item": "siliciumcraft:transformer"
+    }
+  },
+  "pattern": [
+    "IJI",
+    "IOI",
+    "ITI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:audio_rack"
+  }
+}

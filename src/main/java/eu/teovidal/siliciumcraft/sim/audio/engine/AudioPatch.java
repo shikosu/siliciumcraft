@@ -136,6 +136,31 @@ public final class AudioPatch {
         order[placed[0]++] = module;
     }
 
+    /**
+     * Prend la suite d'un montage qui partage des voix avec celui-ci : les boutons en mouvement et les cordons retardés
+     * continuent là où ils en étaient. À appeler avant le premier {@link #process} ; l'ancien montage ne sert plus
+     * ensuite, et son dernier bloc doit avoir été entier.
+     */
+    public void resume(AudioPatch before) {
+        for (int m = 0; m < modules.length; m++) {
+            int old = Arrays.asList(before.modules).indexOf(modules[m]);
+            if (old < 0) {
+                continue;
+            }
+            if (history[m] != null) {
+                double[] past = before.history[old] == null ? before.outputs[old] : before.history[old];
+                System.arraycopy(past, 0, history[m], 0, past.length);
+            }
+            for (int jack = 0; jack < sources[m].length; jack++) {
+                if (sources[m][jack] == UNPLUGGED && before.sources[old][jack] == UNPLUGGED) {
+                    hold(m, jack, before.levelsV[old][jack]);
+                    targetsV[m][jack] = before.targetsV[old][jack];
+                    gliding[m][jack] = before.gliding[old][jack];
+                }
+            }
+        }
+    }
+
     /** @return le nombre de modules */
     public int size() {
         return modules.length;

@@ -97,6 +97,9 @@ public final class SurvivalGameTests {
                     ModItems.NMOS, ModItems.PMOS), ModItems.MASK_SET));
         }
         AssemblyRecipe.all().forEach(recipe -> all.add(operation(recipe)));
+        // Recette spéciale : ses ingrédients ne se lisent pas sur elle.
+        all.add(new Operation(List.of(Set.of(ModItems.PCB.get()), Set.of(ModItems.INVENTION_SHEET.get())),
+                Set.of(ModItems.RACK_MODULE.get())));
         all.add(planned(MachineKind.CHIP_TESTER, List.of(ModItems.WAFER, ModItems.MASK_SET, ModItems.PHOTORESIST,
                 ModItems.PROCESS_STATION, ModItems.CONTACT_ALIGNER, ModItems.PROCESS_GAS, ModItems.DIP_PACKAGE),
                 ModItems.CHIP, ModItems.SILICON_SCRAP));

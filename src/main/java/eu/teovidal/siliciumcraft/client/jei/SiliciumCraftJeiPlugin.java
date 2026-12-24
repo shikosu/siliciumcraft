@@ -14,6 +14,7 @@ import eu.teovidal.siliciumcraft.fabrication.AssemblyRecipe;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipe;
 import eu.teovidal.siliciumcraft.fabrication.MachineRecipes;
 import eu.teovidal.siliciumcraft.recipe.CardAssemblyRecipe;
+import eu.teovidal.siliciumcraft.recipe.RackModuleRecipe;
 import eu.teovidal.siliciumcraft.recipe.ItemGuide;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
@@ -86,6 +87,7 @@ public final class SiliciumCraftJeiPlugin implements IModPlugin {
             registration.addRecipes(AssemblyRecipeCategory.type(ModBlocks.assemblyOf(recipe.kind())), List.of(recipe));
         }
         registration.addRecipes(RecipeTypes.CRAFTING, CardAssemblyRecipe.examples());
+        registration.addRecipes(RecipeTypes.CRAFTING, RackModuleRecipe.examples());
         for (ItemGuide guide : ItemGuide.all()) {
             registration.addIngredientInfo(guide.items(), VanillaTypes.ITEM_STACK, guide.text());
         }

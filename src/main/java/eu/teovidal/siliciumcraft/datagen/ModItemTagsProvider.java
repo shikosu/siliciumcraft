@@ -8,6 +8,7 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.registry.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.data.tags.ItemTagsProvider;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -26,5 +27,8 @@ class ModItemTagsProvider extends ItemTagsProvider {
     protected void addTags(HolderLookup.Provider registries) {
         tag(ModTags.N_DOPANTS).add(Items.BONE_MEAL);
         tag(ModTags.P_DOPANTS).add(Items.CLAY_BALL);
+        // Façade en aluminium : le mod n'a pas cet item, la tôle de fer en tient lieu.
+        tag(ModTags.RACK_FACEPLATES).add(Items.IRON_INGOT)
+                .addOptionalTag(ResourceLocation.fromNamespaceAndPath("c", "ingots/aluminum"));
     }
 }

@@ -214,7 +214,8 @@ public final class ComponentCatalog {
     private static final ParamSpec ZENER_VOLTS =
             new ParamSpec("zener_volts", "V", 5.1, Zener.MIN_ZENER_V, Zener.MAX_ZENER_V);
     private static final ParamSpec TRACK_OHMS = new ParamSpec("ohms", "Ω", 1.0e4, 10.0, 1.0e7);
-    private static final ParamSpec POSITION = new ParamSpec("position", "", 0.5, 0.0, 1.0);
+    /** Curseur d'un potentiomètre, de 0 à 1 : le joueur le tourne aussi sur la façade d'un rack. */
+    public static final ParamSpec POSITION = new ParamSpec("position", "", 0.5, 0.0, 1.0);
     private static final ParamSpec FARADS_HV =
             new ParamSpec("farads", "F", 1.0e-5, 1.0e-10, 1.0e-3, UNPOLARIZED_MAX_F);
 

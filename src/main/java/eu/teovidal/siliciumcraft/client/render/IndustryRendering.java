@@ -64,6 +64,7 @@ final class IndustryRendering {
         event.registerBlockEntityRenderer(ModBlockEntities.ROBOTIC_ARM.get(), RoboticArmRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ASSEMBLY_MACHINE.get(), AssemblyRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.HOIST_DOCK.get(), HoistRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.AUDIO_RACK.get(), AudioRackRenderer::new);
     }
 
     /** Aucun bloc ne cite les pièces mobiles : il faut demander leur chargement. */

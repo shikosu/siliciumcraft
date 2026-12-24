@@ -2,7 +2,7 @@
 
 La phase 9 ajoute une branche audio : un **synthé modulaire** que le joueur fabrique module par module. C'est à la fois un instrument qu'on joue et un labo d'électronique. La branche est **facultative** : rien d'autre dans le mod n'en dépend (D120).
 
-> **État au 2026-12-24** : les étapes 1 à 3 sont terminées : ±12 V (§3), composants (§4), écoute (§5), banc audio relié au jeu (§6) et moteur rapide (§7), qui n'est pas encore branché au jeu. Les étapes 4 à 6 (§8) ne sont pas codées. Des montages complets à OTA et JFET sont dans `16-MODULES-AUDIO.md`.
+> **État au 2026-12-24** : les étapes 1 à 4 sont terminées : ±12 V (§3), composants (§4), écoute (§5), banc audio (§6), moteur rapide (§7), rack et haut-parleur (§8). Les étapes 5 et 6 (§9) ne sont pas codées. Des montages complets à OTA et JFET sont dans `16-MODULES-AUDIO.md`.
 
 ## 1. Vision
 
@@ -591,13 +591,120 @@ Les harmoniques à ±5 V sont redonnés à 0,01 dB près, et le repliement d'un 
 
 Ce montage charge peu ses modules, qui ont tous un suiveur à AOP en sortie : un module à sortie de forte impédance s'écarterait davantage. La composante continue diffère car le banc ne mesure pas celle d'un filtre.
 
-## 8. La suite
+## 8. Le rack et le haut-parleur (étape 4)
+
+### Du circuit au module
+
+```
+plan Audio ──► banc ──► fiche d'invention (mesures + schéma)
+     └──► fabrication habituelle ──► carte assemblée (même schéma)
+
+carte assemblée + fiche du même schéma + façade  ──►  module de rack   (la fiche est rendue)
+```
+
+Le module coûte donc ses vrais composants et son vrai circuit imprimé.
+
+- **Même schéma** : la recette compare la technologie, les composants (repère, valeurs, position) et les fils. Le nom et les sondes ne comptent pas.
+- **Façade** : un lingot du tag `siliciumcraft:rack_faceplates`. Il contient le fer, et l'aluminium d'un autre mod s'il y en a un : SiliciumCraft n'a pas d'aluminium.
+
+### Le rack
+
+Bloc de 8 emplacements, une charge du réseau d'énergie.
+
+- **Poser un module** : clic droit sur un emplacement libre, module en main. **Le retirer** : accroupi, main principale vide.
+- **Ouvrir la façade** : clic droit.
+- **Alimentation** : un seul convertisseur ±12 V pour tout le rack (§3). Les modules se partagent 500 mA par rail, soit 12 W : au-delà, le rack se tait et ne prend pas plus que ses 12 W.
+- Sans courant, ou sous 9 V d'entrée, le rack se tait. Les réglages sont gardés.
+
+**La charge vue du réseau.** Entre 9 et 36 V, le convertisseur est à puissance constante : `P_entrée = 0,96 W + Σ P_modules / 0,9`. Sous 9 V, ses rails baissent, et la puissance des modules avec le carré de leur tension :
+
+```
+P_modules(V) = (V_rail(V) / 12 V)² · min(Σ P_modules, 12 W)
+```
+
+Sans ce carré, une source trop faible donnait un cercle vicieux : moins de tension, donc plus de courant demandé, donc encore moins de tension. Le réseau était recalculé à chaque tick. Trois racks de 12 W sur une seule manivelle se posent maintenant à une tension basse, et y restent.
+
+### La façade
+
+```
+┌ VCO ─────┐┌ VCF ─────┐┌ VCA ─────┐┌ ADSR ────┐ ...  ┌ SORTIE ┐
+│  (accord)││ (coupure)││ (gain)   ││          │      │ volume │
+│  ○ haut. ││ ○ audio  ││ ○ audio  ││ ○ porte  │      │ ○ son  │
+│          ││ ○ haut.  ││ ○ cde    ││          │      │        │
+│  ● audio ││ ● audio  ││ ● audio  ││ ● cde    │      │        │
+└──────────┘└──────────┘└──────────┘└──────────┘      └────────┘
+     ○ entrée      ● sortie      (   ) bouton
+```
+
+- **Cordon** : tiré à la souris d'une prise à l'autre, dans les deux sens. Clic droit pour le retirer. Une sortie alimente autant d'entrées qu'on veut, une entrée n'a qu'un cordon. Tous les signaux sont des tensions : on peut brancher de l'audio sur une hauteur, comme sur un vrai modulaire. Un convertisseur attend son bus à l'étape 5.
+- **Entrée sans cordon** : un bouton y règle la tension, de −5 à +5 V pour une hauteur, de 0 à 5 V pour une commande. Un poussoir ouvre une porte tant qu'il est tenu, et au moins 2 ticks : le son lit le rack une fois par tick, un clic plus bref ne s'entendrait pas.
+- **Bouton** : glissé ou molette, plus fin avec Maj ; double-clic pour la valeur de départ. Une hauteur s'aimante au demi-ton et montre sa note (0 V = do du milieu, Do3 en français, C4 en anglais).
+- **Potentiomètres du circuit** : ceux que le joueur a dessinés deviennent des boutons, 4 au plus par module. En tourner un change le circuit : le client **remesure** le module au banc, à cette position.
+- **Clic sur le nom d'un module** : ouvre ses mesures et leurs courbes.
+- Les 8 modules sont visibles à toutes les tailles d'écran, et tout se fait aussi au clavier. Les cordons et les boutons se voient sur le bloc lui-même jusqu'à 24 blocs.
+
+### Le haut-parleur
+
+Un bloc, relié au rack par un **câble audio** : clic droit sur l'un, puis sur l'autre, à 16 blocs au plus. Quatre haut-parleurs au plus par rack. Chacun des deux retient l'autre, et c'est le rack qui fait foi. Le son porte à 24 blocs et suit le volume « Blocs musicaux ». La redstone ne le commande pas.
+
+### Qui fait quoi
+
+| | Serveur | Client |
+| --- | --- | --- |
+| Modules, cordons, boutons, portes | garde, vérifie, enregistre, diffuse | affiche, demande un changement |
+| Énergie | calcule | affiche |
+| Son | rien | tout (D121) |
+
+- **Les modules** partent avec les données du bloc, à tous les joueurs qui voient le tronçon, et seulement quand ils changent.
+- **Un geste** (cordon, bouton, porte) est un petit paquet. Le serveur vérifie la distance, la plage et la cadence, puis l'annonce aux autres.
+- **Cadence** : 40 gestes par tick et par joueur, avec une réserve de 400 pour rattraper un gel du serveur. Relâcher une porte n'est jamais refusé : sinon la note tiendrait toute seule.
+- **Une porte tenue** n'est pas enregistrée. Elle se relâche si le joueur part, meurt, change de monde ou s'éloigne.
+
+### Garder les joueurs d'accord (`RackSync`)
+
+Celui qui tourne un bouton l'entend tout de suite, sans attendre le serveur. Deux joueurs sur le même bouton peuvent donc finir avec deux valeurs :
+
+```
+A règle 1 V ──►  serveur : 1 V, puis 2 V  ◄── B règle 2 V
+A reçoit « 2 V » de B : 2 V, juste        B reçoit « 1 V » de A : 1 V, faux
+```
+
+1. Chaque geste porte un **numéro**, compté par le client.
+2. Dix ticks après le premier geste, le serveur envoie à chacun **tous les réglages** (moins de 1 Ko) et le numéro du dernier geste reçu de lui.
+3. Si ce numéro est celui de son dernier geste, le client prend ces réglages. Sinon, un de ses gestes est encore en route : il les ignore, et un autre envoi suivra.
+
+Un geste refusé se corrige de la même façon. Si tout le rack arrive pendant qu'un geste est en route (un module posé par un autre), le client prend les modules et garde ses réglages jusqu'au point 3.
+
+### Le son en direct
+
+```
+état du rack ──► RackPlayer ──► fil de calcul ──► tampon ──► flux OpenAL placé au haut-parleur le plus proche
+```
+
+- Un fil calcule tous les racks audibles, 4 au plus, les plus proches d'abord. Rien n'est calculé pour un rack que personne n'entend.
+- **Un seul flux par rack**, placé au haut-parleur le plus proche : deux flux du même son ne resteraient pas synchrones à l'échantillon près, et se creuseraient l'un l'autre.
+- **Retard** : le jeu garnit les flux une fois par tick. Il faut donc 4 tampons de 1 536 échantillons (32 ms) et 15 ms de marge, soit 143 ms d'avance ; avec le tick et la carte son, environ 0,2 s. En dessous, un à-coup d'affichage s'entendrait.
+- **Tension réglée à la main** : elle rejoint sa valeur en premier ordre de 5 ms. Une porte saute.
+- **Changement de cordon, de module ou de potentiomètre** : fondu de 10 ms entre l'ancien et le nouveau, `f(t) = (1 − cos(π·t / 10 ms)) / 2`. Les voix gardées continuent sans reprendre à zéro.
+- **Potentiomètre tourné** : la mesure (0,02 à 9,5 s) se fait sur un autre fil. L'ancienne voix joue en attendant. La position est arrondie au millième de tour, et les 128 dernières mesures sont gardées jusqu'au changement de monde. Un module aux potentiomètres non tournés n'attend jamais derrière une mesure. Un filtre remesuré garde sa résonance en cours. Une position que le banc refuse rend le module muet, et la façade l'indique.
+- **Sortie** : ±5 V donnent la moitié de la pleine échelle ; écrêtage doux dès ±9 V. Un passe-haut de 20 Hz retire la composante continue, comme le condensateur d'un vrai ampli.
+- Le jeu en pause se tait.
+- **Coût** : environ 2 % d'un cœur et 6 Mo par rack de 8 modules.
+
+### Limites connues
+
+- Un blanc s'entend si le jeu se fige plus de 100 ms.
+- Lâcher puis réappuyer en moins de 3 ticks prolonge la note au lieu de la rejouer.
+- Deux joueurs sur le même poussoir : la porte se ferme dès que l'un des deux relâche.
+- Un module aux potentiomètres tournés reste muet pendant sa première mesure, à l'entrée dans un monde ou une dimension.
+- Le jeu n'a que 8 voies pour tous ses sons en flux, musique comprise.
+
+## 9. La suite
 
 Seules les grandes lignes sont décidées. La feuille de route est dans `12-ROADMAP.md`.
 
 | Étape | Contenu | À préciser |
 | --- | --- | --- |
-| 4 · Rack et haut-parleur | Modules dans un rack, cordons tirés à la souris, bloc haut-parleur (D128) | La portée du son, le partage entre joueurs, la mesure d'un module à plusieurs positions de ses potentiomètres |
 | 5 · Clavier et séquenceur | Bloc clavier. Séquenceur construit par le joueur, avec un module à inventer qui convertit un bus 8 ou 16 bits en tension (réseau R-2R et AOP). Ni redstone ni MIDI réel | La façon dont les notes arrivent au rack |
 | 6 · Survie | Fabrication des composants (des recettes provisoires existent depuis l'étape 1), JEI, tutoriels, quêtes, progrès | Les recettes et leur coût |
 

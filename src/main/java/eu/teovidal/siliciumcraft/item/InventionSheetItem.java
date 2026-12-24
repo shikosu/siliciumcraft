@@ -63,11 +63,7 @@ public class InventionSheetItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         AudioInvention audio = stack.get(ModDataComponents.AUDIO_INVENTION);
         if (audio != null) {
-            // Comme les éditeurs : le serveur envoie un paquet, et le client ouvre l'écran.
-            if (player instanceof ServerPlayer serverPlayer) {
-                PacketDistributor.sendToPlayer(serverPlayer, new AudioReportPayload(audio.name(),
-                        new AudioReport.Accepted(audio.module(), 0)));
-            }
+            openAudioReport(audio, player);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         Invention invention = stack.get(ModDataComponents.INVENTION);
@@ -88,10 +84,22 @@ public class InventionSheetItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /** Rouvre les mesures d'un module. Comme les éditeurs : le serveur envoie un paquet, le client ouvre l'écran. */
+    static void openAudioReport(AudioInvention audio, Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            PacketDistributor.sendToPlayer(serverPlayer, new AudioReportPayload(audio.name(),
+                    new AudioReport.Accepted(audio.module(), 0)));
+        }
+    }
+
+    /** {@code Language} donne les textes dans la langue du client, sans dépendre d'une classe client. */
+    static Locale numberLocale() {
+        return Locale.forLanguageTag(Language.getInstance().getOrDefault(NUMBER_LOCALE_KEY));
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        // Language donne les textes dans la langue du client, sans dépendre d'une classe client.
-        Locale locale = Locale.forLanguageTag(Language.getInstance().getOrDefault(NUMBER_LOCALE_KEY));
+        Locale locale = numberLocale();
         AudioInvention audio = stack.get(ModDataComponents.AUDIO_INVENTION);
         if (audio != null) {
             appendAudioText(audio, locale, tooltip);
@@ -120,7 +128,7 @@ public class InventionSheetItem extends Item {
     }
 
     /** Infobulle courte : le module, ses mesures principales et son inventeur. */
-    private static void appendAudioText(AudioInvention audio, Locale locale, List<Component> tooltip) {
+    static void appendAudioText(AudioInvention audio, Locale locale, List<Component> tooltip) {
         if (!audio.name().isEmpty()) {
             tooltip.add(Component.literal(audio.name()).withStyle(ChatFormatting.AQUA));
         }
