@@ -69,12 +69,22 @@ public record MosfetModel(Channel channel, double thresholdV, double transconduc
      * @param drainSourceV V_DS, en volts (≥ 0)
      */
     Tangent tangentAt(double gateSourceV, double drainSourceV) {
-        double overdriveV = gateSourceV - thresholdV;
+        return squareLaw(gateSourceV - thresholdV, drainSourceV, transconductanceAPerV2,
+                channelLengthModulationPerV);
+    }
+
+    /**
+     * Loi quadratique de Shichman-Hodges, commune au MOSFET et au {@link JfetModel JFET}.
+     *
+     * @param overdriveV   tension de commande au-delà du seuil, en volts
+     * @param drainSourceV V_DS, en volts (≥ 0)
+     * @param k            coefficient K, en A/V²
+     * @param lambda       λ, en V⁻¹
+     */
+    static Tangent squareLaw(double overdriveV, double drainSourceV, double k, double lambda) {
         if (overdriveV <= 0.0) {
             return new Tangent(0.0, 0.0, 0.0); // bloqué
         }
-        double k = transconductanceAPerV2;
-        double lambda = channelLengthModulationPerV;
         double modulation = 1.0 + lambda * drainSourceV;
 
         if (drainSourceV < overdriveV) { // linéaire (ohmique)

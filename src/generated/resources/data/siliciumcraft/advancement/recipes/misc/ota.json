@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_op_amp": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:op_amp"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siliciumcraft:ota"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_op_amp"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siliciumcraft:ota"
+    ]
+  }
+}

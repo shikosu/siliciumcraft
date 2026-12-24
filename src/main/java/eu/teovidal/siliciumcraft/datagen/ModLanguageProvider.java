@@ -374,10 +374,10 @@ class ModLanguageProvider extends LanguageProvider {
                     "%1$s : le banc fournit déjà l'alimentation et les signaux. Il ne teste que résistances,"
                             + " condensateurs, diodes et transistors");
             case TRANSISTORS_REQUIRED -> text(key,
-                    "%1$s: the bench only tests gates made of transistors, no relay, tube or finished chip."
-                            + " This circuit can still be soldered onto a board",
-                    "%1$s : le banc ne teste que des portes à transistors, ni relais, ni tube, ni puce toute"
-                            + " faite. Ce circuit reste soudable sur une carte");
+                    "%1$s: the bench only tests gates made of bipolar transistors or MOSFETs, no JFET, relay,"
+                            + " tube or finished chip. This circuit can still be soldered onto a board",
+                    "%1$s : le banc ne teste que des portes à transistors bipolaires ou MOSFET, ni JFET, ni"
+                            + " relais, ni tube, ni puce toute faite. Ce circuit reste soudable sur une carte");
             case FLOATING_PART -> text(key, "Part of the circuit is not connected to anything: look for a"
                     + " floating pin", "Une partie du circuit n'est reliée à rien : cherchez une broche en l'air");
             case SHORT_CIRCUIT -> text(key, "Short circuit: a pin is wired directly to another one, or to ground",
@@ -450,8 +450,12 @@ class ModLanguageProvider extends LanguageProvider {
             case "regulator" -> text(key, "5 V regulator (7805)", "Régulateur 5 V (7805)");
             case "op_amp" -> text(key, "Operational amplifier (LM321)", "Amplificateur opérationnel (LM321)");
             case "op_amp_audio" -> text(key, "Audio op-amp (TL072 type)", "AOP audio (type TL072)");
+            case "ota" -> text(key, "Transconductance amplifier, OTA (LM13700 type)",
+                    "Amplificateur à transconductance, OTA (type LM13700)");
             case "nmos" -> text(key, "N-channel MOSFET", "MOSFET canal N");
             case "pmos" -> text(key, "P-channel MOSFET", "MOSFET canal P");
+            case "jfet_n" -> text(key, "N-channel JFET (2N5457)", "JFET canal N (2N5457)");
+            case "jfet_p" -> text(key, "P-channel JFET (2N5460)", "JFET canal P (2N5460)");
             case "npn" -> text(key, "NPN transistor", "Transistor NPN");
             case "pnp" -> text(key, "PNP transistor", "Transistor PNP");
             case "dc_source" -> text(key, "DC source", "Source continue");

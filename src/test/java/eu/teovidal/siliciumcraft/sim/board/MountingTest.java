@@ -28,6 +28,15 @@ class MountingTest {
         }
     }
 
+    /** Les JFET n'existent ici qu'en TO-92 ; l'OTA est un boîtier à souder en surface, comme les AOP. */
+    @Test
+    void audioPartsFollowTheirCases() {
+        PartsList audio = new PartsList(new Bom(Map.of("jfet_n", 2, "jfet_p", 1, "ota", 3, "op_amp_audio", 1)),
+                List.of(), 0);
+        assertEquals(Map.of("ota", 3, "op_amp_audio", 1), Mounting.surface(audio, false).discrete().counts());
+        assertEquals(Map.of("jfet_n", 2, "jfet_p", 1), Mounting.throughHole(audio, false).discrete().counts());
+    }
+
     /** Jusqu'à 40 broches, le joueur choisit ; au-delà, seul un QFP convient. */
     @Test
     void onlySmallChipsMayBeDip() {

@@ -113,6 +113,25 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
                 .requires(Tags.Items.NUGGETS_GOLD)
                 .unlockedBy("has_op_amp", has(ModItems.OP_AMP))
                 .save(output);
+
+        // Un OTA est l'étage d'entrée d'un AOP, sorti sur ses propres broches.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.OTA)
+                .requires(ModItems.OP_AMP)
+                .requires(Tags.Items.DUSTS_REDSTONE)
+                .unlockedBy("has_op_amp", has(ModItems.OP_AMP))
+                .save(output);
+
+        jfet(output, ModItems.JFET_N, ModItems.NMOS, "has_nmos");
+        jfet(output, ModItems.JFET_P, ModItems.PMOS, "has_pmos");
+    }
+
+    /** Un JFET se tire du MOSFET de même canal. */
+    private static void jfet(RecipeOutput output, ItemLike jfet, ItemLike mosfet, String unlock) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, jfet)
+                .requires(mosfet)
+                .requires(Tags.Items.DUSTS_REDSTONE)
+                .unlockedBy(unlock, has(mosfet))
+                .save(output);
     }
 
     private static void machine(RecipeOutput output, ItemLike machine, ItemLike part) {

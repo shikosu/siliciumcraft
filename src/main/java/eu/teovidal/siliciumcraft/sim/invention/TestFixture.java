@@ -11,11 +11,13 @@ import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
 import eu.teovidal.siliciumcraft.sim.analog.Diode;
 import eu.teovidal.siliciumcraft.sim.analog.Inductor;
+import eu.teovidal.siliciumcraft.sim.analog.Jfet;
 import eu.teovidal.siliciumcraft.sim.analog.MnaSolver;
 import eu.teovidal.siliciumcraft.sim.analog.LinearRegulator;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.OpAmp;
+import eu.teovidal.siliciumcraft.sim.analog.Ota;
 import eu.teovidal.siliciumcraft.sim.analog.RailSource;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Relay;
@@ -118,9 +120,12 @@ final class TestFixture {
                 case RailSource rail -> throw unsupported(i);
                 case Inductor inductor -> throw unsupported(i);
                 case Transformer transformer -> throw unsupported(i);
-                // Ni relais, ni tubes, ni circuits intégrés : le banc n'invente que des portes à transistors.
+                // Ni relais, ni tubes, ni circuits intégrés : le banc n'invente que des portes à transistors. Ni
+                // JFET : aucune famille logique n'en utilise, et la chaîne du silicium n'en grave pas.
+                case Jfet jfet -> throw notATransistor(i);
                 case LinearRegulator regulator -> throw notATransistor(i);
                 case OpAmp amplifier -> throw notATransistor(i);
+                case Ota amplifier -> throw notATransistor(i);
                 case Relay relay -> throw notATransistor(i);
                 case Triode triode -> throw notATransistor(i);
                 case VacuumDiode diode -> throw notATransistor(i);

@@ -15,12 +15,15 @@ import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
 import eu.teovidal.siliciumcraft.sim.analog.Diode;
 import eu.teovidal.siliciumcraft.sim.analog.Inductor;
+import eu.teovidal.siliciumcraft.sim.analog.Jfet;
+import eu.teovidal.siliciumcraft.sim.analog.JfetModel;
 import eu.teovidal.siliciumcraft.sim.analog.LinearRegulator;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.MosfetModel;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.OpAmp;
 import eu.teovidal.siliciumcraft.sim.analog.OpAmpModel;
+import eu.teovidal.siliciumcraft.sim.analog.Ota;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
@@ -110,6 +113,13 @@ public final class ComponentCatalog {
             new Ratings(0.5, 0.3, 100.0, UNLIMITED, SMALL_CASE_S);
     /** 2N7000 (onsemi, « Maximum ratings ») : 350 mW, 200 mA, V_DSS = 60 V, V_GS = ±20 V. */
     private static final Ratings MOSFET_RATINGS = new Ratings(0.35, 0.2, 60.0, 20.0, SMALL_CASE_S);
+    /** 2N5457 (onsemi, rév. 6, p. 1, « Maximum ratings ») : 310 mW, 10 mA de grille, 25 V entre deux broches. */
+    private static final Ratings JFET_N_RATINGS = new Ratings(0.31, 10.0e-3, 25.0, 25.0, SMALL_CASE_S);
+    /**
+     * 2N5460 (onsemi, rév. 5, p. 1, « Maximum ratings ») : 350 mW, 10 mA de grille, 40 V sur la grille. La fiche ne
+     * donne pas de V_DS maximale : on reprend ces 40 V.
+     */
+    private static final Ratings JFET_P_RATINGS = new Ratings(0.35, 10.0e-3, 40.0, 40.0, SMALL_CASE_S);
     /** 2N3904 (onsemi, « Maximum ratings ») : 625 mW, 200 mA, V_CEO = 40 V, V_EBO = 6 V. */
     private static final Ratings BJT_RATINGS = new Ratings(0.625, 0.2, 40.0, 6.0, SMALL_CASE_S);
 
@@ -229,6 +239,12 @@ public final class ComponentCatalog {
      */
     private static final Ratings AUDIO_OP_AMP_RATINGS =
             new Ratings(1.5, UNLIMITED, 42.0, 42.0, SMALL_CASE_S);
+
+    /**
+     * LM13700 (TI SNOSBW2F, §6.1, p. 4) : 570 mW, 2 mA de commande I_ABC, 36 V d'alimentation, ±5 V entre les
+     * entrées. Sa sortie supporte le court-circuit.
+     */
+    private static final Ratings OTA_RATINGS = new Ratings(0.57, 2.0e-3, 36.0, 5.0, SMALL_CASE_S);
 
     /** AOP : l'amplificateur et son condensateur de compensation, sur un nœud propre au modèle. */
     private static SimModel opAmp(OpAmpModel values) {
@@ -437,6 +453,17 @@ public final class ComponentCatalog {
                         line(0.6, -1.1, 0.15, -0.8, 0.6, -0.5)),
                 (part, pins) -> List.of(new Mosfet(pins.get(0), pins.get(1), pins.get(2), PMOS)),
                 MOSFET_RATINGS));
+        // La flèche va du P vers le N : elle entre dans un canal N, et sort d'un canal P. Mêmes places que les MOSFET.
+        add(new ComponentKind("jfet_n", "Q", Role.CIRCUIT,
+                List.of(new Pin("G", -2, 0), new Pin("D", 1, -2), new Pin("S", 1, 2)), List.of(),
+                jfetSymbol(line(-0.65, -0.3, -0.2, 0, -0.65, 0.3)),
+                (part, pins) -> List.of(new Jfet(pins.get(0), pins.get(1), pins.get(2), JfetModel.N_2N5457)),
+                JFET_N_RATINGS));
+        add(new ComponentKind("jfet_p", "Q", Role.CIRCUIT,
+                List.of(new Pin("G", -2, 0), new Pin("D", 1, 2), new Pin("S", 1, -2)), List.of(),
+                jfetSymbol(line(-0.65, -0.3, -1.1, 0, -0.65, 0.3)),
+                (part, pins) -> List.of(new Jfet(pins.get(0), pins.get(1), pins.get(2), JfetModel.P_2N5460)),
+                JFET_P_RATINGS));
         add(new ComponentKind("npn", "Q", Role.CIRCUIT,
                 List.of(new Pin("B", -2, 0), new Pin("C", 1, -2), new Pin("E", 1, 2)), List.of(),
                 fixed(line(-2, 0, -0.3, 0), line(-0.3, -1, -0.3, 1), line(-0.3, -0.4, 1, -1.2, 1, -2),
@@ -481,6 +508,20 @@ public final class ComponentCatalog {
         add(new ComponentKind("op_amp_audio", "U", Role.CIRCUIT, opAmpPins(), List.of(),
                 opAmpSymbol(arc(-0.25, 0, 0.25, Math.PI, 2.0 * Math.PI), arc(0.25, 0, 0.25, Math.PI, 0)),
                 opAmp(OpAmpModel.TL072), AUDIO_OP_AMP_RATINGS));
+        // Triangle à la pointe coupée et deux cercles liés, le symbole d'une source de courant : la sortie est un
+        // courant. La commande I_ABC entre par-dessous.
+        add(new ComponentKind("ota", "U", Role.CIRCUIT,
+                List.of(new Pin("+", -2, 1), new Pin("-", -2, -1), new Pin("IABC", 1, 2), new Pin("OUT", 2, 0),
+                        new Pin("V+", 0, -2), new Pin("V-", 0, 2)), List.of(),
+                fixed(line(-1.3, -1.7, 1.2, -0.7, 1.2, 0.7, -1.3, 1.7, -1.3, -1.7), line(-2, 1, -1.3, 1),
+                        line(-2, -1, -1.3, -1), line(1.2, 0, 2, 0), line(0, -2, 0, -1.18), line(0, 2, 0, 1.18),
+                        line(1, 2, 1, 0.78), line(0.8, 1.15, 1, 0.78, 1.2, 1.15), line(-1.05, -1, -0.55, -1),
+                        line(-1.05, 1, -0.55, 1), line(-0.8, 0.75, -0.8, 1.25), new Stroke.Circle(-0.02, 0, 0.35),
+                        new Stroke.Circle(0.43, 0, 0.35)),
+                (part, pins) -> List.of(new Ota(pins.get(0), pins.get(1), pins.get(2), pins.get(3), pins.get(4),
+                                pins.get(5)),
+                        new Capacitor(pins.get(3), pins.get(5), Ota.OUTPUT_F, 0.0, REACTIVE_SERIES_OHM)),
+                OTA_RATINGS));
 
         // ---- Générateurs et mesure ----
         add(source("dc_source", List.of(VOLTS), List.of(),
@@ -596,6 +637,12 @@ public final class ComponentCatalog {
         if (KINDS.put(kind.id(), kind) != null) {
             throw new IllegalStateException("Type de composant en double : " + kind.id());
         }
+    }
+
+    /** Dessin d'un JFET : la grille touche le canal, d'un seul trait vertical. */
+    private static Function<Part, List<Stroke>> jfetSymbol(Stroke arrow) {
+        return fixed(line(-2, 0, -0.1, 0), line(-0.1, -1.1, -0.1, 1.1), line(-0.1, -0.8, 1, -0.8, 1, -2),
+                line(-0.1, 0.8, 1, 0.8, 1, 2), arrow);
     }
 
     /** Dessin qui ne dépend pas des paramètres. */

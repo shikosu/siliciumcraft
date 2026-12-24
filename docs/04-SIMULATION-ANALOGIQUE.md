@@ -152,6 +152,16 @@ pour chaque pas de temps :
 
 On le linéarise avec g_m = ∂I_D/∂V_GS et g_ds = ∂I_D/∂V_DS, ce qui donne une source de courant commandée et une conductance.
 
+### JFET : la même loi, seuil négatif
+
+`Jfet` et `JfetModel` reprennent la loi ci-dessus avec V_th = −V_P et K = 2·β, la notation de SPICE :
+
+```
+saturé   I_D = β · (V_GS + V_P)² · (1 + λ·V_DS)          V_DS ≥ V_GS + V_P
+```
+
+Le canal conduit donc à V_GS = 0 et se bloque à V_GS = −V_P. La grille n'est pas isolée : deux jonctions la relient au drain et à la source (I_S = 10⁻¹⁴ A). Poussée dans le sens passant, elle conduit vers 0,6 V. Newton limite ces jonctions comme une diode. Valeurs et sources dans `15-AUDIO.md` §4.
+
 ### BJT : Ebers-Moll simplifié
 
 Deux diodes (base-émetteur, base-collecteur) et deux sources de courant commandées, avec β_F et β_R. Assez pour les portes RTL et TTL, et pour un amplificateur à émetteur commun.
@@ -222,6 +232,8 @@ La sortie ne monte donc pas jusqu'à V+ : sous 5 V, un comparateur donne 3,65 V.
 | Rail ±12 V `RailSource` | I = I_max · s(e / (r·I_max)), avec e = consigne − v et s(x) = x/√(1 + x²). Non linéaire, sans inconnue de courant |
 | Condensateur polarisé | C avec ESR = tan δ / (2π·120 Hz·C), résistance de fuite 1/(0,01·C), diode du − vers le + |
 | AOP TL072 | Le macromodèle ci-dessus avec d'autres valeurs (`OpAmpModel`) ; entrées et sortie s'arrêtent avant les deux alimentations |
+| OTA LM13700 `Ota` | I_s = I_ABC · tanh((v₊ − v₋) / (2·V_T)), I_ABC lu dans deux jonctions au-dessus de V−. Six branches de courant, dérivées exactes par rapport aux cinq tensions prises depuis V−. 5 pF à la sortie, dans un condensateur à part |
+| JFET 2N5457 et 2N5460 `Jfet` | Loi du MOSFET à seuil négatif et deux jonctions de grille (ci-dessus) |
 | Haut-parleur | Résistance de 8 Ω, 1 W |
 | Jack | 1 kΩ et générateur d'essai (entrée), ou 100 kΩ (sortie) |
 
@@ -260,7 +272,7 @@ Relais et tubes, mesurés en 2026-12 sur le même PC : au repos, une carte coût
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre |
 | 4 · CI | Régulateur 5 V et AOP. Le quartz et les puces sont dans l'éditeur **logique** |
-| Audio | Ère 3 : condensateur polarisé, rail VEE. Ère 4 : AOP audio, OTA (étape 2). Jacks, haut-parleur et JFET (étape 2) : ère à préciser |
+| Audio | Ère 3 : condensateur polarisé, rail VEE. Ère 4 : AOP audio, OTA. Jacks, haut-parleur et JFET : ère à préciser |
 
 ## 8. Outils de l'éditeur
 

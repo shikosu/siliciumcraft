@@ -1,11 +1,12 @@
-"""Composants de l'audio : condensateur polarisé, AOP audio, haut-parleur et jack (icônes 16×16 et modèles).
+"""Composants de l'audio : condensateur polarisé, AOP audio, haut-parleur, jack, OTA et JFET (icônes 16×16 et modèles).
 
 Usage : python3 art/make_item_textures_phase15.py
 """
+from make_item_textures import to92
 from make_item_textures_phase5 import icon
 from make_item_textures_phase7 import LEGEND
 from make_models import MOD, write
-from pixelart import BLUEPRINT
+from pixelart import BLUEPRINT, IVORY, RED
 
 # Gaine bleu nuit du condensateur : de l'ombre (5) au reflet (9).
 AUDIO_LEGEND = {**LEGEND, **{str(5 + i): color for i, color in enumerate(BLUEPRINT)}}
@@ -99,8 +100,52 @@ def jack():
     ], LEGEND)
 
 
+def ota():
+    """Puce de l'OTA : triangle tronqué ivoire et deux cercles liés bleus, le symbole d'une source de courant."""
+    icon("ota", [
+        "................",
+        "................",
+        "..as.as.as.as...",
+        "..at.at.at.at...",
+        ".kkkkkkkkkkkkkk.",
+        ".kuuuuuuuuuuuvk.",
+        ".kuWvvvvvvvvvxk.",
+        ".kkWWv99v99vvxk.",
+        ".kkWW9vv9vv9vxk.",
+        ".kuWWv99v99vvxk.",
+        ".kuWvvvvvvvvvxk.",
+        ".kxxxxxxxxxxxxk.",
+        ".kkkkkkkkkkkkkk.",
+        "..as.as.as.as...",
+        "..at.at.at.at...",
+        "................",
+    ], AUDIO_LEGEND)
+
+
+def jfet_n():
+    """TO-92 : la flèche de grille entre dans le canal, bleu comme celui du MOSFET N."""
+    to92("jfet_n", (["......bb..",
+                     "..W...bbbb",
+                     "..WWW.bb..",
+                     "WWWWWWbb..",
+                     "..WWW.bb..",
+                     "..W...bbbb",
+                     "......bb.."], {"W": IVORY[4], "b": BLUEPRINT[4]}))
+
+
+def jfet_p():
+    """TO-92 : la flèche de grille sort du canal, rouge comme celui du MOSFET P."""
+    to92("jfet_p", (["......bb..",
+                     "...W..bbbb",
+                     ".WWW..bb..",
+                     "WWWWWWbb..",
+                     ".WWW..bb..",
+                     "...W..bbbb",
+                     "......bb.."], {"W": IVORY[4], "b": RED[4]}))
+
+
 def main():
-    for draw in (capacitor_polarized, op_amp_audio, speaker, jack):
+    for draw in (capacitor_polarized, op_amp_audio, speaker, jack, ota, jfet_n, jfet_p):
         draw()
         write(f"models/item/{draw.__name__}", {"parent": "minecraft:item/generated",
                                               "textures": {"layer0": f"{MOD}:item/{draw.__name__}"}})

@@ -127,6 +127,62 @@ I_1 = SR · C_c = 600 µA          g_m = 2π · GBW · C_c ≈ 990 µS
 
 **Non modélisés** : inversion de phase (quand les deux entrées sont trop près de V−, l'étage d'entrée s'éteint et la sortie descend en butée ; un vieux TL072 peut au contraire remonter), bruit, tension de décalage d'entrée.
 
+### OTA, type LM13700
+
+Référence : TI **SNOSBW2F** (rév. F), §6.1, §6.4, figures 3 à 16. Le composant est **un** des deux amplificateurs du boîtier. Sa sortie est un **courant**, et un autre courant règle son gain :
+
+```
+I_s = I_ABC · tanh((v₊ − v₋) / (2·V_T))          g_m = I_ABC / (2·V_T)          V_T = 25,85 mV
+```
+
+C'est la brique de l'ampli commandé (I_s dans une résistance), du filtre (I_s dans un condensateur, coupure g_m / 2πC) et de l'oscillateur (I_s charge un condensateur).
+
+**La commande** I_ABC entre dans deux jonctions placées au-dessus de V−. Le joueur la fixe par une résistance : I_ABC ≈ (V_commande − V− − 1,4 V) / R. Sous ±12 V, 22 kΩ vers la masse donnent 0,48 mA. **Sans résistance, la puce grille.**
+
+Tensions par rapport à V− : p et n les entrées, b la commande, o la sortie, s l'alimentation, h la plus haute des entrées. H est un échelon adouci.
+
+```
+commande          I_ABC = 2,2 fA · (exp(b / 55,4 mV) − 1)                            b → V−
+paire d'entrée    I = I_ABC · H(h − 1,65 V) · H(s − 1 V − h)
+                  I_p = I · a      I_n = I · (1 − a)      a = 1 / (1 + exp(−(p − n)/V_T))
+miroir du haut    I_p · tanh((s − o − 0,8 V) / 0,1 V) · (1 + (s/2 − o) / 1,6 kV)     V+ → o
+miroir du bas     I_n · tanh((o − 0,6 V) / 0,1 V) · (1 + (o − s/2) / 1,6 kV)         o → V−
+bases             I_p / 125 et I_n / 125                                             p → V−, n → V−
+alimentation      I + I_n + 0,3 mA                                                   V+ → V−
+```
+
+| Grandeur | Modèle | Fiche |
+| --- | --- | --- |
+| g_m à I_ABC = 500 µA | 9,67 mS | 9,6 mS |
+| Tension de commande à 0,1 µA, 10 µA, 1 mA | 0,98 V, 1,23 V, 1,49 V | figure 10 |
+| Sortie à vide sous ±15 V | −14,4 V à +14,2 V | les mêmes |
+| Résistance entre les entrées à 500 µA | 26 kΩ | 26 kΩ |
+| Résistance de sortie à 1 mA | 1,6 MΩ | figure 12 |
+| Consommation à 500 µA | 1,3 mA | 2,6 mA pour les deux |
+| Capacité de sortie | 5 pF | figure 11 |
+| Limites | I_ABC 2 mA, ±5 V entre les entrées, 36 V, 0,57 W | §6.1 |
+
+**Ni diodes de linéarisation ni suiveurs Darlington.** Le boîtier en contient, mais un pont diviseur et un AOP en suiveur les remplacent : les trois modules se font sans eux, avec trois broches de moins à câbler. En contrepartie, l'entrée doit rester petite. À 20 mV entre les entrées, la tangente hyperbolique s'écarte de 5 % de la droite ; à 50 mV, de 23 %. C'est la saturation douce des vieux synthés.
+
+Les 0,3 mA fixes et les 0,1 V de l'arrêt en sortie sont des **choix de jeu**. **Non modélisés** : décalage d'entrée, bruit, inversion de phase quand une entrée approche trop V+.
+
+### JFET, types 2N5457 et 2N5460
+
+Références : onsemi **2N5457/D** (rév. 6, canal N) et **2N5460/D** (rév. 5, canal P). Tous deux sont en TO-92. Le JFET conduit grille à 0 V et se bloque quand on la pousse à l'inverse du canal : en dessous de la source pour un N, au-dessus pour un P. Il sert d'interrupteur (échantillonneur, remise à zéro d'un oscillateur), de source de courant et de résistance variable. La loi est dans `04` §5.
+
+| Valeur | 2N5457 (N) | 2N5460 (P) |
+| --- | --- | --- |
+| Pincement V_P | 2 V | 2 V |
+| I_DSS sous 15 V | 3 mA | 2,2 mA |
+| Admittance de sortie | 10 µS | 10 µS (choix de jeu : la fiche ne donne qu'un maximum, 75 µS) |
+| β, λ qui en découlent | 0,7125 mA/V², 0,0035 V⁻¹ | 0,5125 mA/V², 0,0049 V⁻¹ |
+| Résistance passante, 1/(2·β·V_P) | 351 Ω | 488 Ω |
+| Limites | 25 V, 10 mA dans la grille, 0,31 W | 40 V, 10 mA dans la grille, 0,35 W |
+
+La fiche du 2N5457 laisse V_P entre 0,5 et 6 V. On prend 2 V, la seule valeur qui accorde I_DSS et |Yfs| typiques (|Yfs| = 2·I_DSS / V_P). **Tous les JFET du jeu sont identiques** : la dispersion, bien réelle, n'est pas modélisée. Le courant de saturation de la grille (10⁻¹⁴ A) est un choix de jeu. **Non modélisés** : capacités de grille, bruit, claquage progressif.
+
+Le banc des portes refuse l'OTA et les JFET, comme les AOP (D77).
+
 ### Haut-parleur
 
 Une résistance de **8 Ω** purs : ni bobine mobile ni membrane. Il supporte **1 W** en permanence (choix de jeu), soit 4 V de crête en sinus. Au-delà il chauffe, et au-delà de 2 W soutenus il grille (D38). Branché en continu sur un rail, il reçoit 8 × 0,55² = 2,4 W et grille en 9 s environ. Dans le monde, il reste **muet jusqu'à l'étape 4**.

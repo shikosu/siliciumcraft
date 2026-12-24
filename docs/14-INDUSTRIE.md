@@ -174,7 +174,7 @@ Un panneau coûte deux plaques : il fait gagner du stratifié sur les petites ca
 
 | Sorte | Composants | Monté par |
 | --- | --- | --- |
-| Traversants | relais, transformateur, diode à vide, triode, **puces en boîtier DIP** | la station de soudure, ou l'inséreuse, puis la vague |
+| Traversants | relais, transformateur, diode à vide, triode, JFET (TO-92), **puces en boîtier DIP** | la station de soudure, ou l'inséreuse, puis la vague |
 | De surface | tous les autres, et les **puces en boîtier QFP** | la station de soudure, ou la placeuse |
 
 Une petite puce peut maintenant être mise en boîtier **QFP** : c'est au joueur de choisir, au testeur. La même puce en DIP ou en QFP a le même circuit ; un plan accepte les deux. La placeuse prend les puces QFP en pile, comme sur un plateau, sans bobine.

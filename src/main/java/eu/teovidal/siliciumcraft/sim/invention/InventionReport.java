@@ -73,7 +73,7 @@ public sealed interface InventionReport {
         TRIAL_TOO_LONG,
         /** Un composant dépasse ses limites et grille pendant l'essai : valeur, limite, unité, repère. */
         COMPONENT_BURNT,
-        /** Relais ou tube : le banc n'accepte que des transistors. Son repère. */
+        /** Relais, tube, puce ou JFET : le banc n'accepte que des bipolaires et des MOSFET. Son repère. */
         TRANSISTORS_REQUIRED
     }
 }

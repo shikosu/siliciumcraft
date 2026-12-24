@@ -29,7 +29,7 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
 
-/** Composants audio : condensateur polarisé, haut-parleur, jack ; rails ±12 V et ERC. */
+/** Composants audio : condensateur polarisé, haut-parleur, jack, OTA, JFET ; rails ±12 V et ERC. */
 class AudioPartsTest {
 
     /** Petit montage de composants du catalogue, avec leurs limites. */
@@ -286,6 +286,67 @@ class AudioPartsTest {
             BoardCircuit board = CircuitExtractor.forBoard(design);
             assertEquals(List.of("T"), BoardPort.of(design).stream().map(BoardPort::name).toList());
             assertEquals(0.0, at(board.circuit(), board.outputs().get("T"), 0.5e-3), 1.0e-9);
+        }
+    }
+
+    // ---- OTA et JFET ----------------------------------------------------------------
+
+    /** OTA du catalogue sous ±12 V, sortie sur 10 kΩ, commande reliée à {@code biasFromV} par une résistance. */
+    private static OptionalInt otaDestroyedAt(double inputV, double biasFromV, double biasOhm) {
+        Bench bench = new Bench();
+        Node positive = bench.node();
+        Node negative = bench.node();
+        Node input = bench.node();
+        Node command = bench.node();
+        Node bias = bench.node();
+        Node out = bench.node();
+        bench.add(new VoltageSource(positive, Node.GROUND, 12.0));
+        bench.add(new VoltageSource(negative, Node.GROUND, -12.0));
+        bench.add(new VoltageSource(input, Node.GROUND, inputV));
+        bench.add(new VoltageSource(command, Node.GROUND, biasFromV));
+        bench.add(new Resistor(command, bias, biasOhm));
+        bench.add(new Resistor(out, Node.GROUND, 1.0e4));
+        int first = bench.part("ota", Map.of(), input, Node.GROUND, bias, out, positive, negative);
+        bench.run(60.0, 0.05);
+        OptionalInt destroyed = bench.stress.destroyed();
+        return destroyed.isPresent() ? OptionalInt.of(destroyed.getAsInt() - first) : destroyed;
+    }
+
+    @Test
+    @DisplayName("OTA : tient 1 mA de commande et 4,9 V entre ses entrées ; grille à 5 mA, à 5,1 V ou sur le rail")
+    void ota() {
+        assertEquals(OptionalInt.empty(), otaDestroyedAt(0.05, 12.0, 2.2e4));
+        assertEquals(OptionalInt.empty(), otaDestroyedAt(4.9, 0.0, 2.2e4));
+        assertEquals(OptionalInt.of(0), otaDestroyedAt(5.1, 0.0, 2.2e4));
+        assertEquals(OptionalInt.of(0), otaDestroyedAt(0.05, 0.0, 2.1e3));
+        assertEquals(OptionalInt.of(0), otaDestroyedAt(0.05, 12.0, 1.0e-3)); // commande câblée au rail
+    }
+
+    /** JFET du catalogue, source à la masse. Les tensions sont celles d'un canal N, inversées pour un canal P. */
+    private static OptionalInt jfetDestroyedAt(String kindId, double gateFromV, double gateOhm, double drainV) {
+        double sign = kindId.equals("jfet_p") ? -1.0 : 1.0;
+        Bench bench = new Bench();
+        Node command = bench.node();
+        Node gate = bench.node();
+        Node drain = bench.node();
+        bench.add(new VoltageSource(command, Node.GROUND, sign * gateFromV));
+        bench.add(new Resistor(command, gate, gateOhm));
+        bench.add(new VoltageSource(drain, Node.GROUND, sign * drainV));
+        int first = bench.part(kindId, Map.of(), gate, drain, Node.GROUND);
+        bench.run(60.0, 0.05);
+        OptionalInt destroyed = bench.stress.destroyed();
+        return destroyed.isPresent() ? OptionalInt.of(destroyed.getAsInt() - first) : destroyed;
+    }
+
+    @Test
+    @DisplayName("JFET : tient 12 V, grille en l'air ou tirée au rail par 10 kΩ ; grille par la grille ou en tension")
+    void jfet() {
+        for (String kind : List.of("jfet_n", "jfet_p")) {
+            assertEquals(OptionalInt.empty(), jfetDestroyedAt(kind, 0.0, 1.0e3, 12.0), kind);
+            assertEquals(OptionalInt.empty(), jfetDestroyedAt(kind, 12.0, 1.0e4, 0.0), kind);
+            assertEquals(OptionalInt.of(0), jfetDestroyedAt(kind, 12.0, 100.0, 0.0), kind + " : courant de grille");
+            assertEquals(OptionalInt.of(0), jfetDestroyedAt(kind, 0.0, 1.0e3, 45.0), kind + " : drain");
+            assertEquals(OptionalInt.of(0), jfetDestroyedAt(kind, -45.0, 1.0e3, 0.0), kind + " : grille");
         }
     }
 

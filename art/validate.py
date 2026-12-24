@@ -114,7 +114,7 @@ ITEMS = ("copper_wire", "resistor", "battery", "multimeter", "schematic_plan", "
          "laminate_panel", "copper_clad_panel", "etched_panel", "drilled_panel", "pasted_panel",
          "populated_panel", "assembled_panel", "stencil", "solder_paste", "empty_reel", "component_reel", "chip_qfp",
          "inserted_panel", "wave_soldered_panel", "solder_bar",
-         "capacitor_polarized", "op_amp_audio", "speaker", "jack")
+         "capacitor_polarized", "op_amp_audio", "speaker", "jack", "ota", "jfet_n", "jfet_p")
 # Calques d'armure : lus par le jeu d'après le matériau, aucun modèle ne les cite.
 ARMOR_LAYERS = ("clean_suit_layer_1", "clean_suit_layer_2")
 VANILLA_PARENTS = {"minecraft:block/block", "minecraft:item/generated", "minecraft:item/handheld"}

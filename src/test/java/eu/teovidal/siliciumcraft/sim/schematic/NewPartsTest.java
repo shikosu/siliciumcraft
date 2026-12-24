@@ -297,6 +297,12 @@ class NewPartsTest {
         assertBurns("regulator", new Stress(0.0, 0.0, 36.0, 0.0));
         assertBurns("op_amp", new Stress(3.2, 0.0, 0.0, 0.0), new Stress(0.0, 0.08, 0.0, 0.0),
                 new Stress(0.0, 0.0, 41.0, 0.0), new Stress(0.0, 0.0, 0.0, 33.0));
+        assertBurns("ota", new Stress(1.2, 0.0, 0.0, 0.0), new Stress(0.0, 3.0e-3, 0.0, 0.0),
+                new Stress(0.0, 0.0, 37.0, 0.0), new Stress(0.0, 0.0, 0.0, 5.1));
+        assertBurns("jfet_n", new Stress(0.63, 0.0, 0.0, 0.0), new Stress(0.0, 0.015, 0.0, 0.0),
+                new Stress(0.0, 0.0, 26.0, 0.0), new Stress(0.0, 0.0, 0.0, 26.0));
+        assertBurns("jfet_p", new Stress(0.71, 0.0, 0.0, 0.0), new Stress(0.0, 0.015, 0.0, 0.0),
+                new Stress(0.0, 0.0, 41.0, 0.0), new Stress(0.0, 0.0, 0.0, 41.0));
         assertBurns("buzzer", new Stress(0.6, 0.0, 0.0, 0.0), new Stress(0.0, 0.0, 31.0, 0.0));
         // 250 V claquent le condensateur ordinaire, pas le haute tension.
         Stress high = new Stress(0.0, 0.0, 250.0, 0.0);
@@ -313,13 +319,16 @@ class NewPartsTest {
     }
 
     @Test
-    @DisplayName("Banc : relais et tubes refusés (ère 3), transformateur non testable, avec le repère")
+    @DisplayName("Banc : relais, tubes, puces et JFET refusés, transformateur non testable, avec le repère")
     void benchRefusals() {
         assertRefused("relay", InventionReport.Reason.TRANSISTORS_REQUIRED, 5);
         assertRefused("triode", InventionReport.Reason.TRANSISTORS_REQUIRED, 3);
         assertRefused("vacuum_diode", InventionReport.Reason.TRANSISTORS_REQUIRED, 2);
         assertRefused("regulator", InventionReport.Reason.TRANSISTORS_REQUIRED, 3);
         assertRefused("op_amp", InventionReport.Reason.TRANSISTORS_REQUIRED, 6); // un nœud interne
+        assertRefused("ota", InventionReport.Reason.TRANSISTORS_REQUIRED, 6);
+        assertRefused("jfet_n", InventionReport.Reason.TRANSISTORS_REQUIRED, 3);
+        assertRefused("jfet_p", InventionReport.Reason.TRANSISTORS_REQUIRED, 3);
         assertRefused("transformer", InventionReport.Reason.UNSUPPORTED_COMPONENT, 4);
     }
 

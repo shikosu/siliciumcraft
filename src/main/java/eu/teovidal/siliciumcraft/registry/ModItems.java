@@ -79,6 +79,9 @@ public final class ModItems {
     public static final DeferredItem<Item> OP_AMP_AUDIO = component("op_amp_audio");
     public static final DeferredItem<Item> SPEAKER = component("speaker");
     public static final DeferredItem<Item> JACK = component("jack");
+    public static final DeferredItem<Item> OTA = component("ota");
+    public static final DeferredItem<Item> JFET_N = component("jfet_n");
+    public static final DeferredItem<Item> JFET_P = component("jfet_p");
 
     /** Grille enroulée d'une triode : une pièce pour la pompe à vide, pas un composant d'éditeur. */
     public static final DeferredItem<Item> TUBE_GRID = ITEMS.registerSimpleItem("tube_grid");
@@ -91,7 +94,7 @@ public final class ModItems {
     private static final List<DeferredItem<Item>> COMPONENT_ITEMS =
             List.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS, QUARTZ_CRYSTAL,
                     RELAY, TRANSFORMER, VACUUM_DIODE, TRIODE, ZENER, LED, POTENTIOMETER, CAPACITOR_HV, BUZZER,
-                    REGULATOR, OP_AMP, CAPACITOR_POLARIZED, OP_AMP_AUDIO, SPEAKER, JACK);
+                    REGULATOR, OP_AMP, CAPACITOR_POLARIZED, OP_AMP_AUDIO, SPEAKER, JACK, OTA, JFET_N, JFET_P);
 
     /** Item de chaque composant : son identifiant est celui de son type dans une nomenclature. */
     private static final Map<String, DeferredItem<Item>> COMPONENTS =

@@ -31,7 +31,11 @@ final class ElectromechanicsTexts {
             new Text(ITEM + "capacitor_polarized", "Polarized Capacitor", "Condensateur polarisé"),
             new Text(ITEM + "op_amp_audio", "Audio Op-Amp (TL072 Type)", "AOP audio (type TL072)"),
             new Text(ITEM + "speaker", "8 Ω Speaker", "Haut-parleur 8 Ω"),
-            new Text(ITEM + "jack", "Jack", "Jack"));
+            new Text(ITEM + "jack", "Jack", "Jack"),
+            new Text(ITEM + "ota", "Transconductance Amplifier (LM13700 Type)",
+                    "Amplificateur à transconductance (type LM13700)"),
+            new Text(ITEM + "jfet_n", "N-Channel JFET", "JFET canal N"),
+            new Text(ITEM + "jfet_p", "P-Channel JFET", "JFET canal P"));
 
     private ElectromechanicsTexts() {
         // Classe utilitaire : pas d'instance.
