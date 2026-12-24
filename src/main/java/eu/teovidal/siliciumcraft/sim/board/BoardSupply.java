@@ -156,7 +156,7 @@ public enum BoardSupply {
      * @param source source rendue par {@link #railSource}
      * @return la puissance qu'elle fournit au circuit, en watts
      */
-    static double railPowerW(Component source, Solution solution) {
+    public static double railPowerW(Component source, Solution solution) {
         return switch (source) {
             // Le courant d'une source est compté entrant par sa borne + : négatif quand elle débite.
             case VoltageSource rail -> -solution.voltage(rail.plus()) * solution.current(rail);

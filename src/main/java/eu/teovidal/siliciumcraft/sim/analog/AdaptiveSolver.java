@@ -63,6 +63,7 @@ public final class AdaptiveSolver {
 
     private final int nodeCount;
     private final double maxStepS;
+    private final double toleranceScale;
     /** Composants dans leur état courant ; la liste est remplacée en bloc à chaque pas. */
     private List<Component> components;
     private List<VoltageSource> sources;
@@ -78,8 +79,22 @@ public final class AdaptiveSolver {
      * @param maxStepS   pas le plus long, en secondes
      */
     public AdaptiveSolver(int nodeCount, List<Component> components, double maxStepS) {
+        this(nodeCount, components, maxStepS, 1.0);
+    }
+
+    /**
+     * Solveur d'un appareil de mesure, plus précis que celui des cartes.
+     *
+     * @param toleranceScale part de l'écart admis normalement (sans unité) ; le nombre de pas varie comme
+     *                       l'inverse de sa racine carrée
+     */
+    public AdaptiveSolver(int nodeCount, List<Component> components, double maxStepS, double toleranceScale) {
+        if (!(toleranceScale > 0.0)) {
+            throw new IllegalArgumentException("Tolérance invalide (> 0 requise) : " + toleranceScale);
+        }
         this.nodeCount = nodeCount;
         this.maxStepS = maxStepS;
+        this.toleranceScale = toleranceScale;
         this.stepS = maxStepS;
         setComponents(new ArrayList<>(components));
     }
@@ -267,7 +282,7 @@ public final class AdaptiveSolver {
                 double secondSlope = (after.state() - start.state()) / stageS;
                 change = Math.max(change, Math.abs(after.state() - before));
                 error = Math.max(error, stageS * Math.abs(secondSlope - firstSlope[i])
-                        / tolerance(after, before));
+                        / (toleranceScale * tolerance(after, before)));
             }
         }
         double redoS = h;

@@ -1,0 +1,78 @@
+package eu.teovidal.siliciumcraft.sim.audio.bench;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import eu.teovidal.siliciumcraft.sim.analog.Component;
+import eu.teovidal.siliciumcraft.sim.analog.Waveform;
+import eu.teovidal.siliciumcraft.sim.audio.ListenedSignal;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Filter.Kind;
+import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
+
+/** Mesure les harmoniques qu'un module ajoute à un sinus au niveau normal d'un synthé. */
+final class Distortion {
+
+    /** Crête du sinus d'essai, en volts : le niveau audio normal (décision D125). */
+    static final double LEVEL_V = ListenedSignal.LINE_FULL_SCALE_V;
+    /** Pas du solveur par période, au moins : la corde s'écarte alors de l'arc de 1,2·10⁻⁴ (−78 dB). */
+    private static final double STEPS_PER_PERIOD = 200.0;
+    private static final double TOLERANCE_SCALE = 1.0e-2;
+    /** Le régime est établi quand deux périodes de suite ont le même fondamental, à cette fraction près. */
+    private static final double STEADY_REL = 1.0e-4;
+    private static final int MAX_PERIODS = 40;
+    /** Reste d'une période qui n'est qu'un arrondi (sans unité). */
+    private static final double ROUNDING = 1.0e-9;
+
+    private Distortion() {
+    }
+
+    /**
+     * Fréquence d'essai d'un filtre : bien dans sa bande passante, pour mesurer la distorsion et non la coupure.
+     *
+     * @return une fréquence de la bande audible, en hertz
+     */
+    static double testHz(Kind kind, double cutoffHz) {
+        double hz = switch (kind) {
+            case LOW_PASS, BAND_STOP -> Math.min(SoundPathBench.GAIN_HZ, cutoffHz / 8.0);
+            case HIGH_PASS -> Math.max(SoundPathBench.GAIN_HZ, 2.0 * cutoffHz);
+            case BAND_PASS -> cutoffHz;
+        };
+        return Math.clamp(hz, AudioModule.LOWEST_HZ, AudioModule.HIGHEST_HZ);
+    }
+
+    /**
+     * @param rest carte au repos
+     * @return voir {@link AudioModule#distortion}
+     */
+    static List<Double> harmonics(TestBoard board, Trial.State rest, double hz) {
+        List<Component> components = new ArrayList<>(rest.components());
+        board.setInput(components, JackSignal.AUDIO, new Waveform.Sine(0.0, LEVEL_V, hz));
+        Trial trial = new Trial(board, components, rest.outputV(), TOLERANCE_SCALE);
+        double periodS = 1.0 / hz;
+        double before = Double.NaN;
+        double fromS = 0.0;
+        for (int period = 1; period <= MAX_PERIODS; period++) {
+            double endS = period * periodS;
+            while (endS - trial.timeS() > ROUNDING * periodS) {
+                trial.step(Math.min(periodS / STEPS_PER_PERIOD, endS - trial.timeS()));
+            }
+            fromS = trial.timeS() - periodS;
+            double fundamental = trial.output().harmonic(1, fromS, periodS).magnitude();
+            if (Math.abs(fundamental - before) <= STEADY_REL * LEVEL_V) {
+                break;
+            }
+            before = fundamental;
+        }
+        trial.requireEndurance();
+
+        double phase = trial.output().harmonic(1, fromS, periodS).angle();
+        List<Double> harmonics = new ArrayList<>(AudioModule.MAX_HARMONICS);
+        for (int k = 1; k <= AudioModule.MAX_HARMONICS; k++) {
+            Phasor harmonic = trial.output().harmonic(k, fromS, periodS);
+            // Origine des temps au sommet du fondamental : un écrêtage sans retard donne alors une phase 0 ou π.
+            double sign = Math.cos(harmonic.angle() - k * phase) < 0.0 ? -1.0 : 1.0;
+            harmonics.add(sign * harmonic.magnitude() / LEVEL_V);
+        }
+        return harmonics;
+    }
+}

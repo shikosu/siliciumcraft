@@ -21,7 +21,7 @@ import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
  * Schéma audio décrit par ses équipotentielles : une étiquette est posée sur chaque broche. « 0 » est la masse,
  * « VCC » et « VEE » les rails, tout autre nom une étiquette de sortie.
  */
-final class AudioSheet {
+public final class AudioSheet {
 
     /**
      * Fréquence de {@link #oscillator} dans LTspice 26.1, mesurée sur 60 périodes : {@code tr10-listening-oscillator.asc}
@@ -30,11 +30,17 @@ final class AudioSheet {
     static final double OSCILLATOR_HZ = 451.6;
 
     private final List<Part> parts = new ArrayList<>();
+    /** Colonne, puis ligne quand la feuille est pleine en largeur. */
     private int column;
+    private int row;
 
-    AudioSheet add(String kind, String ref, Map<String, Double> values, String... nets) {
-        Part part = new Part(kind, column, 0, Orientation.R0, ref, values);
+    public AudioSheet add(String kind, String ref, Map<String, Double> values, String... nets) {
+        Part part = new Part(kind, column, row, Orientation.R0, ref, values);
         column += 12;
+        if (column > 480) {
+            column = 0;
+            row += 12;
+        }
         parts.add(part);
         List<Pin> pins = ComponentCatalog.find(kind).orElseThrow().pins();
         assertEquals(pins.size(), nets.length, ref);
@@ -51,23 +57,23 @@ final class AudioSheet {
         return this;
     }
 
-    AudioSheet resistor(String ref, double ohms, String a, String b) {
+    public AudioSheet resistor(String ref, double ohms, String a, String b) {
         return add("resistor", ref, Map.of("ohms", ohms), a, b);
     }
 
-    AudioSheet capacitor(String ref, double farads, String a, String b) {
+    public AudioSheet capacitor(String ref, double farads, String a, String b) {
         return add("capacitor", ref, Map.of("farads", farads), a, b);
     }
 
     /** Oscillateur à relaxation : un seul AOP entre ±12 V, créneaux sur « OSC ». */
-    AudioSheet oscillator() {
+    public AudioSheet oscillator() {
         return add("op_amp_audio", "U1", Map.of(), "P", "N", "OSC", "VCC", "VEE")
                 .resistor("R1", 1.0e5, "OSC", "P").resistor("R2", 1.0e5, "P", "0")
                 .resistor("R3", 1.0e4, "OSC", "N").capacitor("C1", 1.0e-7, "N", "0");
     }
 
     /** Filtre passe-bas Sallen-Key à gain unité, 1,6 kHz, de « OSC » vers « OUT ». */
-    AudioSheet sallenKey() {
+    public AudioSheet sallenKey() {
         return resistor("R10", 1.0e4, "OSC", "A").resistor("R11", 1.0e4, "A", "B")
                 .capacitor("C10", 1.0e-8, "A", "OUT").capacitor("C11", 1.0e-8, "B", "0")
                 .add("op_amp_audio", "U10", Map.of(), "B", "OUT", "OUT", "VCC", "VEE");
@@ -80,13 +86,18 @@ final class AudioSheet {
     }
 
     ExtractedCircuit circuit() {
+        return CircuitExtractor.forPreview(design());
+    }
+
+    /** @return le schéma, accepté par le validateur */
+    public SchematicDesign design() {
         List<Part> named = new ArrayList<>();
         for (Part part : parts) { // les étiquettes de masse et de rail ont chacune leur repère
             named.add(part.ref().isEmpty() ? part.withRef("P" + named.size()) : part);
         }
         SchematicDesign design = new SchematicDesign("test", "AUDIO", named, List.of(), List.of());
         assertEquals(List.of(), DesignValidator.validate(design));
-        return CircuitExtractor.forPreview(design);
+        return design;
     }
 
     /** @return le calcul de ce schéma, sans limite de temps */

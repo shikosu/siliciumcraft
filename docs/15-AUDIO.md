@@ -2,7 +2,7 @@
 
 La phase 9 ajoute une branche audio : un **synthé modulaire** que le joueur fabrique module par module. C'est à la fois un instrument qu'on joue et un labo d'électronique. La branche est **facultative** : rien d'autre dans le mod n'en dépend (D120).
 
-> **État au 2026-12-24** : l'étape 1 est en cours. Les modèles des §3 et §4 sont en cours d'écriture dans le code. L'écoute (§5) aussi. Les étapes 2 à 6 (§6) ne sont pas codées.
+> **État au 2026-12-24** : l'étape 1 est terminée : ±12 V (§3), composants (§4) et écoute (§5). À l'étape 2, l'OTA, les JFET et le moteur du banc (§6) sont codés ; le banc reste à relier au jeu. Les étapes 3 à 6 (§7) ne sont pas codées.
 
 ## 1. Vision
 
@@ -241,35 +241,102 @@ Un oscillateur audio **posé dans le monde** tourne donc au ralenti et prend tou
 
 ## 6. Le banc audio (étape 2)
 
-Le banc de test existant mesure les plans de technologie Audio comme il mesure les portes (D130). Il monte le circuit sur les vrais rails ±12 V, avec 1 kΩ derrière chaque entrée et 100 kΩ sur la sortie, et le calcule avec le solveur MNA.
+Le banc de test existant mesure les plans de technologie Audio comme il mesure les portes (D130). Le moteur est écrit : paquetage `sim.audio.bench`, point d'entrée `AudioBench.test`. **Il n'est pas encore relié au jeu.**
 
-**Ce qu'il attend** : un seul jack de sortie, et au plus un jack d'entrée par sorte de signal. Le convertisseur est le seul à prendre un bus : 8 ou 16 étiquettes d'entrée logiques, la première étant le bit de poids faible. Les potentiomètres restent à la position dessinée.
+### Le montage d'essai
+
+Le banc monte la vraie carte du joueur sur les rails ±12 V, telle que le monde la calculerait :
+
+```
+générateur ──[ 1 kΩ ]──► jack ──► circuit du joueur ──► jack ──[ 100 kΩ ]──► masse
+bus 0 / 5 V ──[ 50 Ω ]──► étiquettes d'entrée (convertisseur seulement)
+```
+
+Les bits passent par **50 Ω** et non 1 kΩ : c'est la sortie de tous les appareils logiques du mod.
+
+Il faut un seul jack de sortie, et au plus un jack d'entrée par sorte de signal. Le convertisseur est le seul à prendre un bus : 8 ou 16 étiquettes d'entrée, triées par leur nom (D2 avant D10), la première étant le bit de poids faible. Les étiquettes de sortie ne comptent pas. Les potentiomètres restent à la position dessinée.
+
+### Ce que le banc exige
 
 | Module | Entrées | Sortie | La fonction est remplie si |
 | --- | --- | --- | --- |
 | Oscillateur | rien, ou une hauteur | audio | il oscille de lui-même, à plus de 100 mV crête ; avec une hauteur, la note monte avec la tension, sur une octave au moins |
 | Filtre | audio, et une hauteur ou une commande si la coupure se règle | audio | il atténue d'au moins 12 dB une partie de la bande de 20 Hz à 20 kHz ; avec une commande, sa coupure se déplace d'une octave au moins |
 | Ampli commandé | audio et commande | audio | la commande change le gain d'au moins 20 dB, à toutes les fréquences |
-| Enveloppe | porte | commande | la sortie monte d'au moins 1 V quand la porte s'ouvre, puis revient au repos |
-| Convertisseur | bus de 8 ou 16 bits | hauteur ou commande | chaque bit fait monter la sortie, et chacun plus que le précédent |
+| Enveloppe | porte | commande | la sortie monte d'au moins 1 V quand la porte s'ouvre, puis revient au repos : il reste moins de 10 % de la montée, 60 s au plus après la fermeture |
+| Convertisseur | bus de 8 ou 16 bits | hauteur ou commande | chaque bit fait monter la sortie d'au moins 1 µV, et chacun plus que le précédent |
 
-Filtre et ampli commandé ont les mêmes jacks : c'est la **mesure** qui les départage. Un filtre garde son gain dans la bande passante et déplace sa coupure ; un ampli commandé change tout le gain.
+**Filtre ou ampli ?** Ils ont les mêmes jacks, donc la mesure tranche. Le banc cherche deux réglages de même gain dans leur bande passante (à 6 dB près) dont les coupures sont éloignées d'une octave : s'il en trouve, c'est un filtre. Sinon, si le gain change de 20 dB à toutes les fréquences, c'est un ampli commandé. La règle des 20 dB ne suffit pas seule : un filtre qu'on ferme jusque sous 20 Hz perd lui aussi 20 dB partout.
 
-**Ce qu'il mesure**, sans jamais refuser pour cela :
+Un défaut est mesuré, jamais refusé (D127). Le banc ne refuse que dans ces cas :
 
-| Module | Mesures |
+| Refus | Raisons (`AudioReport.Reason`) |
 | --- | --- |
-| Oscillateur | fréquence à 0 V, plage en octaves, justesse (écart au 1 V/octave en centièmes de demi-ton, les *cents*), forme d'une période, amplitude, composante continue |
-| Filtre | réponse en fréquence pour plusieurs commandes, coupure à −3 dB, pente, résonance, distorsion |
-| Ampli commandé | gain selon la commande, loi linéaire ou exponentielle, distorsion, fuite quand il est fermé |
-| Enveloppe | attaque, déclin, maintien, relâchement, forme des courbes |
-| Convertisseur | tension à 0, pas (LSB), pleine échelle, erreurs INL et DNL, temps d'établissement |
+| Schéma | `NOT_AUDIO`, `NO_GROUND`, `SHORT_CIRCUIT`, `TOO_LARGE`, `TUBE` |
+| Jacks | `NO_OUTPUT`, `SEVERAL_OUTPUTS`, `DUPLICATE_INPUT`, `BUS_WIDTH`, `UNKNOWN_JACKS` |
+| Calcul | `FLOATING_PART`, `BAD_SCALE`, `NOT_CONVERGED`, `TRIAL_TOO_LONG`, `COMPONENT_BURNT`, `OSCILLATES` |
+| Oscillateur | `NO_OSCILLATION`, `TOO_QUIET`, `TOO_SLOW`, `PITCH_RANGE`, `PITCH_FALLS` |
+| Filtre, ampli | `SILENT` (jamais plus de −60 dB), `NOT_A_FILTER`, `COMMAND_WITHOUT_EFFECT`, `COMMAND_TOO_WEAK` |
+| Enveloppe | `NO_RISE`, `NEVER_RETURNS` |
+| Convertisseur | `BIT_WITHOUT_EFFECT`, `BIT_ORDER` |
 
-Tous donnent aussi la puissance prise aux rails. La **réponse en fréquence** vient d'un seul calcul : on applique un petit échelon à l'entrée, et H(jω) est la transformée de Fourier de la dérivée de la sortie, rapportée à la hauteur de l'échelon.
+Chaque refus porte les valeurs utiles au joueur : la mesure et le seuil, ou le repère du composant. Un composant grille selon les règles du monde (D38) : tout de suite s'il dépasse sa tension, à la longue s'il chauffe trop. L'essai est plus court qu'un échauffement : le banc prolonge donc sa charge de 100 s.
+
+### Ce que le banc mesure
+
+| Module | Mesures (`AudioModule`) |
+| --- | --- |
+| Oscillateur | une note par volt de −5 à +5 V : fréquence, amplitude, composante continue ; plage en octaves ; justesse (écart au 1 V/octave en centièmes de demi-ton, les *cents*) ; une période en 256 échantillons |
+| Filtre | genre (passe-bas, passe-haut, passe-bande, coupe-bande) ; pour chaque commande, gain à 31 fréquences, coupure à −3 dB, pente, résonance ; 8 harmoniques |
+| Ampli commandé | gain à 1 kHz et tension de repos pour chaque commande, loi linéaire ou exponentielle, réponse en fréquence, fuite quand il est fermé, 8 harmoniques |
+| Enveloppe | repos, sommet, maintien ; attaque, déclin, relâchement ; les deux courbes en 32 points au plus |
+| Convertisseur | tension à 0, poids de chaque bit, pleine échelle, erreurs INL et DNL, temps d'établissement |
+
+Tous donnent aussi la puissance prise aux rails. Quelques définitions :
+
+- **Commandes essayées** : 11, de 0 à 5 V par demi-volt, ou de −5 à +5 V par volt pour une hauteur. Celles où le filtre siffle tout seul sont sautées.
+- **Durées d'une enveloppe** : temps de réponse à 5 %, soit 3·R·C pour une charge RC.
+- **Coupure** : cherchée de 5 Hz à 80 kHz. Une valeur au bord veut dire « au-delà ».
+- **Distorsion** : sinus de ±5 V, dans la bande passante, à la commande qui ouvre le plus le module.
+- **INL et DNL** : un bus de 16 bits a 65 536 codes. Le banc mesure chaque bit seul et 16 codes répartis, puis calcule le pire cas en additionnant les bits.
+
+### Comment il mesure
+
+**Réponse en fréquence.** Un seul calcul suffit : on applique un petit échelon à l'entrée, et H(jω) est la transformée de Fourier de la dérivée de la sortie, rapportée à la hauteur de l'échelon. La courbe du solveur est faite de segments de droite, dont la transformée est exacte :
 
 ```
 H(jω) = (1/ΔV) · ∫ (dv_s/dt) · e^(−jωt) dt
+      = Σ (Δv_k / ΔV) · sinc(ω·Δt_k / 2) · e^(−jω·t_k)          t_k = milieu du segment k
 ```
+
+L'échelon vaut **10 mV**, 1/500 du niveau normal : un étage prévu pour ±5 V reste linéaire. Le solveur est réglé mille fois plus fin que celui des cartes, car un condensateur chargé à 12 V n'est sinon suivi qu'à 24 mV près.
+
+**Oscillateur.** Le condensateur d'une carte neuve porte 1 mV, ce qui suffit d'ordinaire au démarrage. Si tout se fige, le banc secoue les condensateurs de 50 mV, une seule fois, puis attend de nouveau. En dessous, la méthode de calcul amortirait l'oscillation naissante. La fréquence est la moyenne d'au moins six périodes, entre passages interpolés à mi-hauteur. À la fin de l'attente (240 s simulées, 100 000 pas), une amplitude qui grandit encore donne `TOO_SLOW`, une amplitude qui baisse `NO_OSCILLATION`. La note la plus grave est à 0,033 Hz environ.
+
+### Précision et coût mesurés
+
+| Mesure | Comparée à | Écart |
+| --- | --- | --- |
+| Réponse d'un RC, 20 Hz à 20 kHz | formule | moins de 0,005 dB |
+| Réponse d'un Sallen-Key, jusqu'à −44 dB | formule, AOP parfait | moins de 0,03 dB, dont 0,014 dû au calcul |
+| Gain à la résonance, Q = 50 | extrapolation | 0,1 dB environ |
+| Fréquence d'un oscillateur | même calcul, 10 à 100 fois plus fin | 0,03 cent au plus |
+| Oscillateur 1 V/octave, de −5 à +3 V | LTspice (`ab1-exponential-oscillator.asc`) | 0,5 % au plus |
+| Le même à +5 V, 7,8 kHz | LTspice | 1,2 % |
+
+L'écart à +5 V vient du comparateur : dans LTspice, l'AOP met environ 2 µs de plus à sortir de saturation, sur une période de 128 µs. En dessous, c'est la tension de butée qui diffère. Dans ce circuit, le G_min de 1 nS du MOSFET, en parallèle du condensateur, fait baisser de 70 cents la note la plus grave ; LTspice donne la même chose avec 1 GΩ à cet endroit.
+
+| Module | Nœuds | Pas | Durée |
+| --- | --- | --- | --- |
+| Oscillateur à un AOP | 8 | 3 300 | 0,04 s |
+| Oscillateur 1 V/octave | 19 | 44 000 | 1,4 s |
+| Le même, avec quatre étages de filtre | 35 | 99 000 | 6 s |
+| Filtre commandé par un MOSFET | 13 | 8 800 | 0,16 s |
+| Ampli à paire différentielle | 22 | 4 600 | 0,13 s |
+| Enveloppe | 10 | 1 600 | 0,02 s |
+| Convertisseur 16 bits | 38 | 5 000 | 0,13 s |
+
+Un essai s'arrête à **400 000 pas**, moins au-delà de 24 nœuds (en 1/n²) : une dizaine de secondes de calcul au pire sur la machine de développement. Il s'arrête aussi quand son fil est interrompu.
 
 ## 7. La suite
 
