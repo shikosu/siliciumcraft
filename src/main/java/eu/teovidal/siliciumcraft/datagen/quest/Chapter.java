@@ -17,6 +17,8 @@ record Chapter(String name, Group group, ItemLike icon, Words title, Words subti
         /** La carte d'ensemble, en tête et hors de tout groupe. */
         NONE("", ""),
         ERAS("The Six Eras", "Les six ères"),
+        /** Les branches facultatives. */
+        SIDE("On the Side", "À côté"),
         SERIES("Mass Production", "Produire en série");
 
         private final Words title;

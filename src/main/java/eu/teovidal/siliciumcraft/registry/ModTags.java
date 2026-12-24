@@ -17,11 +17,21 @@ public final class ModTags {
     /** Façades des modules de rack. */
     public static final TagKey<Item> RACK_FACEPLATES = item("rack_faceplates");
 
+    /** Lingots d'aluminium, tags communs entre mods : les deux orthographes existent chez eux. */
+    public static final TagKey<Item> ALUMINUM_INGOTS = common("ingots/aluminum");
+    public static final TagKey<Item> ALUMINIUM_INGOTS = common("ingots/aluminium");
+    /** Les deux tags communs réunis : c'est lui que lisent les recettes. */
+    public static final TagKey<Item> ANY_ALUMINIUM_INGOT = item("aluminium_ingots");
+
     private ModTags() {
         // Classe utilitaire : pas d'instance.
     }
 
     private static TagKey<Item> item(String path) {
         return ItemTags.create(ResourceLocation.fromNamespaceAndPath(SiliciumCraft.MODID, path));
+    }
+
+    private static TagKey<Item> common(String path) {
+        return ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", path));
     }
 }

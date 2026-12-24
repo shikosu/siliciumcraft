@@ -134,22 +134,27 @@ final class GateQuests {
                         .title("A 4-Bit Counter", "Un compteur 4 bits")
                         .after("memory", "logic").own(ModItems.QUARTZ_CRYSTAL).read()
                         .text("""
-                        Connect the inverted output of a D flip-flop to its own input: it changes state at every
-                        clock edge, so it halves the frequency.
+                        Give the same clock to four D flip-flops. Each bit flips when all the bits below it are at 1:
+                        D0 = NOT Q0, D1 = Q1 XOR Q0, D2 = Q2 XOR (Q0 AND Q1), D3 = Q3 XOR (Q0 AND Q1 AND Q2). They
+                        count from 0 to 15. A quartz crystal gives the beat, from 0.5 Hz so that you can watch it.
 
-                        Put four in a row, each clocked by the inverted output of the one before: they count from 0
-                        to 15. A quartz crystal gives the beat, from 0.5 Hz so that you can watch it.
+                        ! At power-up, a flip-flop holds an unknown state, X, and X never counts. Add an input RUN,
+                        and an AND with RUN before each D: at 0, the next edge clears the counter; at 1, it counts. A
+                        lever on that side of the board does it.
 
                         > On a board, this takes over a hundred transistors. On silicon, it is a speck: next
                         chapter.
                         """, """
-                        Reliez la sortie inversée d'une bascule D à sa propre entrée : elle change d'état à chaque
-                        front d'horloge, donc elle divise la fréquence par deux.
+                        Donnez la même horloge à quatre bascules D. Chaque bit s'inverse quand tous les bits plus
+                        faibles sont à 1 : D0 = NON Q0, D1 = Q1 XOR Q0, D2 = Q2 XOR (Q0 ET Q1),
+                        D3 = Q3 XOR (Q0 ET Q1 ET Q2), où XOR est le OU exclusif. Elles comptent de 0 à 15. Un quartz
+                        donne le rythme, dès 0,5 Hz pour le suivre à l'œil.
 
-                        Mettez-en quatre à la suite, chacune cadencée par la sortie inversée de la précédente : elles
-                        comptent de 0 à 15. Un quartz donne le rythme, dès 0,5 Hz pour le suivre à l'œil.
+                        ! À la mise sous tension, une bascule est dans un état inconnu, X, et X ne compte jamais.
+                        Ajoutez une entrée RUN, et un ET avec RUN devant chaque D : à 0, le front suivant met le
+                        compteur à zéro ; à 1, il compte. Un levier de ce côté de la carte suffit.
 
-                        > Sur une carte, il y faut une centaine de transistors. Dans le silicium, c'est une
+                        > Sur une carte, il y faut plus de cent transistors. Dans le silicium, c'est une
                         poussière : chapitre suivant.
                         """).linkTo("chips.puller"),
                 Quest.at(2.5, 2, "share", Items.WRITABLE_BOOK).detour()

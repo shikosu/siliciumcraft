@@ -69,12 +69,12 @@ public final class RecipeBookGameTests {
         Map<MachineKind, Long> expected = Map.ofEntries(
                 Map.entry(MachineKind.LAMINATING_PRESS, 2L), Map.entry(MachineKind.ETCHING_STATION, 3L),
                 Map.entry(MachineKind.CNC_DRILL, 2L), Map.entry(MachineKind.SOLDERING_STATION, 1L),
-                Map.entry(MachineKind.DIFFUSION_FURNACE, 7L), Map.entry(MachineKind.ARC_FURNACE, 1L),
+                Map.entry(MachineKind.DIFFUSION_FURNACE, 9L), Map.entry(MachineKind.ARC_FURNACE, 2L),
                 Map.entry(MachineKind.CRYSTAL_PULLER, 2L), Map.entry(MachineKind.WAFER_SAW, 2L),
                 Map.entry(MachineKind.CONTACT_ALIGNER, 1L + Lithography.T1.steps().size()),
                 Map.entry(MachineKind.WAFER_STEPPER, 1L + Lithography.T2.steps().size()),
                 Map.entry(MachineKind.EXCIMER_SCANNER, 1L + Lithography.T3.steps().size()),
-                Map.entry(MachineKind.PROCESS_STATION, (long) layers), Map.entry(MachineKind.CHIP_TESTER, 18L),
+                Map.entry(MachineKind.PROCESS_STATION, (long) layers), Map.entry(MachineKind.CHIP_TESTER, 24L),
                 Map.entry(MachineKind.ROM_BURNER, 1L), Map.entry(MachineKind.COIL_WINDER, 3L),
                 Map.entry(MachineKind.VACUUM_PUMP, 2L), Map.entry(MachineKind.WIRE_DRAWER, 2L),
                 Map.entry(MachineKind.REEL_WINDER, ModItems.components().stream()
@@ -135,6 +135,10 @@ public final class RecipeBookGameTests {
         MachineRecipe furnace = recipe(helper, "arc_furnace/raw_silicon");
         helper.assertTrue(furnace.input(1).choices().stream().anyMatch(stack -> stack.is(Items.CHARCOAL)),
                 "le charbon de bois convient aussi");
+        MachineRecipe jfet = recipe(helper, "diffusion_furnace/jfet_n");
+        helper.assertTrue(jfet.inputs().stream().anyMatch(input -> !input.isEmpty()
+                && input.choices().getFirst().is(ModItems.COPPER_WIRE) && input.choices().getFirst().getCount() == 3),
+                "un fil par patte de JFET (docs/15)");
         MachineRecipe masks = recipe(helper, "contact_aligner/t1_masks");
         helper.assertTrue(masks.input(1).kept() && !masks.input(0).kept(), "seul le plan est gardé");
         MachineRecipe diode = recipe(helper, "vacuum_pump/vacuum_diode");

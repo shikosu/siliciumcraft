@@ -5,6 +5,7 @@ import static eu.teovidal.siliciumcraft.gametest.MachineGameTests.output;
 import static eu.teovidal.siliciumcraft.gametest.SiliconGameTests.fill;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -90,11 +91,12 @@ public final class SiliconChainGameTests {
     }
 
     /** Une puce analogique est minuscule : le wafer entier doit tenir dans le testeur, et rend des composants. */
-    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 1200)
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 2400)
     public static void analogWafersBecomeComponents(GameTestHelper helper) {
         Chain chain = new Chain(helper);
-        for (MacroKind kind : List.of(MacroKind.REGULATOR, MacroKind.OP_AMP)) {
-            Item product = kind == MacroKind.REGULATOR ? ModItems.REGULATOR.get() : ModItems.OP_AMP.get();
+        for (MacroKind kind : List.of(MacroKind.REGULATOR, MacroKind.OP_AMP, MacroKind.OP_AMP_AUDIO,
+                MacroKind.OTA)) {
+            Item product = ModItems.forComponent(kind.name().toLowerCase(Locale.ROOT)).orElseThrow();
             ItemStack plan = ModItems.MACRO_PLAN.toStack();
             plan.set(ModDataComponents.MACRO, MacroSpec.fixed(kind));
             for (Lithography tier : Lithography.values()) {

@@ -150,7 +150,8 @@ final class ChipQuests {
                         Finished wafer, your design, packages: the tester tries each chip, cuts the wafer and
                         packages the good ones. The rest becomes scrap: 8 of them craft back into one raw silicon.
 
-                        Up to 40 pins, a DIP package is enough. Beyond that, use QFP.
+                        Have one package per chip on the wafer, 64 at most, or the tester waits. Up to 40 pins, a DIP
+                        package is enough. Beyond that, use QFP.
 
                         > Your circuit is now twice as fast and ten times more frugal than on a board. In the logic
                         editor, it is one part like any other.
@@ -159,7 +160,8 @@ final class ChipQuests {
                         les bonnes en boîtier. Le reste devient des rebuts : 8 redonnent un silicium brut dans la
                         grille de fabrication.
 
-                        Jusqu'à 40 broches, un boîtier DIP suffit. Au-delà, il faut un QFP.
+                        Ayez un boîtier par puce du wafer, 64 au plus, sinon le testeur attend. Jusqu'à 40 broches,
+                        un boîtier DIP suffit. Au-delà, il faut un QFP.
 
                         > Votre circuit va deux fois plus vite et consomme dix fois moins que sur une carte. Dans
                         l'éditeur logique, c'est une pièce comme une autre.
@@ -184,14 +186,15 @@ final class ChipQuests {
                         .after("macro").achieve("analog_chip")
                         .text("""
                         Invent a gate made of bipolar transistors: chip plans for the 5 V regulator and the
-                        operational amplifier open up.
+                        operational amplifier open up, and for two audio chips: the audio op-amp and the OTA.
 
-                        Both go into the electronics editor: stable supplies, comparators, filters, amplifiers.
+                        All go into the electronics editor: stable supplies, comparators, filters, amplifiers.
                         """, """
                         Inventez une porte faite de transistors bipolaires : les plans de puce du régulateur 5 V et
-                        de l'amplificateur opérationnel s'ouvrent à vous.
+                        de l'amplificateur opérationnel s'ouvrent à vous, et ceux de deux puces pour le son : l'AOP
+                        audio et l'OTA.
 
-                        Tous deux servent dans l'éditeur électronique : alimentations stables, comparateurs, filtres,
+                        Tous servent dans l'éditeur électronique : alimentations stables, comparateurs, filtres,
                         amplificateurs.
                         """),
                 Quest.at(10.5, -2, "stepper", ModItems.WAFER_STEPPER).detour().title("Tier 2", "Tier 2 : plus fin")

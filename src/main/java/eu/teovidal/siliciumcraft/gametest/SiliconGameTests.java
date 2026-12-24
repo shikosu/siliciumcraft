@@ -25,6 +25,8 @@ import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.MaskSet;
 import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.design.WaferState;
+import eu.teovidal.siliciumcraft.fabrication.Attempt;
+import eu.teovidal.siliciumcraft.fabrication.MachineRecipes;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
@@ -182,6 +184,12 @@ public final class SiliconGameTests {
                 () -> diffusion(machine, n.copy(), oxide.copy(), n.copy()), () -> { });
         produces(sequence, helper, machine, ModItems.PMOS.get(),
                 () -> diffusion(machine, p.copy(), oxide.copy(), p.copy()), () -> { });
+        produces(sequence, helper, machine, ModItems.JFET_N.get(),
+                () -> diffusion(machine, n.copy(), n.copy(), p.copy()),
+                () -> helper.assertValueEqual(output(machine).getCount(), 4, "JFET N"));
+        produces(sequence, helper, machine, ModItems.JFET_P.get(),
+                () -> diffusion(machine, p.copy(), p.copy(), n.copy()),
+                () -> helper.assertValueEqual(output(machine).getCount(), 4, "JFET P"));
         produces(sequence, helper, machine, ModItems.DIODE.get(),
                 () -> diffusion(machine, p.copy(), n.copy(), ItemStack.EMPTY),
                 () -> helper.assertValueEqual(in(machine, 4).getCount() + in(machine, 5).getCount(), 3, "fils"))
@@ -200,6 +208,34 @@ public final class SiliconGameTests {
                     helper.assertValueEqual(in(machine, BOARD_SLOT).getCount(), 1, "quartz");
                     helper.assertValueEqual(in(machine, SECOND_SLOT).getCount(), 1, "charbon");
                 }).thenSucceed();
+    }
+
+    /** L'argile donne l'aluminium, avec ses propres doses : celles du quartz n'y suffisent pas. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
+    public static void arcFurnaceReducesClay(GameTestHelper helper) {
+        MachineBlockEntity machine = place(helper, ModBlocks.ARC_FURNACE.get(), 24);
+        GameTestSequence sequence = helper.startSequence();
+        stops(sequence, helper, machine, MachineStatus.MISSING,
+                () -> fill(machine, stack(Items.CLAY_BALL, 1), stack(Items.COAL, 3)));
+        stops(sequence, helper, machine, MachineStatus.MISSING,
+                () -> fill(machine, stack(Items.CLAY_BALL, 2), stack(Items.COAL, 2)));
+        produces(sequence, helper, machine, ModItems.ALUMINIUM_INGOT.get(),
+                () -> fill(machine, stack(Items.CLAY_BALL, 3), stack(Items.CHARCOAL, 4)), () -> {
+                    helper.assertValueEqual(output(machine).getCount(), 1, "aluminium");
+                    helper.assertValueEqual(in(machine, BOARD_SLOT).getCount(), 1, "argile");
+                    helper.assertValueEqual(in(machine, SECOND_SLOT).getCount(), 1, "charbon");
+                }).thenSucceed();
+    }
+
+    /** Quartz et argile ne se relaient pas sur la même cuisson. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void arcFurnaceTellsItsChargesApart(GameTestHelper helper) {
+        List<ItemStack> quartz = List.of(stack(Items.QUARTZ, 1), stack(Items.COAL, 3));
+        List<ItemStack> clay = List.of(stack(Items.CLAY_BALL, 2), stack(Items.COAL, 3));
+        helper.assertTrue(MachineRecipes.attempt(MachineKind.ARC_FURNACE, quartz) instanceof Attempt.Run first
+                && MachineRecipes.attempt(MachineKind.ARC_FURNACE, clay) instanceof Attempt.Run second
+                && !first.job().equals(second.job()), "même travail pour deux charges");
+        helper.succeed();
     }
 
     @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 200)
@@ -417,6 +453,9 @@ public final class SiliconGameTests {
         accepts(helper, MachineKind.DIFFUSION_FURNACE, Items.BONE_MEAL, Items.CLAY_BALL, Items.GLASS_PANE,
                 ModItems.RAW_SILICON.get());
         accepts(helper, MachineKind.ARC_FURNACE, Items.QUARTZ, Items.CHARCOAL);
+        accepts(helper, MachineKind.ARC_FURNACE, Items.CLAY_BALL, Items.COAL);
+        helper.assertTrue(!MachineKind.ARC_FURNACE.accepts(SECOND_SLOT, new ItemStack(Items.CLAY_BALL)),
+                "argile à la place du charbon");
         accepts(helper, MachineKind.CRYSTAL_PULLER, ModItems.RAW_SILICON.get(), Items.CLAY_BALL);
         accepts(helper, MachineKind.WAFER_SAW, ModItems.REFINED_SILICON_INGOT.get());
         for (MachineKind kind : List.of(MachineKind.CONTACT_ALIGNER, MachineKind.WAFER_STEPPER,

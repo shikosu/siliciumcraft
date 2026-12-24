@@ -13,6 +13,7 @@ final class Chapters {
     static List<Chapter> all() {
         return List.of(StartQuests.chapter(), PowerQuests.chapter(), BoardQuests.chapter(), RelayQuests.chapter(),
                 TubeQuests.chapter(), TransistorQuests.chapter(), GateQuests.chapter(), ChipQuests.chapter(),
-                ComputerQuests.chapter(), FactoryQuests.chapter());
+                ComputerQuests.chapter(), SynthQuests.chapter(),
+                FactoryQuests.chapter());
     }
 }

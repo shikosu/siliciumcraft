@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import eu.teovidal.siliciumcraft.recipe.RackModuleRecipe;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.registry.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -14,6 +15,7 @@ import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.Tags;
 
@@ -27,6 +29,9 @@ import net.neoforged.neoforge.common.Tags;
 abstract class ElectromechanicsRecipes extends RecipeProvider {
 
     private static final int HV_CAPACITORS_PER_CRAFT = 2;
+    /** Un lingot fait les deux feuilles de plusieurs petits condensateurs (valeur de jeu). */
+    private static final int POLARIZED_CAPACITORS_PER_CRAFT = 4;
+    private static final int JACKS_PER_CRAFT = 2;
 
     private ElectromechanicsRecipes(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries);
@@ -86,13 +91,17 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
         audio(output);
     }
 
-    /** Composants de l'audio : recettes provisoires, à revoir avec l'équilibrage. */
+    /**
+     * Composants de l'audio faits à la main. Les JFET sortent du four à diffusion, l'AOP audio et l'OTA de la
+     * chaîne du silicium : ils n'ont pas de recette ici.
+     */
     private static void audio(RecipeOutput output) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.CAPACITOR_POLARIZED)
-                .requires(ModItems.CAPACITOR)
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.CAPACITOR_POLARIZED,
+                        POLARIZED_CAPACITORS_PER_CRAFT)
+                .requires(ModTags.ANY_ALUMINIUM_INGOT) // deux feuilles
                 .requires(Items.PAPER) // buvard imbibé d'électrolyte
-                .requires(Tags.Items.NUGGETS_IRON) // boîtier
-                .unlockedBy("has_capacitor", has(ModItems.CAPACITOR))
+                .requires(ModItems.COPPER_WIRE) // pattes
+                .unlockedBy("has_aluminium", has(ModTags.ANY_ALUMINIUM_INGOT))
                 .save(output);
 
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.SPEAKER)
@@ -102,31 +111,14 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
                 .unlockedBy("has_inductor", has(ModItems.INDUCTOR))
                 .save(output);
 
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.JACK)
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.JACK, JACKS_PER_CRAFT)
                 .requires(ModItems.COPPER_WIRE) // lames
                 .requires(Tags.Items.NUGGETS_IRON) // canon
                 .requires(Items.PAPER) // isolant
                 .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
                 .save(output);
 
-        // Un AOP audio se tire d'un AOP ordinaire : il faut donc déjà savoir graver des puces.
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.OP_AMP_AUDIO)
-                .requires(ModItems.OP_AMP)
-                .requires(Tags.Items.NUGGETS_GOLD)
-                .unlockedBy("has_op_amp", has(ModItems.OP_AMP))
-                .save(output);
-
-        // Un OTA est l'étage d'entrée d'un AOP, sorti sur ses propres broches.
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.OTA)
-                .requires(ModItems.OP_AMP)
-                .requires(Tags.Items.DUSTS_REDSTONE)
-                .unlockedBy("has_op_amp", has(ModItems.OP_AMP))
-                .save(output);
-
         rack(output);
-
-        jfet(output, ModItems.JFET_N, ModItems.NMOS, "has_nmos");
-        jfet(output, ModItems.JFET_P, ModItems.PMOS, "has_pmos");
     }
 
     /** Rack, haut-parleur, clavier et câble audio, et le montage des modules (recette spéciale). */
@@ -137,7 +129,7 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
                 .pattern("ITI")
                 .define('I', Tags.Items.INGOTS_IRON)
                 .define('J', ModItems.JACK)
-                .define('O', ModItems.OP_AMP) // régulation
+                .define('O', Ingredient.of(ModItems.OP_AMP, ModItems.OP_AMP_AUDIO)) // régulation
                 .define('T', ModItems.TRANSFORMER)
                 .unlockedBy("has_jack", has(ModItems.JACK))
                 .save(output);
@@ -170,15 +162,6 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
                 .save(output);
 
         SpecialRecipeBuilder.special(RackModuleRecipe::new).save(output, "siliciumcraft:rack_module");
-    }
-
-    /** Un JFET se tire du MOSFET de même canal. */
-    private static void jfet(RecipeOutput output, ItemLike jfet, ItemLike mosfet, String unlock) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, jfet)
-                .requires(mosfet)
-                .requires(Tags.Items.DUSTS_REDSTONE)
-                .unlockedBy(unlock, has(mosfet))
-                .save(output);
     }
 
     private static void machine(RecipeOutput output, ItemLike machine, ItemLike part) {

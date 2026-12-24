@@ -140,6 +140,7 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.PROCESS_STATION.get().getDescriptionId(), "Process Station", "Station de procédé");
         text(ModItems.CHIP_TESTER.get().getDescriptionId(), "Chip Tester", "Testeur de puces");
         text(ModItems.RAW_SILICON.get().getDescriptionId(), "Polycrystalline Silicon", "Silicium polycristallin");
+        text(ModItems.ALUMINIUM_INGOT.get().getDescriptionId(), "Aluminium Ingot", "Lingot d'aluminium");
         text(ModItems.SILICON_INGOT.get().getDescriptionId(), "Silicon Ingot", "Lingot de silicium");
         text(ModItems.REFINED_SILICON_INGOT.get().getDescriptionId(), "Refined Silicon Ingot", "Lingot de silicium raffiné");
         text(ModItems.WAFER.get().getDescriptionId(), "Wafer", "Wafer");

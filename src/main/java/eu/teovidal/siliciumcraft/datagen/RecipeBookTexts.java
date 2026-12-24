@@ -45,12 +45,12 @@ final class RecipeBookTexts {
             guide("macro_plan",
                     "Hold a blank plan and use a Logic Workbench: each click moves on to the next chip that your "
                             + "inventions allow. RAM: a CMOS latch or flip-flop. ROM: a CMOS NAND or NOR. Processor: "
-                            + "CMOS NAND, XOR and D flip-flop. Regulator and op-amp: a gate made of bipolar "
-                            + "transistors.",
+                            + "CMOS NAND, XOR and D flip-flop. Regulator, op-amps and OTA: a gate made of "
+                            + "bipolar transistors.",
                     "Tenez un plan vierge et cliquez sur l'établi logique : chaque clic passe à la puce suivante "
                             + "que vos inventions permettent. RAM : un verrou ou une bascule CMOS. ROM : une NAND ou "
-                            + "une NOR CMOS. Processeur : NAND, XOR et bascule D CMOS. Régulateur et AOP : une "
-                            + "porte à transistors bipolaires."),
+                            + "une NOR CMOS. Processeur : NAND, XOR et bascule D CMOS. Régulateur, AOP et OTA : "
+                            + "une porte à transistors bipolaires."),
             guide("program_tape",
                     "Hold it and use a Serial Terminal: write a program or import a file. A ROM Burner then copies "
                             + "it onto a ROM card, and keeps the tape.",
@@ -58,9 +58,17 @@ final class RecipeBookTexts {
                             + "graveur de ROM le copie ensuite dans une carte ROM, et garde la bande."),
             guide("rack_module",
                     "In the crafting grid: an assembled audio board, the invention sheet of the same schematic and "
-                            + "an iron faceplate. The sheet stays in the grid.",
+                            + "an iron or aluminium faceplate. The sheet stays in the grid.",
                     "Dans la grille de fabrication : une carte audio assemblée, la fiche d'invention du même schéma "
-                            + "et une façade (lingot de fer). La fiche reste dans la grille."),
+                            + "et une façade (lingot de fer ou d'aluminium). La fiche reste dans la grille."),
+            guide("audio",
+                    "Put modules in the rack and patch them on its front. Power the rack from the grid. Right-click "
+                            + "the rack, then a speaker block or a keyboard, with the audio cable: 16 blocks at most, "
+                            + "4 speakers and 1 keyboard per rack. Play on the keyboard or with the rack controls.",
+                    "Posez des modules dans le rack et reliez-les sur sa façade. Alimentez le rack par le réseau. "
+                            + "Avec le câble audio, clic droit sur le rack puis sur un bloc haut-parleur ou un clavier : "
+                            + "16 blocs au plus, 4 haut-parleurs et 1 clavier par rack. Jouez au clavier ou avec les "
+                            + "commandes du rack."),
             guide("cards",
                     "Mount the chips in the crafting grid, one per slot: one processor, or four identical RAM or ROM "
                             + "chips. A mounted card placed alone in the grid gives its chips back; a ROM card then "

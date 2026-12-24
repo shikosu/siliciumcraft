@@ -3,17 +3,17 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "siliciumcraft:capacitor"
+      "tag": "siliciumcraft:aluminium_ingots"
     },
     {
       "item": "minecraft:paper"
     },
     {
-      "tag": "c:nuggets/iron"
+      "item": "siliciumcraft:copper_wire"
     }
   ],
   "result": {
-    "count": 1,
+    "count": 4,
     "id": "siliciumcraft:capacitor_polarized"
   }
 }

@@ -35,7 +35,13 @@ public enum Milestone implements StringRepresentable {
     REFERENCE_CPU,
     CPU_CERTIFIED,
     /** Un châssis exécute un programme avec un processeur dessiné par un joueur. */
-    OWN_CPU_RUNNING;
+    OWN_CPU_RUNNING,
+    /** Le banc audio accepte un module. */
+    MODULE_INVENTED,
+    /** Un rack alimenté joue un module relié à sa sortie, sur un haut-parleur au moins. */
+    RACK_PLAYING,
+    /** Ce rack joue, et le bus ouvre une porte de façade reliée par un cordon. */
+    SEQUENCER_PLAYING;
 
     public static final Codec<Milestone> CODEC = StringRepresentable.fromEnum(Milestone::values);
 

@@ -34,6 +34,10 @@ public final class DiffusionStack {
             // La même jonction, avec une troisième couche : surdopée N⁺ (zener) ou émissive (DEL).
             case "P N N" -> "zener";
             case "P N PHOSPHOR" -> "led";
+            // JFET : contacts N⁺ de source et de drain en haut, canal N, grille P dessous (et l'inverse pour le P).
+            // Le N est l'empilement du zener retourné ; le zener n'a que deux pattes, les contacts changent de place.
+            case "N N P" -> "jfet_n";
+            case "P P N" -> "jfet_p";
             default -> null;
         });
     }

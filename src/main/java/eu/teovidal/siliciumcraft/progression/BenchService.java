@@ -162,6 +162,7 @@ public final class BenchService {
             sheet.set(ModDataComponents.AUDIO_INVENTION, saved.getOrThrow());
             give(player, sheet);
             notify(player, INVENTED_KEY);
+            Milestone.MODULE_INVENTED.reachedBy(player);
         }
         PacketDistributor.sendToPlayer(player, new AudioReportPayload(design.name(), verdict));
     }

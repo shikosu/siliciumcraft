@@ -1,9 +1,6 @@
 {
   "values": [
     "minecraft:iron_ingot",
-    {
-      "id": "#c:ingots/aluminum",
-      "required": false
-    }
+    "#siliciumcraft:aluminium_ingots"
   ]
 }

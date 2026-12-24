@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:synth_rack",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "sequencer_playing"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.synth_sequencer.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:audio_rack"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.synth_sequencer.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -16,6 +18,8 @@ import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
 
 class MacroTest {
 
@@ -23,7 +27,8 @@ class MacroTest {
 
     private static List<MacroSpec> all() {
         return List.of(MacroSpec.memory(MacroKind.RAM), MacroSpec.memory(MacroKind.ROM), CPU,
-                MacroSpec.fixed(MacroKind.REGULATOR), MacroSpec.fixed(MacroKind.OP_AMP));
+                MacroSpec.fixed(MacroKind.REGULATOR), MacroSpec.fixed(MacroKind.OP_AMP),
+                MacroSpec.fixed(MacroKind.OP_AMP_AUDIO), MacroSpec.fixed(MacroKind.OTA));
     }
 
     @Test
@@ -71,6 +76,17 @@ class MacroTest {
         assertThrows(IllegalArgumentException.class, () -> new MacroSpec(MacroKind.RAM, 1, 0, 0));
     }
 
+    @Test
+    @DisplayName("Circuits analogiques : les broches sont celles du composant de l'éditeur")
+    void analogPinsMatchTheComponents() {
+        List<MacroKind> analog = Arrays.stream(MacroKind.values()).filter(MacroKind::isAnalog).toList();
+        assertEquals(List.of(MacroKind.REGULATOR, MacroKind.OP_AMP, MacroKind.OP_AMP_AUDIO, MacroKind.OTA), analog);
+        for (MacroKind kind : analog) {
+            ComponentKind part = ComponentCatalog.find(kind.name().toLowerCase(Locale.ROOT)).orElseThrow();
+            assertEquals(part.pins().size(), MacroSpec.fixed(kind).pins(Lithography.T1), kind.name());
+        }
+    }
+
     private static GateModel gate(GateType type, long delayPs, Map<String, Integer> parts) {
         GateSpecs specs = type.isMemory() ? GateSpecs.clocked(delayPs, delayPs, 1.0e-11, 0, 10)
                 : GateSpecs.combinational(delayPs, 5.0e-11, 0, 10);
@@ -92,7 +108,8 @@ class MacroTest {
         List<GateModel> full = new java.util.ArrayList<>(owned);
         full.add(gate(GateType.XOR, 99_000, cmos));
         assertEquals(CPU, MacroUnlock.unlock(MacroKind.CPU, full).orElseThrow());
-        for (MacroKind analog : List.of(MacroKind.REGULATOR, MacroKind.OP_AMP)) {
+        for (MacroKind analog : List.of(MacroKind.REGULATOR, MacroKind.OP_AMP, MacroKind.OP_AMP_AUDIO,
+                MacroKind.OTA)) {
             assertTrue(MacroUnlock.unlock(analog, List.of(gate(GateType.NOT, 1, cmos))).isEmpty());
             assertEquals(MacroSpec.fixed(analog),
                     MacroUnlock.unlock(analog, List.of(gate(GateType.NOT, 1, rtl))).orElseThrow());

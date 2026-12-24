@@ -98,6 +98,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PROCESS_STATION);
                         output.accept(ModItems.CHIP_TESTER);
                         output.accept(ModItems.RAW_SILICON);
+                        output.accept(ModItems.ALUMINIUM_INGOT);
                         output.accept(ModItems.SILICON_INGOT);
                         output.accept(ModItems.REFINED_SILICON_INGOT);
                         output.accept(ModItems.PHOTORESIST);

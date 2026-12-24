@@ -32,13 +32,16 @@ final class ComputerTexts {
             new Text("macro." + MOD + "cpu", "RV32I reference processor", "Processeur RV32I de référence"),
             new Text("macro." + MOD + "regulator", "5 V regulator (7805)", "Régulateur 5 V (7805)"),
             new Text("macro." + MOD + "op_amp", "Operational amplifier (LM321)", "Amplificateur opérationnel (LM321)"),
+            new Text("macro." + MOD + "op_amp_audio", "Audio op-amp (TL072 type)", "AOP audio (type TL072)"),
+            new Text("macro." + MOD + "ota", "Transconductance amplifier (LM13700 type)",
+                    "Amplificateur à transconductance (type LM13700)"),
 
             new Text("message." + MOD + "macro_plan.written",
                     "Plan written: %s. Click again for another chip.",
                     "Plan écrit : %s. Cliquez à nouveau pour une autre puce."),
             new Text("message." + MOD + "macro_plan.locked",
-                    "Nothing to draw yet. RAM: invent a CMOS latch or flip-flop. ROM: NAND or NOR. CPU: NAND, XOR and D flip-flop. Regulator and op amp: any gate with bipolar transistors.",
-                    "Rien à dessiner pour l'instant. RAM : inventez un verrou ou une bascule CMOS. ROM : NAND ou NOR. CPU : NAND, XOR et bascule D. Régulateur et AOP : une porte à transistors bipolaires."),
+                    "Nothing to draw yet. RAM: invent a CMOS latch or flip-flop. ROM: NAND or NOR. CPU: NAND, XOR and D flip-flop. Regulator, op amps and OTA: any gate with bipolar transistors.",
+                    "Rien à dessiner pour l'instant. RAM : inventez un verrou ou une bascule CMOS. ROM : NAND ou NOR. CPU : NAND, XOR et bascule D. Régulateur, AOP et OTA : une porte à transistors bipolaires."),
 
             new Text(TOOLTIP + "macro_plan.blank", "Blank: use it on the logic workbench",
                     "Vierge : utilisez-le sur l'établi logique"),

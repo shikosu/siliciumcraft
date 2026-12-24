@@ -21,6 +21,7 @@ import eu.teovidal.siliciumcraft.progression.AudioInvention;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.registry.ModTags;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackEdit;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings;
@@ -43,8 +44,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -68,6 +71,24 @@ public final class AudioRackGameTests {
     /** Ticks laissés au réseau pour suivre un changement. */
     private static final int SETTLE_TICKS = 10;
 
+    /** Aluminium du mod ou d'un autre : les deux orthographes du tag commun mènent aux recettes. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void aluminiumGoesByBothNames(GameTestHelper helper) {
+        ItemStack ingot = ModItems.ALUMINIUM_INGOT.toStack();
+        for (TagKey<Item> tag : List.of(ModTags.ALUMINUM_INGOTS, ModTags.ALUMINIUM_INGOTS, ModTags.ANY_ALUMINIUM_INGOT,
+                ModTags.RACK_FACEPLATES)) {
+            helper.assertTrue(ingot.is(tag), "le lingot n'est pas dans " + tag.location());
+        }
+        CraftingInput grid = CraftingInput.of(3, 1,
+                List.of(ingot, new ItemStack(Items.PAPER), ModItems.COPPER_WIRE.toStack()));
+        ItemStack made = helper.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
+                .map(recipe -> recipe.value().assemble(grid, helper.getLevel().registryAccess()))
+                .orElse(ItemStack.EMPTY);
+        helper.assertTrue(made.is(ModItems.CAPACITOR_POLARIZED) && made.getCount() == 4, "condensateurs : " + made);
+        helper.succeed();
+    }
+
     @GameTest(template = GridTestKit.EMPTY)
     public static void aModuleIsAssembledFromABoardItsSheetAndAFaceplate(GameTestHelper helper) {
         SchematicDesign design = design("RC", 0);
@@ -86,6 +107,8 @@ public final class AudioRackGameTests {
         ItemStack returned = recipe.value().getRemainingItems(grid).get(1);
         helper.assertTrue(ItemStack.isSameItemSameComponents(returned, sheet) && returned.getCount() == 1,
                 "fiche non rendue : " + returned);
+        CraftingInput aluminium = CraftingInput.of(3, 1, List.of(board, sheet, ModItems.ALUMINIUM_INGOT.toStack()));
+        helper.assertTrue(recipe.value().matches(aluminium, helper.getLevel()), "façade d'aluminium refusée");
 
         CraftingInput wrong = CraftingInput.of(3, 1,
                 List.of(board(design("RC", 4)), sheet, new ItemStack(Items.IRON_INGOT)));
@@ -527,7 +550,7 @@ public final class AudioRackGameTests {
         return board;
     }
 
-    private static ItemStack module(AudioModule measured) {
+    static ItemStack module(AudioModule measured) {
         ItemStack stack = ModItems.RACK_MODULE.toStack();
         stack.set(ModDataComponents.AUDIO_INVENTION, invention(measured, design("RC", 0)));
         return stack;
@@ -544,14 +567,14 @@ public final class AudioRackGameTests {
     }
 
     /** Des mesures inventées : le serveur ne lit que la puissance et les entrées. */
-    private static AudioModule filter(double powerW) {
+    static AudioModule filter(double powerW) {
         return new AudioModule.Filter(AudioModule.Filter.Kind.LOW_PASS, Optional.of(JackSignal.CONTROL),
                 List.of(new AudioModule.Filter.Point(0.0, 1.0e3, 1.0, 1.0, 6.0,
                         Collections.nCopies(AudioModule.RESPONSE_POINTS, 1.0))),
                 List.of(new AudioModule.Harmonic(1.0, 0.0)), powerW);
     }
 
-    private static AudioModule envelope(double powerW) {
+    static AudioModule envelope(double powerW) {
         List<AudioModule.Envelope.Point> curve =
                 List.of(new AudioModule.Envelope.Point(0.0, 0.0), new AudioModule.Envelope.Point(1.0, 5.0));
         return new AudioModule.Envelope(0.0, 5.0, 5.0, 0.01, 0.0, 0.01, curve, curve, curve, powerW);

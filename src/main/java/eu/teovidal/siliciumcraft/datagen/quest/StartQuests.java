@@ -224,6 +224,20 @@ final class StartQuests {
                         qui le composent. Il parle la même langue que les vrais : un programme compilé depuis le C y
                         fonctionne.
                         """),
+                Quest.at(-0.5, 5, "synth", ModItems.AUDIO_RACK).detour()
+                        .title("On the Side: a Synthesizer", "À côté : un synthé")
+                        .after("chip").achieve("synth_rack").linkTo("synth.sound")
+                        .text("""
+                        Electronics also makes music. Build your own sound modules, test them on the bench, put them
+                        in a rack and patch cords between them.
+
+                        Your gates can even play the notes. Nothing later needs this branch.
+                        """, """
+                        L'électronique fait aussi de la musique. Construisez vos modules de son, essayez-les au banc,
+                        rangez-les dans un rack et tirez des cordons entre eux.
+
+                        Vos portes peuvent même jouer les notes. Rien, dans la suite, ne demande cette branche.
+                        """),
                 Quest.at(5, 6, "own_cpu", ModItems.CPU_CARD).milestone()
                         .title("Your Own Processor", "Votre propre processeur")
                         .after("computer").achieve("own_cpu").linkTo("computer.design")

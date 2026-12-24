@@ -23,6 +23,8 @@ class DiffusionStackTest {
         assertEquals(Optional.of("diode"), DiffusionStack.product(P, N, NONE));
         assertEquals(Optional.of("zener"), DiffusionStack.product(P, N, N));
         assertEquals(Optional.of("led"), DiffusionStack.product(P, N, PHOSPHOR));
+        assertEquals(Optional.of("jfet_n"), DiffusionStack.product(N, N, P));
+        assertEquals(Optional.of("jfet_p"), DiffusionStack.product(P, P, N));
     }
 
     @Test
@@ -32,6 +34,6 @@ class DiffusionStackTest {
                         Arrays.stream(DiffusionStack.Layer.values()).map(bottom ->
                                 DiffusionStack.product(top, middle, bottom))))
                 .filter(Optional::isPresent).count();
-        assertEquals(7, products);
+        assertEquals(9, products);
     }
 }

@@ -143,6 +143,20 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
                         "One Bit to Remember", "Un bit pour se souvenir", "Invent a latch or a flip-flop",
                         "Inventez un verrou ou une bascule"),
 
+                // ---- Branche facultative : le synthé modulaire ----
+                new Step("synth_module", "transistor", ModItems.JACK, GOAL, reached(Milestone.MODULE_INVENTED),
+                        "First Module", "Premier module",
+                        "Wire a sound circuit and have it accepted by the test bench",
+                        "Câblez un circuit sonore et faites-le accepter par le banc de test"),
+                new Step("synth_rack", "synth_module", ModItems.AUDIO_SPEAKER, GOAL, reached(Milestone.RACK_PLAYING),
+                        "Can You Hear It?", "Vous entendez ?",
+                        "Have a synth rack play one of your modules through a speaker",
+                        "Faites jouer l'un de vos modules par un rack, sur un haut-parleur"),
+                new Step("synth_sequencer", "synth_rack", ModItems.AUDIO_RACK, GOAL,
+                        reached(Milestone.SEQUENCER_PLAYING), "Machine Music", "La machine joue seule",
+                        "Open a gate of the rack from the bus of one of your boards",
+                        "Ouvrez une porte du rack depuis le bus de l'une de vos cartes"),
+
                 // ---- Ère 4 : circuits intégrés ----
                 task("ingot", "logic_workbench", ModItems.SILICON_INGOT, "Single Crystal", "Un seul cristal",
                         "Pull a silicon ingot", "Tirez un lingot de silicium"),
@@ -157,9 +171,10 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
                 new Step("chip", "mask_set", ModItems.CHIP, GOAL, has(ModItems.CHIP), "Set in Silicon",
                         "Gravé dans le silicium", "Get a tested and packaged chip",
                         "Obtenez une puce testée et mise en boîtier"),
-                new Step("analog_chip", "chip", ModItems.OP_AMP, TASK, hasAny(ModItems.REGULATOR, ModItems.OP_AMP),
-                        "Neither 0 nor 1", "Ni 0 ni 1", "Make a 5 V regulator or an operational amplifier",
-                        "Fabriquez un régulateur 5 V ou un amplificateur opérationnel"),
+                new Step("analog_chip", "chip", ModItems.OP_AMP, TASK, hasAny(ModItems.REGULATOR,
+                        ModItems.OP_AMP, ModItems.OP_AMP_AUDIO, ModItems.OTA),
+                        "Neither 0 nor 1", "Ni 0 ni 1", "Make a 5 V regulator, an op-amp or an OTA",
+                        "Fabriquez un régulateur 5 V, un AOP ou un OTA"),
 
                 // ---- Ère 5 : processeurs ----
                 new Step("reference_cpu", "chip", ModItems.MACRO_PLAN, TASK, reached(Milestone.REFERENCE_CPU),

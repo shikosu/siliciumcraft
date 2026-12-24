@@ -19,6 +19,7 @@ import eu.teovidal.siliciumcraft.registry.ModTags;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
 import eu.teovidal.siliciumcraft.sim.silicon.DiffusionStack;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
 
 /**
@@ -36,6 +37,12 @@ public final class SiliconProcesses {
     private static final Set<String> DIODES = Set.of("diode", "zener", "led");
     /** SiO₂ + 2 C → Si + 2 CO. */
     private static final int COALS_PER_SILICON = 2;
+    /**
+     * Al₂O₃ + 3 C → 2 Al + 3 CO, vers 2000 °C : la réduction carbothermique de l'alumine, un procédé réel,
+     * étudié mais supplanté par l'électrolyse. L'argile apporte l'alumine.
+     */
+    private static final int CLAY_PER_ALUMINIUM = 2;
+    private static final int COALS_PER_ALUMINIUM = 3;
     /** Silicium polycristallin fondu pour tirer un lingot. */
     private static final int SILICON_PER_INGOT = 8;
     private static final int WAFERS_PER_INGOT = 8;
@@ -105,18 +112,26 @@ public final class SiliconProcesses {
         return missing == 0;
     }
 
-    /** Quartz + charbon → silicium polycristallin. */
+    /**
+     * Quartz + charbon → silicium polycristallin ; argile + charbon → aluminium. La charge du premier
+     * emplacement choisit la recette, et chacune exige ses propres doses.
+     */
     public static Attempt melt(MachineView machine) {
-        ItemStack quartz = machine.stack(BOARD_SLOT);
+        ItemStack charge = machine.stack(BOARD_SLOT);
         ItemStack coal = machine.stack(SECOND_SLOT);
-        if (quartz.isEmpty() || coal.isEmpty()) {
+        boolean clay = charge.is(Items.CLAY_BALL);
+        if (!clay && !charge.is(Tags.Items.GEMS_QUARTZ) || coal.isEmpty()) {
             return Attempt.stopped(MachineStatus.IDLE);
         }
-        if (coal.getCount() < COALS_PER_SILICON) {
+        int charges = clay ? CLAY_PER_ALUMINIUM : 1;
+        int coals = clay ? COALS_PER_ALUMINIUM : COALS_PER_SILICON;
+        if (charge.getCount() < charges || coal.getCount() < coals) {
             return Attempt.stopped(MachineStatus.MISSING);
         }
-        return Attempt.run("", machine.kind().durationTicks(),
-                Map.of(BOARD_SLOT, 1, SECOND_SLOT, COALS_PER_SILICON), ModItems.RAW_SILICON.toStack());
+        // Changer de charge en cours de cuisson repart de zéro.
+        return Attempt.run(clay ? "aluminium" : "", machine.kind().durationTicks(),
+                Map.of(BOARD_SLOT, charges, SECOND_SLOT, coals),
+                (clay ? ModItems.ALUMINIUM_INGOT : ModItems.RAW_SILICON).toStack());
     }
 
     /** Silicium + dopant P → lingot ; un lingot est refondu en lingot raffiné. */

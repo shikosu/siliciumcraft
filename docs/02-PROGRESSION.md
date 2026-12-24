@@ -42,17 +42,25 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 | 0 · Électricité | Résistance, interrupteur, source (pile), voltmètre, ampèremètre. Dans le monde : dynamo, câble, lampe | 12 V | Dynamo à manivelle, tréfileuse (fil de cuivre, câble de puissance), accumulateur, disjoncteur | Éditeur électronique (version basique) |
 | 1 · Relais | Bobine, relais inverseur, condensateur, buzzer | 12 V | Bobineuse | Automatismes : temporisation, mémoire, oscillateur, contacteur de puissance |
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension | 250 V, fabriqués sur la carte à partir du 12 V | Pompe à vide | Amplification, redressement |
-| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre ; condensateur polarisé (audio) | 5 V ; ±12 V sur la carte (audio) | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
-| 4 · CI | Régulateur 5 V et AOP ; AOP audio, puis OTA (étape 2) ; quartz et puces (éditeur logique) | 5 V ; ±12 V sur la carte (audio) | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
+| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre ; condensateur polarisé et JFET (audio) | 5 V ; ±12 V sur la carte (audio) | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
+| 4 · CI | Régulateur 5 V et AOP ; AOP audio et OTA ; quartz et puces (éditeur logique) | 5 V ; ±12 V sur la carte (audio) | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
 | 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |
 
 ## Branche audio
 
-Le synthé modulaire (`15-AUDIO.md`, phase 9 en cours) est une branche **facultative** : aucune ère n'en dépend. Le condensateur polarisé et le ±12 V sont prévus en ère 3, l'AOP audio et l'OTA en ère 4. L'ère du JFET, des jacks et du haut-parleur est à préciser (Q14). Les recettes actuelles sont provisoires : la fabrication en survie vient à la dernière étape.
+Le synthé modulaire (`15-AUDIO.md`) est une branche **facultative** : aucune ère n'en dépend. Chaque pièce arrive à son ère, et les semi-conducteurs sortent des machines du mod (D151, D152) :
+
+| Pièce | Fabrication | Ère |
+| --- | --- | --- |
+| Haut-parleur, jack, câble audio, clavier, bloc haut-parleur | établi : bobine, fil, fer, papier, planches | 1 |
+| Condensateur polarisé | établi, avec l'aluminium du four à arc | 3 |
+| JFET N et P | four à diffusion | 3 |
+| AOP audio, OTA | plan de puce et chaîne du silicium | 4 |
+| Rack | établi, avec un AOP, audio ou non | 4 |
 
 ## Progrès en jeu
 
-L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre au joueur : 33 progrès, du lingot de cuivre au processeur dessiné porte par porte. Ils ne donnent rien et ne bloquent rien.
+L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre au joueur : 36 progrès, du lingot de cuivre au processeur dessiné porte par porte. Ils ne donnent rien et ne bloquent rien.
 
 - La plupart s'obtiennent en ayant l'item. Les autres viennent d'une **étape** (`Milestone`) : lampe allumée, porte validée, carte en service, relais qui claque, tubes chauds, composant grillé, programme lancé, processeur certifié.
 - Un bloc n'a pas de propriétaire : une étape franchie par un bloc compte pour tous les joueurs à moins de 32 blocs.
@@ -60,12 +68,13 @@ L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre 
 
 ## Livre de quêtes
 
-Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 105 quêtes en dix chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
+Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 118 quêtes en onze chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
 
 | Chapitres | Contenu |
 | --- | --- |
 | Par où commencer | La carte du mod : une étape par ère, de la première lampe au processeur dessiné. Chaque étape renvoie au chapitre qui la détaille |
 | Un par étape | Courant, cartes, relais, tubes, transistors, portes, puces, ordinateur : objet par objet, avec la tension et la puissance de chaque machine |
+| Le synthé modulaire | À côté des ères : du premier haut-parleur au séquenceur |
 | L'usine | De l'atelier à la production en série |
 
 - **Cercle** : une étape. **Engrenage** : un moment clé. **Losange** : un détour, dont rien ne dépend.

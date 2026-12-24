@@ -23,6 +23,10 @@
         "Invent them, then build with them"
     ],
     chapter.31DCA70C70BBBED1.title: "3. Logic Gates",
+    chapter.3491E5FCFAD2E6BC.chapter_subtitle: [
+        "Build the modules, then make them sing"
+    ],
+    chapter.3491E5FCFAD2E6BC.title: "The Modular Synth",
     chapter.4AD50C17E67E24DC.chapter_subtitle: [
         "From quartz to the great turning point"
     ],
@@ -39,6 +43,7 @@
         "Produce, carry and measure power"
     ],
     chapter.7FC9D14B233B28A5.title: "0. Electricity",
+    chapter_group.230B44E8AD95776E.title: "On the Side",
     chapter_group.477325719A253BB9.title: "Mass Production",
     chapter_group.5A70BF4004C8E9F9.title: "The Six Eras",
     quest.00E6FD81F6D2C1B0.quest_desc: [
@@ -47,6 +52,14 @@
         "It does nothing with a steady current. Something has to make the current vary."
     ],
     quest.00E6FD81F6D2C1B0.title: "Transformer",
+    quest.02886B852B89BDF4.quest_desc: [
+        "Electronics also makes music. Build your own sound modules, test them on the bench, put them in a rack and patch cords between them.",
+        "",
+        "Your gates can even play the notes. Nothing later needs this branch.",
+        "",
+        '["",{"text":"» Ears and Plugs","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"24B71F3AAF709790"}}]'
+    ],
+    quest.02886B852B89BDF4.title: "On the Side: a Synthesizer",
     quest.02C8F72692D8F457.quest_desc: [
         "In SiliciumCraft you follow the road electronics took: from a lamp at the end of a wire to a computer whose processor you drew yourself.",
         "",
@@ -59,6 +72,12 @@
         "&aQuests block nothing. They complete by themselves, even when done early. Only pages to read need a click on their tick: start with this one."
     ],
     quest.02C8F72692D8F457.title: "Welcome",
+    quest.033F6946E6D948A6.quest_desc: [
+        "A JFET conducts with its gate at 0 V. Pull the gate 2 V below the source and it is off. It serves as a switch, a current source or a variable resistor.",
+        "",
+        "In the diffusion furnace, from top to bottom: bone meal, bone meal, clay, with one silicon and 3 wires, give 4 N-channel JFETs. Clay, clay, bone meal give 4 P-channel ones."
+    ],
+    quest.033F6946E6D948A6.title: "JFET",
     quest.05CD0F70CCC2268D.quest_desc: [
         "In a clean room, most of the dust comes from people. The full suit leaves 11% of yours.",
         "",
@@ -144,7 +163,7 @@
         "",
         "&bSocket at the back: 24 V, 96 W.",
         "",
-        "Up to 40 pins, a DIP package is enough. Beyond that, use QFP.",
+        "Have one package per chip on the wafer, 64 at most, or the tester waits. Up to 40 pins, a DIP package is enough. Beyond that, use QFP.",
         "",
         "&6Your circuit is now twice as fast and ten times more frugal than on a board. In the logic editor, it is one part like any other.",
         "",
@@ -234,6 +253,14 @@
         '["",{"text":"» Three Gates for a Processor","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"560AB21C7B145594"}}]'
     ],
     quest.225BBCC67869E453.title: "Ready-Made Plans",
+    quest.24B71F3AAF709790.quest_desc: [
+        "A synthesizer makes sound out of voltages. This branch is optional: nothing else in the mod needs it.",
+        "",
+        "A speaker is a coil that moves a membrane: one inductor, one iron ingot and one paper.",
+        "",
+        "A jack is a plug that links two modules: one copper wire, one iron nugget and one paper give 2."
+    ],
+    quest.24B71F3AAF709790.title: "Ears and Plugs",
     quest.258C31A41D1E9871.quest_desc: [
         "A speck of dust is larger than a transistor. Close the machines in an airtight room and put a filter in the ceiling: it blows inside, and is powered from outside in 24 V.",
         "",
@@ -256,6 +283,16 @@
         "Your workshop machines work with it as they are."
     ],
     quest.28FB56CEDCA27F1C.title: "Conveyors",
+    quest.29265251107D005D.quest_desc: [
+        "Draw an Audio schematic with a ground and jacks. Set each jack: input or output, and its Signal. One output, and one input per signal at most. Then click the test bench with the plan.",
+        "",
+        "Jacks name the module. Oscillator: at most a pitch input, audio out. Filter: audio in, pitch or control optional, audio out. Amplifier: audio and control in, audio out. Envelope: gate in, control out.",
+        "",
+        "&aHave the components on you: the bench does not use them up. It gives a sheet with the measurements, or says what to fix.",
+        "",
+        '["",{"text":"» Test Bench","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"71E5461047EC03C8"}}]'
+    ],
+    quest.29265251107D005D.title: "Invent a Module",
     quest.295F31C90CBF9C33.quest_desc: [
         "Craft the cards, then put the chips on them in the crafting grid, one per slot: the processor on its card, four RAM on one, four ROM on the other.",
         "",
@@ -399,9 +436,9 @@
     ],
     quest.3E599316B5855222.title: "1. Solder Paste",
     quest.3ECD14CCC9278828.quest_desc: [
-        "Invent a gate made of bipolar transistors: chip plans for the 5 V regulator and the operational amplifier open up.",
+        "Invent a gate made of bipolar transistors: chip plans for the 5 V regulator and the operational amplifier open up, and for two audio chips: the audio op-amp and the OTA.",
         "",
-        "Both go into the electronics editor: stable supplies, comparators, filters, amplifiers."
+        "All go into the electronics editor: stable supplies, comparators, filters, amplifiers."
     ],
     quest.3ECD14CCC9278828.title: "Neither 0 nor 1",
     quest.3FED2A8B511B5040.quest_desc: [
@@ -428,6 +465,14 @@
         "A hopper can feed it. Give it 12 V: a dynamo is enough, a generator set to 12 V is better."
     ],
     quest.42590D8EFF8B3A94.title: "Wire Drawer",
+    quest.459815DCA9B8C1BF.quest_desc: [
+        "In the electronics editor, choose the technology Audio: the board then has two supplies, VCC at +12 V and VEE at -12 V.",
+        "",
+        "The button Listen computes 3 s of your circuit, then plays them: the speaker, else the output jack, else the selected channel. A speaker takes 1 W at most.",
+        "",
+        "Modules speak in volts. Audio: -5 to +5 V. Pitch: 1 V per octave, 0 V is middle C. Control: 0 to 5 V. Gate: 0 or 5 V."
+    ],
+    quest.459815DCA9B8C1BF.title: "Hear Your Circuit",
     quest.45F9845E2F10D96A.quest_desc: [
         '["1. Animated tutorials. In your inventory, point at a block of the mod and hold ",{"keybind":"key.ponder.ponder","color":"gold"},". In a machine window, the question mark opens the same tutorial."]',
         "",
@@ -446,6 +491,14 @@
         "&cIt wants 48 V, almost a whole generator to itself. Give it its own line."
     ],
     quest.467C0DCCCFD15E88.title: "A Single Crystal",
+    quest.46D4067929C895B8.quest_desc: [
+        "Let your gates play. A logic board with a counter gives the notes: send it out on a 16-bit bus, note on bits 0 to 7, clock on bit 8. Bring the bus cable to a side, the top or the bottom of the rack.",
+        "",
+        "On the panel, set the converter to start at conductor 0 and patch it into the VCO pitch. Gate A already reads conductor 8: patch it into the envelope.",
+        "",
+        "&aWire a 4-bit counter to bits 2 to 5, and the free bits to a Constant 0: the note climbs one semitone per step. Set RUN to 1 to start."
+    ],
+    quest.46D4067929C895B8.title: "The Sequencer",
     quest.48E56F340BCFD471.quest_desc: [
         "Your first goal: a crank, two cables and a lamp. It takes a little copper, iron and redstone.",
         "",
@@ -490,6 +543,14 @@
         "Use it for the main line, and copper cable for each machine."
     ],
     quest.4F619BE0A5DB4ACA.title: "Bigger Cable",
+    quest.4F8B43F5D94CEC4E.quest_desc: [
+        "Clay holds aluminium. In the arc furnace, 2 clay balls and 3 coals give one aluminium ingot.",
+        "",
+        "Rolled thin, with a blotting paper between, it makes a polarised capacitor: large values in a small can. One ingot, one paper and one copper wire give 4.",
+        "",
+        "&cIt has a direction: the + pin must be the higher one. Reversed, it lets current through, heats and bursts. Above its rated voltage, it dies too."
+    ],
+    quest.4F8B43F5D94CEC4E.title: "Aluminium Foil",
     quest.4FEDAD90A5A0DDBF.quest_desc: [
         "It burns whatever a furnace burns and gives up to 800 W. One coal lasts 80 seconds at full power, much longer when little is asked.",
         "",
@@ -715,6 +776,16 @@
         "&bSocket at the back: 24 V, 48 W."
     ],
     quest.6807FE9FF794575B.title: "Components on Reels",
+    quest.697BEF68DB885357.quest_desc: [
+        "Power the rack from the back, from 9 to 24 V. Link a speaker block with the audio cable: click one block, then the other. 16 blocks at most, 4 speakers per rack.",
+        "",
+        "Open the front panel. Drag a cord from a module output to the OUT jack. An oscillator plays at once.",
+        "",
+        "&aThe sound carries 24 blocks. It follows the Jukebox/Note Blocks volume.",
+        "",
+        "&cAll modules share 12 W. Beyond that, the rack goes silent."
+    ],
+    quest.697BEF68DB885357.title: "First Sound",
     quest.69CCC5D6B5DD7C5F.quest_desc: [
         "In the electronics editor, choose the Relay technology: the board then gets the grid voltage as it is.",
         "",
@@ -731,6 +802,16 @@
         '["",{"text":"» Draw a Processor","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"5351D69108836421"}}]'
     ],
     quest.6A172D4DE9433B29.title: "Your Own Processor",
+    quest.6EB568EF7DB28570.quest_desc: [
+        "The audio op-amp is fast and quiet on its inputs. The OTA gives a current, and another current sets its gain: it makes filters, oscillators and volume controls.",
+        "",
+        "Both are chips. Invent a gate made of bipolar transistors: their chip plans open up. Then follow the chip chain: masks, wafer layers, tester, package.",
+        "",
+        "&aThese chips are tiny: a wafer holds 64 of them, and the tester waits for 64 packages.",
+        "",
+        '["",{"text":"» Neither 0 nor 1","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"3ECD14CCC9278828"}}]'
+    ],
+    quest.6EB568EF7DB28570.title: "Two Audio Chips",
     quest.6FB2B4F84C8B9C31.quest_desc: [
         "Put in one component as a model: the line never uses it up. Add raw materials and an empty reel, and it makes 256 copies at once.",
         "",
@@ -739,6 +820,14 @@
         "With a signal cable, it keeps one full reel ahead for each model. With a supervision station, it only makes what your orders need."
     ],
     quest.6FB2B4F84C8B9C31.title: "Resistors by the Reel",
+    quest.6FD2741F96E79F00.quest_desc: [
+        "Link the keyboard to the rack with the audio cable. Click it to play, with the mouse or your computer keys. The arrows change the octave.",
+        "",
+        "On the rack, patch the keyboard pitch jack into the VCO, and the keyboard gate jack into the envelope.",
+        "",
+        "&aOne note at a time, and one player at a time."
+    ],
+    quest.6FD2741F96E79F00.title: "Keyboard",
     quest.701BBA111FD16396.quest_desc: [
         "Quartz is silicon bound to oxygen. At about 1900 °C, carbon takes the oxygen away: one quartz and 2 coals give one silicon.",
         "",
@@ -769,6 +858,14 @@
         "This is where the gain is: same work, eight boards."
     ],
     quest.726229D037C7532E.title: "Panels",
+    quest.73C6E70C4F8F2172.quest_desc: [
+        "A converter module turns 8 bits into a voltage. Its inputs are 8 Input parts, named D0 to D7, D0 being the lightest bit. Its jack is an output, signal Pitch.",
+        "",
+        "An R-2R ladder of 100 kΩ, then an op-amp of gain 1 + 1 kΩ / 15 kΩ: one step is 1/48 V, and a semitone is 4 steps. Send 4 times the note number.",
+        "",
+        "&6The rack reads these bits on a bus cable."
+    ],
+    quest.73C6E70C4F8F2172.title: "Numbers into Notes",
     quest.73CF98BE4DBEDFF3.quest_desc: [
         "Hang a rail 2 to 6 blocks above the machines, over their ports, with the dock at one end. The hoist finds its own way and carries the most urgent pod first.",
         "",
@@ -787,6 +884,14 @@
         '["",{"text":"» Coil Winder","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15C00E7F61145E62"}}]'
     ],
     quest.766820CDC33C014E.title: "Era 1: Relays",
+    quest.7699C9A3A1B8A7D8.quest_desc: [
+        "Make a board from the same plan with your four machines. In a crafting grid, join the board, the sheet and an iron or aluminium ingot: here is a module. The sheet is given back.",
+        "",
+        "The rack takes 6 iron ingots, a jack, an op-amp of either kind and a transformer. It holds 8 modules: click a free slot with a module in hand.",
+        "",
+        "&aTo take one out, sneak and click it with an empty hand."
+    ],
+    quest.7699C9A3A1B8A7D8.title: "The Rack",
     quest.77BD8F1ABA0CE636.quest_desc: [
         "N, P, N: bone meal, clay, bone meal, with 3 wires. Here are 4 NPN transistors.",
         "",
@@ -795,10 +900,22 @@
         "&6Keep a few: the machines of the next chapters need them."
     ],
     quest.77BD8F1ABA0CE636.title: "The Turning Point",
-    quest.78A2BF0AF3D8AE38.quest_desc: [
-        "Connect the inverted output of a D flip-flop to its own input: it changes state at every clock edge, so it halves the frequency.",
+    quest.786E2033C9BE1C2F.quest_desc: [
+        "VCO, VCF, VCA, envelope: patch them in this order, and the envelope to the VCA control.",
         "",
-        "Put four in a row, each clocked by the inverted output of the one before: they count from 0 to 15. A quartz crystal gives the beat, from 0.5 Hz so that you can watch it.",
+        "VCO: an OTA charges 3.9 nF, an op-amp reverses it at each limit. Two PNP give 1 V per octave. VCF: two OTAs, each charging 470 pF. VCA: an OTA into a resistor. Envelope: 10 kΩ charges 1 µF, 470 kΩ empties it. Its gate button on the panel plays a note.",
+        "",
+        "&6The full schematics are in the mod documentation: docs/16-MODULES-AUDIO.md.",
+        "",
+        "&cAlways put a resistor on the control pin of an OTA, or it burns.",
+        "",
+        "&aThe quest counts the modules you carry: gather all 4 before placing them."
+    ],
+    quest.786E2033C9BE1C2F.title: "A Full Voice",
+    quest.78A2BF0AF3D8AE38.quest_desc: [
+        "Give the same clock to four D flip-flops. Each bit flips when all the bits below it are at 1: D0 = NOT Q0, D1 = Q1 XOR Q0, D2 = Q2 XOR (Q0 AND Q1), D3 = Q3 XOR (Q0 AND Q1 AND Q2). They count from 0 to 15. A quartz crystal gives the beat, from 0.5 Hz so that you can watch it.",
+        "",
+        "&cAt power-up, a flip-flop holds an unknown state, X, and X never counts. Add an input RUN, and an AND with RUN before each D: at 0, the next edge clears the counter; at 1, it counts. A lever on that side of the board does it.",
         "",
         "&6On a board, this takes over a hundred transistors. On silicon, it is a speck: next chapter.",
         "",
@@ -841,11 +958,15 @@
     quest.7C0381096338C657.title: "Order Boards",
     task.02E2A2E1D9AC2DF0.title: "Place a board and power it",
     task.04F4192D6ABFC5C0.title: "Invent a NAND: every other gate can be built from it",
+    task.09BB88E68F74D7D4.title: "Open a gate of the rack from the bus of one of your boards",
+    task.09CEF98F53FFA452.title: "Have a synth rack play one of your modules through a speaker",
     task.09F791036B447CBD.title: "Run a program on a processor drawn gate by gate",
+    task.0C2FD2973DB20241.title: "Have a synth rack play one of your modules through a speaker",
     task.0CFC76995A2CC3F5.title: "Have a computer run a program",
     task.0D4AADC9C52195B8.title: "Make a transistor",
     task.133DD1399995117A.title: "Wire a logic gate and have it accepted by the test bench",
-    task.1AF2D744C33348A0.title: "Make a 5 V regulator or an operational amplifier",
+    task.13E144FECD3FC992.title: "Got it: click here",
+    task.1AF2D744C33348A0.title: "Make a 5 V regulator, an op-amp or an OTA",
     task.28193ACE0B409535.title: "Hear a relay click on one of your boards",
     task.2A1EBBC27D8857E9.title: "Get a tested and packaged chip",
     task.2E999BECA475B487.title: "Got it: click here",
@@ -854,6 +975,8 @@
     task.392D5CC98427EDA4.title: "Have a computer run a program",
     task.3AAC78319AAF3B10.title: "Run a program on a processor drawn gate by gate",
     task.4A0513FAE03A0841.title: "Wire a logic gate and have it accepted by the test bench",
+    task.4FD7879B56EE8B3E.title: "Got it: click here",
+    task.53949E08271AE5E4.title: "Wire a sound circuit and have it accepted by the test bench",
     task.541D5D954C7B6D00.title: "Got it: click here",
     task.567BFBE3F7D8D232.title: "Got it: click here",
     task.57AAB80022D1B89C.title: "Wait for the tubes of a board to get hot",

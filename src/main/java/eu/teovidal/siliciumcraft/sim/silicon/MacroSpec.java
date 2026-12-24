@@ -55,10 +55,15 @@ public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long 
     /** Ordre de grandeur des schémas équivalents des fiches µA7805 et LM321. */
     private static final int REGULATOR_TRANSISTORS = 20;
     private static final int OP_AMP_TRANSISTORS = 25;
+    /** Ordre de grandeur d'un TL071, paire d'entrée à JFET comprise, et d'une moitié de LM13700. */
+    private static final int AUDIO_OP_AMP_TRANSISTORS = 17;
+    private static final int OTA_TRANSISTORS = 15;
     /** Entrée, commun, sortie. */
     private static final int REGULATOR_PINS = 3;
     /** Deux entrées, une sortie, deux alimentations. */
     private static final int OP_AMP_PINS = 5;
+    /** Deux entrées, courant de commande, sortie, deux alimentations. */
+    private static final int OTA_PINS = 6;
 
     private static final int DATA_PINS = 8;
     /** VCC et masse. */
@@ -110,7 +115,7 @@ public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long 
         return switch (kind) {
             case RAM -> RAM_BYTES[tier.ordinal()];
             case ROM -> ROM_BYTES[tier.ordinal()];
-            case CPU, REGULATOR, OP_AMP -> 0;
+            case CPU, REGULATOR, OP_AMP, OP_AMP_AUDIO, OTA -> 0;
         };
     }
 
@@ -119,7 +124,7 @@ public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long 
         return switch (kind) {
             case RAM -> RAM_ACCESS_PS[tier.ordinal()];
             case ROM -> ROM_ACCESS_PS[tier.ordinal()];
-            case CPU, REGULATOR, OP_AMP -> 0;
+            case CPU, REGULATOR, OP_AMP, OP_AMP_AUDIO, OTA -> 0;
         };
     }
 
@@ -130,6 +135,8 @@ public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long 
             case CPU -> CPU_TRANSISTORS;
             case REGULATOR -> REGULATOR_TRANSISTORS;
             case OP_AMP -> OP_AMP_TRANSISTORS;
+            case OP_AMP_AUDIO -> AUDIO_OP_AMP_TRANSISTORS;
+            case OTA -> OTA_TRANSISTORS;
         };
     }
 
@@ -141,7 +148,8 @@ public record MacroSpec(MacroKind kind, long gateDelayPs, long registerPs, long 
             case ROM -> addressPins + DATA_PINS + ROM_CONTROL_PINS + SUPPLY_PINS;
             case CPU -> CPU_PINS;
             case REGULATOR -> REGULATOR_PINS;
-            case OP_AMP -> OP_AMP_PINS;
+            case OP_AMP, OP_AMP_AUDIO -> OP_AMP_PINS;
+            case OTA -> OTA_PINS;
         };
     }
 

@@ -23,6 +23,10 @@
         "Les inventer, puis construire avec"
     ],
     chapter.31DCA70C70BBBED1.title: "3. Les portes logiques",
+    chapter.3491E5FCFAD2E6BC.chapter_subtitle: [
+        "Fabriquez les modules, faites-les chanter"
+    ],
+    chapter.3491E5FCFAD2E6BC.title: "Le synthé modulaire",
     chapter.4AD50C17E67E24DC.chapter_subtitle: [
         "Du quartz au grand tournant"
     ],
@@ -39,6 +43,7 @@
         "Produire, transporter et mesurer"
     ],
     chapter.7FC9D14B233B28A5.title: "0. Le courant",
+    chapter_group.230B44E8AD95776E.title: "À côté",
     chapter_group.477325719A253BB9.title: "Produire en série",
     chapter_group.5A70BF4004C8E9F9.title: "Les six ères",
     quest.00E6FD81F6D2C1B0.quest_desc: [
@@ -47,6 +52,14 @@
         "Avec un courant continu, il ne fait rien. Il faut quelque chose qui fasse varier le courant."
     ],
     quest.00E6FD81F6D2C1B0.title: "Le transformateur",
+    quest.02886B852B89BDF4.quest_desc: [
+        "L'électronique fait aussi de la musique. Construisez vos modules de son, essayez-les au banc, rangez-les dans un rack et tirez des cordons entre eux.",
+        "",
+        "Vos portes peuvent même jouer les notes. Rien, dans la suite, ne demande cette branche.",
+        "",
+        '["",{"text":"» Des oreilles et des prises","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"24B71F3AAF709790"}}]'
+    ],
+    quest.02886B852B89BDF4.title: "À côté : un synthé",
     quest.02C8F72692D8F457.quest_desc: [
         "Dans SiliciumCraft, vous refaites le chemin de l'électronique : d'une lampe au bout d'un fil à un ordinateur dont vous avez dessiné le processeur.",
         "",
@@ -59,6 +72,12 @@
         "&aLes quêtes ne bloquent rien. Elles se valident toutes seules, même faites en avance. Seules les pages à lire demandent un clic sur leur coche : commencez par celle-ci."
     ],
     quest.02C8F72692D8F457.title: "Bienvenue",
+    quest.033F6946E6D948A6.quest_desc: [
+        "Un JFET conduit avec sa grille à 0 V. Tirez la grille 2 V sous la source, et il se bloque. Il sert d'interrupteur, de source de courant ou de résistance variable.",
+        "",
+        "Au four à diffusion, de haut en bas : poudre d'os, poudre d'os, argile, avec un silicium et 3 fils, donnent 4 JFET à canal N. Argile, argile, poudre d'os donnent 4 JFET à canal P."
+    ],
+    quest.033F6946E6D948A6.title: "Le JFET",
     quest.05CD0F70CCC2268D.quest_desc: [
         "Dans une salle blanche, l'essentiel de la poussière vient des gens. La combinaison complète n'en laisse que 11 %.",
         "",
@@ -144,7 +163,7 @@
         "",
         "&bPrise à l'arrière : 24 V, 96 W.",
         "",
-        "Jusqu'à 40 broches, un boîtier DIP suffit. Au-delà, il faut un QFP.",
+        "Ayez un boîtier par puce du wafer, 64 au plus, sinon le testeur attend. Jusqu'à 40 broches, un boîtier DIP suffit. Au-delà, il faut un QFP.",
         "",
         "&6Votre circuit va deux fois plus vite et consomme dix fois moins que sur une carte. Dans l'éditeur logique, c'est une pièce comme une autre.",
         "",
@@ -234,6 +253,14 @@
         '["",{"text":"» Trois portes pour un processeur","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"560AB21C7B145594"}}]'
     ],
     quest.225BBCC67869E453.title: "Des plans tout faits",
+    quest.24B71F3AAF709790.quest_desc: [
+        "Un synthétiseur fait du son avec des tensions. Cette branche est facultative : rien d'autre dans le mod n'en dépend.",
+        "",
+        "Un haut-parleur est un électroaimant qui remue une membrane : une bobine, un lingot de fer et un papier.",
+        "",
+        "Un jack est la prise qui relie deux modules : un fil de cuivre, une pépite de fer et un papier en donnent 2."
+    ],
+    quest.24B71F3AAF709790.title: "Des oreilles et des prises",
     quest.258C31A41D1E9871.quest_desc: [
         "Une poussière est plus grosse qu'un transistor. Enfermez les machines dans une pièce étanche et mettez un filtre au plafond : il souffle dedans, et se branche dehors en 24 V.",
         "",
@@ -256,6 +283,16 @@
         "Les machines de votre atelier s'en accommodent telles quelles."
     ],
     quest.28FB56CEDCA27F1C.title: "Les convoyeurs",
+    quest.29265251107D005D.quest_desc: [
+        "Dessinez un schéma Audio avec une masse et des jacks. Réglez chaque jack : entrée ou sortie, et son Signal. Une sortie, et au plus une entrée par signal. Puis cliquez le banc de test avec le plan.",
+        "",
+        "Les jacks disent le module. Oscillateur : au plus une entrée hauteur, sortie audio. Filtre : entrée audio, hauteur ou commande au choix, sortie audio. Ampli : audio et commande, sortie audio. Enveloppe : porte en entrée, commande en sortie.",
+        "",
+        "&aAyez les composants sur vous : le banc ne les consomme pas. Il donne une fiche avec les mesures, ou dit quoi corriger.",
+        "",
+        '["",{"text":"» Le banc de test","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"71E5461047EC03C8"}}]'
+    ],
+    quest.29265251107D005D.title: "Inventer un module",
     quest.295F31C90CBF9C33.quest_desc: [
         "Fabriquez les cartes, puis montez les puces dessus dans la grille de fabrication, une par case : le processeur sur sa carte, quatre RAM sur une autre, quatre ROM sur la dernière.",
         "",
@@ -399,9 +436,9 @@
     ],
     quest.3E599316B5855222.title: "1. La pâte à braser",
     quest.3ECD14CCC9278828.quest_desc: [
-        "Inventez une porte faite de transistors bipolaires : les plans de puce du régulateur 5 V et de l'amplificateur opérationnel s'ouvrent à vous.",
+        "Inventez une porte faite de transistors bipolaires : les plans de puce du régulateur 5 V et de l'amplificateur opérationnel s'ouvrent à vous, et ceux de deux puces pour le son : l'AOP audio et l'OTA.",
         "",
-        "Tous deux servent dans l'éditeur électronique : alimentations stables, comparateurs, filtres, amplificateurs."
+        "Tous servent dans l'éditeur électronique : alimentations stables, comparateurs, filtres, amplificateurs."
     ],
     quest.3ECD14CCC9278828.title: "Ni 0 ni 1",
     quest.3FED2A8B511B5040.quest_desc: [
@@ -428,6 +465,14 @@
         "Un entonnoir peut la remplir. Donnez-lui du 12 V : une dynamo suffit, un générateur réglé sur 12 V fait mieux."
     ],
     quest.42590D8EFF8B3A94.title: "La tréfileuse",
+    quest.459815DCA9B8C1BF.quest_desc: [
+        "Dans l'éditeur électronique, choisissez la technologie Audio : la carte a alors deux alimentations, VCC à +12 V et VEE à -12 V.",
+        "",
+        "Le bouton Écouter calcule 3 s de votre circuit puis les joue : le haut-parleur, sinon le jack de sortie, sinon la voie choisie. Un haut-parleur supporte 1 W au plus.",
+        "",
+        "Les modules parlent en volts. Audio : -5 à +5 V. Hauteur : 1 V par octave, 0 V est le do du milieu. Commande : 0 à 5 V. Porte : 0 ou 5 V."
+    ],
+    quest.459815DCA9B8C1BF.title: "Écoutez votre circuit",
     quest.45F9845E2F10D96A.quest_desc: [
         '["1. Les tutoriels animés. Dans votre inventaire, pointez un bloc du mod et gardez ",{"keybind":"key.ponder.ponder","color":"gold"}," enfoncé. Dans la fenêtre d\\u0027une machine, le point d\\u0027interrogation ouvre le même tutoriel."]',
         "",
@@ -446,6 +491,14 @@
         "&cElle veut du 48 V, et presque un générateur pour elle seule. Donnez-lui sa propre ligne."
     ],
     quest.467C0DCCCFD15E88.title: "Un seul cristal",
+    quest.46D4067929C895B8.quest_desc: [
+        "Faites jouer vos portes. Une carte logique avec un compteur donne les notes : sortez-les sur un bus de 16 bits, la note sur les bits 0 à 7, l'horloge sur le bit 8. Amenez le câble de bus sur un côté, le dessus ou le dessous du rack.",
+        "",
+        "Sur la façade, faites partir le convertisseur du conducteur 0 et tirez-le vers la hauteur du VCO. La porte A lit déjà le conducteur 8 : tirez-la vers l'enveloppe.",
+        "",
+        "&aReliez un compteur 4 bits aux bits 2 à 5, et les bits libres à une Constante 0 : la note monte d'un demi-ton à chaque pas. Mettez RUN à 1 pour partir."
+    ],
+    quest.46D4067929C895B8.title: "Le séquenceur",
     quest.48E56F340BCFD471.quest_desc: [
         "Votre premier but : une manivelle, deux câbles et une lampe. Il suffit d'un peu de cuivre, de fer et de redstone.",
         "",
@@ -490,6 +543,14 @@
         "Gardez-le pour la ligne principale, et le câble de cuivre pour chaque machine."
     ],
     quest.4F619BE0A5DB4ACA.title: "Un câble plus gros",
+    quest.4F8B43F5D94CEC4E.quest_desc: [
+        "L'argile contient de l'aluminium. Au four à arc, 2 mottes d'argile et 3 charbons donnent un lingot d'aluminium.",
+        "",
+        "En feuilles minces, avec un buvard entre elles, il fait un condensateur polarisé : une grande valeur dans un petit boîtier. Un lingot, un papier et un fil de cuivre en donnent 4.",
+        "",
+        "&cIl a un sens : la broche + doit être la plus haute. À l'envers, il laisse passer le courant, chauffe et claque. Au-delà de sa tension, il meurt aussi."
+    ],
+    quest.4F8B43F5D94CEC4E.title: "Des feuilles d'aluminium",
     quest.4FEDAD90A5A0DDBF.quest_desc: [
         "Il brûle tout ce que brûle un four et donne jusqu'à 800 W. Un charbon tient 80 secondes à pleine puissance, bien plus quand on lui demande peu.",
         "",
@@ -715,6 +776,16 @@
         "&bPrise à l'arrière : 24 V, 48 W."
     ],
     quest.6807FE9FF794575B.title: "Des composants en bobine",
+    quest.697BEF68DB885357.quest_desc: [
+        "Alimentez le rack par l'arrière, de 9 à 24 V. Reliez un bloc haut-parleur avec le câble audio : cliquez un bloc, puis l'autre. 16 blocs au plus, 4 haut-parleurs par rack.",
+        "",
+        "Ouvrez la façade. Tirez un cordon d'une sortie de module à la prise SORTIE. Un oscillateur joue aussitôt.",
+        "",
+        "&aLe son porte à 24 blocs. Il suit le volume des blocs musicaux.",
+        "",
+        "&cLes modules se partagent 12 W. Au-delà, le rack se tait."
+    ],
+    quest.697BEF68DB885357.title: "Le premier son",
     quest.69CCC5D6B5DD7C5F.quest_desc: [
         "Dans l'éditeur électronique, choisissez la technologie Relais : la carte reçoit alors la tension du réseau telle quelle.",
         "",
@@ -731,6 +802,16 @@
         '["",{"text":"» Dessiner un processeur","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"5351D69108836421"}}]'
     ],
     quest.6A172D4DE9433B29.title: "Votre propre processeur",
+    quest.6EB568EF7DB28570.quest_desc: [
+        "L'AOP audio est rapide et ne perturbe presque pas ses entrées. L'OTA donne un courant, et un autre courant règle son gain : il fait des filtres, des oscillateurs et des volumes commandés.",
+        "",
+        "Ce sont des puces. Inventez une porte à transistors bipolaires : leurs plans de puce s'ouvrent. Suivez ensuite la chaîne des puces : masques, couches du wafer, testeur, boîtier.",
+        "",
+        "&aCes puces sont minuscules : un wafer en porte 64, et le testeur attend 64 boîtiers.",
+        "",
+        '["",{"text":"» Ni 0 ni 1","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"3ECD14CCC9278828"}}]'
+    ],
+    quest.6EB568EF7DB28570.title: "Deux puces pour le son",
     quest.6FB2B4F84C8B9C31.quest_desc: [
         "Posez un composant comme modèle : la ligne ne le consomme jamais. Ajoutez des matières et une bobine vide : elle en fait 256 copies d'un coup.",
         "",
@@ -739,6 +820,14 @@
         "Avec un câble de signal, elle garde une bobine pleine d'avance pour chaque modèle. Avec un poste de supervision, elle ne fait que ce que demandent vos commandes."
     ],
     quest.6FB2B4F84C8B9C31.title: "Des résistances à la bobine",
+    quest.6FD2741F96E79F00.quest_desc: [
+        "Reliez le clavier au rack avec le câble audio. Cliquez-le pour jouer, à la souris ou aux touches de l'ordinateur. Les flèches changent d'octave.",
+        "",
+        "Sur le rack, tirez la prise de hauteur du clavier vers le VCO, et celle de porte vers l'enveloppe.",
+        "",
+        "&aUne note à la fois, et un joueur à la fois."
+    ],
+    quest.6FD2741F96E79F00.title: "Le clavier",
     quest.701BBA111FD16396.quest_desc: [
         "Le quartz est du silicium lié à de l'oxygène. Vers 1900 °C, le carbone emporte l'oxygène : un quartz et 2 charbons donnent un silicium.",
         "",
@@ -769,6 +858,14 @@
         "Tout le gain est là : le même travail, huit cartes."
     ],
     quest.726229D037C7532E.title: "Des panneaux",
+    quest.73C6E70C4F8F2172.quest_desc: [
+        "Un module convertisseur fait une tension avec 8 bits. Ses entrées sont 8 composants Entrée, nommés D0 à D7, D0 étant le bit de poids faible. Son jack est une sortie, signal Hauteur.",
+        "",
+        "Une échelle R-2R de 100 kΩ, puis un AOP de gain 1 + 1 kΩ / 15 kΩ : un pas vaut 1/48 V, et un demi-ton 4 pas. Envoyez 4 fois le numéro de la note.",
+        "",
+        "&6Le rack lit ces bits sur un câble de bus."
+    ],
+    quest.73C6E70C4F8F2172.title: "Des nombres en notes",
     quest.73CF98BE4DBEDFF3.quest_desc: [
         "Suspendez un rail 2 à 6 blocs au-dessus des machines, sur leurs ports, avec la station au bout. Le chariot trouve seul son chemin et porte d'abord la boîte la plus urgente.",
         "",
@@ -787,6 +884,14 @@
         '["",{"text":"» La bobineuse","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15C00E7F61145E62"}}]'
     ],
     quest.766820CDC33C014E.title: "Ère 1 : les relais",
+    quest.7699C9A3A1B8A7D8.quest_desc: [
+        "Faites une carte du même plan avec vos quatre machines. Dans la grille de fabrication, réunissez la carte, la fiche et un lingot de fer ou d'aluminium : voici un module. La fiche vous est rendue.",
+        "",
+        "Le rack demande 6 lingots de fer, un jack, un AOP, audio ou non, et un transformateur. Il loge 8 modules : cliquez un emplacement libre, module en main.",
+        "",
+        "&aPour en retirer un, accroupissez-vous et cliquez-le, main vide."
+    ],
+    quest.7699C9A3A1B8A7D8.title: "Le rack",
     quest.77BD8F1ABA0CE636.quest_desc: [
         "N, P, N : poudre d'os, argile, poudre d'os, avec 3 fils. Voici 4 transistors NPN.",
         "",
@@ -795,12 +900,24 @@
         "&6Gardez-en quelques-uns : les machines des chapitres suivants en demandent."
     ],
     quest.77BD8F1ABA0CE636.title: "Le tournant",
+    quest.786E2033C9BE1C2F.quest_desc: [
+        "VCO, VCF, VCA, enveloppe : reliez-les dans cet ordre, et l'enveloppe à la commande du VCA.",
+        "",
+        "VCO : un OTA charge 3,9 nF, un AOP l'inverse à chaque butée. Deux PNP donnent le 1 V par octave. VCF : deux OTA qui chargent chacun 470 pF. VCA : un OTA sur une résistance. Enveloppe : 10 kΩ chargent 1 µF, 470 kΩ le vident. Son bouton de porte, en façade, joue une note.",
+        "",
+        "&6Les schémas complets sont dans la documentation du mod : docs/16-MODULES-AUDIO.md.",
+        "",
+        "&cMettez toujours une résistance sur la broche de commande d'un OTA, sinon il grille.",
+        "",
+        "&aLa quête compte les modules sur vous : réunissez les 4 avant de les poser."
+    ],
+    quest.786E2033C9BE1C2F.title: "Une voix complète",
     quest.78A2BF0AF3D8AE38.quest_desc: [
-        "Reliez la sortie inversée d'une bascule D à sa propre entrée : elle change d'état à chaque front d'horloge, donc elle divise la fréquence par deux.",
+        "Donnez la même horloge à quatre bascules D. Chaque bit s'inverse quand tous les bits plus faibles sont à 1 : D0 = NON Q0, D1 = Q1 XOR Q0, D2 = Q2 XOR (Q0 ET Q1), D3 = Q3 XOR (Q0 ET Q1 ET Q2), où XOR est le OU exclusif. Elles comptent de 0 à 15. Un quartz donne le rythme, dès 0,5 Hz pour le suivre à l'œil.",
         "",
-        "Mettez-en quatre à la suite, chacune cadencée par la sortie inversée de la précédente : elles comptent de 0 à 15. Un quartz donne le rythme, dès 0,5 Hz pour le suivre à l'œil.",
+        "&cÀ la mise sous tension, une bascule est dans un état inconnu, X, et X ne compte jamais. Ajoutez une entrée RUN, et un ET avec RUN devant chaque D : à 0, le front suivant met le compteur à zéro ; à 1, il compte. Un levier de ce côté de la carte suffit.",
         "",
-        "&6Sur une carte, il y faut une centaine de transistors. Dans le silicium, c'est une poussière : chapitre suivant.",
+        "&6Sur une carte, il y faut plus de cent transistors. Dans le silicium, c'est une poussière : chapitre suivant.",
         "",
         '["",{"text":"» Un seul cristal","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"467C0DCCCFD15E88"}}]'
     ],
@@ -841,11 +958,15 @@
     quest.7C0381096338C657.title: "Commander des cartes",
     task.02E2A2E1D9AC2DF0.title: "Posez une carte et alimentez-la",
     task.04F4192D6ABFC5C0.title: "Inventez une NAND : toutes les autres portes peuvent se faire avec elle",
+    task.09BB88E68F74D7D4.title: "Ouvrez une porte du rack depuis le bus de l'une de vos cartes",
+    task.09CEF98F53FFA452.title: "Faites jouer l'un de vos modules par un rack, sur un haut-parleur",
     task.09F791036B447CBD.title: "Exécutez un programme sur un processeur dessiné porte par porte",
+    task.0C2FD2973DB20241.title: "Faites jouer l'un de vos modules par un rack, sur un haut-parleur",
     task.0CFC76995A2CC3F5.title: "Faites exécuter un programme à un ordinateur",
     task.0D4AADC9C52195B8.title: "Fabriquez un transistor",
     task.133DD1399995117A.title: "Câblez une porte logique et faites-la accepter par le banc de test",
-    task.1AF2D744C33348A0.title: "Fabriquez un régulateur 5 V ou un amplificateur opérationnel",
+    task.13E144FECD3FC992.title: "Compris : cliquez ici",
+    task.1AF2D744C33348A0.title: "Fabriquez un régulateur 5 V, un AOP ou un OTA",
     task.28193ACE0B409535.title: "Entendez un relais claquer sur l'une de vos cartes",
     task.2A1EBBC27D8857E9.title: "Obtenez une puce testée et mise en boîtier",
     task.2E999BECA475B487.title: "Compris : cliquez ici",
@@ -854,6 +975,8 @@
     task.392D5CC98427EDA4.title: "Faites exécuter un programme à un ordinateur",
     task.3AAC78319AAF3B10.title: "Exécutez un programme sur un processeur dessiné porte par porte",
     task.4A0513FAE03A0841.title: "Câblez une porte logique et faites-la accepter par le banc de test",
+    task.4FD7879B56EE8B3E.title: "Compris : cliquez ici",
+    task.53949E08271AE5E4.title: "Câblez un circuit sonore et faites-le accepter par le banc de test",
     task.541D5D954C7B6D00.title: "Compris : cliquez ici",
     task.567BFBE3F7D8D232.title: "Compris : cliquez ici",
     task.57AAB80022D1B89C.title: "Attendez que les tubes d'une carte soient chauds",

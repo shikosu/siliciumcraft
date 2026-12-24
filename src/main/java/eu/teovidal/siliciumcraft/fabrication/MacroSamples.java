@@ -28,7 +28,8 @@ public final class MacroSamples {
     public static List<MacroSpec> all() {
         return List.of(MacroSpec.memory(MacroKind.RAM), MacroSpec.memory(MacroKind.ROM),
                 MacroSpec.cpu(EXAMPLE_GATE_PS, EXAMPLE_REGISTER_PS, EXAMPLE_GATE_AJ),
-                MacroSpec.fixed(MacroKind.REGULATOR), MacroSpec.fixed(MacroKind.OP_AMP));
+                MacroSpec.fixed(MacroKind.REGULATOR), MacroSpec.fixed(MacroKind.OP_AMP),
+                MacroSpec.fixed(MacroKind.OP_AMP_AUDIO), MacroSpec.fixed(MacroKind.OTA));
     }
 
     /** @return un plan écrit pour cette puce */

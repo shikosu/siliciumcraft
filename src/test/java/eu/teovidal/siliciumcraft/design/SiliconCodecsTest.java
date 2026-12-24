@@ -68,13 +68,24 @@ class SiliconCodecsTest {
     @DisplayName("Plan de puce : aller-retour, et plan impossible refusé")
     void macros() {
         ByteBuf buffer = Unpooled.buffer();
-        for (MacroSpec macro : List.of(MacroSpec.memory(MacroKind.ROM), MacroSpec.cpu(10_000, 20_000, 7))) {
+        for (MacroSpec macro : List.of(MacroSpec.memory(MacroKind.ROM), MacroSpec.cpu(10_000, 20_000, 7),
+                MacroSpec.fixed(MacroKind.OP_AMP_AUDIO), MacroSpec.fixed(MacroKind.OTA))) {
             SiliconCodecs.MACRO_STREAM.encode(buffer, macro);
             assertEquals(macro, SiliconCodecs.MACRO_STREAM.decode(buffer));
             assertEquals(macro, SiliconCodecs.MACRO.parse(NbtOps.INSTANCE,
                     SiliconCodecs.MACRO.encodeStart(NbtOps.INSTANCE, macro).getOrThrow()).getOrThrow());
         }
         assertTrue(SiliconCodecs.MACRO.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"kind\":\"CPU\"}")).isError());
+    }
+
+    @Test
+    @DisplayName("Un plan déjà enregistré se relit par son nom, avec la même empreinte")
+    void savedMacrosStayReadable() {
+        MacroSpec saved = SiliconCodecs.MACRO.parse(JsonOps.INSTANCE,
+                JsonParser.parseString("{\"kind\":\"OP_AMP\"}")).getOrThrow();
+        assertEquals(MacroSpec.fixed(MacroKind.OP_AMP), saved);
+        // SHA-256 de « macro OP_AMP 0 0 0 », calculé hors du jeu.
+        assertEquals("c16acbf1a3f85626bd3c717c5e70fadb42082bfae7f1d42c83b2dd3761cc1fdc", saved.fingerprint());
     }
 
     @Test

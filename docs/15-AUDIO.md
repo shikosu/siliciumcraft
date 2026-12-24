@@ -2,7 +2,7 @@
 
 La phase 9 ajoute une branche audio : un **synthé modulaire** que le joueur fabrique module par module. C'est à la fois un instrument qu'on joue et un labo d'électronique. La branche est **facultative** : rien d'autre dans le mod n'en dépend (D120).
 
-> **État au 2026-12-24** : les étapes 1 à 4 sont terminées : ±12 V (§3), composants (§4), écoute (§5), banc audio (§6), moteur rapide (§7), rack et haut-parleur (§8). Les étapes 5 et 6 (§9) ne sont pas codées. Des montages complets à OTA et JFET sont dans `16-MODULES-AUDIO.md`.
+> **État au 2026-12-24** : les six étapes sont terminées : ±12 V (§3), composants (§4), écoute (§5), banc audio (§6), moteur rapide (§7), rack et haut-parleur (§8), clavier et séquenceur (§9), survie (§10). Des montages complets à OTA et JFET sont dans `16-MODULES-AUDIO.md`.
 
 ## 1. Vision
 
@@ -605,7 +605,7 @@ carte assemblée + fiche du même schéma + façade  ──►  module de rack  
 Le module coûte donc ses vrais composants et son vrai circuit imprimé.
 
 - **Même schéma** : la recette compare la technologie, les composants (repère, valeurs, position) et les fils. Le nom et les sondes ne comptent pas.
-- **Façade** : un lingot du tag `siliciumcraft:rack_faceplates`. Il contient le fer, et l'aluminium d'un autre mod s'il y en a un : SiliciumCraft n'a pas d'aluminium.
+- **Façade** : un lingot du tag `siliciumcraft:rack_faceplates`. Il contient le fer et l'aluminium, celui du four à arc ou d'un autre mod.
 
 ### Le rack
 
@@ -806,12 +806,33 @@ Un musicien sent un retard au-delà de 20 à 30 ms environ : on joue juste, mais
 
 **Serveur figé 900 ms** pendant la séquence : il rattrape ensuite ses ticks en 50 ms environ. Les deux joueurs entendent une seule pause (une note de 988 ms au lieu de 250), puis des pas de 244 à 254 ms, sans note sautée ni rafale.
 
-## 10. La suite
+## 10. En survie (étape 6)
 
-Seules les grandes lignes sont décidées. La feuille de route est dans `12-ROADMAP.md`.
+Aucune pièce n'a de recette de complaisance : les semi-conducteurs et l'aluminium sortent des machines du mod, et le reste se monte à l'établi à partir de leurs vraies matières.
 
-| Étape | Contenu | À préciser |
+| Pièce | Recette | Pourquoi |
 | --- | --- | --- |
-| 6 · Survie | Fabrication des composants (des recettes provisoires existent depuis l'étape 1), JEI, tutoriels, quêtes, progrès | Les recettes et leur coût |
+| Aluminium | four à arc : 2 argiles + 3 charbons → 1 lingot | Al₂O₃ + 3 C → 2 Al + 3 CO, vers 2000 °C. Procédé réel, supplanté par l'électrolyse |
+| Condensateur polarisé | 1 aluminium + 1 papier + 1 fil de cuivre → 4 | deux feuilles, un buvard d'électrolyte, deux pattes |
+| Haut-parleur | bobine + lingot de fer + papier | bobine mobile, aimant et saladier, membrane |
+| Jack | fil de cuivre + pépite de fer + papier → 2 | lames, canon, isolant |
+| JFET N | four à diffusion : N, N, P + silicium + 3 fils → 4 | contacts N⁺ en haut, canal N, grille P dessous |
+| JFET P | P, P, N → 4 | l'inverse |
+| AOP audio, OTA | plan de puce, puis masques, wafer et testeur : 64 par wafer | ce sont des circuits intégrés |
 
-Les questions ouvertes (nombre de voix, modules en plus, ère du JFET, des jacks et du haut-parleur) sont dans `13-DECISIONS.md`, Q12 à Q14.
+- L'empilement du JFET N est celui de la Zener retourné. C'est vrai aussi en réalité : seule change la place des contacts.
+- Les JFET, le condensateur polarisé, le haut-parleur et le jack ont des pattes : ils se soudent à la station ou à l'inséreuse, et ne se mettent pas en bobine.
+
+### Progrès et quêtes
+
+| Progrès | Il s'obtient quand |
+| --- | --- |
+| Premier module | le banc audio accepte un module |
+| Vous entendez ? | un rack alimenté joue, avec un module relié à la sortie et un haut-parleur |
+| La machine joue seule | le bus d'une carte ouvre une porte de façade reliée par un cordon |
+
+Le chapitre « Le synthé modulaire » compte douze quêtes, du premier haut-parleur au séquenceur. Deux tutoriels montrent le rack et le séquenceur.
+
+## 11. La suite
+
+Les questions ouvertes (nombre de voix, modules en plus) sont dans `13-DECISIONS.md`, Q12 et Q13. Restent aussi l'équilibrage des coûts, avec tout le reste du mod, et un essai sur une vraie carte son.

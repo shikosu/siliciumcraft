@@ -50,7 +50,7 @@ public enum MachineKind implements StringRepresentable {
 
     // ---- Chaîne silicium ----
 
-    /** Quartz + charbon → silicium polycristallin. */
+    /** Quartz + charbon → silicium polycristallin ; argile + charbon → aluminium. */
     ARC_FURNACE("arc_furnace", 24.0, 360.0, 600, 2, 0, 1, SiliconProcesses::melt),
     /** Silicium + dopant P → lingot monocristallin (Czochralski). */
     CRYSTAL_PULLER("crystal_puller", 48.0, 720.0, 3_600, 2, 0, 1, SiliconProcesses::pull),
@@ -196,7 +196,8 @@ public enum MachineKind implements StringRepresentable {
             case DIFFUSION_FURNACE -> slot < inputSlots
                     ? isDopant(stack) || stack.is(Tags.Items.GLASS_PANES) || stack.is(Tags.Items.DUSTS_GLOWSTONE)
                     : stack.is(ModItems.RAW_SILICON.get()) || stack.is(ModItems.COPPER_WIRE.get());
-            case ARC_FURNACE -> first ? stack.is(Tags.Items.GEMS_QUARTZ) : stack.is(ItemTags.COALS);
+            case ARC_FURNACE -> first ? stack.is(Tags.Items.GEMS_QUARTZ) || stack.is(Items.CLAY_BALL)
+                    : stack.is(ItemTags.COALS);
             case CRYSTAL_PULLER -> first
                     ? stack.is(ModItems.RAW_SILICON.get()) || stack.is(ModItems.SILICON_INGOT.get())
                     : stack.is(ModTags.P_DOPANTS);

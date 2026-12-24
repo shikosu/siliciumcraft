@@ -7,7 +7,9 @@
           {
             "items": [
               "siliciumcraft:regulator",
-              "siliciumcraft:op_amp"
+              "siliciumcraft:op_amp",
+              "siliciumcraft:op_amp_audio",
+              "siliciumcraft:ota"
             ]
           }
         ]

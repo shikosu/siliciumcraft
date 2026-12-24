@@ -15,13 +15,17 @@ public enum MacroKind {
     /** Régulateur 5 V de type 7805. */
     REGULATOR,
     /** Amplificateur opérationnel seul dans son boîtier (LM321, la moitié d'un LM358). */
-    OP_AMP;
+    OP_AMP,
+    /** Amplificateur opérationnel audio (TL071 ; le composant de l'éditeur suit la fiche TL072). */
+    OP_AMP_AUDIO,
+    /** Amplificateur à transconductance (une moitié de LM13700). */
+    OTA;
 
     /**
      * @return vrai pour un circuit analogique : sa puce est un composant de l'éditeur électronique, dont
      *         l'identifiant est ce nom en minuscules, et non une puce à monter sur une carte
      */
     public boolean isAnalog() {
-        return this == REGULATOR || this == OP_AMP;
+        return this == REGULATOR || this == OP_AMP || this == OP_AMP_AUDIO || this == OTA;
     }
 }

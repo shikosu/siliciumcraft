@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_capacitor": {
+    "has_aluminium": {
       "conditions": {
         "items": [
           {
-            "items": "siliciumcraft:capacitor"
+            "items": "#siliciumcraft:aluminium_ingots"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_capacitor"
+      "has_aluminium"
     ]
   ],
   "rewards": {

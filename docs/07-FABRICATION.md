@@ -18,7 +18,7 @@ Il y a deux chaînes : une pour les **PCB** (ère 3 et plus) et une pour les **p
 
 | # | Machine | Entrée | Sortie | Notes |
 | --- | --- | --- | --- | --- |
-| 1 | Four à arc | Quartz, charbon | Silicium polycristallin | Réduction de SiO₂ par le carbone ; purification simplifiée |
+| 1 | Four à arc | Quartz, charbon | Silicium polycristallin | Réduction de SiO₂ par le carbone ; purification simplifiée. Il fait aussi l'aluminium : 2 argiles + 3 charbons (D151) |
 | 2 | Tireuse Czochralski | 8 silicium, dopant P | Lingot monocristallin type P | 48 V, 720 W, 3 min. Refondre un lingot le purifie |
 | 3 | Scie et polisseuse | Lingot | 8 wafers polis | |
 | 4 | Photolithographie | Wafer, résine, **masques** | Wafer insolé | Une machine par tier. Elle grave aussi les masques : masques vierges + plan |
@@ -144,7 +144,7 @@ Le jeu de masques, la plaque gravée et le wafer portent, en data component, une
 
 La puce, elle, porte le circuit entier : la tenir dans son inventaire suffit pour l'importer dans l'éditeur logique.
 
-## Plans tout faits : RAM, ROM, CPU de référence, régulateur et AOP
+## Plans tout faits : RAM, ROM, CPU de référence et circuits analogiques
 
 Une RAM de 64 Kio compte 3 millions de transistors : la dessiner porte par porte n'aurait pas de sens. Le joueur reçoit donc un **plan de puce** tout fait, à condition d'avoir inventé la cellule de base. Il pose un `macro_plan` vierge sur l'établi logique ; des clics successifs font défiler les puces permises.
 
@@ -155,8 +155,10 @@ Une RAM de 64 Kio compte 3 millions de transistors : la dessiner porte par porte
 | CPU RV32I de référence | NAND, XOR et bascule D | CPI 4 | CPI 4 | CPI 4 | 30 000 |
 | Régulateur 5 V (7805) | une porte à BJT | identique | identique | identique | 20 |
 | AOP (LM321) | une porte à BJT | identique | identique | identique | 25 |
+| AOP audio (TL071) | une porte à BJT | identique | identique | identique | 17 |
+| OTA (une moitié de LM13700) | une porte à BJT | identique | identique | identique | 15 |
 
-- Régulateur et AOP sont des circuits bipolaires : une porte RTL ou TTL suffit. Le testeur ne sort pas une puce à monter sur une carte logique, mais un **composant** de l'éditeur électronique, le même à tous les tiers. Minuscules, ils sont presque tous bons : 64 par wafer.
+- Régulateur, AOP et OTA sont des circuits bipolaires : une porte RTL ou TTL suffit. Leurs nombres de transistors sont des ordres de grandeur. Le testeur ne sort pas une puce à monter sur une carte logique, mais un **composant** de l'éditeur électronique, le même à tous les tiers. Minuscules, ils sont presque tous bons : 64 par wafer.
 - La suite est la chaîne normale : masques, wafer, testeur, boîtier. Une matrice mémoire est 4 fois plus dense que la logique.
 - La vitesse du CPU de référence vient de la NAND et de la bascule D du joueur : 40 portes en série dans le cœur, 8 vers une mémoire. Améliorer ses portes accélère donc l'ordinateur.
 - 30 000 transistors est l'ordre de grandeur du premier ARM (environ 25 000). Avec 60 000, une puce T1 mesurerait 6 cm² et presque aucune ne serait bonne.

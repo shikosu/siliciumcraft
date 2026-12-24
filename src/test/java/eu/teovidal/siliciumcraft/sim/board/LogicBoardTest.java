@@ -78,6 +78,57 @@ class LogicBoardTest {
         }
     }
 
+    /**
+     * Le compteur que décrivent les quêtes : D0 = /Q0, D1 = Q1 ⊕ Q0, D2 = Q2 ⊕ Q0·Q1, D3 = Q3 ⊕ Q0·Q1·Q2, chacun
+     * passé par un ET avec RUN.
+     */
+    private static LogicDesign questCounter() {
+        SheetDrawing d = new SheetDrawing();
+        LogicPart run = d.add("RUN", new LogicElement.Input(1));
+        LogicPart clock = d.add("CLK", new LogicElement.Clock(500_000));
+        LogicPart join = d.add("SQ", new LogicElement.Splitter(4), Orientation.M0);
+        LogicPart q = d.add("Q", new LogicElement.Output(4));
+        d.connect(join, 0, q, 0);
+        LogicPart lowerBits = null; // sortie à 1 quand tous les bits plus faibles sont à 1
+        for (int bit = 0; bit < 4; bit++) {
+            LogicPart flipFlop = d.gate("Q" + bit, SheetDrawing.FLIP_FLOP);
+            LogicPart cleared = d.gate("A" + bit, SheetDrawing.AND);
+            LogicPart next = d.gate("X" + bit, lowerBits == null ? SheetDrawing.NOT : SheetDrawing.XOR);
+            d.connect(flipFlop, -1, next, 0).connect(next, -1, cleared, 0).connect(run, 0, cleared, 1);
+            d.connect(cleared, -1, flipFlop, 0).connect(clock, 0, flipFlop, 1).connect(flipFlop, -1, join, 1 + bit);
+            if (lowerBits == null) {
+                lowerBits = flipFlop;
+            } else {
+                d.connect(lowerBits, -1, next, 1);
+                LogicPart carry = d.gate("C" + bit, SheetDrawing.AND);
+                d.connect(lowerBits, -1, carry, 0).connect(flipFlop, -1, carry, 1);
+                lowerBits = carry;
+            }
+        }
+        return d.design("quest counter");
+    }
+
+    @Test
+    @DisplayName("Le compteur des quêtes : X à la mise sous tension, 0 avec RUN à 0, puis il compte jusqu'à 15 et repart")
+    void theCounterOfTheQuestsCounts() {
+        CompiledLogicBoard compiled = CompiledLogicBoard.compile(questCounter());
+        LogicBoard board = new LogicBoard(compiled, Pinout.EMPTY.complete(compiled.ports()).orElseThrow());
+        board.setVcc(VCC_V);
+        board.setRedstone(BoardFace.LEFT, 15);
+        clock(board);
+        assertEquals(-1, q(board), "sans remise à zéro, il reste à X");
+        board.setRedstone(BoardFace.LEFT, 0);
+        clock(board);
+        assertEquals(0, q(board));
+        board.setRedstone(BoardFace.LEFT, 15);
+        for (int i = 1; i <= 20; i++) {
+            clock(board);
+            assertEquals(i % 16, q(board), "après " + i + " fronts");
+        }
+        assertTrue(PartsList.of(questCounter()).discrete().counts().values().stream().mapToInt(n -> n).sum() > 100,
+                "« plus de cent transistors »");
+    }
+
     @Test
     @DisplayName("Un compteur sauvegardé puis rechargé continue où il en était")
     void counterSurvivesReload() {

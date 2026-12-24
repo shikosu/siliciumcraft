@@ -1,5 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.audio.rack;
 
+import java.util.Optional;
+
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
 
 /**
@@ -41,6 +43,17 @@ public record RackSignals(BusWord bus, Key key) {
 
     public RackSignals with(Key newKey) {
         return new RackSignals(bus, newKey);
+    }
+
+    /** @return vrai si un cordon part d'une porte du panneau dont le conducteur est à 1 */
+    public boolean opensPatchedGate(RackSettings settings) {
+        int highs = highs(bus);
+        return settings.cables().stream().map(cable -> RackSource.of(cable.from())).flatMap(Optional::stream)
+                .anyMatch(source -> switch (source) {
+                    case GATE_A -> (highs >>> settings.taps().gates().get(0) & 1) != 0;
+                    case GATE_B -> (highs >>> settings.taps().gates().get(1) & 1) != 0;
+                    case KEYBOARD_PITCH, KEYBOARD_GATE -> false;
+                });
     }
 
     /** @return les conducteurs à 1 pour de bon ; un conducteur à X, à Z ou en conflit vaut 0 */

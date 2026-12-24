@@ -104,7 +104,7 @@ public final class SurvivalGameTests {
                 ModItems.PROCESS_STATION, ModItems.CONTACT_ALIGNER, ModItems.PROCESS_GAS, ModItems.DIP_PACKAGE),
                 ModItems.CHIP, ModItems.SILICON_SCRAP));
         all.add(planned(MachineKind.CHIP_TESTER, List.of(ModItems.CHIP, ModItems.MACRO_PLAN, ModItems.NPN),
-                ModItems.REGULATOR, ModItems.OP_AMP));
+                ModItems.REGULATOR, ModItems.OP_AMP, ModItems.OP_AMP_AUDIO, ModItems.OTA));
         return all;
     }
 
@@ -195,6 +195,31 @@ public final class SurvivalGameTests {
                 ModItems.CERTIFICATION_BENCH, ModItems.PICK_AND_PLACE, ModItems.SUPERVISION_STATION,
                 ModItems.INSERTER, ModItems.ETCHING_LINE, ModItems.PASSIVES_LINE, ModItems.DISCRETES_LINE,
                 ModItems.PHOTO_CELL, ModItems.PROCESS_CELL, ModItems.WAFER_PROBER, ModItems.HOIST_DOCK);
+        helper.succeed();
+    }
+
+    /** L'audio sans puce : on a tout, sauf les deux amplificateurs et le rack. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void audioPartsNeedNoChip(GameTestHelper helper) {
+        Set<Item> reached = reachable(helper, items(ModItems.CHIP_TESTER));
+        assertReached(helper, reached, ModItems.ALUMINIUM_INGOT, ModItems.CAPACITOR_POLARIZED, ModItems.JFET_N,
+                ModItems.JFET_P, ModItems.SPEAKER, ModItems.JACK, ModItems.AUDIO_CABLE, ModItems.AUDIO_KEYBOARD);
+        assertOutOfReach(helper, reached, ModItems.OP_AMP_AUDIO, ModItems.OTA, ModItems.AUDIO_RACK);
+        helper.succeed();
+    }
+
+    /** Le condensateur polarisé vient du four à arc, les JFET du four à diffusion, et de nulle part ailleurs. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void audioPartsNeedTheirFurnace(GameTestHelper helper) {
+        assertOutOfReach(helper, reachable(helper, items(ModItems.ARC_FURNACE)), ModItems.ALUMINIUM_INGOT,
+                ModItems.CAPACITOR_POLARIZED);
+        assertOutOfReach(helper, reachable(helper, items(ModItems.DIFFUSION_FURNACE)), ModItems.JFET_N,
+                ModItems.JFET_P);
+        // Plus aucune recette d'établi pour ce qui sort d'un four à diffusion ou de la chaîne du silicium.
+        Set<Item> machined = items(ModItems.JFET_N, ModItems.JFET_P, ModItems.OP_AMP_AUDIO, ModItems.OTA);
+        helper.assertTrue(helper.getLevel().getRecipeManager().getRecipes().stream().noneMatch(recipe ->
+                        machined.contains(recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem())),
+                "recette d'établi restée");
         helper.succeed();
     }
 

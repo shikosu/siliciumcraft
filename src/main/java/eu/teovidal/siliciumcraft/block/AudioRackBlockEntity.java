@@ -20,6 +20,7 @@ import eu.teovidal.siliciumcraft.network.RackEditPayload;
 import eu.teovidal.siliciumcraft.network.RackKeyPayload;
 import eu.teovidal.siliciumcraft.network.RackSettingsPayload;
 import eu.teovidal.siliciumcraft.progression.AudioInvention;
+import eu.teovidal.siliciumcraft.progression.Milestone;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
@@ -67,8 +68,8 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
     private static final double REACH_MARGIN = 4.0;
     /** Écart de résistance en dessous duquel le réseau n'est pas recalculé (sans unité). */
     private static final double LOAD_TOLERANCE = 0.02;
-    /** Cadence du ménage des haut-parleurs et du clavier disparus, en ticks. */
-    private static final int PERIPHERAL_CHECK_TICKS = 20;
+    /** Cadence du ménage des haut-parleurs et du clavier disparus, et des étapes signalées, en ticks. */
+    public static final int SLOW_CHECK_TICKS = 20;
 
     private static final String SETTINGS_KEY = "settings";
     private static final String SPEAKERS_KEY = "speakers";
@@ -327,6 +328,7 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
         if (!word.equals(signals.bus())) {
             signals = signals.with(word);
             send(new RackBusPayload(worldPosition, Math.round(clockMs), word), null);
+            reportMilestones(); // une porte peut se refermer avant la prochaine vérification
         }
     }
 
@@ -406,8 +408,9 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
         if (signals.key().open() && (keyboard == null || !serverLevel.shouldTickBlocksAt(keyboard))) {
             releaseKey();
         }
-        if (serverLevel.getGameTime() % PERIPHERAL_CHECK_TICKS == 0) {
+        if (serverLevel.getGameTime() % SLOW_CHECK_TICKS == 0) {
             prunePeripherals();
+            reportMilestones();
         }
         if (toPlayers.isDue(serverLevel.getGameTime())) {
             for (ServerPlayer player : watchers()) {
@@ -415,6 +418,16 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
                         toPlayers.lastHeard(player.getUUID())));
             }
             toPlayers.sent();
+        }
+    }
+
+    /** Étapes de la progression : sans effet pour un joueur qui les a déjà franchies. */
+    private void reportMilestones() {
+        if (playing && !speakers.isEmpty() && state.settings().outputSlot() != RackSettings.NO_OUTPUT) {
+            Milestone.RACK_PLAYING.reachedAt(level, worldPosition);
+            if (signals.opensPatchedGate(state.settings())) {
+                Milestone.SEQUENCER_PLAYING.reachedAt(level, worldPosition);
+            }
         }
     }
 

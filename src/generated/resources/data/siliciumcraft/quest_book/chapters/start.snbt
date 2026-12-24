@@ -319,6 +319,36 @@
         },
         {
             dependencies: [
+                "2770B0740195CF42"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:audio_rack"
+            },
+            id: "02886B852B89BDF4",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "601B381411FF0E77",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:synth_rack",
+                    criterion: "",
+                    id: "09CEF98F53FFA452",
+                    type: "advancement"
+                }
+            ],
+            x: -0.5d,
+            y: 5.0d
+        },
+        {
+            dependencies: [
                 "5D966A0466C869FE"
             ],
             icon: {

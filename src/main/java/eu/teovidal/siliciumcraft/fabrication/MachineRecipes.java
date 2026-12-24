@@ -287,6 +287,7 @@ public final class MachineRecipes {
 
     private static void addSilicon(Book book) {
         book.add(MachineKind.ARC_FURNACE, "raw_silicon", of(Tags.Items.GEMS_QUARTZ), of(ItemTags.COALS));
+        book.add(MachineKind.ARC_FURNACE, "aluminium_ingot", of(Items.CLAY_BALL), of(ItemTags.COALS));
         book.add(MachineKind.CRYSTAL_PULLER, "silicon_ingot", of(ModItems.RAW_SILICON), of(ModTags.P_DOPANTS));
         book.add(MachineKind.CRYSTAL_PULLER, "refined_silicon_ingot", of(ModItems.SILICON_INGOT));
         book.add(MachineKind.WAFER_SAW, "wafer", of(ModItems.SILICON_INGOT));

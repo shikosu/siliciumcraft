@@ -8,9 +8,14 @@
     "J": {
       "item": "siliciumcraft:jack"
     },
-    "O": {
-      "item": "siliciumcraft:op_amp"
-    },
+    "O": [
+      {
+        "item": "siliciumcraft:op_amp"
+      },
+      {
+        "item": "siliciumcraft:op_amp_audio"
+      }
+    ],
     "T": {
       "item": "siliciumcraft:transformer"
     }

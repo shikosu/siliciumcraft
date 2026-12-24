@@ -46,7 +46,8 @@ final class SiliconTutorials {
                 new Tutorial("arc_furnace", TutorialTopic.SILICON,
                         "Making silicon", "Produire du silicium",
                         Workshop.stage(ModBlocks.ARC_FURNACE.get()),
-                        List.of(ModBlocks.ARC_FURNACE, ModItems.RAW_SILICON), SiliconTutorials::arcFurnace),
+                        List.of(ModBlocks.ARC_FURNACE, ModItems.RAW_SILICON, ModItems.ALUMINIUM_INGOT),
+                        SiliconTutorials::arcFurnace),
                 new Tutorial("crystal_puller", TutorialTopic.SILICON,
                         "Growing a single crystal", "Tirer un monocristal",
                         Workshop.stage(ModBlocks.CRYSTAL_PULLER.get()),
@@ -174,6 +175,8 @@ final class SiliconTutorials {
                 "Ce silicium suffit pour des transistors, mais ses cristaux sont encore en désordre.");
         shop.tip("For chips, it takes a single crystal: see the crystal puller.",
                 "Pour des puces, il faut un seul cristal : c'est le travail de la tireuse.");
+        shop.tip("Clay works too: 2 balls and 3 coal give aluminium, for polarized capacitors.",
+                "L'argile passe aussi : 2 mottes et 3 charbons donnent l'aluminium des condensateurs polarisés.");
     }
 
     private static void crystalPuller(Director d) {

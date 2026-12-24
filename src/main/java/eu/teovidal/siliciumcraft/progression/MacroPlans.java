@@ -34,8 +34,8 @@ public final class MacroPlans {
     }
 
     /**
-     * Écrit sur le plan la puce permise qui suit celle qu'il porte (RAM, ROM, CPU, régulateur, AOP, puis de nouveau
-     * RAM) : des clics successifs les font défiler. Le processeur est recalculé à chaque fois, avec les meilleures
+     * Écrit sur le plan la puce permise qui suit celle qu'il porte (RAM, ROM, CPU, régulateur, AOP, AOP audio, OTA, puis
+     * de nouveau RAM) : des clics successifs les font défiler. Le processeur est recalculé à chaque fois, avec les meilleures
      * portes du joueur.
      */
     public static void write(ServerPlayer player, ItemStack plan) {

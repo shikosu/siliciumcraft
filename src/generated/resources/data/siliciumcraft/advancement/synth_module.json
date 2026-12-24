@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:transistor",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "module_invented"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.synth_module.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:jack"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.synth_module.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

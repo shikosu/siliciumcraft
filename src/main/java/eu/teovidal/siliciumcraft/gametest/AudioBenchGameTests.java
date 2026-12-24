@@ -48,6 +48,7 @@ public final class AudioBenchGameTests {
                 .add(new ItemStack(ModItems.forComponent(kind).orElseThrow(), count)));
         BenchService.start(player, InteractionHand.MAIN_HAND);
         helper.assertTrue(BenchService.QUEUE.isBusy(player), "essai non lancé");
+        helper.assertTrue(!MilestoneGameTests.hasDone(player, "synth_module"), "progrès avant la réponse du banc");
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(!BenchService.QUEUE.isBusy(player), "essai en cours"))
@@ -61,6 +62,7 @@ public final class AudioBenchGameTests {
                     helper.assertTrue(invention.module() instanceof AudioModule.Filter filter
                             && filter.kind() == AudioModule.Filter.Kind.LOW_PASS, "module : " + invention.module());
                     helper.assertTrue(invention.design().equals(lowPass()), "schéma : " + invention.design());
+                    helper.assertTrue(MilestoneGameTests.hasDone(player, "synth_module"), "module sans progrès");
                     helper.assertTrue(player.getData(ModAttachments.INVENTIONS).list().isEmpty(),
                             "un module n'est pas une porte apprise");
                     bom.counts().forEach((kind, count) -> helper.assertTrue(player.getInventory()
@@ -94,6 +96,28 @@ public final class AudioBenchGameTests {
                             item -> item.getItem().has(ModDataComponents.AUDIO_INVENTION));
                     helper.assertTrue(dropped.size() == 1, "fiches au sol : " + dropped.size());
                     dropped.getFirst().discard();
+                    helper.getLevel().getServer().getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
+
+    /** Un plan que le banc refuse ne donne ni fiche ni progrès. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 2400)
+    public static void aRefusedPlanEarnsNothing(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.join(helper);
+        player.setGameMode(GameType.CREATIVE);
+        SchematicDesign design = lowPass();
+        ItemStack plan = ModItems.SCHEMATIC_PLAN.toStack();
+        // Sans son jack de sortie, ce n'est plus un module.
+        plan.set(ModDataComponents.SCHEMATIC, design.withParts(design.parts().stream()
+                .filter(part -> !part.ref().equals("J2")).toList()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, plan);
+        BenchService.start(player, InteractionHand.MAIN_HAND);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!BenchService.QUEUE.isBusy(player), "essai en cours"))
+                .thenExecute(() -> {
+                    helper.assertTrue(!MilestoneGameTests.hasDone(player, "synth_module"), "progrès sans module");
                     helper.getLevel().getServer().getPlayerList().remove(player);
                 })
                 .thenSucceed();

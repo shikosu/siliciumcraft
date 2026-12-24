@@ -18,7 +18,7 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.GateModel;
  * <li>RAM : une mémoire (verrou SR, verrou D ou bascule D) ;</li>
  * <li>ROM : une porte NAND ou NOR ;</li>
  * <li>CPU : NAND, XOR et bascule D. Sa vitesse vient de la NAND et de la bascule les plus rapides ;</li>
- * <li>régulateur et AOP : une porte à transistors bipolaires, comme les vraies puces.</li>
+ * <li>régulateur, AOP, AOP audio et OTA : une porte à transistors bipolaires, comme les vraies puces.</li>
  * </ul>
  */
 public final class MacroUnlock {
@@ -39,7 +39,7 @@ public final class MacroUnlock {
             case ROM -> cmos.stream().anyMatch(gate -> gate.type() == GateType.NAND || gate.type() == GateType.NOR)
                     ? Optional.of(MacroSpec.memory(kind)) : Optional.empty();
             case CPU -> cpu(cmos);
-            case REGULATOR, OP_AMP -> inventions.stream().anyMatch(MacroUnlock::isBipolar)
+            case REGULATOR, OP_AMP, OP_AMP_AUDIO, OTA -> inventions.stream().anyMatch(MacroUnlock::isBipolar)
                     ? Optional.of(MacroSpec.fixed(kind)) : Optional.empty();
         };
     }

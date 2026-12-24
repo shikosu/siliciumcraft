@@ -161,6 +161,8 @@ public final class ModItems {
 
     // Chaîne du silicium : le wafer, les masques et la puce portent des données.
     public static final DeferredItem<Item> RAW_SILICON = ITEMS.registerSimpleItem("raw_silicon");
+    /** Sorti du four à arc, comme le silicium : armatures des condensateurs polarisés et façades de rack. */
+    public static final DeferredItem<Item> ALUMINIUM_INGOT = ITEMS.registerSimpleItem("aluminium_ingot");
     public static final DeferredItem<Item> SILICON_INGOT = ITEMS.registerSimpleItem("silicon_ingot");
     public static final DeferredItem<Item> REFINED_SILICON_INGOT = ITEMS.registerSimpleItem("refined_silicon_ingot");
     /** Un wafer obtenu sans passer par la scie (mode créatif, commande) est un wafer neuf ordinaire. */
