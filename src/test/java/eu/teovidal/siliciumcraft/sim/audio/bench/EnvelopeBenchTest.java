@@ -60,6 +60,27 @@ class EnvelopeBenchTest {
         Reports.assertClose(RESPONSE * 0.05, envelope.decayS(), 0.03, "déclin");
     }
 
+    /** Un maintien nul : la fin d'une longue note ne dit rien, seule une porte fermée au sommet montre le relâchement. */
+    @Test
+    void measuresAGateClosedAtThePeak() {
+        Envelope envelope = HardSheets.envelope(HardSheets.gatedDecay());
+        assertEquals(0.0, envelope.sustainV(), 1.0e-2);
+        assertEquals(envelope.peakV(), envelope.closedAtPeak().getFirst().volts(), 1.0e-2);
+        // Porte fermée, la diode bloque et 1 µF se vide seul dans 10 kΩ : τ = 10 ms, contre 154 ms porte ouverte.
+        for (Envelope.Point point : envelope.closedAtPeak()) {
+            assertEquals(envelope.peakV() * Math.exp(-point.timeS() / 0.01), point.volts(), 0.05, point::toString);
+        }
+        // Porte ouverte, 4,7 kΩ et 10 µF en série avec 10 kΩ ∥ 1 µF : pôle lent de 4,7e-4·s² + 0,157·s + 1.
+        double slowS = (0.157 + Math.sqrt(0.157 * 0.157 - 4.0 * 4.7e-4)) / 2.0;
+        Reports.assertClose(RESPONSE * slowS, envelope.decayS(), 0.02, "déclin");
+    }
+
+    @Test
+    void withoutADecayBothReleasesAreTheSame() {
+        Envelope envelope = Reports.accepted(Envelope.class, Modules.attackRelease());
+        assertEquals(envelope.closed(), envelope.closedAtPeak());
+    }
+
     @Test
     void refusesAnOutputThatIgnoresTheGate() {
         AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "GATE").resistor("R1", 1.0e5, "GATE", "C")

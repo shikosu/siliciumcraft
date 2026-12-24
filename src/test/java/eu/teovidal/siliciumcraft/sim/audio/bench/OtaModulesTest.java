@@ -97,7 +97,7 @@ class OtaModulesTest {
     private static final double VCO_SWITCH_OHM = 2.2e4;
     private static final double VCO_SWITCH_BASE_OHM = 470.0;
 
-    private static AudioSheet vco() {
+    static AudioSheet vco() {
         AudioSheet sheet = exponential(new AudioSheet(), "IABC")
                 .resistor("R6", VCO_SWITCH_OHM, "CMP", "P").resistor("R7", VCO_SWITCH_BASE_OHM, "P", "0")
                 .resistor("R8", VCO_SWITCH_BASE_OHM, "M", "0").capacitor("C1", VCO_F, "CAP", "0")
@@ -185,7 +185,7 @@ class OtaModulesTest {
     private static final double VCF_Q_INPUT_OHM = 2.7e5;
 
     /** Deux cellules OTA-C à gain unité, suiveurs à AOP. */
-    private static AudioSheet vcf() {
+    static AudioSheet vcf() {
         AudioSheet sheet = exponential(Modules.in(new AudioSheet(), "JA", JackSignal.AUDIO, "IN"), "I1", "I2")
                 .resistor("R10", VCF_TOP_OHM, "IN", "P1").resistor("R11", VCF_BASE_OHM, "P1", "0")
                 .resistor("R12", VCF_TOP_OHM, "V1", "M1").resistor("R13", VCF_BASE_OHM, "M1", "0")
@@ -201,7 +201,7 @@ class OtaModulesTest {
     }
 
     /** Les mêmes cellules, suiveurs à JFET 2N5457 : source chargée par 12 kΩ vers V−. */
-    private static AudioSheet jfetVcf() {
+    static AudioSheet jfetVcf() {
         AudioSheet sheet = exponential(Modules.in(new AudioSheet(), "JA", JackSignal.AUDIO, "IN"), "I1", "I2")
                 .resistor("R10", VCF_TOP_OHM, "IN", "P1").resistor("R11", VCF_BASE_OHM, "P1", "0")
                 .resistor("R12", VCF_TOP_OHM, "V1", "M1").resistor("R13", VCF_BASE_OHM, "M1", "0")
@@ -216,7 +216,7 @@ class OtaModulesTest {
     }
 
     /** Version résonante : boucle à deux intégrateurs ; Q ≈ 270 kΩ / 56 kΩ. */
-    private static AudioSheet resonantVcf() {
+    static AudioSheet resonantVcf() {
         AudioSheet sheet = exponential(Modules.in(new AudioSheet(), "JA", JackSignal.AUDIO, "IN"), "I1", "I2")
                 .resistor("R10", VCF_Q_INPUT_OHM, "IN", "P1").resistor("R11", VCF_BASE_OHM, "P1", "0")
                 .resistor("R12", VCF_TOP_OHM, "OUT", "M1").resistor("R20", VCF_Q_OHM, "V1", "M1")
@@ -467,7 +467,7 @@ class OtaModulesTest {
     private static final double VCA_SET_OHM = 1.0e4;
 
     /** Source de courant commandée (AOP, NPN, miroir PNP), OTA, résistance de sortie, suiveur. */
-    private static AudioSheet vca() {
+    static AudioSheet vca() {
         AudioSheet sheet = Modules.in(new AudioSheet(), "JA", JackSignal.AUDIO, "IN");
         Modules.in(sheet, "JC", JackSignal.CONTROL, "CV").resistor("R1", 1.0e4, "D", "B")
                 .resistor("R2", VCA_SET_OHM, "EM", "0").resistor("R3", 1.2e4, "Y", "IABC")
@@ -525,7 +525,8 @@ class OtaModulesTest {
                 loadedBaseOhm(VCA_BASE_OHM, openBiasA));
         double x = swingV / (2.0 * V_T);
         double third = tanhHarmonic(3, x) / tanhHarmonic(1, x);
-        double measured = amplifier.harmonics().get(2) / amplifier.harmonics().getFirst();
+        double measured = Math.cos(amplifier.harmonics().get(2).phaseRad()) * amplifier.harmonics().get(2).level()
+                / amplifier.harmonics().getFirst().level();
         System.out.printf("VCA : entrée %.2f mV, h3/h1 %.5f (th. %.5f), THD %.5f, fuite %.2e (%.1f dB), %.3f W%n",
                 1.0e3 * swingV, measured, third, AudioModule.distortion(amplifier.harmonics()), amplifier.leak(),
                 20.0 * Math.log10(amplifier.leak()), amplifier.powerW());
@@ -557,7 +558,7 @@ class OtaModulesTest {
      * Diode « idéale » : l'AOP compense sa chute, le nœud X suit la porte exactement. Attaque par 10 kΩ depuis X,
      * relâchement par 470 kΩ vers la porte.
      */
-    private static AudioSheet attackRelease() {
+    static AudioSheet attackRelease() {
         AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G");
         Modules.opAmp(sheet, "U2", "G", "X", "DRV");
         diode(sheet, "D1", "DRV", "X").resistor("R1", AR_ATTACK_OHM, "X", "C").resistor("R2", AR_RELEASE_OHM, "C", "G")
@@ -576,7 +577,7 @@ class OtaModulesTest {
      * porte ─ diode idéale (U2, D1) ─ R1 ─ (R2 ∥ C2) ─ C, puis R3 ∥ C1 vers la masse. La diode isole au
      * relâchement.
      */
-    private static AudioSheet adsr() {
+    static AudioSheet adsr() {
         AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G");
         Modules.opAmp(sheet, "U2", "G", "X", "DRV");
         diode(sheet, "D1", "DRV", "X").resistor("R1", ADSR_ATTACK_OHM, "X", "B").resistor("R2", ADSR_DECAY_OHM, "B", "C")

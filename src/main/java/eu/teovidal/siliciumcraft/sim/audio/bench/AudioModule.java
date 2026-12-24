@@ -42,6 +42,27 @@ public sealed interface AudioModule {
         return LOWEST_HZ * Math.pow(HIGHEST_HZ / LOWEST_HZ, index / (RESPONSE_POINTS - 1.0));
     }
 
+    /**
+     * Harmonique mesuré avec un sinus de ±5 V à l'entrée, V·cos θ.
+     *
+     * @param level    amplitude divisée par celle de l'entrée ; au rang 1, c'est donc le gain à plein niveau
+     * @param phaseRad phase, de −π à π. Au rang 1, celle de la sortie par rapport à l'entrée : 0 pour un module qui
+     *                 suit, π pour un module qui inverse. Au rang k, l'origine des temps est au sommet du fondamental de
+     *                 la sortie, ψ_k = arg Y_k − k·arg Y_1 : 0 ou π pour une distorsion sans mémoire
+     */
+    record Harmonic(double level, double phaseRad) {
+
+        public Harmonic {
+            require(level >= 0.0, "niveau", level);
+            require(Math.abs(phaseRad) <= Math.PI, "phase", phaseRad);
+        }
+
+        /** @return l'angle ramené entre −π et π */
+        public static double wrapped(double angleRad) {
+            return Math.IEEEremainder(angleRad, 2.0 * Math.PI);
+        }
+    }
+
     // ---- Oscillateur ----------------------------------------------------------------------------
 
     /**
@@ -112,10 +133,10 @@ public sealed interface AudioModule {
      * @param command   ce qui règle sa coupure : une hauteur ou une commande ; vide pour un filtre fixe
      * @param points    une mesure par tension de commande, dans l'ordre croissant ; une tension pour laquelle le
      *                  filtre oscille tout seul n'y est pas
-     * @param harmonics voir {@link #distortion(List)}
+     * @param harmonics harmoniques dans la bande passante, à la commande qui ouvre le plus le filtre
      * @param powerW    puissance prise aux rails, en watts
      */
-    record Filter(Kind kind, Optional<JackSignal> command, List<Point> points, List<Double> harmonics,
+    record Filter(Kind kind, Optional<JackSignal> command, List<Point> points, List<Harmonic> harmonics,
                   double powerW) implements AudioModule {
 
         /** Partie de la bande laissée intacte. */
@@ -160,11 +181,11 @@ public sealed interface AudioModule {
      * @param points    une mesure par tension de commande, dans l'ordre croissant
      * @param response  gain aux fréquences {@link #responseHz}, à la commande qui l'ouvre le plus
      * @param leak      fuite : plus grand gain de la bande, à la commande qui le ferme le plus
-     * @param harmonics voir {@link #distortion(List)}
+     * @param harmonics harmoniques à 1 kHz, à la commande qui l'ouvre le plus
      * @param powerW    puissance prise aux rails, en watts
      */
     record ControlledAmplifier(Law law, List<Point> points, List<Double> response, double leak,
-                               List<Double> harmonics, double powerW) implements AudioModule {
+                               List<Harmonic> harmonics, double powerW) implements AudioModule {
 
         /** Le gain suit la tension (volts), ou bien ses décibels la suivent. */
         public enum Law { LINEAR, EXPONENTIAL }
@@ -198,11 +219,14 @@ public sealed interface AudioModule {
      * @param decayS   du sommet au maintien (à 5 %), en secondes ; 0 sans déclin
      * @param releaseS de la fermeture de la porte au repos (à 5 %), en secondes
      * @param opened   sortie après l'ouverture de la porte, en segments de droite, à partir de t = 0
-     * @param closed   sortie après sa fermeture, en segments de droite, à partir de t = 0
+     * @param closed   sortie après sa fermeture à la fin d'une longue note, de même
+     * @param closedAtPeak sortie après une fermeture au sommet, de même : une note courte. Sans déclin, c'est
+     *                 {@code closed}
      * @param powerW   puissance prise aux rails, en watts
      */
     record Envelope(double restV, double peakV, double sustainV, double attackS, double decayS, double releaseS,
-                    List<Point> opened, List<Point> closed, double powerW) implements AudioModule {
+                    List<Point> opened, List<Point> closed, List<Point> closedAtPeak, double powerW)
+            implements AudioModule {
 
         /**
          * @param timeS instant depuis le mouvement de la porte, en secondes
@@ -214,7 +238,8 @@ public sealed interface AudioModule {
         public Envelope {
             opened = bounded(opened, 2, MAX_CURVE_POINTS);
             closed = bounded(closed, 2, MAX_CURVE_POINTS);
-            for (List<Point> curve : List.of(opened, closed)) {
+            closedAtPeak = bounded(closedAtPeak, 2, MAX_CURVE_POINTS);
+            for (List<Point> curve : List.of(opened, closed, closedAtPeak)) {
                 require(curve.getFirst().timeS() == 0.0, "premier instant", curve.getFirst().timeS());
                 requireRising(curve, Point::timeS);
             }
@@ -252,17 +277,13 @@ public sealed interface AudioModule {
 
     // ---- Outils -------------------------------------------------------------------------------------------
 
-    /**
-     * Taux de distorsion harmonique, sans unité. {@code harmonics} donne les amplitudes d'harmoniques, fondamental
-     * compris, divisées par celle de l'entrée : un sinus de ±5 V. Elles ont le signe qu'aurait un écrêtage sans
-     * retard, f(cos θ) = Σ h_k·cos(k·θ) ; h₁ est donc aussi le gain à plein niveau.
-     */
-    static double distortion(List<Double> harmonics) {
+    /** @return le taux de distorsion harmonique, sans unité ; le premier harmonique de la liste est le fondamental */
+    static double distortion(List<Harmonic> harmonics) {
         double squares = 0.0;
-        for (int k = 1; k < harmonics.size(); k++) {
-            squares += harmonics.get(k) * harmonics.get(k);
+        for (Harmonic harmonic : harmonics.subList(1, harmonics.size())) {
+            squares += harmonic.level() * harmonic.level();
         }
-        return Math.sqrt(squares) / Math.abs(harmonics.getFirst());
+        return Math.sqrt(squares) / harmonics.getFirst().level();
     }
 
     /** @return le nombre d'octaves de {@code fromHz} à {@code toHz} */

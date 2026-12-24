@@ -202,7 +202,7 @@ class AudioBenchTest {
         List<AudioModule.Envelope.Point> tooMany = Collections.nCopies(AudioModule.MAX_CURVE_POINTS + 1,
                 new AudioModule.Envelope.Point(0.0, 0.0));
         assertThrows(IllegalArgumentException.class,
-                () -> new AudioModule.Envelope(0.0, 5.0, 5.0, 0.1, 0.0, 0.1, tooMany, tooMany, 0.0));
+                () -> new AudioModule.Envelope(0.0, 5.0, 5.0, 0.1, 0.0, 0.1, tooMany, tooMany, tooMany, 0.0));
     }
 
     @Test

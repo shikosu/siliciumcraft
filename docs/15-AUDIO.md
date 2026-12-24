@@ -2,7 +2,7 @@
 
 La phase 9 ajoute une branche audio : un **synthé modulaire** que le joueur fabrique module par module. C'est à la fois un instrument qu'on joue et un labo d'électronique. La branche est **facultative** : rien d'autre dans le mod n'en dépend (D120).
 
-> **État au 2026-12-24** : les étapes 1 et 2 sont terminées : ±12 V (§3), composants (§4), écoute (§5) et banc audio relié au jeu (§6). Les étapes 3 à 6 (§7) ne sont pas codées. Des montages complets à OTA et JFET sont dans `16-MODULES-AUDIO.md`.
+> **État au 2026-12-24** : les étapes 1 à 3 sont terminées : ±12 V (§3), composants (§4), écoute (§5), banc audio relié au jeu (§6) et moteur rapide (§7), qui n'est pas encore branché au jeu. Les étapes 4 à 6 (§8) ne sont pas codées. Des montages complets à OTA et JFET sont dans `16-MODULES-AUDIO.md`.
 
 ## 1. Vision
 
@@ -296,9 +296,9 @@ Chaque refus porte les valeurs utiles au joueur : la mesure et le seuil, ou le r
 | Module | Mesures (`AudioModule`) |
 | --- | --- |
 | Oscillateur | une note par volt de −5 à +5 V : fréquence, amplitude, composante continue ; plage en octaves ; justesse (écart au 1 V/octave en centièmes de demi-ton, les *cents*) ; une période en 256 échantillons |
-| Filtre | genre (passe-bas, passe-haut, passe-bande, coupe-bande) ; pour chaque commande, gain à 31 fréquences, coupure à −3 dB, pente, résonance ; 8 harmoniques |
-| Ampli commandé | gain à 1 kHz et tension de repos pour chaque commande, loi linéaire ou exponentielle, réponse en fréquence, fuite quand il est fermé, 8 harmoniques |
-| Enveloppe | repos, sommet, maintien ; attaque, déclin, relâchement ; les deux courbes en 32 points au plus |
+| Filtre | genre (passe-bas, passe-haut, passe-bande, coupe-bande) ; pour chaque commande, gain à 31 fréquences, coupure à −3 dB, pente, résonance ; 8 harmoniques, niveau et phase |
+| Ampli commandé | gain à 1 kHz et tension de repos pour chaque commande, loi linéaire ou exponentielle, réponse en fréquence, fuite quand il est fermé, 8 harmoniques, niveau et phase |
+| Enveloppe | repos, sommet, maintien ; attaque, déclin, relâchement ; trois courbes en 32 points au plus : porte ouverte, porte fermée au maintien, porte fermée au sommet |
 | Convertisseur | tension à 0, poids de chaque bit, pleine échelle, erreurs INL et DNL, temps d'établissement |
 
 Tous donnent aussi la puissance prise aux rails. Quelques définitions :
@@ -308,8 +308,10 @@ Tous donnent aussi la puissance prise aux rails. Quelques définitions :
 - **Coupure** : cherchée de 5 Hz à 80 kHz. Une valeur au bord veut dire « au-delà ».
 - **Bande passante d'un passe-bas** : le premier palier de sa réponse en montant depuis 20 Hz, c'est-à-dire au moins 1,33 octave à 0,5 dB près. Sans palier, la coupure est très grave : on prend alors le gain en continu, car à 20 Hz on lirait la bosse de la résonance. Si le continu est bloqué par un condensateur de liaison, on prend le bas de la bande.
 - **Distorsion** : sinus de ±5 V, dans la bande passante, à la commande qui ouvre le plus le module. Il monte en huit périodes : appliqué d'un coup, il réveillerait la résonance, qui passerait pour de la distorsion.
+- **Phase d'un harmonique** : au rang 1, celle de la sortie par rapport au sinus d'entrée (180° si le module inverse) ; au rang k, ψ_k = arg(Y_k) − k·arg(Y_1), qui ne dépend pas de l'instant de départ.
 - **Loi d'un ampli** : les réglages sous −60 dB ne comptent pas. Un ampli à seuil, fermé sur le premier volt, reste linéaire.
 - **Moyenne d'un oscillateur** : celle du son établi, une fois les condensateurs de liaison chargés.
+- **Porte fermée au sommet** : une seconde note, coupée au sommet de l'attaque. Avec un maintien faible ou nul, la fin d'une longue note ne montre pas le relâchement. Sans déclin (sommet et maintien à 1 mV près), la courbe du maintien est reprise sans autre essai.
 - **INL et DNL** : un bus de 16 bits a 65 536 codes. Le banc mesure chaque bit seul et 16 codes répartis, puis calcule le pire cas en additionnant les bits.
 
 ### Comment il mesure
@@ -367,7 +369,8 @@ L'écart à +5 V vient du comparateur : dans LTspice, l'AOP met environ 2 µs de
 | VCF à quatre étages d'OTA, sans résonance | 36 | 17 000 | 1,0 s |
 | Le même, presque à l'oscillation (k = 4) | 36 | 87 000 | 6,2 s |
 | Ampli à paire différentielle | 22 | 7 700 | 0,24 s |
-| Enveloppe | 10 | 1 600 | 0,02 s |
+| Enveloppe sans déclin | 10 | 1 600 | 0,02 s |
+| Enveloppe avec déclin, dont la note coupée au sommet | 13 | 4 800 | 0,07 s |
 | Convertisseur 16 bits | 38 | 5 000 | 0,13 s |
 
 **Plafond de travail.** Compter les pas ne suffit pas : un pas coûte de 10 à 400 µs selon le circuit. Le banc compte donc chaque itération de Newton à son prix, et s'arrête à **8,5·10⁹** (`TRIAL_TOO_LONG`) :
@@ -381,15 +384,220 @@ L'unité est la nanoseconde de la machine de développement (Core i5-14400F). Ce
 
 **Limites connues.** Un oscillateur suivi de six étages de filtre (43 nœuds), ou un VCF de 42 nœuds réglé à la limite de l'oscillation, atteint le plafond. Deux résonances très pointues de même durée sont prolongées comme une seule. Deux oscillateurs désaccordés derrière un gros condensateur de liaison gardent une moyenne qui dérive.
 
-## 7. La suite
+## 7. Le moteur rapide (étape 3)
+
+Paquetage `sim.audio.engine`, en Java pur. Il rejoue en direct ce que le banc a mesuré (§6), à **48 kHz**, sans simuler le circuit. Il ne tourne que sur le client (D121).
+
+### Découpage
+
+```
+AudioModule (mesures) ──► VoiceFactory ──► ModuleVoice ──► AudioPatch (modules + cordons) ──► blocs de 48 kHz
+```
+
+- `ModuleVoice` : un module qui joue. `process(double[][] inputs, double[] output, int count)` calcule un bloc. Un jack débranché vaut 0 V. Rien n'est alloué pendant le calcul.
+- `AudioPatch` : les modules et les cordons, rangés pour qu'un module passe après ceux qui l'alimentent. Un cordon qui ferme une boucle porte le signal en retard.
+- **Bloc de 32 échantillons** au plus, soit 0,67 ms. Le cordon retardé l'est d'exactement 32 échantillons, quelle que soit la taille des blocs demandés.
+- `setInput` fait sauter une entrée sans cordon : porte, clavier. `glideInput` la fait rejoindre sa cible en premier ordre, de constante 5 ms : c'est pour un bouton qu'on tourne pendant que le son joue.
+- Construire une voix (tables, ajustement des filtres) coûte quelques millisecondes et peut se faire sur un autre fil. Une voix construite ne change plus que par ses entrées.
+- Toute sortie est finie et bornée à ±12 V. Une entrée non finie compte pour 0 V.
+
+**Boutons, mesuré** : une commande tournée de bout en bout en 1 s, à 60 réglages par seconde ; crête de ce qui s'ajoute au-dessus de 2 kHz à un son de 220 Hz.
+
+| Module | `setInput` | `glideInput` |
+| --- | --- | --- |
+| VCA à OTA | 37 mV | 1,1 mV |
+| VCF à OTA | 12 mV | 0,7 mV |
+| VCF à OTA résonant | 2,7 mV | 0,3 mV |
+
+### Oscillateur
+
+**Hauteur.** Le banc donne une note par volt. On interpole log₂(f) entre les notes par une cubique monotone, ce qui garde les défauts de justesse. En dehors des notes mesurées, la fréquence reste à la dernière. La hauteur est lue à chaque échantillon : un autre oscillateur peut la moduler. Amplitude et composante continue suivent la même interpolation. Dans une fiche modifiée à la main, une note à moins de 1 mV de la précédente est ignorée.
+
+**Forme d'onde sans repliement.** Un créneau contient des harmoniques sans fin ; ceux au-delà de 24 kHz se replieraient en sifflements. Ils sont donc retirés avant, par des tables :
+
+1. Les 256 moyennes d'une période donnent les harmoniques 1 à 127, corrigés du lissage de la moyenne : c_k / sinc(π·k/256).
+2. Pour les notes graves, 127 harmoniques ne suffisent pas (65 Hz × 127 = 8,3 kHz). Les **sauts** de la forme (créneau, dent de scie) sont donc repérés, avec leur place exacte dans leur case, et retirés avant la transformée. Leurs harmoniques sont connus par la formule, jusqu'au rang voulu :
+
+   ```
+   saut de hauteur h à la phase φ_j :   c_k = h · e^(−j2πkφ_j) / (j·2π·k)
+   ```
+
+3. Deux tables par octave. Celle qui sert jusqu'à la fréquence f_max contient les harmoniques tels que k·f_max < 28 kHz : ce qui dépasse 24 kHz se replie entre 20 et 24 kHz, où l'oreille n'entend rien, et la bande audible reste complète. Le dernier quart de chaque demi-octave est un fondu vers la table suivante.
+4. **Lecture** par interpolation de Lagrange à 4 points, sur des tables de 16 points par période de leur dernier harmonique.
+5. **Aux deux bouts.** Sous 20 Hz (LFO), pas de table : les sauts sont écrits par leur formule et lissés sur 4 échantillons (polyBLEP cubique), avec un fondu entre les deux méthodes de 16 à 20 Hz. Au-delà de 20 kHz, la note s'éteint en fondu jusqu'à 23 kHz.
+
+**Mesuré** : 0,0004 cent aux notes du banc, 2,2 cents au pire entre deux notes (à −4,5 V), harmoniques à 0,01 dB (0,32 dB pour une impulsion à 10 % à 30 Hz). Le repliement d'une dent de scie reste sous −100 dB de 27,7 Hz à 19,9 kHz, et à −87 dB à 15,9 Hz. Une impulsion est rendue à toutes les phases à partir de 0,8 % de la période. Un oscillateur coûte 0,10 à 0,15 % d'un cœur ; ses tables d'onde prennent 266 ko et 5 ms à construire.
+
+**Limites** : les cassures (la pointe d'un triangle) n'ont pas d'harmoniques au-delà du rang 127 ; un saut de moins de 8 % de la crête à crête, ou étalé sur plus de 1,2 case, n'est pas retiré.
+
+### Filtre
+
+Le banc a mesuré le gain à 31 fréquences, pour 11 commandes au plus. À la construction, on ajuste une fois pour toutes un petit filtre sur ces points :
+
+```
+H(s) = G · [liaison : s / (s + ω_h)]  ·  Π cellules du premier ou du second ordre (f_i, Q_i), selon le genre
+```
+
+- **Le plus simple qui suffit.** On essaie les ordres 1 à 4, avec ou sans liaison, et on s'arrête à 0,2 dB d'écart. Si aucun ne suffit, on ajoute des zéros : plateau, coupe-bande, passe-bas qui remonte.
+- **Ce qui compte.** Un écart pèse dix fois moins tous les 10 dB sous −40 dB. Un gain de −120 dB est un plafond, pas une mesure : le modèle peut passer dessous. Le sommet d'une résonance étroite, qui tombe entre deux fréquences, vient de la résonance lue par le banc.
+- **Temps borné.** L'ajustement s'arrête après 50 000 évaluations du modèle, toutes commandes comprises, et garde la meilleure solution trouvée. C'est un compte et non une durée : le résultat est le même sur toutes les machines. Les filtres réels en demandent 20 000 au plus ; la pire fiche forgée se construit en 83 ms au lieu de 157.
+- **Sans saut.** L'ajustement part de la solution de la commande voisine. Un léger rappel tient les réglages qui ne se voient pas : une coupure sous 20 Hz ne se distingue pas d'un gain plus faible.
+- **Entre deux commandes**, log Q_i et G en décibels suivent une droite. Pour f_i, la droite est en octaves (convertisseur exponentiel) ou en hertz (conductance d'un MOSFET). On devine chaque commande d'après ses deux voisines, des deux façons, et la plus proche de la mesure gagne.
+- **En temps discret** : cellules à variables d'état et intégrateurs trapézoïdaux (TPT), à 96 kHz. Sans entrée, leur énergie ne peut que baisser, même si la commande change à chaque échantillon : elles sont toujours stables.
+- **Bord de bande.** À 96 kHz, un intégrateur trapézoïdal enlève encore 1,4 dB à 20 kHz par pôle passe-bas grave. On le corrige en traduisant le modèle, sans calcul de plus pendant le jeu : avec x = π·f/F et Ω = tan x, x² ≈ Ω² / (1 + β·Ω²).
+
+### Distorsion
+
+Le banc donne le niveau et la phase des harmoniques h_1 à h_8 d'un sinus de ±5 V. Or T_k(cos θ) = cos kθ, où T_k est le polynôme de Tchebychev de rang k. Une courbe sans mémoire qui a ces harmoniques est donc :
+
+```
+f(x) = Σ c_k · T_k(x)          x = v / 5 V          (moins f(0) : le silence reste le silence)
+```
+
+L'étage est placé avant le filtre ou le gain, comme l'entrée d'un OTA. Le banc mesure après le filtre, d'où trois corrections, avec f_t la fréquence d'essai et φ_k la phase du modèle ajusté à k·f_t :
+
+- **Le niveau** : |c_k| = |h_k| · |H(f_t)| / |H(k·f_t)|. Le filtre a un gain de 1 à f_t et à la commande d'essai, donc la courbe sort directement des volts.
+- **Le signe** : un étage sans mémoire donne ψ_k = φ_k − k·φ_1, à 0 ou π près. D'où
+
+  ```
+  signe de c_1 = signe de cos(ψ_1 − φ_1) = s          (−1 si le module inverse)
+  signe de c_k = signe de cos(ψ_k − φ_k + k·φ_1) · s^k
+  ```
+
+  Un module qui inverse retourne donc les rangs impairs, pas les rangs pairs. Un cosinus sous 0,3 trahit une distorsion née ailleurs, par exemple dans la boucle du filtre. Un rang impair prend alors le signe qui rapproche la pente en 0 du gain à petit niveau ; un rang pair garde celui du cosinus.
+- **Le petit niveau** : la pente f'(0) doit être le gain mesuré avec l'échelon de 10 mV. Huit rangs n'y suffisent pas si la courbe a un coin ; le rang 9, que le banc ne mesure pas, reçoit la différence, jusqu'à −20 dB.
+
+Si la courbe ainsi corrigée sortait des rails sous ±5 V, ou s'écartait trop du petit niveau, la distorsion naît après le filtre : la correction du filtre est alors réduite de moitié, puis abandonnée.
+
+**Au-delà de ±5 V**, un polynôme s'envole. La courbe part du bord avec la même valeur et la même pente, puis suit une droite, de la pente moyenne entre 4 et 5 V, et s'arrondit entre 11 V et les rails. Un étage sans défaut reste ainsi droit jusqu'à la butée.
+
+**Cadence.** L'étage passe à **192 kHz**. À 96 kHz, le rang 6 d'un sinus de 15 kHz (90 kHz) reviendrait à 6 kHz. Un étage sans défaut reste à 96 kHz.
+
+### Changer de cadence
+
+Filtre demi-bande elliptique à deux branches passe-tout (`HalfBand`), comparé à un filtre à réponse finie (FIR) sur un aller-retour 48 → 96 → 48 kHz :
+
+| Filtre | Réjection | Ondulation à 20 kHz | Retard | Un bloc de 32 |
+| --- | --- | --- | --- | --- |
+| Passe-tout, 6 coefficients (retenu) | 96 dB | 10⁻⁹ dB | 0,06 ms | 0,38 µs |
+| FIR, 79 coefficients | 100 dB | 10⁻⁴ dB | 0,81 ms | 0,63 µs |
+
+Le retard décide : un son filtré se mélange souvent au son d'origine, et 0,81 ms y creuserait un peigne dès 600 Hz. Un module que le son traverse retarde donc de 0,06 ms, ou 0,07 ms s'il déforme.
+
+### Ampli commandé, enveloppe, convertisseur
+
+- **Ampli** : gain interpolé selon la commande, en volts si la loi est linéaire, en décibels si elle est exponentielle (plancher à −120 dB). La tension de repos suit aussi : une commande qui s'entend s'entendra.
+
+  ```
+  son ──► courbe de distorsion ──► × g(commande)/g_o ──► réponse en fréquence ──► + repos(commande) ──► sortie
+  ```
+
+  g_o est le gain à 1 kHz de la commande la plus ouverte, celle où le banc a relevé la réponse et la distorsion. La commande monte à 96 kHz par les mêmes filtres que le son (§ changer de cadence) : elle arrive au multiplieur à la même heure que lui, sans marches ni images. La loi et le repos sont lus ensuite. Lue à 48 kHz, une loi exponentielle modulée à 5 kHz se repliait à −32 dB ; elle est maintenant à −112 dB ou mieux.
+- **Enveloppe** : elle suit les trois courbes mesurées. Si la porte s'ouvre pendant un relâchement, elle reprend la courbe d'attaque là où elle a la même tension. Si la porte se ferme au maintien (à 3 % près de l'écart entre sommet et maintien), elle suit la fermeture d'une longue note ; ailleurs, dans la montée ou le déclin, celle de la note coupée au sommet, là où elle a la même tension. C'est exact si toute la mémoire du circuit tient dans un condensateur, même derrière des diodes.
+- **Convertisseur** : V = V_0 + Σ bits, puis un premier ordre qui respecte le temps d'établissement t_s : après un saut de pleine échelle sur n bits, il reste moins d'un demi-pas avec τ = t_s / ln(2·(2ⁿ − 1)).
+
+**Mesuré** : les courbes d'enveloppe sont suivies à 10⁻¹² V près et les notes courtes à 0,14 % de la formule RC ; 2 enveloppes et 1 convertisseur coûtent moins de 0,1 % d'un cœur.
+
+**Notes courtes, comparées au solveur** (porte de 5, 20 ou 190 ms, écart le plus grand après la fermeture) :
+
+| Enveloppe | Écart |
+| --- | --- |
+| Attaque-relâchement | 5 mV |
+| ADSR, maintien moyen, de 6 %, de 3 % ou nul | 10 mV |
+| Attaque-déclin, le déclin ne dépend pas de la porte | 8 mV |
+| Attaque-déclin, le déclin dépend de la porte | 31 mV |
+
+**Ampli, mesuré** (paire différentielle et VCA à OTA, mêmes résultats sauf mention) :
+
+| Vérification | Écart |
+| --- | --- |
+| Gain aux commandes mesurées | 0,000 dB |
+| Gain entre deux commandes, comparé au solveur | 0,009 dB au plus |
+| Réponse en fréquence, 20 Hz à 20 kHz | 0,001 dB |
+| Harmoniques à ±5 V | 0,000 dB (distorsion de 1,6 et 1,1 %) |
+| Fuite, commande fermée | −91,7 dB (fiche −91,3) et −75,2 dB (fiche −74,9) |
+| Bandes latérales, commande jusqu'à 13 kHz | 0,000 dB de la théorie |
+| Repliement, son de 19 kHz modulé à 13 kHz | −108 dB |
+| Repliement, loi de 20 dB/V modulée à 5 kHz | −112 dB |
+| Coût | 0,5 % d'un cœur avec distorsion, 0,4 % sans |
+
+### Ce qui est perdu
+
+Le modèle rapide ne garde pas tout : la distorsion est mesurée à une seule fréquence et un seul niveau, deux modules ne se chargent pas l'un l'autre, et une enveloppe oublie l'histoire de ses condensateurs. Pour un filtre ou un ampli :
+
+- **La tension continue** de sortie d'un filtre n'est pas mesurée.
+- **Une distorsion née dans la boucle du filtre** n'est pas bien placée. Le VCF résonant, poussé à son sommet, est trop fort de 0,9 dB à ±5 V et de 2,8 dB à ±10 V. Un VCF à variable d'état lu en passe-bande est juste à 0,7 dB près sur le fondamental à son sommet, mais le vrai se désaccorde quand on le pousse : 24° d'écart de phase à ±2,5 V, 61° à ±10 V, et jusqu'à −6,5 dB à côté du sommet. Avec une entrée de 33 kΩ, qui le met en butée à ±5 V, il est trop faible de 5 dB à petit niveau.
+- **Une distorsion qui dépend de la commande** : elle n'est mesurée qu'à la plus ouverte. Un passe-haut à NMOS, à mi-course, est trop faible de 0,6 dB à ±2,5 V et de 4 dB à ±5 V, et son rang 2 manque de 20 dB ou plus.
+- **Un étage poussé plus de cinq fois** au-delà de sa plage (un créneau) est trop faible à petit niveau : 1 dB à six fois, 5 dB à dix fois, 24 dB à cent fois. Huit harmoniques ne décrivent pas une marche.
+- **Une sortie de forte impédance** se charge dans le module suivant, ce que le banc ne voit pas : un RC de 10 kΩ relié à une entrée de 10 kΩ est rejoué 5,9 dB trop fort.
+- **Un saut brusque de commande** d'un ampli dépasse de 2 % pendant 0,7 ms au plus. Le filtre qui monte la commande à 96 kHz dépasserait de 11 %, ce qu'une loi exponentielle de 80 dB changerait en 12 dB : la commande est donc bornée par les extrêmes de ses 33 à 48 derniers échantillons d'entrée. Avec cette loi, il reste 2 dB.
+- **Au-delà de ±5 V**, un écrêtage franc se replie : dans le filtre à NMOS, −43 dB pour un sinus de 15 kHz à ±10 V, −69 dB à 5 kHz.
+
+Pour un oscillateur ou une enveloppe :
+
+- **Une dent de scie à front lent** : la forme est mesurée à une seule hauteur, et son front s'étire avec la période. Quand la remise à zéro dure un temps fixe, les rangs 5 à 8 sont trop forts de 5,9 dB à 3,6 kHz.
+- **Une enveloppe à deux condensateurs** a deux mémoires, la voix une seule. Pour des notes répétées, l'ADSR de `16-MODULES-AUDIO.md` monte jusqu'à 1,85 V trop haut 10 ms après la fermeture, et encore 0,75 V après 1 s : le condensateur du déclin ne s'est pas encore vidé, et la voix l'ignore. Une porte reliée par un condensateur seul, dont la sortie saute sous 0 V à la fermeture, reste fausse de 0,2 à 5 V pour une note de moins de 0,5 s.
+
+**Mémoire** : 431 ko par oscillateur (tables d'onde et de hauteur), 38 ko par filtre, 14 ko par ampli, 2 ko par enveloppe, soit environ 1 Mo pour un rack de 8 modules.
+
+L'écoute de l'éditeur (§5) reste le calcul exact.
+
+### Critères
+
+| Vérification | Limite |
+| --- | --- |
+| Fréquence d'une note, comparée au banc | 0,5 cent aux notes mesurées |
+| Fréquence entre deux notes, comparée au solveur | 3 cents |
+| Harmoniques d'un oscillateur sous 15 kHz, comparés à la mesure | 0,5 dB |
+| Repliement d'une dent de scie, sous 20 kHz | −80 dB |
+| Gain d'un filtre, là où il dépasse −40 dB | 1 dB |
+| Harmoniques d'un ampli à ±5 V, comparés à la mesure | 0,5 dB |
+| Fondamental derrière un filtre, à ±1, ±2,5 et ±10 V, comparé au solveur | 1 dB, et le bon sens |
+| Note courte d'une enveloppe, comparée au solveur | 50 mV |
+| Coût d'une voix (2 oscillateurs, filtre, ampli, 2 enveloppes) | 1,1 % d'un cœur, mesuré |
+
+**Filtre, mesuré** (écart le plus grand, jusqu'à 40 dB sous le maximum ; coût sur un cœur de i5-14400F) :
+
+| Filtre | Modèle trouvé | Aux commandes mesurées | Entre deux commandes, comparé au solveur | Coût |
+| --- | --- | --- | --- | --- |
+| Sallen-Key fixe | passe-bas 2 | 0,03 dB | fixe | 0,17 % |
+| NMOS et condensateur | passe-bas 1 | 0,03 dB | 0,08 dB | 0,35 % |
+| VCF à OTA | passe-bas 2 | 0,03 dB | 0,04 dB | 0,23 % |
+| VCF à OTA et JFET | second ordre avec zéros | 0,14 dB | 0,18 dB | 0,35 % |
+| VCF à OTA résonant | passe-bas 2 | 0,06 dB | 0,11 dB | 0,24 % |
+| Formules : passe-haut, passe-bande, coupe-bande, échelle, liaison | ordres 2 à 4 | 0,26 dB | non comparé | 0,35 à 0,42 % |
+
+Les harmoniques à ±5 V sont redonnés à 0,01 dB près, et le repliement d'un sinus de 15 kHz à ±5 V reste sous −110 dB. Construire la voix prend 1 à 10 ms à chaud, 30 ms pour le VCF à JFET, et 200 ms au pire dans une JVM neuve.
+
+**À d'autres niveaux que ±5 V, comparé au solveur** (fondamental, à ±1, ±2,5 et ±10 V) :
+
+| Montage | Écart | Phase |
+| --- | --- | --- |
+| Écrêtage à diodes, puis passe-haut à 500 Hz, son de 1 kHz | −0,1, +0,1 et 0,0 dB | juste |
+| VCF à variable d'état, sortie passe-bande, à son sommet | −0,1, 0,0 et −0,7 dB | 5°, 24° et 61° |
+| Écrêtage d'un côté, puis passe-bas inverseur (à ±2,5, ±5 et ±10 V) | 0,0, 0,0 et +0,3 dB ; rang 2 à 0,2 dB | inversée, à 1° près |
+| Le même devant le VCA à OTA (à ±2,5, ±5 et ±10 V) | 0,0, 0,0 et +0,7 dB ; rang 2 à 1 dB | inversée, à 1° près |
+
+**Voix complète, mesurée** (convertisseur, 2 oscillateurs, VCF, VCA et 2 enveloppes, modules à OTA ; même cœur) : 1,1 % d'un cœur, rien d'alloué pendant le calcul, environ 10 ms pour construire les sept voix. Les notes sortent à 0,002 cent de l'oscillateur mesuré, et le silence entre deux notes est 75 dB ou plus sous la note. La sortie est la même d'une exécution à l'autre et quelle que soit la taille des blocs.
+
+**Voix rapide contre calcul exact** : le même montage VCO → VCF → VCA en un seul circuit (60 nœuds, 0,25 s, environ 15 s de calcul), à 526 Hz. Le test automatique s'arrête à 0,065 s et trouve les mêmes écarts sur la fréquence et les rangs impairs.
+
+| Grandeur | Écart |
+| --- | --- |
+| Fréquence | 0,05 cent |
+| Harmoniques impairs, rangs 1 à 9 (de 0 à −54 dB) | 0,02 dB au plus |
+| Harmoniques pairs (sous −84 dB) | 0,3 à 11 dB, inaudibles |
+| Composante continue de la sortie | +1,6 mV au lieu de −9,4 mV |
+
+Ce montage charge peu ses modules, qui ont tous un suiveur à AOP en sortie : un module à sortie de forte impédance s'écarterait davantage. La composante continue diffère car le banc ne mesure pas celle d'un filtre.
+
+## 8. La suite
 
 Seules les grandes lignes sont décidées. La feuille de route est dans `12-ROADMAP.md`.
 
 | Étape | Contenu | À préciser |
 | --- | --- | --- |
-| 2 · OTA, JFET, banc audio | OTA de type LM13700 et JFET. Le banc mesure le circuit. Il accepte un module imparfait, et ne le refuse que si la fonction n'est pas remplie (D127, §6) | Plusieurs sorties par module, mesure à plusieurs positions des potentiomètres (étape 3) |
-| 3 · Moteur rapide | Paquetage `sim.audio`, 48 kHz, sans repliement audible, avec les défauts mesurés | La forme des modèles rapides |
-| 4 · Rack et haut-parleur | Modules dans un rack, cordons tirés à la souris, bloc haut-parleur (D128) | La portée du son, le partage entre joueurs |
+| 4 · Rack et haut-parleur | Modules dans un rack, cordons tirés à la souris, bloc haut-parleur (D128) | La portée du son, le partage entre joueurs, la mesure d'un module à plusieurs positions de ses potentiomètres |
 | 5 · Clavier et séquenceur | Bloc clavier. Séquenceur construit par le joueur, avec un module à inventer qui convertit un bus 8 ou 16 bits en tension (réseau R-2R et AOP). Ni redstone ni MIDI réel | La façon dont les notes arrivent au rack |
 | 6 · Survie | Fabrication des composants (des recettes provisoires existent depuis l'étape 1), JEI, tutoriels, quêtes, progrès | Les recettes et leur coût |
 

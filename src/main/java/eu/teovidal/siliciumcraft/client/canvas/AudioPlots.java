@@ -52,9 +52,9 @@ public final class AudioPlots {
     /**
      * @param titleKey  clé du titre, qui donne aussi l'unité de l'axe vertical
      * @param bars      vrai pour des barres depuis zéro, faux pour des lignes
-     * @param series    une courbe par commande : de la plus basse à la plus haute
-     * @param lowLabel  commande de la première courbe ; vide s'il n'y en a qu'une
-     * @param highLabel commande de la dernière
+     * @param series    une courbe par commande, de la plus basse à la plus haute, ou par tension de départ
+     * @param lowLabel  cette tension pour la première courbe ; vide s'il n'y en a qu'une
+     * @param highLabel cette tension pour la dernière
      */
     public record Plot(String titleKey, Axis x, Axis y, boolean bars, List<Series> series, String lowLabel,
                        String highLabel) {
@@ -114,15 +114,28 @@ public final class AudioPlots {
         List<Double> volts = new ArrayList<>();
         envelope.opened().forEach(point -> volts.add(point.volts()));
         envelope.closed().forEach(point -> volts.add(point.volts()));
+        envelope.closedAtPeak().forEach(point -> volts.add(point.volts()));
         Axis y = axis(volts, 0.0, quantity);
-        return List.of(phase("opened", envelope.opened(), envelope.attackS() + envelope.decayS(), y, quantity),
-                phase("closed", envelope.closed(), envelope.releaseS(), y, quantity));
+        // Deux fins de note, si elles diffèrent : depuis le maintien et depuis le sommet, que la légende nomme.
+        List<List<Envelope.Point>> releases = envelope.closedAtPeak().equals(envelope.closed())
+                ? List.of(envelope.closed()) : List.of(envelope.closed(), envelope.closedAtPeak());
+        return List.of(phase("opened", List.of(envelope.opened()), envelope.attackS() + envelope.decayS(), y, quantity),
+                phase("closed", releases, envelope.releaseS(), y, quantity));
     }
 
-    private static Plot phase(String title, List<Envelope.Point> points, double responseS, Axis y,
+    private static Plot phase(String title, List<List<Envelope.Point>> curves, double responseS, Axis y,
                               BiFunction<Double, String, String> quantity) {
-        double endS = points.getLast().timeS();
+        double endS = curves.stream().mapToDouble(points -> points.getLast().timeS()).max().orElseThrow();
         double shownS = responseS > 0.0 ? Math.min(endS, ENVELOPE_MARGIN * responseS) : endS;
+        boolean several = curves.size() > 1;
+        return new Plot(PREFIX + title, timeAxis(shownS, quantity), y, false,
+                curves.stream().map(points -> cut(points, shownS)).toList(),
+                several ? quantity.apply(curves.getFirst().getFirst().volts(), "V") : "",
+                several ? quantity.apply(curves.getLast().getFirst().volts(), "V") : "");
+    }
+
+    /** @return le début de la courbe, jusqu'à {@code shownS} secondes */
+    private static Series cut(List<Envelope.Point> points, double shownS) {
         List<double[]> line = new ArrayList<>();
         for (Envelope.Point point : points) {
             if (point.timeS() <= shownS) {
@@ -134,7 +147,7 @@ public final class AudioPlots {
             line.add(new double[] {shownS, last[1] + share * (point.volts() - last[1])});
             break;
         }
-        return line(title, timeAxis(shownS, quantity), y, line);
+        return new Series(line);
     }
 
     private static Plot converter(Converter converter, BiFunction<Double, String, String> quantity) {

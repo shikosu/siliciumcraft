@@ -7,6 +7,7 @@ import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.Waveform;
 import eu.teovidal.siliciumcraft.sim.audio.ListenedSignal;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Filter.Kind;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Harmonic;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 
 /** Mesure les harmoniques qu'un module ajoute à un sinus au niveau normal d'un synthé. */
@@ -45,9 +46,9 @@ final class Distortion {
 
     /**
      * @param rest carte au repos
-     * @return voir {@link AudioModule#distortion}
+     * @return les {@link AudioModule#MAX_HARMONICS} premiers harmoniques
      */
-    static List<Double> harmonics(TestBoard board, Trial.State rest, double hz) {
+    static List<Harmonic> harmonics(TestBoard board, Trial.State rest, double hz) {
         List<Component> components = new ArrayList<>(rest.components());
         board.setInput(components, JackSignal.AUDIO, new Waveform.FadedSine(LEVEL_V, hz, FADE_PERIODS / hz));
         Trial trial = new Trial(board, components, rest.outputV(), TOLERANCE_SCALE);
@@ -69,12 +70,12 @@ final class Distortion {
         trial.requireEndurance();
 
         double phase = trial.output().harmonic(1, fromS, periodS).angle();
-        List<Double> harmonics = new ArrayList<>(AudioModule.MAX_HARMONICS);
+        double inputPhase = 2.0 * Math.PI * hz * fromS - Math.PI / 2.0; // sin x = cos(x − π/2)
+        List<Harmonic> harmonics = new ArrayList<>(AudioModule.MAX_HARMONICS);
         for (int k = 1; k <= AudioModule.MAX_HARMONICS; k++) {
             Phasor harmonic = trial.output().harmonic(k, fromS, periodS);
-            // Origine des temps au sommet du fondamental : un écrêtage sans retard donne alors une phase 0 ou π.
-            double sign = Math.cos(harmonic.angle() - k * phase) < 0.0 ? -1.0 : 1.0;
-            harmonics.add(sign * harmonic.magnitude() / LEVEL_V);
+            double angle = k == 1 ? phase - inputPhase : harmonic.angle() - k * phase;
+            harmonics.add(new Harmonic(harmonic.magnitude() / LEVEL_V, Harmonic.wrapped(angle)));
         }
         return harmonics;
     }

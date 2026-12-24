@@ -291,7 +291,7 @@ final class SoundPathBench {
                 widest = i; // réglage qui laisse passer la bande la plus large
             }
         }
-        List<Double> harmonics = Distortion.harmonics(board, settings.get(widest).rest(),
+        List<AudioModule.Harmonic> harmonics = Distortion.harmonics(board, settings.get(widest).rest(),
                 Distortion.testHz(kind, points.get(widest).cutoffHz()));
         return new Filter(kind, command, points, harmonics, powerW);
     }

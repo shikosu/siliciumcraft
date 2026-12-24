@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -116,13 +117,30 @@ class AudioCodecsTest {
                 .addProperty("command_v", -100.0));
         assertRefused(modules.get(2), json -> json.getAsJsonArray("points").get(1).getAsJsonObject()
                 .addProperty("control_v", -100.0));
-        for (String curve : List.of("opened", "closed")) {
+        for (String curve : List.of("opened", "closed", "closed_at_peak")) {
             assertRefused(modules.get(3), json -> json.getAsJsonArray(curve).get(0).getAsJsonObject()
                     .addProperty("time_s", 5.0e-7));
             assertRefused(modules.get(3), json -> json.getAsJsonArray(curve).get(1).getAsJsonObject()
                     .addProperty("time_s", 0.0));
         }
         assertRefused(modules.get(4), json -> json.addProperty("full_v", -1.0));
+    }
+
+    @Test
+    void refusesAnImpossibleHarmonic() {
+        for (AudioModule module : AudioSamples.modules().subList(1, 3)) {
+            for (Map.Entry<String, Double> impossible : List.of(Map.entry("level", -0.1), Map.entry("level", 1.0e18),
+                    Map.entry("level", Double.NaN), Map.entry("phase_rad", 3.2), Map.entry("phase_rad", Double.NaN))) {
+                assertRefused(module, json -> json.getAsJsonArray("harmonics").get(1).getAsJsonObject()
+                        .addProperty(impossible.getKey(), impossible.getValue()));
+            }
+            assertRefused(module, json -> {
+                JsonElement harmonic = json.getAsJsonArray("harmonics").get(0);
+                for (int i = 0; i < AudioModule.MAX_HARMONICS; i++) {
+                    json.getAsJsonArray("harmonics").add(harmonic.deepCopy());
+                }
+            });
+        }
     }
 
     @Test

@@ -78,6 +78,11 @@ public final class AudioCodecs {
         return element.listOf(0, max); // le minimum est vérifié par le record
     }
 
+    private static final Codec<AudioModule.Harmonic> HARMONIC = RecordCodecBuilder.create(instance -> instance.group(
+            MEASURE.fieldOf("level").forGetter(AudioModule.Harmonic::level),
+            MEASURE.fieldOf("phase_rad").forGetter(AudioModule.Harmonic::phaseRad)
+    ).apply(instance, AudioModule.Harmonic::new));
+
     private static final Codec<Oscillator.Note> NOTE = RecordCodecBuilder.create(instance -> instance.group(
             MEASURE.fieldOf("pitch_v").forGetter(Oscillator.Note::pitchV),
             MEASURE.fieldOf("frequency_hz").forGetter(Oscillator.Note::frequencyHz),
@@ -104,7 +109,7 @@ public final class AudioCodecs {
             CheckedCodecs.enumByName(Filter.Kind.class).fieldOf("kind").forGetter(Filter::kind),
             CheckedCodecs.enumByName(JackSignal.class).optionalFieldOf("command").forGetter(Filter::command),
             list(FILTER_POINT, AudioModule.MAX_COMMANDS).fieldOf("points").forGetter(Filter::points),
-            list(MEASURE, AudioModule.MAX_HARMONICS).fieldOf("harmonics").forGetter(Filter::harmonics),
+            list(HARMONIC, AudioModule.MAX_HARMONICS).fieldOf("harmonics").forGetter(Filter::harmonics),
             MEASURE.fieldOf("power_w").forGetter(Filter::powerW)
     ).apply(instance, Filter::new));
 
@@ -122,7 +127,7 @@ public final class AudioCodecs {
                     list(MEASURE, AudioModule.RESPONSE_POINTS).fieldOf("response")
                             .forGetter(ControlledAmplifier::response),
                     MEASURE.fieldOf("leak").forGetter(ControlledAmplifier::leak),
-                    list(MEASURE, AudioModule.MAX_HARMONICS).fieldOf("harmonics")
+                    list(HARMONIC, AudioModule.MAX_HARMONICS).fieldOf("harmonics")
                             .forGetter(ControlledAmplifier::harmonics),
                     MEASURE.fieldOf("power_w").forGetter(ControlledAmplifier::powerW))
             .apply(instance, ControlledAmplifier::new));
@@ -141,6 +146,8 @@ public final class AudioCodecs {
             MEASURE.fieldOf("release_s").forGetter(Envelope::releaseS),
             list(CURVE_POINT, AudioModule.MAX_CURVE_POINTS).fieldOf("opened").forGetter(Envelope::opened),
             list(CURVE_POINT, AudioModule.MAX_CURVE_POINTS).fieldOf("closed").forGetter(Envelope::closed),
+            list(CURVE_POINT, AudioModule.MAX_CURVE_POINTS).fieldOf("closed_at_peak")
+                    .forGetter(Envelope::closedAtPeak),
             MEASURE.fieldOf("power_w").forGetter(Envelope::powerW)
     ).apply(instance, Envelope::new));
 
@@ -185,8 +192,11 @@ public final class AudioCodecs {
 
     private static final StreamCodec<ByteBuf, List<Double>> GAINS_STREAM =
             list(MEASURE_STREAM, AudioModule.RESPONSE_POINTS);
-    private static final StreamCodec<ByteBuf, List<Double>> HARMONICS_STREAM =
-            list(MEASURE_STREAM, AudioModule.MAX_HARMONICS);
+    private static final StreamCodec<ByteBuf, List<AudioModule.Harmonic>> HARMONICS_STREAM =
+            list(StreamCodec.composite(
+                    MEASURE_STREAM, AudioModule.Harmonic::level,
+                    MEASURE_STREAM, AudioModule.Harmonic::phaseRad,
+                    AudioModule.Harmonic::new), AudioModule.MAX_HARMONICS);
 
     private static final StreamCodec<ByteBuf, Oscillator.Note> NOTE_STREAM = StreamCodec.composite(
             MEASURE_STREAM, Oscillator.Note::pitchV,
@@ -238,7 +248,7 @@ public final class AudioCodecs {
             MEASURE_STREAM, Envelope.Point::volts,
             Envelope.Point::new);
 
-    /** Neuf champs : {@code composite} s'arrête à six, on écrit les lectures à la main. */
+    /** Dix champs : {@code composite} s'arrête à six, on écrit les lectures à la main. */
     private static final StreamCodec<ByteBuf, Envelope> ENVELOPE_STREAM = StreamCodec.of((buffer, envelope) -> {
         for (double value : new double[] {envelope.restV(), envelope.peakV(), envelope.sustainV(),
                 envelope.attackS(), envelope.decayS(), envelope.releaseS(), envelope.powerW()}) {
@@ -246,6 +256,7 @@ public final class AudioCodecs {
         }
         list(CURVE_POINT_STREAM, AudioModule.MAX_CURVE_POINTS).encode(buffer, envelope.opened());
         list(CURVE_POINT_STREAM, AudioModule.MAX_CURVE_POINTS).encode(buffer, envelope.closed());
+        list(CURVE_POINT_STREAM, AudioModule.MAX_CURVE_POINTS).encode(buffer, envelope.closedAtPeak());
     }, buffer -> {
         double restV = MEASURE_STREAM.decode(buffer);
         double peakV = MEASURE_STREAM.decode(buffer);
@@ -255,6 +266,7 @@ public final class AudioCodecs {
         double releaseS = MEASURE_STREAM.decode(buffer);
         double powerW = MEASURE_STREAM.decode(buffer);
         return new Envelope(restV, peakV, sustainV, attackS, decayS, releaseS,
+                list(CURVE_POINT_STREAM, AudioModule.MAX_CURVE_POINTS).decode(buffer),
                 list(CURVE_POINT_STREAM, AudioModule.MAX_CURVE_POINTS).decode(buffer),
                 list(CURVE_POINT_STREAM, AudioModule.MAX_CURVE_POINTS).decode(buffer), powerW);
     });

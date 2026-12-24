@@ -61,5 +61,20 @@ class AudioPlotsTest {
         assertEquals(2, envelope.size());
         // La traîne de 30 s est coupée : l'attaque et le déclin restent visibles.
         assertEquals(1.6 * 0.102, envelope.getFirst().x().max(), 1.0e-9);
+        // Porte fermée au maintien (3 V) ou au sommet (4,5 V) : deux courbes, une légende.
+        AudioPlots.Plot closed = envelope.getLast();
+        assertEquals(2, closed.series().size());
+        assertEquals(List.of("3V", "4.5V"), List.of(closed.lowLabel(), closed.highLabel()));
+    }
+
+    @Test
+    void anEnvelopeWithoutDecayHasOneRelease() {
+        AudioModule.Envelope both = (AudioModule.Envelope) AudioSamples.modules().get(3);
+        AudioModule.Envelope same = new AudioModule.Envelope(both.restV(), both.peakV(), both.sustainV(),
+                both.attackS(), both.decayS(), both.releaseS(), both.opened(), both.closed(), both.closed(),
+                both.powerW());
+        AudioPlots.Plot closed = plots(same).getLast();
+        assertEquals(1, closed.series().size());
+        assertTrue(closed.lowLabel().isEmpty());
     }
 }

@@ -109,7 +109,7 @@ Conception : `15-AUDIO.md`. Branche facultative : rien n'en dépend. Il est prop
 - [x] Étape 0 : documentation
 - [x] Étape 1 : labo d'écoute (±12 V, condensateur polarisé, AOP TL072, jacks et haut-parleur, bouton « Écouter »). Son enregistré dans le client : 454,2 Hz, contre 451,6 Hz dans LTspice (0,6 % d'écart)
 - [x] Étape 2 : OTA (type LM13700), JFET, banc audio (cinq sortes de modules, fiche échangeable). Montages vérifiés : `16-MODULES-AUDIO.md`
-- [ ] Étape 3 : moteur rapide `sim.audio`, à 48 kHz, sans repliement audible
+- [x] Étape 3 : moteur rapide `sim.audio.engine`, à 48 kHz, sans repliement audible. Une voix complète prend 1,1 % d'un cœur ; à 526 Hz, sa note est à 0,05 cent du calcul exact. Il ne s'entend pas encore dans le jeu : c'est l'étape 4
 - [ ] Étape 4 : rack et bloc haut-parleur
 - [ ] Étape 5 : clavier et séquenceur
 - [ ] Étape 6 : survie (fabrication, JEI, tutoriels, quêtes, progrès)

@@ -17,7 +17,8 @@ public final class AudioSamples {
     public static List<AudioModule> modules() {
         List<Double> gains = IntStream.range(0, AudioModule.RESPONSE_POINTS)
                 .mapToObj(i -> 1.0 / (1.0 + AudioModule.responseHz(i) / 1.0e3)).toList();
-        List<Double> harmonics = List.of(1.0, 0.01, 1.0 / 3.0);
+        List<AudioModule.Harmonic> harmonics = List.of(new AudioModule.Harmonic(1.0, 0.1),
+                new AudioModule.Harmonic(0.01, -1.0 / 3.0), new AudioModule.Harmonic(1.0 / 3.0, Math.PI));
         return List.of(
                 new AudioModule.Oscillator(List.of(new AudioModule.Oscillator.Note(-1.0, 220.1, 5.0, 0.1),
                         new AudioModule.Oscillator.Note(0.0, 440.0, 5.0, -0.02),
@@ -33,6 +34,7 @@ public final class AudioSamples {
                         List.of(new AudioModule.Envelope.Point(0.0, 0.0), new AudioModule.Envelope.Point(0.002, 4.5),
                                 new AudioModule.Envelope.Point(30.0, 3.0)),
                         List.of(new AudioModule.Envelope.Point(0.0, 3.0), new AudioModule.Envelope.Point(2.0, 0.0)),
+                        List.of(new AudioModule.Envelope.Point(0.0, 4.5), new AudioModule.Envelope.Point(2.5, 0.0)),
                         0.001),
                 new AudioModule.Converter(JackSignal.PITCH, 0.0, Collections.nCopies(AudioModule.MAX_BITS, 0.001),
                         0.016, 3.0, 0.5, 1.0e-6, 0.01));

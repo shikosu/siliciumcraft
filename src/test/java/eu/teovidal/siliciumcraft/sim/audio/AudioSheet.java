@@ -57,6 +57,40 @@ public final class AudioSheet {
         return this;
     }
 
+    /** Ce qu'on met à la place d'un jack d'un module qu'on assemble. */
+    public interface JackRule {
+
+        /** @param net équipotentielle du circuit à la pointe du jack */
+        void place(String ref, Map<String, Double> values, String net);
+    }
+
+    /**
+     * Recopie un autre schéma dans celui-ci : repères et équipotentielles reçoivent un préfixe, la masse et les rails
+     * restent communs, et les jacks sont laissés au choix de l'appelant.
+     */
+    public AudioSheet append(AudioSheet module, String prefix, JackRule jacks) {
+        int next = 0;
+        while (next < module.parts.size()) {
+            Part part = module.parts.get(next++);
+            List<String> nets = new ArrayList<>();
+            for (int i = ComponentCatalog.find(part.kind()).orElseThrow().pins().size(); i > 0; i--) {
+                Part label = module.parts.get(next++);
+                nets.add(switch (label.kind()) {
+                    case "ground" -> "0";
+                    case "supply" -> "VCC";
+                    case "supply_negative" -> "VEE";
+                    default -> prefix + label.ref();
+                });
+            }
+            if (part.kind().equals("jack")) {
+                jacks.place(part.ref(), part.values(), nets.getFirst());
+            } else {
+                add(part.kind(), prefix + part.ref(), part.values(), nets.toArray(String[]::new));
+            }
+        }
+        return this;
+    }
+
     public AudioSheet resistor(String ref, double ohms, String a, String b) {
         return add("resistor", ref, Map.of("ohms", ohms), a, b);
     }

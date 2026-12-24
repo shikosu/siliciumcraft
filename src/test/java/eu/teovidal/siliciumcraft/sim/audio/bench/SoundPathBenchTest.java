@@ -77,7 +77,9 @@ class SoundPathBenchTest {
         // h₃/h₁ = −(x²/12)·(1 − x²/2)/(1 − x²/4).
         double x = Distortion.LEVEL_V * divider / (2.0 * Modules.THERMAL_V);
         double third = -x * x / 12.0 * (1.0 - x * x / 2.0) / (1.0 - x * x / 4.0);
-        Reports.assertClose(third, amplifier.harmonics().get(2) / amplifier.harmonics().getFirst(), 0.03, "h₃");
+        AudioModule.Harmonic measured = amplifier.harmonics().get(2);
+        Reports.assertClose(third, Math.cos(measured.phaseRad()) * measured.level()
+                / amplifier.harmonics().getFirst().level(), 0.03, "h₃");
         assertTrue(amplifier.leak() < 1.0e-3, "fermé, il laisse passer moins de −60 dB");
     }
 

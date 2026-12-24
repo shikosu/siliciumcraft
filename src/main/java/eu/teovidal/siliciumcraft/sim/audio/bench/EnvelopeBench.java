@@ -10,7 +10,10 @@ import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Envelope;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport.Reason;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 
-/** Essai d'un générateur d'enveloppe : repos, porte ouverte jusqu'au maintien, porte fermée jusqu'au repos. */
+/**
+ * Essai d'un générateur d'enveloppe : repos, porte ouverte jusqu'au maintien, porte fermée jusqu'au repos. S'il y a un
+ * déclin, une seconde note, coupée au sommet, montre ce que devient une note courte.
+ */
 final class EnvelopeBench {
 
     /** Montée minimale de la sortie, en volts. */
@@ -60,22 +63,37 @@ final class EnvelopeBench {
 
         double bandV = RESPONSE_SHARE * riseV;
         double attackS = firstAbove(opened.output(), peakV - bandV);
+        double topS = timeOfPeak(opened.output(), peakV);
         double decayS = 0.0;
         if (peakV - sustainV > bandV) {
-            double topS = timeOfPeak(opened.output(), peakV);
             decayS = lastOutside(opened.output(), sustainV, RESPONSE_SHARE * (peakV - sustainV)) - topS;
         }
+        // Sans déclin, le sommet et le maintien ne font qu'un : l'essai est déjà fait.
+        Trial closedAtPeak = peakV - sustainV > REST_TOLERANCE_V ? gate(openedUntil(start.state(), topS), 0.0) : closed;
         double releaseS = lastOutside(closed.output(), endV, RESPONSE_SHARE * Math.max(riseV * RESPONSE_SHARE,
                 Math.abs(sustainV - endV)));
         double powerW = Math.max(start.finalPowerW(), Math.max(opened.finalPowerW(), closed.finalPowerW()));
         return new Envelope(restV, peakV, sustainV, attackS, decayS, releaseS, outline(opened.output()),
-                outline(closed.output()), powerW);
+                outline(closed.output()), outline(closedAtPeak.output()), powerW);
+    }
+
+    private Trial move(Trial.State from, double gateV) {
+        List<Component> components = new ArrayList<>(from.components());
+        board.setInput(components, JackSignal.GATE, new Waveform.Constant(gateV));
+        return new Trial(board, components, from.outputV(), TOLERANCE_SCALE);
+    }
+
+    /** @return la carte {@code durationS} secondes après l'ouverture de la porte */
+    private Trial.State openedUntil(Trial.State rest, double durationS) {
+        Trial trial = move(rest, GATE_V);
+        do {
+            trial.step(Math.max(durationS - trial.timeS(), Trial.JUMP_S));
+        } while (durationS - trial.timeS() > Trial.JUMP_S);
+        return trial.state();
     }
 
     private Trial gate(Trial.State from, double gateV) {
-        List<Component> components = new ArrayList<>(from.components());
-        board.setInput(components, JackSignal.GATE, new Waveform.Constant(gateV));
-        Trial trial = new Trial(board, components, from.outputV(), TOLERANCE_SCALE);
+        Trial trial = move(from, gateV);
         // Un maintien qui dérive encore après une minute reste un maintien : on mesure ce qu'on a vu.
         trial.settle(REST_TOLERANCE_V, MAX_PHASE_S);
         trial.requireEndurance();
