@@ -29,8 +29,10 @@ final class RackLane {
     private static final int LOST_TICKS = 20;
     /** Attente avant d'ouvrir un autre flux, en ticks, quand le jeu a refusé le précédent ou l'a coupé aussitôt. */
     private static final int RETRY_TICKS = 10;
-    /** Tampons lus par un flux qui jouait bien, environ 0,6 s : coupé par un à-coup d'affichage, il est rouvert aussitôt. */
-    private static final int SETTLED_REQUESTS = 20;
+    /** Tampons lus par un flux qui jouait bien, au moins 0,5 s : coupé par un à-coup, il est rouvert aussitôt. */
+    private static final int SETTLED_REQUESTS = 40;
+    /** Deux flux vidés en moins d'une minute, en ticks : la carte son demande des tampons plus longs. */
+    private static final int RECENT_LOSS_TICKS = 1_200;
 
     /** Un flux : sa file remplie par le fil de calcul, et le son que le jeu joue. */
     private static final class Stream {
@@ -41,10 +43,11 @@ final class RackLane {
         private int requests;
         private int silentTicks;
 
-        Stream(RackPlayer player, Vec3 at) {
-            RackFeed feed = new RackFeed(System.nanoTime());
-            line = new RackSoundThread.Line(player, feed);
-            voice = new RackVoice(feed, at);
+        Stream(RackPlayer player, Vec3 at, int bufferSamples) {
+            RackFeed feed = new RackFeed(System.nanoTime(), bufferSamples);
+            RackPump pump = new RackPump();
+            line = new RackSoundThread.Line(player, feed, pump);
+            voice = new RackVoice(feed, pump, at);
         }
 
         /** @return vrai si le jeu ne joue pas, ou plus, ce flux */
@@ -65,8 +68,12 @@ final class RackLane {
     @Nullable
     private Stream stream;
     private int waitTicks;
+    private int bufferSamples = RackFeed.SHORT_BUFFER_SAMPLES;
+    private int ticksSinceLoss = RECENT_LOSS_TICKS;
     private boolean leaving;
     private boolean failureLogged;
+    @Nullable
+    private AudioRackView heard;
 
     /** @param starter fait jouer un son par le jeu */
     RackLane(BlockPos rack, BlockPos speaker, ModuleWorkshop workshop, RackSoundThread soundThread,
@@ -96,6 +103,11 @@ final class RackLane {
         if (view == null || view.speakers().isEmpty()) {
             leaving = true;
         } else {
+            // Sans flux, rien n'est calculé ; et un tronçon rechargé donne un autre objet.
+            if (stream == null || view != heard) {
+                heard = view;
+                player.begin(view.signals());
+            }
             player.update(view.state(), view.isPlaying());
             follow(view.speakers(), ear);
         }
@@ -103,14 +115,23 @@ final class RackLane {
             failureLogged = true;
             SiliciumCraft.LOGGER.error("Le rack en {} est muet : son calcul a échoué", rack, error);
         });
+        ticksSinceLoss++;
         if (stream != null) {
             stepStream();
         } else if (waitTicks > 0) {
             waitTicks--;
         } else if (audible && !leaving) {
-            stream = new Stream(player, speaker.getCenter());
+            if (ticksSinceLoss >= RECENT_LOSS_TICKS) {
+                bufferSamples = RackFeed.SHORT_BUFFER_SAMPLES;
+            }
+            stream = new Stream(player, speaker.getCenter(), bufferSamples);
             soundThread.add(stream.line); // le premier tampon est prêt au tick suivant
         }
+    }
+
+    /** @return le lecteur, pour lui donner les notes dès qu'elles arrivent, sans attendre le tick */
+    RackPlayer player() {
+        return player;
     }
 
     private void follow(List<BlockPos> speakers, Vec3 ear) {
@@ -123,6 +144,12 @@ final class RackLane {
 
     private void stepStream() {
         if (stream.isLost()) {
+            if (stream.line.feed().isStarved()) {
+                if (ticksSinceLoss < RECENT_LOSS_TICKS) {
+                    bufferSamples = Math.min(2 * bufferSamples, RackFeed.LONG_BUFFER_SAMPLES);
+                }
+                ticksSinceLoss = 0;
+            }
             waitTicks = stream.requests >= SETTLED_REQUESTS ? 0 : RETRY_TICKS;
             stopStream();
             return;

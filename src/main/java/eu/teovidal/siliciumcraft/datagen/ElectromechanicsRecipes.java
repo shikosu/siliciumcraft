@@ -129,7 +129,7 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
         jfet(output, ModItems.JFET_P, ModItems.PMOS, "has_pmos");
     }
 
-    /** Rack, haut-parleur et câble audio, et le montage des modules (recette spéciale). */
+    /** Rack, haut-parleur, clavier et câble audio, et le montage des modules (recette spéciale). */
     private static void rack(RecipeOutput output) {
         ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.AUDIO_RACK)
                 .pattern("IJI") // prise de sortie
@@ -150,6 +150,17 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
                 .define('S', ModItems.SPEAKER)
                 .define('J', ModItems.JACK)
                 .unlockedBy("has_speaker", has(ModItems.SPEAKER))
+                .save(output);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModItems.AUDIO_KEYBOARD) // provisoire
+                .pattern("SSS") // un interrupteur sous les touches
+                .pattern("PRP")
+                .pattern("PJP")
+                .define('S', ModItems.SWITCH)
+                .define('R', ModItems.RESISTOR)
+                .define('P', ItemTags.PLANKS)
+                .define('J', ModItems.JACK)
+                .unlockedBy("has_jack", has(ModItems.JACK))
                 .save(output);
 
         ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE, ModItems.AUDIO_CABLE)

@@ -183,6 +183,18 @@ final class Modules {
      * @param crossed vrai pour croiser les bits 3 et 4
      */
     static AudioSheet ladder(int bits, double ohms, boolean crossed) {
+        AudioSheet sheet = rungs(bits, ohms, crossed);
+        return out(opAmp(sheet, "U1", "L" + (bits - 1), "OUT", "OUT"), "JO", JackSignal.PITCH, "OUT");
+    }
+
+    /** Le même, dont l'AOP multiplie la sortie par 1 + feedbackOhm / groundOhm. */
+    static AudioSheet ladder(int bits, double ohms, boolean crossed, double feedbackOhm, double groundOhm) {
+        AudioSheet sheet = rungs(bits, ohms, crossed).resistor("RF", feedbackOhm, "OUT", "N")
+                .resistor("RG", groundOhm, "N", "0");
+        return out(opAmp(sheet, "U1", "L" + (bits - 1), "N", "OUT"), "JO", JackSignal.PITCH, "OUT");
+    }
+
+    private static AudioSheet rungs(int bits, double ohms, boolean crossed) {
         AudioSheet sheet = new AudioSheet().resistor("RT", 2.0 * ohms, "L0", "0");
         for (int bit = 0; bit < bits; bit++) {
             int rung = crossed && (bit == 3 || bit == 4) ? 7 - bit : bit;
@@ -191,6 +203,6 @@ final class Modules {
                 sheet.resistor("RB" + bit, ohms, "L" + (bit - 1), "L" + bit);
             }
         }
-        return out(opAmp(sheet, "U1", "L" + (bits - 1), "OUT", "OUT"), "JO", JackSignal.PITCH, "OUT");
+        return sheet;
     }
 }

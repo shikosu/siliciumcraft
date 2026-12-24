@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings.Cable;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings.Level;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings.Pot;
@@ -33,11 +34,12 @@ public record RackState(List<Optional<RackModule>> modules, RackSettings setting
         }
         List<Optional<RackModule>> placed = modules;
         settings = new RackSettings(
-                kept(settings.cables(), cable -> placed.get(cable.from()).isPresent()
+                kept(settings.cables(), cable -> hasOrigin(placed, cable.from())
                         && hasInput(placed, cable.to(), cable.input())),
                 kept(settings.levels(), level -> hasInput(placed, level.slot(), level.input())
                         && allowed(level.input(), level.volts())),
                 kept(settings.pots(), pot -> hasPot(placed, pot.slot(), pot.index())),
+                keptTaps(placed, settings.taps()),
                 settings.outputSlot() != RackSettings.NO_OUTPUT && placed.get(settings.outputSlot()).isPresent()
                         ? settings.outputSlot() : RackSettings.NO_OUTPUT,
                 settings.volume());
@@ -55,14 +57,14 @@ public record RackState(List<Optional<RackModule>> modules, RackSettings setting
         return new RackState(changed, new RackSettings(
                 kept(settings.cables(), cable -> cable.from() != slot && cable.to() != slot),
                 kept(settings.levels(), level -> level.slot() != slot),
-                kept(settings.pots(), pot -> pot.slot() != slot),
+                kept(settings.pots(), pot -> pot.slot() != slot), settings.taps().withConverter(slot, 0),
                 settings.outputSlot() == slot ? RackSettings.NO_OUTPUT : settings.outputSlot(), settings.volume()));
     }
 
     /** @return le rack après ce geste ; vide si le geste est impossible */
     public Optional<RackState> edit(RackEdit edit) {
         return switch (edit) {
-            case RackEdit.Plug plug when hasModule(plug.from()) && hasInput(modules, plug.to(), plug.input()) -> {
+            case RackEdit.Plug plug when hasOrigin(modules, plug.from()) && hasInput(modules, plug.to(), plug.input()) -> {
                 List<Cable> cables = replaced(settings.cables(),
                         cable -> cable.to() == plug.to() && cable.input() == plug.input(),
                         new Cable(plug.from(), plug.to(), plug.input()));
@@ -88,6 +90,11 @@ public record RackState(List<Optional<RackModule>> modules, RackSettings setting
                 yield with(settings.cables(), settings.levels(), pots);
             }
             case RackEdit.SetVolume set when isShare(set.volume()) -> with(settings.outputSlot(), set.volume());
+            case RackEdit.TapConverter tap when isSlot(tap.slot()) && firstRanks(tap.slot()).contains(tap.firstRank()) ->
+                    with(settings.taps().withConverter(tap.slot(), tap.firstRank()));
+            case RackEdit.TapGate tap when tap.gate() >= 0 && tap.gate() < BusTaps.GATES
+                    && tap.rank() >= 0 && tap.rank() < BusTaps.CONDUCTORS ->
+                    with(settings.taps().withGate(tap.gate(), tap.rank()));
             default -> Optional.empty();
         };
     }
@@ -122,6 +129,42 @@ public record RackState(List<Optional<RackModule>> modules, RackSettings setting
         return List.copyOf(positions);
     }
 
+    /**
+     * @return les premiers conducteurs possibles pour le convertisseur de cet emplacement : 0, 8, 16 ou 24 sur 8 bits,
+     *         0, 8 ou 16 sur 16 bits ; vide si ce n'est pas un convertisseur
+     */
+    public List<Integer> firstRanks(int slot) {
+        return firstRanks(modules, slot);
+    }
+
+    private static List<Integer> firstRanks(List<Optional<RackModule>> modules, int slot) {
+        if (!(modules.get(slot).map(RackModule::module).orElse(null) instanceof AudioModule.Converter converter)) {
+            return List.of();
+        }
+        List<Integer> ranks = new ArrayList<>();
+        for (int rank = 0; rank + converter.bitV().size() <= BusTaps.CONDUCTORS; rank += BusTaps.CONVERTER_STEP) {
+            ranks.add(rank);
+        }
+        return ranks;
+    }
+
+    private static BusTaps keptTaps(List<Optional<RackModule>> modules, BusTaps taps) {
+        BusTaps kept = taps;
+        for (int slot = 0; slot < modules.size(); slot++) {
+            int rank = taps.converters().get(slot);
+            if (rank != 0 && !firstRanks(modules, slot).contains(rank)) {
+                kept = kept.withConverter(slot, 0);
+            }
+        }
+        return kept;
+    }
+
+    /** @return le signal qui part d'ici, un emplacement occupé ou une prise du panneau */
+    public JackSignal signalFrom(int origin) {
+        return RackSource.of(origin).map(RackSource::signal)
+                .orElseGet(() -> modules.get(origin).orElseThrow().output());
+    }
+
     /** @return la puissance que les modules prennent aux rails, en watts, potentiomètres à leur position dessinée */
     public double powerW() {
         return modules.stream().flatMap(Optional::stream).mapToDouble(module ->
@@ -137,12 +180,22 @@ public record RackState(List<Optional<RackModule>> modules, RackSettings setting
 
     private Optional<RackState> with(List<Cable> cables, List<Level> levels, List<Pot> pots) {
         return Optional.of(new RackState(modules,
-                new RackSettings(cables, levels, pots, settings.outputSlot(), settings.volume())));
+                new RackSettings(cables, levels, pots, settings.taps(), settings.outputSlot(),
+                        settings.volume())));
     }
 
     private Optional<RackState> with(int outputSlot, double volume) {
         return Optional.of(new RackState(modules, new RackSettings(settings.cables(), settings.levels(),
-                settings.pots(), outputSlot, volume)));
+                settings.pots(), settings.taps(), outputSlot, volume)));
+    }
+
+    private Optional<RackState> with(BusTaps taps) {
+        return Optional.of(new RackState(modules, new RackSettings(settings.cables(), settings.levels(),
+                settings.pots(), taps, settings.outputSlot(), settings.volume())));
+    }
+
+    private static boolean hasOrigin(List<Optional<RackModule>> modules, int origin) {
+        return RackSource.of(origin).isPresent() || isSlot(origin) && modules.get(origin).isPresent();
     }
 
     private boolean hasModule(int slot) {

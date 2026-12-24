@@ -27,6 +27,16 @@ class EditThrottleTest {
     }
 
     @Test
+    void oneSendPerSelectorAndPerTickAlwaysTheLast() {
+        for (int rank = 0; rank < 4; rank++) {
+            throttle.later(new RackEdit.TapGate(0, rank));
+            throttle.later(new RackEdit.TapConverter(2, 8 * rank));
+        }
+        throttle.flush();
+        assertEquals(List.of(new RackEdit.TapGate(0, 3), new RackEdit.TapConverter(2, 24)), sent);
+    }
+
+    @Test
     void otherEditsLeaveAtOnceAfterThePendingOnes() {
         throttle.later(new RackEdit.SetVolume(0.2));
         throttle.now(new RackEdit.PlugOutput(0));

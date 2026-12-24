@@ -13,6 +13,7 @@ import eu.teovidal.siliciumcraft.client.rack.RackPalette;
 import eu.teovidal.siliciumcraft.progression.AudioCodecs.ModuleType;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackModule;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSource;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackState;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -68,10 +69,14 @@ public final class AudioRackRenderer<T extends BlockEntity & AudioRackView> impl
                 module(painter, RackFace.slot(slot), module.get(), state, slot);
             }
         }
+        for (RackSource source : RackSource.values()) {
+            painter.square(RackFace.source(source), JACK, 2, RackPalette.signal(source.signal()));
+        }
         for (RackSettings.Cable cable : state.settings().cables()) {
             RackModule target = state.modules().get(cable.to()).orElseThrow();
-            cable(painter, output(cable.from()), input(RackFace.slot(cable.to()), target, cable.input()),
-                    state.modules().get(cable.from()).orElseThrow().output());
+            double[] from = RackSource.of(cable.from()).map(RackFace::source).orElseGet(() -> output(cable.from()));
+            cable(painter, from, input(RackFace.slot(cable.to()), target, cable.input()),
+                    state.signalFrom(cable.from()));
         }
         int plugged = state.settings().outputSlot();
         if (plugged != RackSettings.NO_OUTPUT) {

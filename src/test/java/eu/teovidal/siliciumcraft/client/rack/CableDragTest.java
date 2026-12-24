@@ -1,12 +1,15 @@
 package eu.teovidal.siliciumcraft.client.rack;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.List;
 import java.util.Optional;
 
+import eu.teovidal.siliciumcraft.sim.audio.rack.BusTaps;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackEdit;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSource;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +21,7 @@ class CableDragTest {
     private final Control gate3 = new Control.Input(3, JackSignal.GATE);
     private final Control speaker = new Control.Speaker();
     private final RackSettings plugged = new RackSettings(
-            List.of(new RackSettings.Cable(0, 2, JackSignal.AUDIO)), List.of(), List.of(), 1, 0.5);
+            List.of(new RackSettings.Cable(0, 2, JackSignal.AUDIO)), List.of(), List.of(), BusTaps.INITIAL, 1, 0.5);
 
     private List<RackEdit> drag(Control from, Control to, RackSettings settings) {
         return CableDrag.grab(from, settings).orElseThrow().drop(Optional.ofNullable(to));
@@ -49,6 +52,29 @@ class CableDragTest {
         assertEquals(List.of(new RackEdit.PlugOutput(RackSettings.NO_OUTPUT)), drag(speaker, null, plugged));
         assertEquals(List.of(new RackEdit.PlugOutput(RackSettings.NO_OUTPUT), new RackEdit.Plug(1, 3, JackSignal.GATE)),
                 drag(speaker, gate3, plugged));
+    }
+
+    @Test
+    void panelJacksFeedInputsButNeverTheRackOutput() {
+        int pitch = RackSource.KEYBOARD_PITCH.origin();
+        Control panel = new Control.Output(pitch);
+        RackSettings none = RackSettings.EMPTY;
+        List<RackEdit> plug = List.of(new RackEdit.Plug(pitch, 2, JackSignal.AUDIO));
+        assertEquals(plug, drag(panel, audio2, none));
+        assertEquals(plug, drag(audio2, panel, none));
+        assertEquals(List.of(), drag(panel, speaker, none));
+        assertEquals(List.of(), drag(speaker, panel, none));
+        assertFalse(CableDrag.grab(panel, none).orElseThrow().accepts(speaker));
+        assertFalse(CableDrag.grab(speaker, none).orElseThrow().accepts(panel));
+        // Arraché de la prise du rack puis lâché sur le panneau : le cordon reste.
+        assertFalse(CableDrag.grab(speaker, plugged).orElseThrow().accepts(panel));
+        assertEquals(List.of(), drag(speaker, panel, plugged));
+        RackSettings fed = new RackSettings(List.of(new RackSettings.Cable(pitch, 2, JackSignal.AUDIO)), List.of(),
+                List.of(), BusTaps.INITIAL, RackSettings.NO_OUTPUT, 0.5);
+        RackEdit unplug = new RackEdit.Unplug(2, JackSignal.AUDIO);
+        assertEquals(List.of(), drag(audio2, speaker, fed));
+        assertEquals(List.of(unplug), drag(audio2, null, fed));
+        assertEquals(List.of(unplug, new RackEdit.Plug(pitch, 3, JackSignal.GATE)), drag(audio2, gate3, fed));
     }
 
     @Test

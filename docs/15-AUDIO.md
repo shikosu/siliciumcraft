@@ -636,7 +636,7 @@ Sans ce carré, une source trop faible donnait un cercle vicieux : moins de tens
      ○ entrée      ● sortie      (   ) bouton
 ```
 
-- **Cordon** : tiré à la souris d'une prise à l'autre, dans les deux sens. Clic droit pour le retirer. Une sortie alimente autant d'entrées qu'on veut, une entrée n'a qu'un cordon. Tous les signaux sont des tensions : on peut brancher de l'audio sur une hauteur, comme sur un vrai modulaire. Un convertisseur attend son bus à l'étape 5.
+- **Cordon** : tiré à la souris d'une prise à l'autre, dans les deux sens. Clic droit pour le retirer. Une sortie alimente autant d'entrées qu'on veut, une entrée n'a qu'un cordon. Tous les signaux sont des tensions : on peut brancher de l'audio sur une hauteur, comme sur un vrai modulaire. Un convertisseur n'a pas d'entrée à cordon : il lit le bus (§9).
 - **Entrée sans cordon** : un bouton y règle la tension, de −5 à +5 V pour une hauteur, de 0 à 5 V pour une commande. Un poussoir ouvre une porte tant qu'il est tenu, et au moins 2 ticks : le son lit le rack une fois par tick, un clic plus bref ne s'entendrait pas.
 - **Bouton** : glissé ou molette, plus fin avec Maj ; double-clic pour la valeur de départ. Une hauteur s'aimante au demi-ton et montre sa note (0 V = do du milieu, Do3 en français, C4 en anglais).
 - **Potentiomètres du circuit** : ceux que le joueur a dessinés deviennent des boutons, 4 au plus par module. En tourner un change le circuit : le client **remesure** le module au banc, à cette position.
@@ -683,7 +683,13 @@ Un geste refusé se corrige de la même façon. Si tout le rack arrive pendant q
 
 - Un fil calcule tous les racks audibles, 4 au plus, les plus proches d'abord. Rien n'est calculé pour un rack que personne n'entend.
 - **Un seul flux par rack**, placé au haut-parleur le plus proche : deux flux du même son ne resteraient pas synchrones à l'échantillon près, et se creuseraient l'un l'autre.
-- **Retard** : le jeu garnit les flux une fois par tick. Il faut donc 4 tampons de 1 536 échantillons (32 ms) et 15 ms de marge, soit 143 ms d'avance ; avec le tick et la carte son, environ 0,2 s. En dessous, un à-coup d'affichage s'entendrait.
+- **Retard** : le jeu ne garnit ses flux qu'une fois par tick, ce qui demanderait 143 ms d'avance. Une « pompe » (`RackPump`) fait donc regarnir ceux des racks toutes les 4 ms, sur le fil du son du jeu :
+
+  ```
+  avance = 4 tampons de 720 échantillons (15 ms) + 15 ms de marge = 75 ms
+  ```
+
+  Dans une simulation où tout le jeu s'arrête de 0 à 20 ms chaque seconde, aucun trou en 18 h. Un affichage figé ne coupe plus le son : 400 ms essayées en jeu. Si le flux se vide deux fois en une minute, les tampons du rack doublent, jusqu'à 32 ms ; ils raccourcissent à la première ouverture après une minute calme.
 - **Tension réglée à la main** : elle rejoint sa valeur en premier ordre de 5 ms. Une porte saute.
 - **Changement de cordon, de module ou de potentiomètre** : fondu de 10 ms entre l'ancien et le nouveau, `f(t) = (1 − cos(π·t / 10 ms)) / 2`. Les voix gardées continuent sans reprendre à zéro.
 - **Potentiomètre tourné** : la mesure (0,02 à 9,5 s) se fait sur un autre fil. L'ancienne voix joue en attendant. La position est arrondie au millième de tour, et les 128 dernières mesures sont gardées jusqu'au changement de monde. Un module aux potentiomètres non tournés n'attend jamais derrière une mesure. Un filtre remesuré garde sa résonance en cours. Une position que le banc refuse rend le module muet, et la façade l'indique.
@@ -693,19 +699,119 @@ Un geste refusé se corrige de la même façon. Si tout le rack arrive pendant q
 
 ### Limites connues
 
-- Un blanc s'entend si le jeu se fige plus de 100 ms.
+- Un blanc s'entend si Java s'arrête tout entier plus de 20 à 30 ms (gros passage du ramasse-miettes). Un affichage qui saccade ne suffit pas.
+- Sous `/tick freeze`, un joueur qui se déconnecte touche enfoncée laisse sa note tenir chez les autres jusqu'au dégel : rien ne tourne pour la lâcher.
 - Lâcher puis réappuyer en moins de 3 ticks prolonge la note au lieu de la rejouer.
 - Deux joueurs sur le même poussoir : la porte se ferme dès que l'un des deux relâche.
 - Un module aux potentiomètres tournés reste muet pendant sa première mesure, à l'entrée dans un monde ou une dimension.
 - Le jeu n'a que 8 voies pour tous ses sons en flux, musique comprise.
 
-## 9. La suite
+## 9. Le clavier et le séquenceur (étape 5)
+
+Deux façons de jouer des notes, à combiner librement sur un même rack :
+
+```
+bloc clavier ──câble audio──► prises « clavier hauteur » et « clavier porte » ──cordons──► VCO, ADSR…
+
+carte du joueur ──câble de bus──► rack ─┬─► module convertisseur ──cordon──► VCO
+ (séquenceur)                           └─► prises « porte A » et « porte B » ──cordons──► ADSR…
+```
+
+### Le panneau d'entrée
+
+À gauche de la façade, quatre prises de sortie. On en tire des cordons comme d'un module.
+
+| Prise | Signal | Vient de |
+| --- | --- | --- |
+| Clavier, hauteur | hauteur, 1 V/octave, 0 V = do du milieu | le bloc clavier relié |
+| Clavier, porte | porte, 0 ou 5 V | le même |
+| Porte A, porte B | porte, 0 ou 5 V | un conducteur du bus, choisi par un sélecteur de 0 à 31 |
+
+### Le bus
+
+- **Broches** : gauche, droite, dessus et dessous du rack. L'avant est la façade, l'arrière l'alimentation. Le rack ne pilote rien : il lit la réunion de ce qui touche ces quatre faces.
+- **Convertisseur** : il lit 8 ou 16 conducteurs de suite, à partir du rang choisi en façade : 0, 8, 16 ou 24 (pas 24 pour 16 bits). Un bus de 32 porte donc quatre voix de 8 bits, ou deux voix et leurs portes.
+- Un conducteur à X, à Z ou en conflit vaut 0 pour le son, et la façade le montre.
+
+**Un convertisseur juste.** Une échelle R-2R de 8 bits sous 5 V donne 5/256 V par pas. Un AOP de gain 1 + 1 kΩ/15 kΩ = 16/15 en fait 1/48 V :
+
+```
+R-2R (R = 100 kΩ) ──► (+) AOP ──┬──► jack « hauteur »
+                      (−) ◄─[1k]┘
+                       └──[15k]── masse
+
+1 pas = 5/256 · 16/15 = 1/48 V          1 demi-ton = 1/12 V = 4 pas
+```
+
+Le code vaut donc `4 × demi-ton` : les bits 2 à 7 choisissent la note, sur 5,3 octaves, et les bits 0 et 1 désaccordent par quarts de demi-ton. Les 50 Ω de sortie d'une carte, devant 200 kΩ, coûtent au plus 1,6 cent. Un pas de 1/12 V serait plus simple à lire, mais la pleine échelle ferait 21 V : impossible sous ±12 V.
+
+### Le bloc clavier
+
+- Clic droit : l'écran montre 29 touches, d'un do à un mi. On joue à la souris, ou au clavier de l'ordinateur, d'après la **position** des touches et non leur lettre : la même main en AZERTY et en QWERTY. Deux touches changent d'octave, de −4 à +4.
+- **Une note à la fois** (Q12 reste ouverte) : la dernière touche enfoncée gagne. Quand on la lâche, la précédente encore tenue reprend, sans rouvrir la porte. La hauteur reste quand on lâche tout : la fin de la note est juste.
+- Relié au rack par le câble audio, à 16 blocs au plus. Un clavier par rack, un rack par clavier. Il ne consomme rien.
+- Un seul joueur à la fois devant un clavier.
+- Fermer l'écran, partir, mourir ou s'éloigner lâche la touche : le serveur s'en charge, comme pour les poussoirs du rack.
+
+### Le temps
+
+Un paquet arrive avec 0 à 80 ms de retard, et ce retard change sans cesse : jouées à l'arrivée, les notes boiteraient. Chaque changement porte donc sa date (`EventClock`) :
+
+```
+échantillon où jouer = date · 48 000 + décalage          décalage : 1er événement reçu, plus 100 ms
+```
+
+- **En retard sur sa date** : jouée tout de suite, et le décalage augmente d'autant. Un serveur qui ralentit fait ralentir la musique, sans la couper.
+- **Trop en avance** (plus de 250 ms) pendant 2 s : le décalage revient à 100 ms, peu à peu. La musique presse alors de 5 % au plus : 1 s de retard se résorbe en 20 s. Repris d'un coup, il collerait les notes en attente les unes aux autres.
+- **À plus de 1 s** : l'envoyeur a changé, ou le serveur s'est figé longtemps ; on repart de cet événement, et les notes plus vieilles encore en attente sont sautées. Deux ou trois notes peuvent alors se suivre de près, puis le rythme est juste.
+- **Deux valeurs sont séparées d'au moins 10 ms** (`SignalLine`) : arrivées ensemble, une porte ouverte et refermée s'annuleraient.
+
+| Signal | Date | Qui l'entend |
+| --- | --- | --- |
+| Bus | horloge du rack : elle avance de la durée réelle d'un tick, même avec `/tick rate` | tous, par cette horloge |
+| Touche | horloge de celui qui joue | lui sans détour, les autres par cette horloge |
+
+Le client donne la date de ses propres notes. Une date fausse ne dérange que leur rythme : elle ne fait jamais attendre plus d'une seconde, et le serveur n'en tire rien.
+
+**Mesuré en jeu**, avec deux clients sur la même machine, par le son enregistré à la sortie de chacun. Le repère est le début d'un clic d'interface joué au même instant : le retard propre à la carte son s'ajoute donc dans la réalité.
+
+| De la touche au son | Médiane | Étendue |
+| --- | --- | --- |
+| Chez celui qui joue | 85 ms (155 ms avant la pompe) | 72 à 90 ms |
+| Chez l'autre joueur | 195 ms | 184 à 202 ms |
+
+Un musicien sent un retard au-delà de 20 à 30 ms environ : on joue juste, mais on le remarque. Descendre plus bas demanderait un flux séparé de celui du jeu.
+
+**Tempos.** Une carte change ses sorties au plus une fois par tick, donc 20 fois par seconde. Un pas dure un nombre entier de ticks :
+
+| Pas | Ticks | Tempo en doubles croches | Tempo en croches |
+| --- | --- | --- | --- |
+| 100 ms | 2 | 150 | 300 |
+| 150 ms | 3 | 100 | 200 |
+| 200 ms | 4 | 75 | 150 |
+| 250 ms | 5 | 60 | 120 |
+
+### Critères
+
+| Critère | Résultat | Test |
+| --- | --- | --- |
+| Gamme du clavier juste à 1 cent près sur un VCO idéal, 4 octaves | tenu | `RackSignalsPlayTest` |
+| Huit notes en boucle par le bus : moins de 2 ms d'écart sur chaque pas, malgré 80 ms de gigue | tenu | `RackSignalsPlayTest` |
+| Deux clients aux retards différents entendent la même suite | tenu | `RackSignalsPlayTest` |
+| Après un gel du serveur de moins de 1 s, aucune note perdue et un rythme juste à 6 % près | tenu | `SignalLineTest` |
+| Convertisseur de 8 bits à 1/48 V par pas accepté par le banc, juste à 2 cents près | tenu | `ConverterBenchTest` |
+| Un séquenceur câblé avec des portes joue seize notes justes et régulières, par un câble de bus | tenu | `AudioSequencerGameTests` |
+
+**En jeu, le même séquenceur** (pas de 250 ms) : les mots arrivent aux clients avec 229 à 273 ms d'écart, et s'entendent toutes les 250 ms, à 6 ms près. Les 37 notes sont les mêmes, dans le même ordre, chez les deux joueurs.
+
+**Serveur figé 900 ms** pendant la séquence : il rattrape ensuite ses ticks en 50 ms environ. Les deux joueurs entendent une seule pause (une note de 988 ms au lieu de 250), puis des pas de 244 à 254 ms, sans note sautée ni rafale.
+
+## 10. La suite
 
 Seules les grandes lignes sont décidées. La feuille de route est dans `12-ROADMAP.md`.
 
 | Étape | Contenu | À préciser |
 | --- | --- | --- |
-| 5 · Clavier et séquenceur | Bloc clavier. Séquenceur construit par le joueur, avec un module à inventer qui convertit un bus 8 ou 16 bits en tension (réseau R-2R et AOP). Ni redstone ni MIDI réel | La façon dont les notes arrivent au rack |
 | 6 · Survie | Fabrication des composants (des recettes provisoires existent depuis l'étape 1), JEI, tutoriels, quêtes, progrès | Les recettes et leur coût |
 
 Les questions ouvertes (nombre de voix, modules en plus, ère du JFET, des jacks et du haut-parleur) sont dans `13-DECISIONS.md`, Q12 à Q14.

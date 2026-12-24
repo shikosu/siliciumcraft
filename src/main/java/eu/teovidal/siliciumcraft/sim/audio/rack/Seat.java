@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.sim.audio.rack;
 import java.util.Arrays;
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.sim.audio.engine.ConverterVoice;
 import eu.teovidal.siliciumcraft.sim.audio.engine.ModuleVoice;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 
@@ -40,6 +41,13 @@ final class Seat {
     void continueFrom(Seat before) {
         if (voice != null && before.voice != null) {
             voice.continueFrom(before.voice);
+        }
+    }
+
+    /** Donne à un convertisseur le code de son bus ; sans effet sur un autre module. */
+    void setCode(int code) {
+        if (voice instanceof ConverterVoice converter) {
+            converter.setCode(code);
         }
     }
 

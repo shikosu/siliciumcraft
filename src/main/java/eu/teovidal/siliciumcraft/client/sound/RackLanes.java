@@ -13,6 +13,7 @@ import java.util.function.Function;
 
 import eu.teovidal.siliciumcraft.block.AudioRackView;
 import eu.teovidal.siliciumcraft.sim.audio.rack.ModuleWorkshop;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackPlayer;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackStatus;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -112,6 +113,11 @@ final class RackLanes implements AutoCloseable {
     /** @return ce que la façade de ce rack montre de son son ; vide s'il ne joue pas pour ce joueur */
     Optional<RackStatus> status(BlockPos rack) {
         return Optional.ofNullable(lanes.get(rack)).map(RackLane::status);
+    }
+
+    /** @return le lecteur de ce rack ; vide si on ne l'entend pas */
+    Optional<RackPlayer> player(BlockPos rack) {
+        return Optional.ofNullable(lanes.get(rack)).map(RackLane::player);
     }
 
     /** Coupe tout, sans fondu : le monde n'est plus là. Les fils s'arrêtent. */

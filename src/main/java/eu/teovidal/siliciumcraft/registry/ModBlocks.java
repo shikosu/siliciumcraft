@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.registry;
 import java.util.List;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.AudioKeyboardBlock;
 import eu.teovidal.siliciumcraft.block.AudioRackBlock;
 import eu.teovidal.siliciumcraft.block.AudioSpeakerBlock;
 import eu.teovidal.siliciumcraft.block.ChassisBlock;
@@ -154,6 +155,9 @@ public final class ModBlocks {
 
     public static final DeferredBlock<AudioSpeakerBlock> AUDIO_SPEAKER =
             BLOCKS.registerBlock("audio_speaker", AudioSpeakerBlock::new, machine().sound(SoundType.WOOD));
+
+    public static final DeferredBlock<AudioKeyboardBlock> AUDIO_KEYBOARD =
+            BLOCKS.registerBlock("audio_keyboard", AudioKeyboardBlock::new, machine().sound(SoundType.WOOD));
 
     public static final DeferredBlock<MachineBlock> WIRE_DRAWER = fabricationMachine(MachineKind.WIRE_DRAWER);
 

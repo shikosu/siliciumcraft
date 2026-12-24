@@ -35,10 +35,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Rack de synthé ({@code docs/15-AUDIO.md} §8) : 8 emplacements sur la face avant, alimentation par l'arrière.
+ * Rack de synthé ({@code docs/15-AUDIO.md} §8) : 8 emplacements sur la face avant, alimentation par l'arrière, bus sur
+ * les quatre autres faces.
  */
 @EventBusSubscriber(modid = SiliciumCraft.MODID)
-public class AudioRackBlock extends GridMachineBlock {
+public class AudioRackBlock extends GridMachineBlock implements SignalConnectable {
 
     public static final MapCodec<AudioRackBlock> CODEC = simpleCodec(AudioRackBlock::new);
 
@@ -64,6 +65,11 @@ public class AudioRackBlock extends GridMachineBlock {
     @Override
     public Direction gridSide(BlockState state) {
         return state.getValue(FACING).getOpposite();
+    }
+
+    @Override
+    public boolean connectsToSignals(BlockState state, Direction side) {
+        return side.getAxis() != state.getValue(FACING).getAxis();
     }
 
     /** Un module se pose dans l'emplacement libre visé ; le cordon, lui, agit par {@code Item.useOn}. */
@@ -117,6 +123,7 @@ public class AudioRackBlock extends GridMachineBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof AudioRackBlockEntity rack) {
             Containers.dropContents(level, pos, rack.modules());
+            rack.releaseKey();
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

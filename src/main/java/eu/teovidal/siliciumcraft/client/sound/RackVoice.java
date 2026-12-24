@@ -3,9 +3,11 @@ package eu.teovidal.siliciumcraft.client.sound;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 import javax.sound.sampled.AudioFormat;
 
+import com.mojang.blaze3d.audio.Channel;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.sim.audio.engine.ModuleVoice;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -44,14 +46,16 @@ final class RackVoice extends AbstractTickableSoundInstance {
     private static final SampledFloat ONE = random -> 1.0F;
 
     private final RackFeed feed;
+    private final RackPump pump;
     private Vec3 wanted;
     private float presence = 1.0F;
     private boolean leaving;
     private boolean opened;
 
-    RackVoice(RackFeed feed, Vec3 at) {
+    RackVoice(RackFeed feed, RackPump pump, Vec3 at) {
         super(SoundEvent.createVariableRangeEvent(ID), SoundSource.RECORDS, SoundInstance.createUnseededRandom());
         this.feed = feed;
+        this.pump = pump;
         this.sound = new Sound(ID, ONE, ONE, 1, Sound.Type.FILE, true, false, RANGE_BLOCKS);
         this.wanted = at;
         place();
@@ -81,6 +85,20 @@ final class RackVoice extends AbstractTickableSoundInstance {
     /** Coupe net un flux perdu, au cas où le jeu le jouerait encore. */
     void cut() {
         stop();
+    }
+
+    /** Le jeu vient d'ouvrir le flux. Appelée par le fil du son. */
+    void connect(Executor soundThread, Runnable refill) {
+        pump.connect(soundThread, refill);
+    }
+
+    /** Remplace les tampons finis. Appelée par le fil du son, toutes les quelques millisecondes. */
+    void refill(Channel channel) {
+        if (channel.playing()) {
+            channel.updateStream();
+        } else if (channel.stopped()) { // et non en pause
+            feed.stopped(System.nanoTime());
+        }
     }
 
     /** @return vrai une fois que le jeu a accepté de jouer ce son : il lui fallait une voie libre et du volume */
@@ -122,11 +140,11 @@ final class RackVoice extends AbstractTickableSoundInstance {
 
         private final RackFeed feed;
         /** OpenAL copie les données avant de rendre la main : le même tampon sert à chaque fois. */
-        private final ByteBuffer bytes =
-                ByteBuffer.allocateDirect(RackFeed.BUFFER_SAMPLES * Short.BYTES).order(ByteOrder.nativeOrder());
+        private final ByteBuffer bytes;
 
         FeedStream(RackFeed feed) {
             this.feed = feed;
+            this.bytes = ByteBuffer.allocateDirect(feed.bufferSamples() * Short.BYTES).order(ByteOrder.nativeOrder());
         }
 
         @Override

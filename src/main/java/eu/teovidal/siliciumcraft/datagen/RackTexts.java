@@ -94,5 +94,51 @@ final class RackTexts {
             text("no_speaker", "No speaker linked", "Aucun haut-parleur relié"),
             text("no_output", "Nothing patched to the output", "Rien n'est branché à la sortie"),
             text("help", "Drag from jack to jack · right click: unplug", "Tirez d'une prise à l'autre · clic droit : retirer"),
-            text("name_hint", "Click the name for the full report", "Clic sur le nom : fiche complète"));
+            text("name_hint", "Click the name for the full report", "Clic sur le nom : fiche complète"),
+            // Panneau d'entrée : les titres et les noms tiennent dans 28 pixels.
+            text("in", "IN", "ENTR."),
+            text("keys", "KEYS", "CLAV."),
+            text("bus", "BUS", "BUS"),
+            text("gate_a", "A", "A"),
+            text("gate_b", "B", "B"),
+            text("source.keyboard_pitch", "keyboard pitch", "hauteur du clavier"),
+            text("source.keyboard_gate", "keyboard gate", "porte du clavier"),
+            text("source.gate_a", "gate A", "porte A"),
+            text("source.gate_b", "gate B", "porte B"),
+            text("bus_range", "%s–%s", "%s–%s"),
+            text("no_keyboard",
+                    "No keyboard linked (%s). Link a keyboard block to this rack with the audio cable. "
+                            + "You can already patch this jack.",
+                    "Aucun clavier relié (%s). Reliez un bloc clavier à ce rack avec le câble audio. "
+                            + "La prise se branche déjà."),
+            text("explain.pitch", "Keyboard pitch, 1 V per octave: %s (gate %s)",
+                    "Hauteur du clavier, 1 V par octave : %s (porte %s)"),
+            text("explain.key_gate", "Keyboard gate, 5 V while a key is down. Note %s, gate %s",
+                    "Porte du clavier, 5 V touche enfoncée. Note %s, porte %s"),
+            text("explain.bus_gate", "Output of %s: bus conductor %s, now %s",
+                    "Sortie %s : conducteur %s du bus, à %s"),
+            text("explain.gate_tap",
+                    "%s: bus conductor %s, now %s. Z: nothing drives it. X: unknown or conflict. "
+                            + "Z and X count as 0. Wheel, click or arrows to change.",
+                    "%s : conducteur %s du bus, à %s. Z : rien ne le pilote. X : indéterminé ou conflit. "
+                            + "Z et X valent 0. Molette, clic ou flèches pour changer."),
+            text("explain.converter_tap",
+                    "Bus conductors %s: %s. Z: nothing drives. X: unknown or conflict. Those bits count as 0. "
+                            + "Wheel, click or arrows to change.",
+                    "Conducteurs %s du bus : %s. Z : rien ne pilote. X : indéterminé ou conflit. Ces bits valent 0. "
+                            + "Molette, clic ou flèches pour changer."),
+            text("narrate.converter_tap", "%s, bus conductors %s, reads %s", "%s, conducteurs %s du bus, lit %s"),
+            text("narrate.gate_tap", "Selector of %s: bus conductor %s, level %s",
+                    "Sélecteur de %s : conducteur %s du bus, niveau %s"),
+            // Écran du bloc clavier.
+            text("keyboard.title", "Synth keyboard", "Clavier de synthé"),
+            text("keyboard.linked", "Linked to a rack", "Relié à un rack"),
+            text("keyboard.unlinked",
+                    "No rack linked: this keyboard makes no sound. Link it to a synth rack with the audio cable.",
+                    "Aucun rack relié : ce clavier reste muet. Reliez-le à un rack de synthé avec le câble audio."),
+            text("keyboard.octave", "Octave %s", "Octave %s"),
+            text("keyboard.lower", "Octave down", "Octave plus grave"),
+            text("keyboard.higher", "Octave up", "Octave plus aiguë"),
+            text("keyboard.help", "Mouse or computer keys · ← →: octave · Esc: close",
+                    "Souris ou touches · ← → : octave · Échap : fermer"));
 }

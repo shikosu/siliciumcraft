@@ -4,10 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+import com.mojang.blaze3d.audio.Channel;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.AudioRackView;
 import eu.teovidal.siliciumcraft.item.AudioCableItem;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSignals;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackStatus;
+import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -21,6 +24,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPauseChangeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.sound.PlayStreamingSourceEvent;
 
 /**
  * Le son des racks de synthé, calculé chez chaque joueur (décision D121, {@code docs/15-AUDIO.md} §8). Relie le jeu à
@@ -54,6 +58,21 @@ public final class RackSoundscape {
         return LANES.status(rack);
     }
 
+    /** Le bus d'un rack a changé, à cette date de l'horloge du rack. */
+    public static void bus(BlockPos rack, long dateMs, BusWord word) {
+        LANES.player(rack).ifPresent(player -> player.bus(dateMs, word));
+    }
+
+    /** Un autre joueur a changé de touche, à cette date de sa propre horloge. */
+    public static void key(BlockPos rack, int dateMs, RackSignals.Key key) {
+        LANES.player(rack).ifPresent(player -> player.key(dateMs, key));
+    }
+
+    /** Ce joueur-ci a changé de touche : il s'entend sans attendre le serveur. */
+    public static void play(BlockPos rack, RackSignals.Key key) {
+        LANES.player(rack).ifPresent(player -> player.play(key));
+    }
+
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -71,6 +90,15 @@ public final class RackSoundscape {
         }
         LANES.tick(pos -> heardLevel.getBlockEntity(pos) instanceof AudioRackView view ? view : null, ear,
                 isAudible(minecraft));
+    }
+
+    /** Un flux vient de s'ouvrir. Le jeu appelle ceci depuis son fil du son. */
+    @SubscribeEvent
+    static void onStreamStart(PlayStreamingSourceEvent event) {
+        if (event.getSound() instanceof RackVoice voice) {
+            Channel channel = event.getChannel();
+            voice.connect(event.getEngine().executor, () -> voice.refill(channel));
+        }
     }
 
     /** En pause, le jeu fige les flux ; on cesse aussi de calculer, et le son reprend où il en était. */

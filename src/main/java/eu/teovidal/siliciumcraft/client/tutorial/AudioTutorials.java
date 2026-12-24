@@ -8,7 +8,7 @@ import net.createmod.catnip.math.Pointing;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
-/** Tutoriel du synthé modulaire : le rack et son haut-parleur. */
+/** Tutoriel du synthé modulaire : le rack, son haut-parleur et son clavier. */
 final class AudioTutorials {
 
     private AudioTutorials() {
@@ -22,8 +22,10 @@ final class AudioTutorials {
                         .put(3, 1, 3, ModBlocks.AUDIO_RACK.get(), Direction.NORTH)
                         .fill(3, 1, 4, 3, 1, 5, ModBlocks.COPPER_CABLE.get())
                         .put(3, 1, 6, ModBlocks.COMBUSTION_GENERATOR.get(), Direction.SOUTH)
-                        .put(1, 1, 3, ModBlocks.AUDIO_SPEAKER.get(), Direction.NORTH),
-                List.of(ModBlocks.AUDIO_RACK, ModBlocks.AUDIO_SPEAKER), AudioTutorials::rack));
+                        .put(1, 1, 3, ModBlocks.AUDIO_SPEAKER.get(), Direction.NORTH)
+                        .put(5, 1, 3, ModBlocks.AUDIO_KEYBOARD.get(), Direction.NORTH),
+                List.of(ModBlocks.AUDIO_RACK, ModBlocks.AUDIO_SPEAKER, ModBlocks.AUDIO_KEYBOARD),
+                AudioTutorials::rack));
     }
 
     private static void rack(Director d) {
@@ -52,5 +54,12 @@ final class AudioTutorials {
         d.say(d.top(speaker),
                 "Audio cable: click one block, then the other. 16 blocks at most, 4 speakers per rack.",
                 "Câble audio : cliquez un bloc, puis l'autre. 16 blocs au plus, 4 haut-parleurs par rack.");
+        BlockPos keyboard = d.at(5, 1, 3);
+        d.reveal(Direction.UP, keyboard);
+        d.click(d.top(keyboard), Pointing.DOWN, ModItems.AUDIO_CABLE);
+        d.click(d.top(rack), Pointing.DOWN, ModItems.AUDIO_CABLE);
+        d.say(d.top(keyboard),
+                "The same cable links one keyboard to the rack. Click it to play: one player at a time.",
+                "Le même câble relie un clavier au rack. Cliquez-le pour jouer : un joueur à la fois.");
     }
 }

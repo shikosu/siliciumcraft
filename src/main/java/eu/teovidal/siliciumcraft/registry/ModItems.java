@@ -270,6 +270,8 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_RACK);
     public static final DeferredItem<BlockItem> AUDIO_SPEAKER =
             ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_SPEAKER);
+    public static final DeferredItem<BlockItem> AUDIO_KEYBOARD =
+            ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_KEYBOARD);
     public static final DeferredItem<RackModuleItem> RACK_MODULE =
             ITEMS.registerItem("rack_module", RackModuleItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<AudioCableItem> AUDIO_CABLE =

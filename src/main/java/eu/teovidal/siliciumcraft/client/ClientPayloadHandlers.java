@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.block.AudioRackBlockEntity;
 import eu.teovidal.siliciumcraft.block.AudioRackView;
+import eu.teovidal.siliciumcraft.client.screen.AudioKeyboardScreen;
 import eu.teovidal.siliciumcraft.client.screen.AudioRackScreen;
 import eu.teovidal.siliciumcraft.client.screen.AudioReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.BoardScreen;
@@ -14,15 +15,19 @@ import eu.teovidal.siliciumcraft.client.screen.InventionReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.LogicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.PinoutScreen;
 import eu.teovidal.siliciumcraft.client.screen.SheetEditorScreen;
+import eu.teovidal.siliciumcraft.client.sound.RackSoundscape;
 import eu.teovidal.siliciumcraft.design.SiliconChip;
 import eu.teovidal.siliciumcraft.network.AudioReportPayload;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.network.BoardStatusPayload;
 import eu.teovidal.siliciumcraft.network.OpenBoardPayload;
 import eu.teovidal.siliciumcraft.network.OpenEditorPayload;
+import eu.teovidal.siliciumcraft.network.OpenKeyboardPayload;
 import eu.teovidal.siliciumcraft.network.OpenLogicEditorPayload;
 import eu.teovidal.siliciumcraft.network.OpenRackPayload;
+import eu.teovidal.siliciumcraft.network.RackBusPayload;
 import eu.teovidal.siliciumcraft.network.RackEditPayload;
+import eu.teovidal.siliciumcraft.network.RackKeyPayload;
 import eu.teovidal.siliciumcraft.network.RackSettingsPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignPayload;
 import eu.teovidal.siliciumcraft.network.SaveDesignResultPayload;
@@ -95,6 +100,24 @@ public final class ClientPayloadHandlers {
         if (context.player().level().getBlockEntity(payload.pos()) instanceof AudioRackView rack) {
             rack.apply(payload.edit());
         }
+    }
+
+    public static void rackBus(RackBusPayload payload, IPayloadContext context) {
+        if (context.player().level().getBlockEntity(payload.pos()) instanceof AudioRackView rack) {
+            rack.receive(rack.signals().with(payload.word()));
+            RackSoundscape.bus(payload.pos(), payload.dateMs(), payload.word());
+        }
+    }
+
+    public static void rackKey(RackKeyPayload payload, IPayloadContext context) {
+        if (context.player().level().getBlockEntity(payload.pos()) instanceof AudioRackView rack) {
+            rack.receive(rack.signals().with(payload.key()));
+            RackSoundscape.key(payload.pos(), payload.dateMs(), payload.key());
+        }
+    }
+
+    public static void openKeyboard(OpenKeyboardPayload payload, IPayloadContext context) {
+        AudioKeyboardScreen.open(payload.pos(), payload.rack());
     }
 
     public static void rackSettings(RackSettingsPayload payload, IPayloadContext context) {

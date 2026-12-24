@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "J": {
+      "item": "siliciumcraft:jack"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "R": {
+      "item": "siliciumcraft:resistor"
+    },
+    "S": {
+      "item": "siliciumcraft:switch"
+    }
+  },
+  "pattern": [
+    "SSS",
+    "PRP",
+    "PJP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:audio_keyboard"
+  }
+}

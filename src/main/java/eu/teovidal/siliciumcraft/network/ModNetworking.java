@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetworking {
 
     /** Version du protocole : à changer si le format d'un paquet change. */
-    private static final String PROTOCOL = "9";
+    private static final String PROTOCOL = "10";
 
     private ModNetworking() {
         // Classe utilitaire : pas d'instance.
@@ -33,6 +33,15 @@ public final class ModNetworking {
                 (payload, context) -> ClientPayloadHandlers.rackSettings(payload, context));
         registrar.playToClient(OpenRackPayload.TYPE, OpenRackPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.openRack(payload, context));
+        registrar.playToClient(RackBusPayload.TYPE, RackBusPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.rackBus(payload, context));
+        registrar.playToClient(RackKeyPayload.TYPE, RackKeyPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.rackKey(payload, context));
+        registrar.playToClient(OpenKeyboardPayload.TYPE, OpenKeyboardPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.openKeyboard(payload, context));
+        registrar.playToServer(KeyboardKeyPayload.TYPE, KeyboardKeyPayload.STREAM_CODEC, KeyboardPayloadHandlers::key);
+        registrar.playToServer(LeaveKeyboardPayload.TYPE, LeaveKeyboardPayload.STREAM_CODEC,
+                KeyboardPayloadHandlers::leave);
         TerminalPayloadHandlers.register(registrar);
         registrar.playToClient(TerminalSnapshotPayload.TYPE, TerminalSnapshotPayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.snapshot(payload));

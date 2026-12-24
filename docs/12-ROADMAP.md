@@ -111,7 +111,7 @@ Conception : `15-AUDIO.md`. Branche facultative : rien n'en dépend. Il est prop
 - [x] Étape 2 : OTA (type LM13700), JFET, banc audio (cinq sortes de modules, fiche échangeable). Montages vérifiés : `16-MODULES-AUDIO.md`
 - [x] Étape 3 : moteur rapide `sim.audio.engine`, à 48 kHz, sans repliement audible. Une voix complète prend 1,1 % d'un cœur ; à 526 Hz, sa note est à 0,05 cent du calcul exact.
 - [x] Étape 4 : rack de 8 modules, façade à cordons, câble audio et bloc haut-parleur. Essayé avec deux clients : même suite de notes chez les deux ; un geste de l'un s'entend chez l'autre en 0,15 s ; aucun craquement sur une note tenue 60 s
-- [ ] Étape 5 : clavier et séquenceur
+- [x] Étape 5 : bloc clavier et rack sur le bus. Essayé avec deux clients : la touche s'entend 85 ms après l'appui (155 ms avant la pompe de son) ; un séquenceur câblé avec des portes joue en mesure chez les deux, même après un gel du serveur de 0,9 s
 - [ ] Étape 6 : survie (fabrication, JEI, tutoriels, quêtes, progrès)
 
 **Étape 1 terminée quand** : un oscillateur alimenté en ±12 V s'entend dans l'éditeur à la fréquence donnée par LTspice, à 1 % près.

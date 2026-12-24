@@ -57,7 +57,8 @@ public final class RackPayloadHandlers {
         return true;
     }
 
-    private static boolean withinQuota(ServerPlayer player) {
+    /** Compte aussi les touches du clavier. */
+    static boolean withinQuota(ServerPlayer player) {
         Quota quota = QUOTAS.computeIfAbsent(player, key -> new Quota());
         int tick = player.server.getTickCount();
         // long : après un long silence, le produit dépasse un int.

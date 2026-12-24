@@ -289,6 +289,7 @@ public final class AudioRackGameTests {
         rack.apply(new RackEdit.PlugOutput(0));
         rack.apply(new RackEdit.SetLevel(0, JackSignal.CONTROL, 2.5));
         rack.apply(new RackEdit.SetLevel(7, JackSignal.GATE, 5.0));
+        rack.apply(new RackEdit.TapGate(1, 31));
         rack.addSpeaker(helper.absolutePos(new BlockPos(0, 1, 1)));
 
         var registries = helper.getLevel().registryAccess();
@@ -299,6 +300,8 @@ public final class AudioRackGameTests {
         helper.assertTrue(copy.speakers().equals(rack.speakers()), "haut-parleurs perdus");
         helper.assertTrue(copy.state().settings().outputSlot() == 0
                 && copy.state().settings().levelV(0, JackSignal.CONTROL) == 2.5, "réglages perdus");
+        helper.assertTrue(copy.state().settings().taps().equals(rack.state().settings().taps())
+                && copy.state().settings().taps().gates().get(1) == 31, "conducteurs du bus perdus");
         helper.assertTrue(copy.state().settings().levelV(7, JackSignal.GATE) == 0.0, "porte gardée ouverte");
 
         // Le client, lui, reçoit la porte.

@@ -24,6 +24,8 @@ class ConverterBenchTest {
     private static final double OP_AMP_GAIN = 2.0e5;
     /** Tolérance d'un bit, en volts : un quinzième du pas d'un 16 bits sur 5 V. */
     private static final double BIT_TOLERANCE_V = 5.0e-6;
+    /** Les 50 Ω des sorties sur 200 kΩ coûtent 0,025 %, soit 1,6 cent en haut de l'échelle. On entend 5 cents. */
+    private static final double MAX_CENTS = 2.0;
 
     /** @return ce que le bit ajoute à la sortie du suiveur, par équivalents de Norton successifs, en volts */
     private static double ladderV(int bits, double ohms, int bit) {
@@ -73,6 +75,24 @@ class ConverterBenchTest {
         // Des résistances dix fois plus grandes rendent les 50 Ω négligeables.
         Converter fine = checkLadder(16, 1.0e5);
         assertTrue(fine.differentialErrorLsb() < 2.0, fine::toString);
+    }
+
+    /**
+     * Le convertisseur des tutoriels : un pas vaut 1/48 V, donc un demi-ton 4 pas. Sur 5 V, l'échelle R-2R fait 1/51,2 V
+     * par pas ; l'AOP la multiplie par 1 + 1 kΩ/15 kΩ = 16/15. À 1/12 V par pas, il faudrait 21 V de pleine échelle.
+     */
+    @Test
+    void anEightBitConverterPlaysSemitones() {
+        AudioSheet sheet = Modules.ladder(8, 1.0e5, false, 1.0e3, 1.5e4);
+        Converter converter = Reports.accepted(Converter.class, sheet);
+        assertEquals(1.0 / 48.0, converter.stepV(), 1.0e-5);
+        for (int semitone = 0; semitone < 64; semitone++) {
+            double volts = converter.zeroV();
+            for (int bit = 0; bit < 8; bit++) {
+                volts += (4 * semitone >> bit & 1) * converter.bitV().get(bit);
+            }
+            assertEquals(100.0 * semitone, 1_200.0 * volts, MAX_CENTS, "demi-ton " + semitone);
+        }
     }
 
     @Test

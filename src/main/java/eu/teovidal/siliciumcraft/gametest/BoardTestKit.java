@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.gametest;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -43,6 +44,16 @@ final class BoardTestKit {
     private static final GateModel FLIP_FLOP = new GateModel(new UUID(0, 2), "DFF", GateType.D_FLIP_FLOP, 2,
             GateSpecs.clocked(5_000, 10_000, 1.0e-9, 1.0e-8, 50), new Bom(Map.of("nmos", 10, "pmos", 10)));
 
+    private static final GateModel AND = new GateModel(new UUID(0, 3), "AND", GateType.AND, 2,
+            GateSpecs.combinational(6_000, 1.25e-10, 1.0e-9, 50), new Bom(Map.of("nmos", 3, "pmos", 3)));
+
+    /** Demi-période du quartz du séquenceur : 125 ms, donc un pas tous les 5 ticks. */
+    private static final long SEQUENCER_HALF_PERIOD_PS = 125_000_000_000L;
+    /** Demi-tons joués par {@link #sequencer}, dans l'ordre. */
+    static final List<Integer> SEQUENCE = List.of(0, 4, 5, 7, 15, 11, 10, 8);
+    /** Conducteur de la porte du séquenceur. */
+    static final int SEQUENCER_GATE = 8;
+
     private BoardTestKit() {
         // Classe utilitaire : pas d'instance.
     }
@@ -65,6 +76,50 @@ final class BoardTestKit {
                 part(new LogicElement.Output(1), 20, 0, "Q")),
                 List.of(new WireSegment(0, -1, 7, -1), new WireSegment(0, 1, 7, 1),
                         new WireSegment(13, 0, 20, 0))), FLIP_FLOP);
+    }
+
+    /**
+     * Séquenceur de huit notes : un compteur de Johnson. Chaque bascule vaut un nombre de demi-tons, sans autre porte.
+     *
+     * <pre>
+     *   RUN ─┐
+     *        ET ──► Q0 (4) ──► Q1 (1) ──► Q2 (2) ──► Q3 (8) ──┐       quartz 4 Hz : porte, et horloge des bascules
+     *   ┌────┘                                                │
+     *   └───────────────────────── NON ◄──────────────────────┘
+     * </pre>
+     *
+     * RUN à 0 le remplit de zéros. Sortie sur 16 bits, à droite : 4 × demi-tons sur les bits 0 à 7, la porte sur le 8.
+     */
+    static BoardDesign sequencer() {
+        List<LogicPart> parts = new ArrayList<>();
+        labelled(parts, new LogicElement.Input(1), "RUN", "run");
+        labelled(parts, new LogicElement.Clock(SEQUENCER_HALF_PERIOD_PS, true), "Y1", "clk");
+        labelled(parts, new LogicElement.Gate(NOT.id()), "U1", "q3", "nq3");
+        labelled(parts, new LogicElement.Gate(AND.id()), "U2", "nq3", "run", "d0");
+        labelled(parts, new LogicElement.Gate(FLIP_FLOP.id()), "U3", "d0", "clk", "q0");
+        labelled(parts, new LogicElement.Gate(FLIP_FLOP.id()), "U4", "q0", "clk", "q1");
+        labelled(parts, new LogicElement.Gate(FLIP_FLOP.id()), "U5", "q1", "clk", "q2");
+        labelled(parts, new LogicElement.Gate(FLIP_FLOP.id()), "U6", "q2", "clk", "q3");
+        labelled(parts, new LogicElement.Constant(1, 0), "K1", "zero");
+        labelled(parts, new LogicElement.Output(16), "N", "bus");
+        labelled(parts, new LogicElement.Splitter(16), "S1", "bus", "zero", "zero", "q1", "q2", "q0", "q3", "zero", "zero",
+                "clk", "zero", "zero", "zero", "zero", "zero", "zero", "zero");
+        LogicDesign design = new LogicDesign(new LogicSheet("SEQUENCEUR", parts, List.of()), List.of(),
+                List.of(NOT, AND, FLIP_FLOP), Map.of());
+        return new BoardDesign.Logic(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
+    }
+
+    /** Ajoute un élément dont chaque broche porte l'étiquette d'un net. */
+    private static void labelled(List<LogicPart> sheet, LogicElement element, String ref, String... nets) {
+        LogicPart placed = part(element, 0, 24 * sheet.size(), ref);
+        LogicDesign gates = new LogicDesign(new LogicSheet("", List.of(), List.of()), List.of(),
+                List.of(NOT, AND, FLIP_FLOP), Map.of());
+        List<LogicPin> pins = LogicSymbols.pins(element, gates);
+        sheet.add(placed);
+        for (int i = 0; i < nets.length; i++) {
+            GridPoint at = placed.positionOf(pins.get(i));
+            sheet.add(part(new LogicElement.Label(nets[i], pins.get(i).width()), at.x(), at.y(), "L" + sheet.size()));
+        }
     }
 
     /** Un mot de 8 bits permanent, sur la droite. */

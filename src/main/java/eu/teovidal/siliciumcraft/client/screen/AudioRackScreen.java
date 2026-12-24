@@ -23,16 +23,22 @@ import eu.teovidal.siliciumcraft.client.rack.Knobs;
 import eu.teovidal.siliciumcraft.client.rack.Note;
 import eu.teovidal.siliciumcraft.client.rack.RackLayout;
 import eu.teovidal.siliciumcraft.client.rack.RackPalette;
+import eu.teovidal.siliciumcraft.client.rack.Selectors;
 import eu.teovidal.siliciumcraft.client.sound.RackSoundscape;
 import eu.teovidal.siliciumcraft.item.AudioSummary;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.progression.AudioCodecs.ModuleType;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport;
+import eu.teovidal.siliciumcraft.sim.audio.rack.BusTaps;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackEdit;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackModule;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSignals;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSource;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackState;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackStatus;
+import eu.teovidal.siliciumcraft.sim.logic.Signal;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -97,6 +103,8 @@ public class AudioRackScreen extends Screen {
     private final Map<Control, ControlWidget> widgets = new HashMap<>();
 
     private RackState state = RackState.empty();
+    private RackSignals signals = RackSignals.NONE;
+    private boolean keyboardLinked;
     /** Lu une fois par image : un autre fil le change à tout moment. */
     private Optional<RackStatus> sound = Optional.empty();
     private RackLayout layout;
@@ -183,10 +191,14 @@ public class AudioRackScreen extends Screen {
     private void sync() {
         sound = host.sound();
         RackState current = host.view().map(AudioRackView::state).orElse(state);
-        if (layout != null && current == state) {
+        RackSignals received = host.view().map(AudioRackView::signals).orElse(signals);
+        boolean linked = host.view().flatMap(AudioRackView::keyboard).isPresent();
+        if (layout != null && current == state && received.equals(signals) && linked == keyboardLinked) {
             return;
         }
         state = current;
+        signals = received;
+        keyboardLinked = linked;
         layout = RackLayout.of(width, height,
                 state.modules().stream().map(module -> module.map(RackLayout.Shape::of)).toList());
         controls = layout.controls(state);
@@ -283,6 +295,11 @@ public class AudioRackScreen extends Screen {
         });
     }
 
+    private void select(Control selector, int notches) {
+        apply(Selectors.step(state, selector, notches), true);
+        sync();
+    }
+
     private void turn(Control control, double notches, boolean fine) {
         double value = Knobs.value(state, control);
         double next = Knobs.stepped(Knobs.range(state, control), control, value, notches, fine);
@@ -334,6 +351,12 @@ public class AudioRackScreen extends Screen {
         if (control == null) {
             return false;
         }
+        // Avant cancel(), qui envoie ce qui attend : des clics rapides ne font qu'un geste par tick.
+        if (control.isSelector()
+                && (button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)) {
+            select(control, button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? 1 : -1);
+            return true;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             unplug(control);
             return true;
@@ -378,6 +401,7 @@ public class AudioRackScreen extends Screen {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return false;
         }
+        boolean gesture = knob != null || mouseGate != null || cable != null;
         if (knob != null) {
             showValue(knob.knob());
             knob = null;
@@ -392,16 +416,26 @@ public class AudioRackScreen extends Screen {
                 dropCable(RackLayout.hit(controls, mouseX, mouseY));
             }
         }
-        throttle.flush();
+        if (gesture) {
+            throttle.flush();
+        }
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         sync();
-        Optional<Control> control = RackLayout.hit(controls, mouseX, mouseY).filter(Control::isKnob);
+        Optional<Control> control = RackLayout.hit(controls, mouseX, mouseY)
+                .filter(found -> found.isKnob() || found.isSelector());
         // Avec Maj, certains systèmes changent la molette en défilement horizontal.
-        control.ifPresent(found -> turn(found, Math.signum(scrollY != 0 ? scrollY : scrollX), hasShiftDown()));
+        double notches = Math.signum(scrollY != 0 ? scrollY : scrollX);
+        control.ifPresent(found -> {
+            if (found.isSelector()) {
+                select(found, (int) notches);
+            } else {
+                turn(found, notches, hasShiftDown());
+            }
+        });
         return control.isPresent();
     }
 
@@ -428,14 +462,20 @@ public class AudioRackScreen extends Screen {
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
         boolean delete = keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE;
-        if (control.isKnob()) {
-            int notches = switch (keyCode) {
-                case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_RIGHT -> 1;
-                case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_LEFT -> -1;
-                default -> 0;
-            };
+        int arrow = switch (keyCode) {
+            case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_RIGHT -> 1;
+            case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_LEFT -> -1;
+            default -> 0;
+        };
+        if (control.isSelector()) {
+            int notches = isPressKey(keyCode) ? 1 : arrow;
             if (notches != 0) {
-                turn(control, notches, hasShiftDown());
+                select(control, notches);
+                return true;
+            }
+        } else if (control.isKnob()) {
+            if (arrow != 0) {
+                turn(control, arrow, hasShiftDown());
                 return true;
             }
             if (delete) {
@@ -477,6 +517,16 @@ public class AudioRackScreen extends Screen {
 
     private static MutableComponent text(String key, Object... arguments) {
         return Component.translatable(PREFIX + key, arguments);
+    }
+
+    /** @return « Do3 » ou « C4 » pour le do du milieu, avec l'écart en centièmes s'il y en a un */
+    static MutableComponent noteName(Note note) {
+        MutableComponent name = text("note." + note.degree())
+                .append(Integer.toString(middleOctave() + note.octave()));
+        if (note.cents() != 0) {
+            name.append(String.format(Locale.ROOT, " %+d c", note.cents()));
+        }
+        return name;
     }
 
     private static Component signalName(JackSignal signal) {
@@ -524,26 +574,52 @@ public class AudioRackScreen extends Screen {
         if (level.signal() != JackSignal.PITCH) {
             return Component.literal(volts(value));
         }
-        Note note = Note.of(value);
-        MutableComponent name = text("note." + note.degree())
-                .append(Integer.toString(middleOctave() + note.octave()));
-        if (note.cents() != 0) {
-            name.append(String.format(Locale.ROOT, " %+d c", note.cents()));
-        }
-        return text("pitch_value", volts(value), name);
+        return text("pitch_value", volts(value), noteName(Note.of(value)));
     }
 
     private Component sinkSource(Control jack) {
         OptionalInt source = CableDrag.source(jack, state.settings());
-        return source.isPresent() ? text("plugged", moduleLabel(source.getAsInt())) : text("unplugged");
+        return source.isPresent() ? text("plugged", originLabel(source.getAsInt())) : text("unplugged");
+    }
+
+    private static Component sourceName(RackSource source) {
+        return text("source." + source.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** @return le nom de ce qui part d'ici : un module ou une prise du panneau */
+    private Component originLabel(int origin) {
+        return RackSource.of(origin).map(AudioRackScreen::sourceName).orElseGet(() -> moduleLabel(origin));
+    }
+
+    private Signal gateLevel(int gate) {
+        return signals.bus().signal(state.settings().taps().gates().get(gate));
+    }
+
+    /** @return le nombre de conducteurs que lit le convertisseur de cet emplacement */
+    private int busWidth(int slot) {
+        return ((AudioModule.Converter) module(slot).module()).bitV().size();
+    }
+
+    private Component busRange(int slot) {
+        int first = state.settings().taps().converters().get(slot);
+        return text("bus_range", first, first + busWidth(slot) - 1);
+    }
+
+    private String busValue(int slot) {
+        return signals.bus().text(state.settings().taps().converters().get(slot), busWidth(slot));
     }
 
     /** Ce que lit le narrateur, et la bulle d'une prise ou d'un bouton. */
     private Component describe(Control control) {
         return switch (control) {
             case Control.Name name -> text("narrate.name", moduleLabel(name.slot()));
-            case Control.Output output -> text("narrate.output", moduleLabel(output.slot()),
-                    signalName(module(output.slot()).output()));
+            case Control.Output output when output.isPanel() -> explanation(output);
+            case Control.Output output -> text("narrate.output", moduleLabel(output.origin()),
+                    signalName(module(output.origin()).output()));
+            case Control.ConverterTap tap -> text("narrate.converter_tap", moduleLabel(tap.slot()), busRange(tap.slot()),
+                    busValue(tap.slot()));
+            case Control.GateTap tap -> text("narrate.gate_tap", sourceName(gateSource(tap.gate())),
+                    state.settings().taps().gates().get(tap.gate()), gateLevel(tap.gate()).toString());
             case Control.Input input -> text("narrate.input", moduleLabel(input.slot()), signalName(input.signal()),
                     sinkSource(input));
             case Control.Speaker speaker -> text("narrate.speaker", sinkSource(speaker));
@@ -566,11 +642,48 @@ public class AudioRackScreen extends Screen {
             case Control.Level level -> text("gate_hint");
             case Control.Input input -> {
                 OptionalInt source = CableDrag.source(input, state.settings());
-                yield source.isPresent() ? text("from", signalName(input.signal()), moduleName(source.getAsInt()))
+                yield source.isPresent() ? text("from", signalName(input.signal()), originName(source.getAsInt()))
                         : text("input", signalName(input.signal()));
             }
-            case Control.Output output -> text("output", signalName(module(output.slot()).output()));
+            case Control.Output output when output.isPanel() -> originName(output.origin());
+            case Control.Output output -> text("output", signalName(module(output.origin()).output()));
             default -> text("speaker_jack");
+        };
+    }
+
+    private Component originName(int origin) {
+        return RackSource.of(origin).map(AudioRackScreen::sourceName).orElseGet(() -> moduleName(origin));
+    }
+
+    private static RackSource gateSource(int gate) {
+        return gate == 0 ? RackSource.GATE_A : RackSource.GATE_B;
+    }
+
+    /** Les prises du panneau et les sélecteurs ont une infobulle sur plusieurs lignes, pas une bulle. */
+    private static boolean isExplained(Control control) {
+        return control.isSelector() || control instanceof Control.Output output && output.isPanel();
+    }
+
+    private Component explanation(Control control) {
+        return switch (control) {
+            case Control.Output output -> {
+                RackSource source = RackSource.of(output.origin()).orElseThrow();
+                yield switch (source) {
+                    case KEYBOARD_PITCH, KEYBOARD_GATE -> !keyboardLinked ? text("no_keyboard", sourceName(source))
+                            : text(source == RackSource.KEYBOARD_PITCH ? "explain.pitch" : "explain.key_gate",
+                                    noteName(Note.of(signals.key().pitchV())),
+                                    text(signals.key().open() ? "gate_open" : "gate_closed"));
+                    case GATE_A, GATE_B -> {
+                        int gate = source == RackSource.GATE_A ? 0 : 1;
+                        yield text("explain.bus_gate", sourceName(source),
+                                state.settings().taps().gates().get(gate), gateLevel(gate).toString());
+                    }
+                };
+            }
+            case Control.GateTap tap -> text("explain.gate_tap", sourceName(gateSource(tap.gate())),
+                    state.settings().taps().gates().get(tap.gate()), gateLevel(tap.gate()).toString());
+            case Control.ConverterTap tap -> text("explain.converter_tap", busRange(tap.slot()), busValue(tap.slot()));
+            default -> throw new IllegalArgumentException("Sans explication : " + control);
         };
     }
 
@@ -659,6 +772,8 @@ public class AudioRackScreen extends Screen {
                 : cable != null ? hovered.filter(cable::accepts).orElse(null)
                 : hovered.filter(control -> !(control instanceof Control.Name))
                         .or(() -> focusedControl().filter(control -> !(control instanceof Control.Name)))
+                        .filter(control -> !control.isSelector() && !(hovered.equals(Optional.of(control))
+                                && isExplained(control)))
                         .orElse(null);
         if (shown != null && controls.containsKey(shown)) {
             drawBubble(graphics, controls.get(shown), bubble(shown));
@@ -677,12 +792,14 @@ public class AudioRackScreen extends Screen {
             drawPanel(graphics, slot);
         }
         drawOutputPanel(graphics);
+        drawSourcePanel(graphics);
         CanvasPainter painter = new CanvasPainter(graphics, font, minecraft.getWindow().getGuiScale());
         double scale = minecraft.getWindow().getGuiScale();
         painter.draw(() -> controls.forEach((control, box) -> drawControl(painter, scale, control, box)));
         for (int slot = 0; slot < RackSettings.SLOTS; slot++) {
             drawLabels(graphics, slot);
         }
+        drawSourceLabels(graphics);
         drawStatus(graphics);
     }
 
@@ -782,10 +899,74 @@ public class AudioRackScreen extends Screen {
         for (RackLayout.InputBoxes input : boxes.inputs()) {
             centered(graphics, signalName(input.signal()), input.label(), RackPalette.INK);
         }
+        if (boxes.tap().isPresent()) {
+            selector(graphics, boxes.tap().get(), busRange(slot));
+            String value = busValue(slot);
+            centered(graphics, Component.literal(value), boxes.tapValue().orElseThrow(),
+                    value.contains("X") ? REFUSED : RackPalette.INK);
+        }
         Box out = boxes.outLabel().orElseThrow();
         String label = clipped(signalName(module.output()), out.width() - 8);
         graphics.drawString(font, label, out.right() - 8 - font.width(label), out.y(), RackPalette.INK, false);
         graphics.drawString(font, "→", out.right() - 7, out.y(), RackPalette.INK, false);
+    }
+
+    private void selector(GuiGraphics graphics, Box box, Component value) {
+        fill(graphics, box, RackPalette.HOLE);
+        graphics.renderOutline(box.x(), box.y(), box.width(), box.height(), RackPalette.ALUMINIUM_EDGE);
+        small(graphics, value.getString(), new Box(box.x() + 1, box.y() + 2, box.width() - 2, 8), TEXT);
+    }
+
+    private void drawSourcePanel(GuiGraphics graphics) {
+        RackLayout.PanelBoxes boxes = layout.panel();
+        Box frame = boxes.frame();
+        fill(graphics, frame, PANEL);
+        graphics.renderOutline(frame.x(), frame.y(), frame.width(), frame.height(), EDGE);
+        centered(graphics, text("in"), boxes.title(), TEXT);
+        centered(graphics, text("keys"), boxes.keys(), keyboardLinked ? TEXT : DIM_TEXT);
+        centered(graphics, text("bus"), boxes.bus(), TEXT);
+    }
+
+    /** Noms, voyants et sélecteurs du panneau d'entrée. */
+    private void drawSourceLabels(GuiGraphics graphics) {
+        RackLayout.PanelBoxes boxes = layout.panel();
+        for (RackSource source : RackSource.values()) {
+            Component name = switch (source) {
+                case KEYBOARD_PITCH, KEYBOARD_GATE -> signalName(source.signal());
+                case GATE_A -> text("gate_a");
+                case GATE_B -> text("gate_b");
+            };
+            boolean dim = isUnlinked(source.origin());
+            centered(graphics, name, boxes.jackNames().get(source.ordinal()), dim ? DIM_TEXT : TEXT);
+        }
+        lamp(graphics, boxes.lamps().get(0), keyboardLinked && signals.key().open() ? Signal.HIGH : Signal.LOW);
+        if (keyboardLinked) {
+            small(graphics, noteName(Note.of(signals.key().pitchV())).getString(), boxes.note(), TEXT);
+        }
+        for (int gate = 0; gate < BusTaps.GATES; gate++) {
+            lamp(graphics, boxes.lamps().get(gate + 1), gateLevel(gate));
+            selector(graphics, boxes.gateTaps().get(gate),
+                    Component.literal(Integer.toString(state.settings().taps().gates().get(gate))));
+        }
+    }
+
+    private boolean isUnlinked(int origin) {
+        return !keyboardLinked && RackSource.of(origin)
+                .filter(source -> source == RackSource.KEYBOARD_PITCH || source == RackSource.KEYBOARD_GATE)
+                .isPresent();
+    }
+
+    /** Le niveau s'écrit dans le voyant : la couleur seule ne dirait pas Z ni X. */
+    private void lamp(GuiGraphics graphics, Box box, Signal level) {
+        fill(graphics, box, switch (level) {
+            case HIGH -> RackPalette.signal(JackSignal.GATE);
+            case X -> WARNING;
+            case LOW, Z -> RackPalette.HOLE;
+        });
+        graphics.renderOutline(box.x(), box.y(), box.width(), box.height(), EDGE);
+        centered(graphics, Component.literal(level.toString()),
+                new Box(box.x(), box.y() + (box.height() - 7) / 2, box.width(), 8),
+                level == Signal.X ? RackPalette.INK : TEXT);
     }
 
     private void drawOutputPanel(GuiGraphics graphics) {
@@ -813,9 +994,14 @@ public class AudioRackScreen extends Screen {
         switch (control) {
             case Control.Name name -> {
             }
+            case Control.ConverterTap tap -> {
+            }
+            case Control.GateTap tap -> {
+            }
             case Control.Output output -> {
                 painter.disc(x, y, radius, RackPalette.INK);
-                painter.disc(x, y, radius - scale, RackPalette.signal(module(output.slot()).output()));
+                painter.disc(x, y, radius - scale, isUnlinked(output.origin()) ? EDGE
+                        : RackPalette.signal(state.signalFrom(output.origin())));
                 painter.disc(x, y, radius * 0.3, RackPalette.INK);
             }
             case Control.Input input -> socket(painter, scale, x, y, radius, RackPalette.signal(input.signal()));
@@ -858,7 +1044,7 @@ public class AudioRackScreen extends Screen {
         Box start = controls.get(source);
         Box end = controls.get(sink);
         return new Cord(curve(start.centerX(), start.centerY(), end.centerX(), end.centerY()),
-                RackPalette.signal(module(from).output()), source, sink);
+                RackPalette.signal(state.signalFrom(from)), source, sink);
     }
 
     /** Les cordons posés, sauf celui qu'on tient. */
@@ -918,7 +1104,7 @@ public class AudioRackScreen extends Screen {
         double x = aimed == null ? mouseX : aimed.centerX();
         double y = aimed == null ? mouseY : aimed.centerY();
         int color = switch (cable.anchor()) {
-            case Control.Output output -> RackPalette.signal(module(output.slot()).output());
+            case Control.Output output -> RackPalette.signal(state.signalFrom(output.origin()));
             case Control.Input input -> RackPalette.signal(input.signal());
             default -> RackPalette.signal(JackSignal.AUDIO);
         };
@@ -956,6 +1142,8 @@ public class AudioRackScreen extends Screen {
         List<Component> lines = new ArrayList<>();
         if (layout.status().contains(mouseX, mouseY)) {
             messages().forEach(message -> lines.add(message.text()));
+        } else if (hovered != null && isExplained(hovered)) {
+            lines.add(explanation(hovered));
         } else if (hovered == null || hovered instanceof Control.Name) {
             for (int slot = 0; slot < RackSettings.SLOTS; slot++) {
                 if (state.modules().get(slot).isPresent()

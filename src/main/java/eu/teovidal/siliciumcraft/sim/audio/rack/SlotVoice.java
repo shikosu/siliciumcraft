@@ -27,6 +27,8 @@ final class SlotVoice implements ModuleVoice {
     /** Voix qui monte, ou {@code null}. */
     private Seat rising;
     private int risen;
+    /** Ce que lit un convertisseur sur le bus. */
+    private int code;
     private final Splice[] splices;
     private final double[][] spliced;
     private final double[][] lines;
@@ -59,6 +61,15 @@ final class SlotVoice implements ModuleVoice {
         }
     }
 
+    /** Donne à un convertisseur le code de son bus, à partir du bloc suivant ; sans effet sur un autre module. */
+    void setCode(int newCode) {
+        code = newCode;
+        playing.setCode(newCode);
+        if (rising != null) {
+            rising.setCode(newCode);
+        }
+    }
+
     @Override
     public void process(double[][] in, double[] output, int count) {
         for (int jack = 0; jack < lines.length; jack++) {
@@ -67,6 +78,7 @@ final class SlotVoice implements ModuleVoice {
         if (rising == null && incoming.get() != null) {
             rising = incoming.getAndSet(null);
             rising.continueFrom(playing);
+            rising.setCode(code);
             risen = 0;
         }
         playing.process(lines, output, count);

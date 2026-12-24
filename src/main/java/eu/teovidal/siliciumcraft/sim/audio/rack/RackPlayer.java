@@ -4,14 +4,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import eu.teovidal.siliciumcraft.sim.audio.engine.ModuleVoice;
+import eu.teovidal.siliciumcraft.sim.board.BusWord;
 
 /**
  * Joue un rack en direct (voir {@code docs/15-AUDIO.md} §8). Trois fils s'en servent :
  *
  * <pre>
  *   fil du jeu ──── update : plan immuable, dans un champ volatile ────► fil de calcul : render
+ *        ├── mots du bus et touches du clavier, datés ({@link SignalLine}) ────┤
  *        └── position d'un potentiomètre ──► atelier ── voix neuve ─────────────┘
  * </pre>
  *
@@ -27,10 +30,15 @@ public final class RackPlayer implements AutoCloseable {
     }
 
     /** Tout ce que le fil de calcul doit savoir d'un état. */
-    private record Plan(Wiring wiring, double[][] levelsV, SlotVoice output, double volume, boolean playing) {
+    private record Plan(Wiring wiring, double[][] levelsV, BusTaps taps, SlotVoice output, double volume,
+                        boolean playing) {
     }
 
+    private static final int MILLISECOND_SAMPLES = ModuleVoice.RATE_HZ / 1000;
+
     private final ModuleWorkshop workshop;
+    /** Prises du panneau d'entrée, dans l'ordre de {@link RackSource}. Leur tension appartient au fil de calcul. */
+    private final List<SourceVoice> panel = Stream.generate(SourceVoice::new).limit(RackSource.values().length).toList();
 
     // ---- Fil du jeu ----
     private final Placed[] placed = new Placed[RackSettings.SLOTS];
@@ -38,7 +46,9 @@ public final class RackPlayer implements AutoCloseable {
 
     // ---- Du fil du jeu au fil de calcul ----
     private volatile Plan latest =
-            new Plan(new Wiring(new SlotVoice[0], List.of()), new double[0][], null, 0.0, false);
+            new Plan(new Wiring(new SlotVoice[0], panel, List.of()), new double[0][], BusTaps.INITIAL, null, 0.0, false);
+    private final SignalLine<BusWord> bus = new SignalLine<>(RackSignals.NONE.bus());
+    private final SignalLine<RackSignals.Key> keys = new SignalLine<>(RackSignals.NONE.key());
 
     // ---- Du fil de calcul au fil du jeu ----
     private volatile double level;
@@ -50,6 +60,9 @@ public final class RackPlayer implements AutoCloseable {
     private Plan plan = latest;
     /** Câblage qui a levé une exception : muet jusqu'au suivant. */
     private Wiring broken;
+    /** Échantillons calculés depuis le début. */
+    private long position;
+    private RackSignals signals = RackSignals.NONE;
 
     /** @param workshop atelier partagé ; l'appelant le ferme */
     public RackPlayer(ModuleWorkshop workshop) {
@@ -67,7 +80,8 @@ public final class RackPlayer implements AutoCloseable {
         Plan before = latest;
         if (state == shown) {
             if (playing != before.playing()) {
-                latest = new Plan(before.wiring(), before.levelsV(), before.output(), before.volume(), playing);
+                latest = new Plan(before.wiring(), before.levelsV(), before.taps(), before.output(), before.volume(),
+                        playing);
             }
             return;
         }
@@ -77,11 +91,11 @@ public final class RackPlayer implements AutoCloseable {
         if (moved || !settings.cables().equals(shown.settings().cables())) {
             SlotVoice[] voices = new SlotVoice[RackSettings.SLOTS];
             Arrays.setAll(voices, slot -> placed[slot] == null ? null : placed[slot].voice());
-            wiring = new Wiring(voices, settings.cables());
+            wiring = new Wiring(voices, panel, settings.cables());
         }
         SlotVoice source = settings.outputSlot() == RackSettings.NO_OUTPUT ? null
                 : placed[settings.outputSlot()].voice();
-        latest = new Plan(wiring, wiring.levelsV(settings), source, settings.volume(), playing);
+        latest = new Plan(wiring, wiring.levelsV(settings), settings.taps(), source, settings.volume(), playing);
         if (moved || !settings.pots().equals(shown.settings().pots())) {
             for (int slot = 0; slot < placed.length; slot++) {
                 if (placed[slot] != null) {
@@ -90,6 +104,38 @@ public final class RackPlayer implements AutoCloseable {
             }
         }
         shown = state;
+    }
+
+    /**
+     * Part de ce que le rack reçoit en ce moment, et oublie les notes en attente. À appeler avant les valeurs datées, et
+     * tant que {@link #render} ne l'est pas : au retour du son, on rejouerait sinon le passé.
+     */
+    public void begin(RackSignals now) {
+        bus.begin(now.bus());
+        keys.begin(now.key());
+    }
+
+    /**
+     * Le bus a changé. Les mots se jouent avec l'écart de leurs dates, quel que soit le retard des paquets.
+     *
+     * @param dateMs date du serveur, par l'horloge du rack, en millisecondes
+     */
+    public void bus(long dateMs, BusWord word) {
+        bus.at(dateMs * MILLISECOND_SAMPLES, word);
+    }
+
+    /**
+     * Un autre joueur a changé de touche.
+     *
+     * @param dateMs date de ce joueur, par sa propre horloge, en millisecondes
+     */
+    public void key(int dateMs, RackSignals.Key key) {
+        keys.at((long) dateMs * MILLISECOND_SAMPLES, key);
+    }
+
+    /** Ce joueur-ci a changé de touche : il s'entend au plus tôt, sans passer par le serveur. */
+    public void play(RackSignals.Key key) {
+        keys.now(key);
     }
 
     /** @return vrai si un module a été posé ou retiré */
@@ -162,14 +208,21 @@ public final class RackPlayer implements AutoCloseable {
 
     private void renderBlock(short[] target, int offset) {
         Plan next = latest;
-        if (next != plan) {
-            Wiring before = plan.wiring();
+        BusWord word = bus.value(position);
+        RackSignals.Key key = keys.value(position);
+        position += BLOCK;
+        if (next != plan || word != signals.bus() || key != signals.key()) {
+            Plan before = plan;
             plan = next;
+            signals = new RackSignals(word, key);
             try {
-                if (next.wiring() != before) {
-                    next.wiring().follow(before);
+                if (next.wiring() != before.wiring()) {
+                    next.wiring().follow(before.wiring());
                 }
-                next.wiring().setLevels(next.levelsV());
+                if (next != before) {
+                    next.wiring().setLevels(next.levelsV());
+                }
+                applySignals();
             } catch (RuntimeException error) {
                 silence(error);
             }
@@ -187,6 +240,23 @@ public final class RackPlayer implements AutoCloseable {
             plan.wiring().copyOutput(source, line);
         }
         output.process(line, plan.volume(), plan.playing(), target, offset);
+    }
+
+    private void applySignals() {
+        int highs = RackSignals.highs(signals.bus());
+        for (RackSource source : RackSource.values()) {
+            panel.get(source.ordinal()).set(switch (source) {
+                case KEYBOARD_PITCH -> signals.key().pitchV();
+                case KEYBOARD_GATE -> gateV(signals.key().open());
+                case GATE_A -> gateV((highs >>> plan.taps().gates().get(0) & 1) != 0);
+                case GATE_B -> gateV((highs >>> plan.taps().gates().get(1) & 1) != 0);
+            });
+        }
+        plan.wiring().setCodes(highs, plan.taps());
+    }
+
+    private static double gateV(boolean open) {
+        return open ? RackState.GATE_OPEN_V : 0.0;
     }
 
     /** Dernier rempart : une erreur dans une voix rend le rack muet, elle n'arrête pas les autres racks. */

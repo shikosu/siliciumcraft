@@ -5,8 +5,11 @@ import java.util.List;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import eu.teovidal.siliciumcraft.sim.audio.rack.BusTaps;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackEdit;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSignals;
+import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
@@ -41,6 +44,12 @@ public final class RackCodecs {
                     Codec.DOUBLE.fieldOf("position").forGetter(RackSettings.Pot::position)
             ).apply(instance, RackSettings.Pot::new)));
 
+    private static final Codec<BusTaps> TAPS = CheckedCodecs.guarded(
+            RecordCodecBuilder.create(instance -> instance.group(
+                    list(Codec.INT, RackSettings.SLOTS).fieldOf("converters").forGetter(BusTaps::converters),
+                    list(Codec.INT, BusTaps.GATES).fieldOf("gates").forGetter(BusTaps::gates)
+            ).apply(instance, BusTaps::new)));
+
     /** Réglages d'un rack. Un champ absent prend la valeur d'un rack neuf. */
     public static final Codec<RackSettings> SETTINGS = CheckedCodecs.guarded(
             RecordCodecBuilder.create(instance -> instance.group(
@@ -50,6 +59,7 @@ public final class RackCodecs {
                             .forGetter(RackSettings::levels),
                     list(POT, RackSettings.MAX_POTS).optionalFieldOf("pots", List.of())
                             .forGetter(RackSettings::pots),
+                    TAPS.optionalFieldOf("taps", BusTaps.INITIAL).forGetter(RackSettings::taps),
                     Codec.INT.optionalFieldOf("output", RackSettings.NO_OUTPUT).forGetter(RackSettings::outputSlot),
                     Codec.DOUBLE.optionalFieldOf("volume", RackSettings.EMPTY.volume())
                             .forGetter(RackSettings::volume)
@@ -81,6 +91,11 @@ public final class RackCodecs {
             ByteBufCodecs.DOUBLE, RackEdit.TurnPot::position, RackEdit.TurnPot::new);
     private static final StreamCodec<ByteBuf, RackEdit.SetVolume> SET_VOLUME =
             ByteBufCodecs.DOUBLE.map(RackEdit.SetVolume::new, RackEdit.SetVolume::volume);
+    private static final StreamCodec<ByteBuf, RackEdit.TapConverter> TAP_CONVERTER = StreamCodec.composite(
+            INDEX_STREAM, RackEdit.TapConverter::slot, INDEX_STREAM, RackEdit.TapConverter::firstRank,
+            RackEdit.TapConverter::new);
+    private static final StreamCodec<ByteBuf, RackEdit.TapGate> TAP_GATE = StreamCodec.composite(
+            INDEX_STREAM, RackEdit.TapGate::gate, INDEX_STREAM, RackEdit.TapGate::rank, RackEdit.TapGate::new);
 
     private static final StreamCodec<ByteBuf, RackSettings.Cable> CABLE_STREAM = StreamCodec.composite(
             INDEX_STREAM, RackSettings.Cable::from, INDEX_STREAM, RackSettings.Cable::to,
@@ -92,11 +107,16 @@ public final class RackCodecs {
             INDEX_STREAM, RackSettings.Pot::slot, INDEX_STREAM, RackSettings.Pot::index,
             ByteBufCodecs.DOUBLE, RackSettings.Pot::position, RackSettings.Pot::new);
 
+    private static final StreamCodec<ByteBuf, BusTaps> TAPS_STREAM = StreamCodec.composite(
+            INDEX_STREAM.apply(ByteBufCodecs.list(RackSettings.SLOTS)), BusTaps::converters,
+            INDEX_STREAM.apply(ByteBufCodecs.list(BusTaps.GATES)), BusTaps::gates, BusTaps::new);
+
     /** Tous les réglages d'un rack : moins de 1 Ko. */
     public static final StreamCodec<ByteBuf, RackSettings> SETTINGS_STREAM = StreamCodec.composite(
             CABLE_STREAM.apply(ByteBufCodecs.list(RackSettings.MAX_INPUTS)), RackSettings::cables,
             LEVEL_STREAM.apply(ByteBufCodecs.list(RackSettings.MAX_INPUTS)), RackSettings::levels,
             POT_STREAM.apply(ByteBufCodecs.list(RackSettings.MAX_POTS)), RackSettings::pots,
+            TAPS_STREAM, RackSettings::taps,
             INDEX_STREAM, RackSettings::outputSlot,
             ByteBufCodecs.DOUBLE, RackSettings::volume,
             RackSettings::new);
@@ -110,6 +130,8 @@ public final class RackCodecs {
             case RackEdit.SetLevel set -> SET_LEVEL.encode(buffer.writeByte(3), set);
             case RackEdit.TurnPot turn -> TURN_POT.encode(buffer.writeByte(4), turn);
             case RackEdit.SetVolume set -> SET_VOLUME.encode(buffer.writeByte(5), set);
+            case RackEdit.TapConverter tap -> TAP_CONVERTER.encode(buffer.writeByte(6), tap);
+            case RackEdit.TapGate tap -> TAP_GATE.encode(buffer.writeByte(7), tap);
         }
     }, buffer -> {
         byte kind = buffer.readByte();
@@ -120,9 +142,19 @@ public final class RackCodecs {
             case 3 -> SET_LEVEL.decode(buffer);
             case 4 -> TURN_POT.decode(buffer);
             case 5 -> SET_VOLUME.decode(buffer);
+            case 6 -> TAP_CONVERTER.decode(buffer);
+            case 7 -> TAP_GATE.decode(buffer);
             default -> throw new DecoderException("geste inconnu : " + kind);
         };
     });
+
+    public static final StreamCodec<ByteBuf, BusWord> BUS_WORD = StreamCodec.composite(
+            ByteBufCodecs.INT, BusWord::low, ByteBufCodecs.INT, BusWord::high, ByteBufCodecs.INT, BusWord::unknown,
+            BusWord::new);
+
+    /** Une note tient sur un octet ; hors du clavier, le paquet est refusé. */
+    public static final StreamCodec<ByteBuf, RackSignals.Key> KEY = CheckedCodecs.guarded(StreamCodec.composite(
+            INDEX_STREAM, RackSignals.Key::semitone, ByteBufCodecs.BOOL, RackSignals.Key::open, RackSignals.Key::new));
 
     private RackCodecs() {
         // Classe utilitaire : pas d'instance.

@@ -7,7 +7,7 @@ import eu.teovidal.siliciumcraft.sim.audio.rack.RackPlayer;
 
 /**
  * Le fil qui calcule le son de tous les racks audibles. Il sert chacun à son tour, par petits morceaux, et ne fait
- * qu'entretenir l'avance de leurs files ({@link RackFeed}).
+ * qu'entretenir l'avance de leurs files ({@link RackFeed}) et faire regarnir leurs flux ({@link RackPump}).
  *
  * <p>Un lecteur n'est calculé que par ce fil. Une fois {@link #close} appelé, ses racks ne servent plus à personne.
  */
@@ -21,7 +21,7 @@ final class RackSoundThread implements AutoCloseable {
     private static final long PAUSED_NAP_NS = 50_000_000L;
 
     /** @param feed file du flux ouvert ; un nouveau flux donne une nouvelle ligne */
-    record Line(RackPlayer player, RackFeed feed) {
+    record Line(RackPlayer player, RackFeed feed, RackPump pump) {
     }
 
     /** Remplacé en entier à chaque changement, par le fil du jeu. */
@@ -84,6 +84,8 @@ final class RackSoundThread implements AutoCloseable {
                 line.player().render(chunk, CHUNK_SAMPLES);
                 line.feed().write(chunk, CHUNK_SAMPLES);
                 busy = true;
+            } else {
+                line.pump().ask(System.nanoTime()); // la file est pleine : le flux y trouvera ce qu'il lui faut
             }
         }
         return busy;

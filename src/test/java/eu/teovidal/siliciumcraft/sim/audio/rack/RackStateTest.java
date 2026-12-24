@@ -109,7 +109,7 @@ class RackStateTest {
                 new RackEdit.PlugOutput(VCF), new RackEdit.SetVolume(0.8));
         RackState without = state.withModule(VCF, Optional.empty());
         assertEquals(new RackSettings(List.of(new RackSettings.Cable(ADSR, VCA, JackSignal.CONTROL)), List.of(),
-                List.of(), RackSettings.NO_OUTPUT, 0.8), without.settings());
+                List.of(), BusTaps.INITIAL, RackSettings.NO_OUTPUT, 0.8), without.settings());
     }
 
     @Test
@@ -146,9 +146,10 @@ class RackStateTest {
     void settingsRefuseTwoSourcesForOneInput() {
         RackSettings.Cable cable = new RackSettings.Cable(VCO, VCF, JackSignal.CONTROL);
         assertThrows(IllegalArgumentException.class, () -> new RackSettings(
-                List.of(cable, new RackSettings.Cable(VCA, VCF, JackSignal.CONTROL)), List.of(), List.of(), 0, 0.5));
+                List.of(cable, new RackSettings.Cable(VCA, VCF, JackSignal.CONTROL)), List.of(), List.of(),
+                BusTaps.INITIAL, 0, 0.5));
         assertThrows(IllegalArgumentException.class, () -> new RackSettings(List.of(cable),
-                List.of(new RackSettings.Level(VCF, JackSignal.CONTROL, 1.0)), List.of(), 0, 0.5));
+                List.of(new RackSettings.Level(VCF, JackSignal.CONTROL, 1.0)), List.of(), BusTaps.INITIAL, 0, 0.5));
     }
 
     /** −0,0 et 0,0 sont égaux pour le calcul, mais pas pour un record : alterner compterait comme un changement. */
@@ -156,5 +157,47 @@ class RackStateTest {
     void minusZeroChangesNothing() {
         RackState closed = after(rack(), new RackEdit.SetLevel(ADSR, JackSignal.GATE, 0.0));
         assertEquals(closed.settings(), after(closed, new RackEdit.SetLevel(ADSR, JackSignal.GATE, -0.0)).settings());
+    }
+
+    private static RackModule converter(int bits) {
+        List<Double> bitV = new ArrayList<>();
+        for (int bit = 0; bit < bits; bit++) {
+            bitV.add((1 << bit) / 48.0);
+        }
+        return new RackModule(new AudioModule.Converter(JackSignal.PITCH, 0.0, bitV, 6.0, 0.0, 0.0, 0.0, 0.1),
+                new SchematicDesign("dac", "AUDIO", List.of(), List.of(), List.of()));
+    }
+
+    @Test
+    void aConverterReadsWholeBytesOfTheBus() {
+        RackState state = rack().withModule(6, Optional.of(converter(8))).withModule(7, Optional.of(converter(16)));
+        assertEquals(List.of(0, 8, 16, 24), state.firstRanks(6));
+        assertEquals(List.of(0, 8, 16), state.firstRanks(7));
+        assertEquals(List.of(), state.firstRanks(VCO));
+        assertEquals(24, after(state, new RackEdit.TapConverter(6, 24)).settings().taps().converters().get(6));
+        for (RackEdit refused : List.of(new RackEdit.TapConverter(7, 24), new RackEdit.TapConverter(6, 4),
+                new RackEdit.TapConverter(VCO, 8), new RackEdit.TapConverter(-1, 0), new RackEdit.TapConverter(8, 0),
+                new RackEdit.TapGate(2, 0), new RackEdit.TapGate(-1, 0), new RackEdit.TapGate(0, 32),
+                new RackEdit.TapGate(0, -1))) {
+            assertEquals(Optional.empty(), state.edit(refused), refused.toString());
+        }
+    }
+
+    @Test
+    void anotherModuleForgetsTheConductors() {
+        RackState state = after(rack().withModule(6, Optional.of(converter(8))), new RackEdit.TapConverter(6, 24));
+        assertEquals(BusTaps.INITIAL, state.withModule(6, Optional.of(converter(8))).settings().taps());
+        // Un item changé hors du jeu : la sauvegarde parle d'un convertisseur qui n'est plus là.
+        assertEquals(BusTaps.INITIAL, new RackState(rack().modules(), state.settings()).settings().taps());
+    }
+
+    @Test
+    void thePanelFeedsInputsButNotTheSpeakers() {
+        RackState state = after(rack(), new RackEdit.Plug(RackSource.KEYBOARD_PITCH.origin(), VCO, JackSignal.PITCH));
+        assertEquals(8, state.settings().source(VCO, JackSignal.PITCH).orElseThrow());
+        assertEquals(JackSignal.PITCH, state.signalFrom(8));
+        assertEquals(state, new RackState(state.modules(), state.settings()), "relu du disque");
+        assertEquals(Optional.empty(), state.edit(new RackEdit.Plug(RackSource.ORIGINS, VCO, JackSignal.PITCH)));
+        assertEquals(Optional.empty(), state.edit(new RackEdit.PlugOutput(8)));
     }
 }

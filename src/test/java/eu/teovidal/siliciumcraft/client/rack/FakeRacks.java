@@ -9,6 +9,7 @@ import eu.teovidal.siliciumcraft.block.AudioRackView;
 import eu.teovidal.siliciumcraft.progression.AudioSamples;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackEdit;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackModule;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSignals;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackState;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -64,6 +65,23 @@ public final class FakeRacks implements AudioRackView {
     @Override
     public List<BlockPos> speakers() {
         return List.of(BlockPos.ZERO);
+    }
+
+    private RackSignals signals = RackSignals.NONE;
+
+    @Override
+    public RackSignals signals() {
+        return signals;
+    }
+
+    @Override
+    public void receive(RackSignals received) {
+        signals = received;
+    }
+
+    @Override
+    public Optional<BlockPos> keyboard() {
+        return Optional.empty();
     }
 
     @Override

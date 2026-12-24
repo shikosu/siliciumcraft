@@ -40,6 +40,8 @@ public final class EditThrottle {
             case RackEdit.SetLevel set -> new Control.Level(set.slot(), set.input());
             case RackEdit.TurnPot turn -> new Control.Pot(turn.slot(), turn.index());
             case RackEdit.SetVolume set -> new Control.Volume();
+            case RackEdit.TapConverter tap -> new Control.ConverterTap(tap.slot());
+            case RackEdit.TapGate tap -> new Control.GateTap(tap.gate());
             default -> edit;
         };
     }

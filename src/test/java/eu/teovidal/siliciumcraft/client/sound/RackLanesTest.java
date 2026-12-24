@@ -12,12 +12,21 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import eu.teovidal.siliciumcraft.block.AudioRackView;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackEdit;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackPlayer;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSamples;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSignals;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSource;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackState;
+import eu.teovidal.siliciumcraft.sim.audio.rack.SlotStatus;
+import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.core.BlockPos;
@@ -57,18 +66,40 @@ class RackLanesTest {
             return speakers;
         }
 
+        private RackSignals signals = RackSignals.NONE;
+
+        @Override
+        public RackSignals signals() {
+            return signals;
+        }
+
+        @Override
+        public void receive(RackSignals received) {
+            signals = received;
+        }
+
+        @Override
+        public Optional<BlockPos> keyboard() {
+            return Optional.empty();
+        }
+
         @Override
         public void apply(RackEdit edit) {
             state = state.edit(edit).orElse(state);
         }
     }
 
-    /** Ce que fait {@code SoundEngine} d'un son en flux : quatre tampons, puis un à chaque tick. */
+    /** Ce que fait {@code SoundEngine} d'un son en flux : quatre tampons, puis un à chaque tick, ou à la demande. */
     private static final class Playing {
 
         private final RackVoice voice;
         private final AudioStream stream;
-        private int peak;
+        private volatile int peak;
+        /** Échantillons du dernier tampon lu. */
+        private int samples;
+        private int buffers;
+        private boolean pumped;
+        private long startNs;
 
         Playing(RackVoice voice) {
             this.voice = voice;
@@ -81,12 +112,33 @@ class RackLanesTest {
         void pump() {
             try {
                 ByteBuffer bytes = stream.read(2 * 48_000);
+                buffers++;
+                samples = bytes.remaining() / Short.BYTES;
                 while (bytes.hasRemaining()) {
                     peak = Math.max(peak, Math.abs(bytes.getShort()));
                 }
             } catch (IOException impossible) {
                 throw new UncheckedIOException(impossible);
             }
+        }
+
+        /** Désormais, la pompe remplace les tampons, que la carte son joue en temps réel. */
+        void connect(Executor soundThread) {
+            pumped = true;
+            startNs = System.nanoTime();
+            voice.connect(soundThread, () -> {
+                long finished = (System.nanoTime() - startNs) * 48_000 / 1_000_000_000L / samples;
+                while (buffers < finished + RackFeed.QUEUED_BUFFERS) {
+                    pump();
+                }
+            });
+        }
+
+        /** Rien ne l'a regarni, ou presque, pendant ses quatre tampons : le jeu le regarnit et le ferme. */
+        void starve() throws InterruptedException {
+            Thread.sleep(RackFeed.QUEUED_BUFFERS * samples / 48 - 10);
+            pump();
+            close();
         }
 
         void close() {
@@ -129,7 +181,9 @@ class RackLanesTest {
                     channel.close();
                     return true;
                 }
-                channel.pump();
+                if (!channel.pumped) {
+                    channel.pump();
+                }
                 return false;
             });
             lanes.choose(world, EAR);
@@ -250,6 +304,34 @@ class RackLanesTest {
     }
 
     @Test
+    @DisplayName("Le bus arrive au lecteur ; après un silence, on entend le présent et non le passé")
+    void signals() throws InterruptedException {
+        FakeRack rack = rack(3);
+        BlockPos at = new BlockPos(3, 5, 0);
+        int gate = 1 << 8;
+        rack.apply(new RackEdit.Plug(RackSource.GATE_A.origin(), RackSamples.ADSR, JackSignal.GATE));
+        audible = false;
+        ticks(3);
+        RackPlayer player = lanes.player(at).orElseThrow();
+        while (player.status().slots().stream().anyMatch(SlotStatus::measuring)) {
+            Thread.sleep(1);
+        }
+        for (int tick = 0; tick < 40; tick++) { // personne ne calcule
+            player.bus(50L * tick, new BusWord(0, tick % 2 == 0 ? gate : 0, 0));
+        }
+        rack.receive(RackSignals.NONE.with(new BusWord(0, gate, 0)));
+        ticks(1);
+        short[] block = new short[RackPlayer.BLOCK];
+        double quietest = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < 1_500; i++) { // 1 s : l'attaque dure 20 ms
+            player.render(block, block.length);
+            quietest = i < 150 ? quietest : Math.min(quietest, player.status().level());
+        }
+        assertTrue(quietest > 0.1, "la porte est ouverte et le reste : " + quietest);
+        assertEquals(Optional.empty(), lanes.player(new BlockPos(9, 5, 0)));
+    }
+
+    @Test
     @DisplayName("Un flux refusé, coupé ou oublié par le jeu est rouvert, sans insister à chaque tick")
     void lostStreams() {
         rack(3);
@@ -262,26 +344,52 @@ class RackLanesTest {
         channels.removeFirst().close(); // coupé à peine ouvert : on n'insiste pas
         ticks(5);
         assertEquals(0, channels.size());
-        ticks(30);
+        ticks(50);
         assertEquals(1, channels.size());
-        channels.removeFirst().close(); // ressources rechargées, ou file vidée par un gel de l'affichage
+        channels.removeFirst().close(); // ressources rechargées
         ticks(3);
         assertEquals(1, channels.size());
+        assertEquals(RackFeed.SHORT_BUFFER_SAMPLES, channels.getFirst().samples, "coupé par le jeu, pas vidé");
         RackVoice forgotten = channels.removeFirst().voice; // jamais fermé : seul le silence du jeu le dit
         ticks(40);
         assertEquals(1, channels.size());
+        assertEquals(RackFeed.SHORT_BUFFER_SAMPLES, channels.getFirst().samples);
         assertTrue(forgotten.isStopped());
     }
 
     @Test
-    @DisplayName("En temps réel, le vrai fil de calcul tient l'avance : du son, sans trou, et un geste s'entend")
+    @DisplayName("Deux flux vidés en une minute : tampons plus longs, jusqu'à 32 ms ; une minute calme les raccourcit")
+    void starvedStreams() throws InterruptedException {
+        rack(3);
+        ticks(10);
+        int[] expected = {RackFeed.SHORT_BUFFER_SAMPLES, 2 * RackFeed.SHORT_BUFFER_SAMPLES, RackFeed.LONG_BUFFER_SAMPLES};
+        for (int samples : expected) {
+            channels.removeFirst().starve();
+            ticks(20);
+            assertEquals(samples, channels.getFirst().samples);
+        }
+        ticks(1_200);
+        channels.removeFirst().close();
+        ticks(20);
+        assertEquals(RackFeed.SHORT_BUFFER_SAMPLES, channels.getFirst().samples);
+    }
+
+    @Test
+    @DisplayName("En temps réel, le vrai fil de calcul remplit les tampons par la pompe, et un geste s'entend")
     void inRealTime() throws InterruptedException {
+        try (ExecutorService soundThread = Executors.newSingleThreadExecutor()) {
+            inRealTime(soundThread);
+        }
+    }
+
+    private void inRealTime(Executor soundThread) throws InterruptedException {
         FakeRack rack = rack(3);
         rack.apply(new RackEdit.SetLevel(RackSamples.ADSR, JackSignal.GATE, 0.0));
         ticks(3);
         Playing channel = channels.getFirst();
+        channel.connect(soundThread);
         for (int i = 0; i < 10; i++) {
-            Thread.sleep(32); // la durée d'un tampon
+            Thread.sleep(32);
             ticks(1);
         }
         assertEquals(0, channel.peak, "porte fermée");
@@ -296,6 +404,7 @@ class RackLanesTest {
         // En pause, le fil ne calcule plus ; le jeu ne lit plus. Au retour, le son continue.
         lanes.setPaused(true);
         Thread.sleep(100);
+        channel.startNs += 100_000_000L;
         lanes.setPaused(false);
         channel.peak = 0;
         for (int i = 0; i < 5; i++) {

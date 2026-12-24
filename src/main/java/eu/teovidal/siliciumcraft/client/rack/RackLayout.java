@@ -7,33 +7,40 @@ import java.util.Map;
 import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.block.RackGeometry;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
+import eu.teovidal.siliciumcraft.sim.audio.rack.BusTaps;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackModule;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSource;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackState;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 
 /**
  * Disposition de la façade à l'écran, en pixels d'interface. Deux tailles : serrée (dès 320 × 240) et large
- * (dès 520 × 306 environ). Dans les deux, tous les modules sont visibles à la fois.
+ * (dès 570 × 306 environ). Dans les deux, tous les modules sont visibles à la fois.
  *
  * @param large   vrai pour les grands boutons et les noms de sortes en entier
  * @param title   bandeau du haut
  * @param status  ligne d'état du bas
+ * @param panel   panneau d'entrée, à gauche
  * @param modules une case par emplacement, dans l'ordre de {@link RackGeometry}
  * @param output  panneau de sortie, à droite
  */
-public record RackLayout(boolean large, Box title, Box status, List<ModuleBoxes> modules, OutputBoxes output) {
+public record RackLayout(boolean large, Box title, Box status, PanelBoxes panel, List<ModuleBoxes> modules,
+                         OutputBoxes output) {
 
     /**
      * Ce qui compte d'un module pour le placer.
      *
      * @param inputs ses entrées, deux au plus
      * @param pots   nombre de potentiomètres en façade
+     * @param bus    vrai pour un convertisseur, qui a un sélecteur de conducteurs
      */
-    public record Shape(List<JackSignal> inputs, int pots) {
+    public record Shape(List<JackSignal> inputs, int pots, boolean bus) {
 
         public static Shape of(RackModule module) {
-            return new Shape(module.inputs(), module.pots().size());
+            return new Shape(module.inputs(), module.pots().size(),
+                    module.module() instanceof AudioModule.Converter);
         }
     }
 
@@ -41,9 +48,28 @@ public record RackLayout(boolean large, Box title, Box status, List<ModuleBoxes>
     public record InputBoxes(JackSignal signal, Optional<Box> knob, Box jack, Box label) {
     }
 
-    /** Un emplacement ; les listes sont vides et les prises absentes s'il est libre. */
+    /**
+     * Un emplacement ; les listes sont vides et les prises absentes s'il est libre.
+     *
+     * @param tap      sélecteur de conducteurs d'un convertisseur
+     * @param tapValue ce qu'il lit
+     */
     public record ModuleBoxes(Box frame, Box name, Box kind, List<Box> pots, List<Box> potLabels,
-                              List<InputBoxes> inputs, Optional<Box> outJack, Optional<Box> outLabel) {
+                              List<InputBoxes> inputs, Optional<Box> tap, Optional<Box> tapValue,
+                              Optional<Box> outJack, Optional<Box> outLabel) {
+    }
+
+    /**
+     * @param keys      titre des prises du clavier
+     * @param jacks     prises, dans l'ordre de {@link RackSource}
+     * @param jackNames leurs noms, dans le même ordre
+     * @param lamps     voyants des trois portes : clavier, A, B
+     * @param note      note du clavier
+     * @param bus       titre des portes du bus
+     * @param gateTaps  sélecteurs des portes A et B
+     */
+    public record PanelBoxes(Box frame, Box title, Box keys, List<Box> jacks, List<Box> jackNames, List<Box> lamps,
+                             Box note, Box bus, List<Box> gateTaps) {
     }
 
     public record OutputBoxes(Box frame, Box title, Box jack, Box jackLabel, Box volume, Box volumeLabel,
@@ -65,34 +91,42 @@ public record RackLayout(boolean large, Box title, Box status, List<ModuleBoxes>
     private static final int LARGE_KNOB = 22;
     private static final int SMALL_JACK = 10;
     private static final int LARGE_JACK = 12;
-    private static final int SMALL_OUTPUT_WIDTH = 40;
-    private static final int LARGE_OUTPUT_WIDTH = 76;
+    private static final int SMALL_OUTPUT_WIDTH = 36;
+    private static final int LARGE_OUTPUT_WIDTH = 68;
     private static final int METER_WIDTH = 8;
+    /** Laisse « porte » (28 pixels dans la police du jeu) en entier. */
+    private static final int SMALL_PANEL_WIDTH = 30;
+    private static final int LARGE_PANEL_WIDTH = 48;
+    private static final int TAP_HEIGHT = 11;
+    private static final int MAX_TAP_WIDTH = 44;
 
     public static RackLayout of(int width, int height, List<Optional<Shape>> shapes) {
         int cellHeight = Math.min(MAX_CELL_HEIGHT, (height - 2 * BAR - GAP) / RackGeometry.ROWS);
         boolean large = cellHeight >= LARGE_CELL_HEIGHT
-                && cellWidth(width, LARGE_OUTPUT_WIDTH) >= LARGE_CELL_WIDTH;
+                && cellWidth(width, LARGE_PANEL_WIDTH + LARGE_OUTPUT_WIDTH) >= LARGE_CELL_WIDTH;
+        int panelWidth = large ? LARGE_PANEL_WIDTH : SMALL_PANEL_WIDTH;
         int outputWidth = large ? LARGE_OUTPUT_WIDTH : SMALL_OUTPUT_WIDTH;
-        int cellWidth = Math.min(MAX_CELL_WIDTH, cellWidth(width, outputWidth));
-        int totalWidth = RackGeometry.COLUMNS * (cellWidth + GAP) + outputWidth;
+        int cellWidth = Math.min(MAX_CELL_WIDTH, cellWidth(width, panelWidth + outputWidth));
+        int totalWidth = panelWidth + GAP + RackGeometry.COLUMNS * (cellWidth + GAP) + outputWidth;
         int rowsHeight = RackGeometry.ROWS * (cellHeight + GAP) - GAP;
         int left = (width - totalWidth) / 2;
         int top = (height - rowsHeight - 2 * BAR) / 2;
 
         List<ModuleBoxes> modules = new ArrayList<>();
         for (int slot = 0; slot < RackSettings.SLOTS; slot++) {
-            Box frame = new Box(left + slot % RackGeometry.COLUMNS * (cellWidth + GAP),
+            Box frame = new Box(left + panelWidth + GAP + slot % RackGeometry.COLUMNS * (cellWidth + GAP),
                     top + BAR + slot / RackGeometry.COLUMNS * (cellHeight + GAP), cellWidth, cellHeight);
             modules.add(module(frame, shapes.get(slot), large));
         }
-        Box panel = new Box(left + totalWidth - outputWidth, top + BAR, outputWidth, rowsHeight);
+        Box sources = new Box(left, top + BAR, panelWidth, rowsHeight);
+        Box sinks = new Box(left + totalWidth - outputWidth, top + BAR, outputWidth, rowsHeight);
         return new RackLayout(large, new Box(left, top, totalWidth, BAR),
-                new Box(left, top + BAR + rowsHeight, totalWidth, BAR), List.copyOf(modules), output(panel, large));
+                new Box(left, top + BAR + rowsHeight, totalWidth, BAR), panel(sources, large), List.copyOf(modules),
+                output(sinks, large));
     }
 
-    private static int cellWidth(int width, int outputWidth) {
-        return (width - 2 * MARGIN - outputWidth - RackGeometry.COLUMNS * GAP) / RackGeometry.COLUMNS;
+    private static int cellWidth(int width, int sidesWidth) {
+        return (width - 2 * MARGIN - sidesWidth - (RackGeometry.COLUMNS + 1) * GAP) / RackGeometry.COLUMNS;
     }
 
     private static ModuleBoxes module(Box frame, Optional<Shape> shape, boolean large) {
@@ -100,7 +134,7 @@ public record RackLayout(boolean large, Box title, Box status, List<ModuleBoxes>
         Box kind = new Box(frame.x() + 1, name.bottom() + 1, frame.width() - 2, TEXT_HEIGHT);
         if (shape.isEmpty()) {
             return new ModuleBoxes(frame, name, kind, List.of(), List.of(), List.of(), Optional.empty(),
-                    Optional.empty());
+                    Optional.empty(), Optional.empty(), Optional.empty());
         }
         int knob = large ? LARGE_KNOB : SMALL_KNOB;
         int jack = large ? LARGE_JACK : SMALL_JACK;
@@ -138,8 +172,46 @@ public record RackLayout(boolean large, Box title, Box status, List<ModuleBoxes>
         Box outJack = new Box(frame.right() - jack - 4, outTop, jack, jack);
         Box outLabel = new Box(frame.x() + 3, outTop + (jack - TEXT_HEIGHT) / 2,
                 outJack.x() - frame.x() - 6, TEXT_HEIGHT);
+        Optional<Box> tap = Optional.empty();
+        Optional<Box> tapValue = Optional.empty();
+        if (shape.get().bus()) {
+            tapValue = Optional.of(Box.centered(centerX, labelTop, frame.width() - 2, TEXT_HEIGHT));
+            tap = Optional.of(Box.centered(centerX, labelTop - TAP_HEIGHT - 2,
+                    Math.min(MAX_TAP_WIDTH, frame.width() - 6), TAP_HEIGHT));
+        }
         return new ModuleBoxes(frame, name, kind, List.copyOf(pots), List.copyOf(potLabels), List.copyOf(inputs),
-                Optional.of(outJack), Optional.of(outLabel));
+                tap, tapValue, Optional.of(outJack), Optional.of(outLabel));
+    }
+
+    private static PanelBoxes panel(Box frame, boolean large) {
+        int jack = large ? LARGE_JACK : SMALL_JACK;
+        int centerX = frame.x() + frame.width() / 2;
+        int textWidth = frame.width() - 2;
+        List<Box> jacks = new ArrayList<>();
+        List<Box> names = new ArrayList<>();
+        List<Box> lamps = new ArrayList<>();
+        List<Box> taps = new ArrayList<>();
+        Box title = new Box(frame.x() + 1, frame.y() + 2, textWidth, TEXT_HEIGHT);
+        Box keys = new Box(frame.x() + 1, title.bottom() + 4, textWidth, TEXT_HEIGHT);
+        jacks.add(Box.centered(centerX, keys.bottom() + 3, jack, jack));
+        names.add(new Box(frame.x() + 1, jacks.get(0).bottom() + 1, textWidth, TEXT_HEIGHT));
+        // Les portes ont la prise à gauche et le voyant à droite.
+        int gateTop = names.get(0).bottom() + 4;
+        jacks.add(new Box(centerX - jack - 1, gateTop, jack, jack));
+        lamps.add(new Box(centerX + 1, gateTop, jack, jack));
+        names.add(new Box(frame.x() + 1, gateTop + jack + 1, textWidth, TEXT_HEIGHT));
+        Box note = new Box(frame.x() + 1, names.get(1).bottom() + 1, textWidth, TEXT_HEIGHT);
+        Box bus = new Box(frame.x() + 1, note.bottom() + 6, textWidth, TEXT_HEIGHT);
+        int top = bus.bottom() + 3;
+        for (int gate = 0; gate < BusTaps.GATES; gate++) {
+            jacks.add(new Box(centerX - jack - 1, top, jack, jack));
+            lamps.add(new Box(centerX + 1, top, jack, jack));
+            names.add(new Box(frame.x() + 1, top + jack + 1, textWidth, TEXT_HEIGHT));
+            taps.add(Box.centered(centerX, names.getLast().bottom() + 1, textWidth - 2, TAP_HEIGHT));
+            top = taps.getLast().bottom() + 5;
+        }
+        return new PanelBoxes(frame, title, keys, List.copyOf(jacks), List.copyOf(names), List.copyOf(lamps), note,
+                bus, List.copyOf(taps));
     }
 
     private static OutputBoxes output(Box frame, boolean large) {
@@ -163,6 +235,12 @@ public record RackLayout(boolean large, Box title, Box status, List<ModuleBoxes>
      */
     public Map<Control, Box> controls(RackState state) {
         Map<Control, Box> controls = new LinkedHashMap<>();
+        for (RackSource source : RackSource.values()) {
+            controls.put(new Control.Output(source.origin()), panel.jacks().get(source.ordinal()));
+        }
+        for (int gate = 0; gate < BusTaps.GATES; gate++) {
+            controls.put(new Control.GateTap(gate), panel.gateTaps().get(gate));
+        }
         for (int slot = 0; slot < modules.size(); slot++) {
             ModuleBoxes module = modules.get(slot);
             if (module.outJack().isEmpty()) {
@@ -177,6 +255,9 @@ public record RackLayout(boolean large, Box title, Box status, List<ModuleBoxes>
                     controls.put(new Control.Level(slot, input.signal()), input.knob().get());
                 }
                 controls.put(new Control.Input(slot, input.signal()), input.jack());
+            }
+            if (module.tap().isPresent()) {
+                controls.put(new Control.ConverterTap(slot), module.tap().get());
             }
             controls.put(new Control.Output(slot), module.outJack().get());
         }

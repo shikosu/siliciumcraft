@@ -10,7 +10,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
  */
 public sealed interface RackEdit {
 
-    /** Tire un cordon ; il remplace celui qui était dans l'entrée. */
+    /** Tire un cordon, depuis un module ou une prise du panneau ; il remplace celui qui était dans l'entrée. */
     record Plug(int from, int to, JackSignal input) implements RackEdit {
     }
 
@@ -31,6 +31,14 @@ public sealed interface RackEdit {
     }
 
     record SetVolume(double volume) implements RackEdit {
+    }
+
+    /** Choisit le premier conducteur du bus que lit un convertisseur. */
+    record TapConverter(int slot, int firstRank) implements RackEdit {
+    }
+
+    /** Choisit le conducteur du bus d'une porte du panneau, de 0 (porte A) à 1 (porte B). */
+    record TapGate(int gate, int rank) implements RackEdit {
     }
 
     /** @return vrai si ce geste relâche une porte */

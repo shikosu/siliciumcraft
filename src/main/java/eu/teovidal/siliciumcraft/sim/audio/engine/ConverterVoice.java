@@ -56,6 +56,14 @@ public final class ConverterVoice implements ModuleVoice {
         return List.of();
     }
 
+    /** La sortie part de l'ancienne tension, puis rejoint la nouvelle. */
+    @Override
+    public void continueFrom(ModuleVoice before) {
+        if (before instanceof ConverterVoice old) {
+            levelV = old.levelV;
+        }
+    }
+
     @Override
     public void process(double[][] inputs, double[] output, int count) {
         for (int i = 0; i < count; i++) {

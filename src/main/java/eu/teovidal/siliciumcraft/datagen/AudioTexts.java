@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import eu.teovidal.siliciumcraft.block.AudioKeyboardBlock;
 import eu.teovidal.siliciumcraft.item.AudioCableItem;
 import eu.teovidal.siliciumcraft.item.AudioSummary;
 import eu.teovidal.siliciumcraft.progression.AudioCodecs.ModuleType;
@@ -182,6 +183,19 @@ final class AudioTexts {
     private static final List<ScreenTexts.Text> OTHERS = List.of(
             new ScreenTexts.Text("block.siliciumcraft.audio_rack", "Synth Rack", "Rack de synthé"),
             new ScreenTexts.Text("block.siliciumcraft.audio_speaker", "Speaker", "Haut-parleur"),
+            new ScreenTexts.Text("block.siliciumcraft.audio_keyboard", "Keyboard", "Clavier"),
+            new ScreenTexts.Text(AudioKeyboardBlock.BUSY_KEY, "This keyboard is in use", "Ce clavier est occupé"),
+            new ScreenTexts.Text(AudioCableItem.KEYBOARD_LINKED_KEY, "Keyboard connected to the rack",
+                    "Clavier relié au rack"),
+            new ScreenTexts.Text(AudioCableItem.KEYBOARD_UNLINKED_KEY, "Keyboard disconnected", "Clavier détaché"),
+            new ScreenTexts.Text(AudioCableItem.KEYBOARD_FULL_KEY, "This rack already has a keyboard",
+                    "Ce rack a déjà un clavier"),
+            new ScreenTexts.Text(AudioCableItem.KEYBOARD_TAKEN_KEY,
+                    "This keyboard is already connected to another rack",
+                    "Ce clavier est déjà relié à un autre rack"),
+            new ScreenTexts.Text(AudioCableItem.NEEDS_RACK_KEY,
+                    "The cable links a rack to a speaker or a keyboard",
+                    "Le câble relie un rack à un haut-parleur ou à un clavier"),
             new ScreenTexts.Text("item.siliciumcraft.rack_module", "Rack Module", "Module de rack"),
             new ScreenTexts.Text("item.siliciumcraft.audio_cable", "Audio Cable", "Câble audio"),
             new ScreenTexts.Text(AudioCableItem.FIRST_KEY, "First end: %s. Now click the other block",

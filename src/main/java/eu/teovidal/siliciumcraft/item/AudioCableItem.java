@@ -2,8 +2,9 @@ package eu.teovidal.siliciumcraft.item;
 
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.block.AudioKeyboardBlockEntity;
+import eu.teovidal.siliciumcraft.block.AudioPeripheralBlockEntity;
 import eu.teovidal.siliciumcraft.block.AudioRackBlockEntity;
-import eu.teovidal.siliciumcraft.block.AudioSpeakerBlockEntity;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -19,12 +20,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * Câble audio : clic droit sur un rack ou un haut-parleur, puis sur l'autre, pour les relier ou les détacher. Le câble
- * ne s'use pas. Le premier bloc cliqué est retenu sur l'item.
+ * Câble audio : clic droit sur un rack, et sur un haut-parleur ou un clavier, dans l'ordre voulu, pour les relier ou les
+ * détacher. Le câble ne s'use pas. Le premier bloc cliqué est retenu sur l'item.
  */
 public class AudioCableItem extends Item {
 
-    /** Plus grande distance entre un rack et son haut-parleur, en blocs. */
+    /** Plus grande distance entre un rack et ce qu'on y relie, en blocs. */
     public static final int MAX_LENGTH = 16;
 
     public static final String FIRST_KEY = "message.siliciumcraft.audio_cable.first";
@@ -34,6 +35,11 @@ public class AudioCableItem extends Item {
     public static final String FULL_KEY = "message.siliciumcraft.audio_cable.full";
     public static final String TAKEN_KEY = "message.siliciumcraft.audio_cable.taken";
     public static final String LOST_KEY = "message.siliciumcraft.audio_cable.lost";
+    public static final String KEYBOARD_LINKED_KEY = "message.siliciumcraft.audio_cable.keyboard_linked";
+    public static final String KEYBOARD_UNLINKED_KEY = "message.siliciumcraft.audio_cable.keyboard_unlinked";
+    public static final String KEYBOARD_FULL_KEY = "message.siliciumcraft.audio_cable.keyboard_full";
+    public static final String KEYBOARD_TAKEN_KEY = "message.siliciumcraft.audio_cable.keyboard_taken";
+    public static final String NEEDS_RACK_KEY = "message.siliciumcraft.audio_cable.needs_rack";
     public static final String PENDING_KEY = "tooltip.siliciumcraft.audio_cable.pending";
 
     public AudioCableItem(Properties properties) {
@@ -56,7 +62,7 @@ public class AudioCableItem extends Item {
     }
 
     private static boolean isEnd(BlockEntity entity) {
-        return entity instanceof AudioRackBlockEntity || entity instanceof AudioSpeakerBlockEntity;
+        return entity instanceof AudioRackBlockEntity || entity instanceof AudioPeripheralBlockEntity;
     }
 
     private static Component click(Level level, ItemStack cable, BlockEntity clicked) {
@@ -70,36 +76,35 @@ public class AudioCableItem extends Item {
             return Component.translatable(FIRST_KEY, clicked.getBlockState().getBlock().getName());
         }
         cable.remove(ModDataComponents.AUDIO_CABLE_END);
-        if (clicked instanceof AudioRackBlockEntity rack && other instanceof AudioSpeakerBlockEntity speaker) {
-            return Component.translatable(toggle(rack, speaker));
+        if (clicked instanceof AudioRackBlockEntity rack && other instanceof AudioPeripheralBlockEntity device) {
+            return Component.translatable(toggle(rack, device));
         }
-        if (clicked instanceof AudioSpeakerBlockEntity speaker && other instanceof AudioRackBlockEntity rack) {
-            return Component.translatable(toggle(rack, speaker));
+        if (clicked instanceof AudioPeripheralBlockEntity device && other instanceof AudioRackBlockEntity rack) {
+            return Component.translatable(toggle(rack, device));
         }
-        return Component.translatable(LOST_KEY);
+        return Component.translatable(isEnd(other) ? NEEDS_RACK_KEY : LOST_KEY);
     }
 
     /** Relie ou détache. @return la clé du message qui dit ce qui s'est passé */
-    private static String toggle(AudioRackBlockEntity rack, AudioSpeakerBlockEntity speaker) {
-        BlockPos pos = speaker.getBlockPos();
-        rack.pruneSpeakers();
-        if (speaker.linkedRack().filter(rack.getBlockPos()::equals).isPresent()) {
-            rack.removeSpeaker(pos);
-            speaker.setRack(null);
-            return UNLINKED_KEY;
+    private static String toggle(AudioRackBlockEntity rack, AudioPeripheralBlockEntity device) {
+        boolean keyboard = device instanceof AudioKeyboardBlockEntity;
+        rack.prunePeripherals();
+        if (device.linkedRack().filter(rack.getBlockPos()::equals).isPresent()) {
+            device.removeFrom(rack);
+            device.setRack(null);
+            return keyboard ? KEYBOARD_UNLINKED_KEY : UNLINKED_KEY;
         }
-        if (rack.getBlockPos().distSqr(pos) > MAX_LENGTH * MAX_LENGTH) {
+        if (rack.getBlockPos().distSqr(device.getBlockPos()) > MAX_LENGTH * MAX_LENGTH) {
             return TOO_FAR_KEY;
         }
-        if (speaker.linkedRack().isPresent()) {
-            return TAKEN_KEY;
+        if (device.linkedRack().isPresent()) {
+            return keyboard ? KEYBOARD_TAKEN_KEY : TAKEN_KEY;
         }
-        if (rack.speakers().size() >= AudioRackBlockEntity.MAX_SPEAKERS) {
-            return FULL_KEY;
+        if (!device.addTo(rack)) {
+            return keyboard ? KEYBOARD_FULL_KEY : FULL_KEY;
         }
-        speaker.setRack(rack.getBlockPos());
-        rack.addSpeaker(pos);
-        return LINKED_KEY;
+        device.setRack(rack.getBlockPos());
+        return keyboard ? KEYBOARD_LINKED_KEY : LINKED_KEY;
     }
 
     @Override

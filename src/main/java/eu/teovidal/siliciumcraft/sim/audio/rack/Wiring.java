@@ -21,8 +21,8 @@ final class Wiring {
     private final SlotVoice[] voices;
     private final int[] slots;
     private final AudioPatch patch;
-    /** Module branché sur chaque entrée, ou {@code null}. */
-    private final SlotVoice[][] sources;
+    /** Module ou prise du panneau branchés sur chaque entrée, ou {@code null}. */
+    private final ModuleVoice[][] sources;
     /** Le cordon ferme une boucle : il porte le signal en retard, voir {@link AudioPatch}. */
     private final boolean[][] delayed;
     /** Entrées dont le bouton n'a pas à glisser : le module est neuf, ou le raccord d'un cordon retiré suffit. */
@@ -30,9 +30,10 @@ final class Wiring {
 
     /**
      * @param bySlot module de chaque emplacement, {@code null} s'il est vide
-     * @param cables cordons entre des modules et des entrées qui existent
+     * @param panel  prises du panneau d'entrée, dans l'ordre de {@link RackSource} ; les mêmes d'un câblage à l'autre
+     * @param cables cordons entre des départs et des entrées qui existent
      */
-    Wiring(SlotVoice[] bySlot, List<RackSettings.Cable> cables) {
+    Wiring(SlotVoice[] bySlot, List<SourceVoice> panel, List<RackSettings.Cable> cables) {
         int[] indexes = new int[bySlot.length];
         List<SlotVoice> placed = new ArrayList<>();
         this.slots = new int[bySlot.length];
@@ -44,23 +45,28 @@ final class Wiring {
             }
         }
         this.voices = placed.toArray(SlotVoice[]::new);
-        this.sources = new SlotVoice[voices.length][];
+        this.sources = new ModuleVoice[voices.length][];
         this.delayed = new boolean[voices.length][];
         this.freed = new boolean[voices.length][];
         for (int m = 0; m < voices.length; m++) {
             int jacks = voices[m].inputs().size();
-            sources[m] = new SlotVoice[jacks];
+            sources[m] = new ModuleVoice[jacks];
             delayed[m] = new boolean[jacks];
             freed[m] = new boolean[jacks];
             Arrays.fill(freed[m], true);
         }
+        // Dans le montage, les prises du panneau suivent les modules.
+        List<ModuleVoice> patched = new ArrayList<>(placed);
+        patched.addAll(panel);
         List<AudioPatch.Cable> wires = new ArrayList<>();
         for (RackSettings.Cable cable : cables) {
             int to = indexes[cable.to()];
-            wires.add(new AudioPatch.Cable(indexes[cable.from()], to, cable.input()));
-            sources[to][jack(to, cable.input())] = bySlot[cable.from()];
+            int from = RackSource.of(cable.from()).map(source -> voices.length + source.ordinal())
+                    .orElseGet(() -> indexes[cable.from()]);
+            wires.add(new AudioPatch.Cable(from, to, cable.input()));
+            sources[to][jack(to, cable.input())] = patched.get(from);
         }
-        this.patch = new AudioPatch(placed, wires);
+        this.patch = new AudioPatch(patched, wires);
         for (AudioPatch.Cable late : patch.delayedCables()) {
             delayed[late.to()][jack(late.to(), late.input())] = true;
         }
@@ -100,7 +106,7 @@ final class Wiring {
                 continue; // un module qu'on vient de poser : rien à raccorder
             }
             for (int jack = 0; jack < sources[m].length; jack++) {
-                SlotVoice was = before.sources[old][jack];
+                ModuleVoice was = before.sources[old][jack];
                 freed[m][jack] = was != null;
                 if (sources[m][jack] != was || delayed[m][jack] != before.delayed[old][jack]) {
                     voices[m].splice(jack);
@@ -124,6 +130,13 @@ final class Wiring {
                     patch.glideInput(m, signal, levelsV[m][jack]);
                 }
             }
+        }
+    }
+
+    /** Donne à chaque convertisseur les conducteurs qu'il lit. */
+    void setCodes(int highs, BusTaps taps) {
+        for (int m = 0; m < voices.length; m++) {
+            voices[m].setCode(highs >>> taps.converters().get(slots[m]));
         }
     }
 

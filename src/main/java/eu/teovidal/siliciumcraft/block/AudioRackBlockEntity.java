@@ -10,10 +10,14 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.board.BoardManager;
+import eu.teovidal.siliciumcraft.board.SignalDevice;
 import eu.teovidal.siliciumcraft.design.RackCodecs;
 import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
+import eu.teovidal.siliciumcraft.network.RackBusPayload;
 import eu.teovidal.siliciumcraft.network.RackEditPayload;
+import eu.teovidal.siliciumcraft.network.RackKeyPayload;
 import eu.teovidal.siliciumcraft.network.RackSettingsPayload;
 import eu.teovidal.siliciumcraft.progression.AudioInvention;
 import eu.teovidal.siliciumcraft.registry.ModBlockEntities;
@@ -22,11 +26,14 @@ import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackEdit;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackModule;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSignals;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackState;
 import eu.teovidal.siliciumcraft.sim.audio.rack.RackSync;
 import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
+import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -34,6 +41,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Clearable;
@@ -45,12 +53,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Contenu d'un rack posé : ses modules (des items), ses réglages, ses haut-parleurs.
+ * Contenu d'un rack posé : ses modules (des items), ses réglages, ses haut-parleurs et son clavier. Il lit le bus qui
+ * touche ses faces à broches, sans rien y piloter.
  *
  * <p>Le serveur fait autorité. Le client en a une copie, mise à jour par les données du bloc (tout) ou par un
  * {@link RackEditPayload} (un geste). Vu du réseau d'énergie, le rack est la résistance de son convertisseur ±12 V.
  */
-public class AudioRackBlockEntity extends GridDeviceBlockEntity implements AudioRackView, Clearable {
+public class AudioRackBlockEntity extends GridDeviceBlockEntity implements AudioRackView, Clearable, SignalDevice {
 
     /** Haut-parleurs reliés à un rack, au plus. */
     public static final int MAX_SPEAKERS = 4;
@@ -58,12 +67,16 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
     private static final double REACH_MARGIN = 4.0;
     /** Écart de résistance en dessous duquel le réseau n'est pas recalculé (sans unité). */
     private static final double LOAD_TOLERANCE = 0.02;
-    /** Cadence du ménage des haut-parleurs disparus, en ticks. */
-    private static final int SPEAKER_CHECK_TICKS = 20;
+    /** Cadence du ménage des haut-parleurs et du clavier disparus, en ticks. */
+    private static final int PERIPHERAL_CHECK_TICKS = 20;
 
     private static final String SETTINGS_KEY = "settings";
     private static final String SPEAKERS_KEY = "speakers";
     private static final String PLAYING_KEY = "playing";
+    private static final String KEYBOARD_KEY = "keyboard";
+    private static final String BUS_KEY = "bus";
+    private static final String SEMITONE_KEY = "key_semitone";
+    private static final String OPEN_KEY = "key_open";
 
     private final NonNullList<ItemStack> modules = NonNullList.withSize(RackSettings.SLOTS, ItemStack.EMPTY);
     private final List<BlockPos> speakers = new ArrayList<>();
@@ -73,6 +86,15 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
     /** Chez un joueur seulement : ses gestes en route. */
     private final RackSync.Player toServer = new RackSync.Player();
     private RackState state = RackState.empty();
+    private RackSignals signals = RackSignals.NONE;
+    @Nullable
+    private BlockPos keyboard;
+    /** Chez le serveur : date de la dernière touche à l'horloge de son joueur, et tick où elle est arrivée. */
+    private int keyDateMs;
+    /** Heure de ce rack où la touche a changé. */
+    private double keyAtMs;
+    /** Horloge du rack, en millisecondes : elle avance de la durée réelle d'un tick, que {@code /tick rate} change. */
+    private double clockMs;
     private boolean playing;
     private double loadOhm = BoardSupply.AUDIO_12V.inputOhm(0.0, 0.0);
 
@@ -101,6 +123,21 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
     @Override
     public List<BlockPos> speakers() {
         return List.copyOf(speakers);
+    }
+
+    @Override
+    public RackSignals signals() {
+        return signals;
+    }
+
+    @Override
+    public void receive(RackSignals received) {
+        signals = received;
+    }
+
+    @Override
+    public Optional<BlockPos> keyboard() {
+        return Optional.ofNullable(keyboard);
     }
 
     @Override
@@ -205,6 +242,120 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
         gone.forEach(this::removeSpeaker);
     }
 
+    /** Oublie le clavier s'il manque à un tronçon chargé. */
+    private void pruneKeyboard() {
+        if (keyboard != null && level.isLoaded(keyboard)
+                && !(level.getBlockEntity(keyboard) instanceof AudioKeyboardBlockEntity found
+                        && worldPosition.equals(found.rack()))) {
+            removeKeyboard(keyboard);
+        }
+    }
+
+    /** Oublie tout ce qui était relié par câble audio et a disparu. */
+    public void prunePeripherals() {
+        pruneSpeakers();
+        pruneKeyboard();
+    }
+
+    // ---- Clavier --------------------------------------------------------------------------------------
+
+    public void addKeyboard(BlockPos added) {
+        if (keyboard == null) {
+            keyboard = added.immutable();
+            setChanged();
+            sync();
+        }
+    }
+
+    public void removeKeyboard(BlockPos removed) {
+        if (removed.equals(keyboard)) {
+            releaseKey();
+            keyboard = null;
+            setChanged();
+            sync();
+        }
+    }
+
+    /**
+     * Chez le serveur : la touche change, et ceux qui voient le rack l'apprennent.
+     *
+     * @param dateMs date à l'horloge de celui qui joue
+     * @param author joueur qui l'a déjà entendue, ou nul
+     */
+    public void playKey(RackSignals.Key key, int dateMs, @Nullable ServerPlayer author) {
+        if (key.equals(signals.key())) {
+            return;
+        }
+        signals = signals.with(key);
+        keyDateMs = dateMs;
+        keyAtMs = clockMs;
+        send(new RackKeyPayload(worldPosition, dateMs, key), author);
+    }
+
+    /**
+     * Chez le serveur : lâche la touche tenue, pour tous. Sa date vient d'une horloge de client : on la prolonge du
+     * temps écoulé ici.
+     */
+    public void releaseKey() {
+        if (signals.key().open()) {
+            int elapsedMs = (int) Math.round(clockMs - keyAtMs);
+            playKey(new RackSignals.Key(signals.key().semitone(), false), keyDateMs + elapsedMs, null);
+        }
+    }
+
+    // ---- Bus ------------------------------------------------------------------------------------------
+
+    @Override
+    public boolean hasPins(Direction side) {
+        return getBlockState().getBlock() instanceof AudioRackBlock block
+                && block.connectsToSignals(getBlockState(), side);
+    }
+
+    @Override
+    public BusWord signalOut(Direction side) {
+        return BusWord.NONE;
+    }
+
+    /** Réunit ce que reçoivent les faces à broches ; rien ici ne charge un tronçon. */
+    private void readBus(ServerLevel serverLevel) {
+        BusWord word = BusWord.NONE;
+        for (Direction side : Direction.values()) {
+            if (hasPins(side)) {
+                word = word.merge(BoardManager.get(serverLevel).signals().read(this, side).orElse(BusWord.NONE));
+            }
+        }
+        if (!word.equals(signals.bus())) {
+            signals = signals.with(word);
+            send(new RackBusPayload(worldPosition, Math.round(clockMs), word), null);
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel serverLevel) {
+            BoardManager.get(serverLevel).signals().add(this);
+        }
+    }
+
+    /** Tourné sur place, le rack a d'autres faces à broches. */
+    @Override
+    public void setBlockState(BlockState state) {
+        boolean turned = state.getValue(AudioRackBlock.FACING) != getBlockState().getValue(AudioRackBlock.FACING);
+        super.setBlockState(state);
+        if (turned && level instanceof ServerLevel serverLevel) {
+            BoardManager.get(serverLevel).signals().deviceChanged(worldPosition);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level instanceof ServerLevel serverLevel) {
+            BoardManager.get(serverLevel).signals().remove(this);
+        }
+    }
+
     // ---- Gestes ---------------------------------------------------------------------------------------
 
     /**
@@ -234,8 +385,11 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
 
     /** Annonce le geste à tous ceux qui voient le rack, sauf à son auteur, qui l'a déjà appliqué. */
     public void broadcast(RackEdit edit, @Nullable ServerPlayer author) {
-        RackEditPayload payload = new RackEditPayload(worldPosition, edit, RackEditPayload.FROM_SERVER);
-        watchers().stream().filter(player -> player != author)
+        send(new RackEditPayload(worldPosition, edit, RackEditPayload.FROM_SERVER), author);
+    }
+
+    private void send(CustomPacketPayload payload, @Nullable ServerPlayer except) {
+        watchers().stream().filter(player -> player != except)
                 .forEach(player -> PacketDistributor.sendToPlayer(player, payload));
     }
 
@@ -245,9 +399,15 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
 
     void serverTick() {
         ServerLevel serverLevel = (ServerLevel) level;
+        clockMs += serverLevel.tickRateManager().millisecondsPerTick();
         releaseGates(serverLevel);
-        if (serverLevel.getGameTime() % SPEAKER_CHECK_TICKS == 0) {
-            pruneSpeakers();
+        readBus(serverLevel);
+        // Le clavier lâche lui-même ; s'il ne tourne plus (tronçon qui s'endort), la note tiendrait toute seule.
+        if (signals.key().open() && (keyboard == null || !serverLevel.shouldTickBlocksAt(keyboard))) {
+            releaseKey();
+        }
+        if (serverLevel.getGameTime() % PERIPHERAL_CHECK_TICKS == 0) {
+            prunePeripherals();
         }
         if (toPlayers.isDue(serverLevel.getGameTime())) {
             for (ServerPlayer player : watchers()) {
@@ -338,9 +498,12 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
         ContainerHelper.saveAllItems(tag, modules, registries);
         RackSettings settings = state.settings();
         putSettings(tag, new RackSettings(settings.cables(), settings.levels().stream()
-                .filter(level -> level.input() != JackSignal.GATE).toList(), settings.pots(), settings.outputSlot(),
-                settings.volume()), registries);
+                .filter(level -> level.input() != JackSignal.GATE).toList(), settings.pots(), settings.taps(),
+                settings.outputSlot(), settings.volume()), registries);
         tag.putLongArray(SPEAKERS_KEY, speakers.stream().mapToLong(BlockPos::asLong).toArray());
+        if (keyboard != null) {
+            tag.putLong(KEYBOARD_KEY, keyboard.asLong());
+        }
     }
 
     private void putSettings(CompoundTag tag, RackSettings settings, HolderLookup.Provider registries) {
@@ -378,24 +541,46 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
                 speakers.add(BlockPos.of(speaker));
             }
         }
+        keyboard = tag.contains(KEYBOARD_KEY) ? BlockPos.of(tag.getLong(KEYBOARD_KEY)) : null;
+        // Seul un joueur reçoit le mot et la touche, et seulement avec le tronçon : voir getUpdatePacket.
+        if (level != null && level.isClientSide && tag.contains(BUS_KEY)) {
+            int[] bus = tag.getIntArray(BUS_KEY);
+            signals = new RackSignals(new BusWord(bus[0], bus[1], bus[2]),
+                    new RackSignals.Key(tag.getInt(SEMITONE_KEY), tag.getBoolean(OPEN_KEY)));
+        }
         heldGates.clear();
         playing = tag.getBoolean(PLAYING_KEY);
         loadOhm = loadOhm(0.0);
         super.loadAdditional(tag, registries); // signale au réseau la nouvelle charge
     }
 
-    /** Tout ce que la façade, le rendu et le son lisent, portes comprises. */
+    /** Envoyé avec le tronçon : tout ce que lit un joueur qui arrive, bus et touche compris. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = blockTag(registries);
+        BusWord bus = signals.bus();
+        tag.putIntArray(BUS_KEY, new int[] {bus.low(), bus.high(), bus.unknown()});
+        tag.putInt(SEMITONE_KEY, signals.key().semitone());
+        tag.putBoolean(OPEN_KEY, signals.key().open());
+        return tag;
+    }
+
+    /** Tout ce que la façade, le rendu et le son lisent du bloc, portes comprises. */
+    private CompoundTag blockTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         putSettings(tag, state.settings(), registries);
         tag.putBoolean(PLAYING_KEY, playing);
         return tag;
     }
 
+    /**
+     * Mise à jour d'un rack que le joueur voit déjà. Le mot et la touche n'y sont pas : ils ont leurs propres paquets,
+     * datés, et celui qui joue est en avance sur le serveur ; on remplacerait sa touche par une plus vieille.
+     */
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+        return ClientboundBlockEntityDataPacket.create(this,
+                (rack, registries) -> ((AudioRackBlockEntity) rack).blockTag(registries));
     }
 
     private void sync() {

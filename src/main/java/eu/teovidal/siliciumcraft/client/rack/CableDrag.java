@@ -11,6 +11,8 @@ import eu.teovidal.siliciumcraft.sim.audio.rack.RackSettings;
 /**
  * Un cordon qu'on tient : de la prise saisie à celle où on le lâche.
  *
+ * <p>Une prise du panneau ne va pas à la prise de sortie du rack : ce geste ne fait rien.
+ *
  * @param anchor prise où l'autre bout reste branché : une sortie, ou une entrée pas encore alimentée
  * @param pulled entrée (ou prise de sortie du rack) dont on a arraché ce cordon
  */
@@ -39,10 +41,23 @@ public record CableDrag(Control anchor, Optional<Control> pulled) {
 
     /** @return vrai si lâcher sur cette prise tire un cordon */
     public boolean accepts(Control target) {
+        if (joinsPanelToSpeaker(target)) {
+            return false;
+        }
         if (anchor instanceof Control.Output) {
             return target instanceof Control.Input || target instanceof Control.Speaker;
         }
         return target instanceof Control.Output;
+    }
+
+    private boolean joinsPanelToSpeaker(Control target) {
+        return target instanceof Control.Speaker && isPanel(anchor)
+                || isPanel(target) && (anchor instanceof Control.Speaker
+                        || pulled.orElse(null) instanceof Control.Speaker);
+    }
+
+    private static boolean isPanel(Control jack) {
+        return jack instanceof Control.Output output && output.isPanel();
     }
 
     /**
@@ -53,17 +68,20 @@ public record CableDrag(Control anchor, Optional<Control> pulled) {
         if (target.equals(pulled) && pulled.isPresent()) {
             return List.of(); // reposé où il était
         }
+        if (target.filter(this::joinsPanelToSpeaker).isPresent()) {
+            return List.of();
+        }
         Optional<Control> accepted = target.filter(this::accepts);
         List<RackEdit> edits = new ArrayList<>();
         if (pulled.isPresent()) {
             // Arraché puis lâché sur une autre sortie : l'entrée change de source, sans avoir à la débrancher.
             if (target.isPresent() && target.get() instanceof Control.Output output) {
-                return List.of(plug(output.slot(), pulled.get()));
+                return List.of(plug(output.origin(), pulled.get()));
             }
             edits.add(unplug(pulled.get()));
         }
         accepted.ifPresent(end -> edits.add(anchor instanceof Control.Output output
-                ? plug(output.slot(), end) : plug(((Control.Output) end).slot(), anchor)));
+                ? plug(output.origin(), end) : plug(((Control.Output) end).origin(), anchor)));
         return edits;
     }
 

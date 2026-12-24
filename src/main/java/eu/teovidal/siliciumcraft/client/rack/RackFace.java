@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.client.rack;
 
 import eu.teovidal.siliciumcraft.block.RackGeometry;
+import eu.teovidal.siliciumcraft.sim.audio.rack.RackSource;
 import net.minecraft.core.Direction;
 
 /**
@@ -26,6 +27,12 @@ public final class RackFace {
         double height = (RackGeometry.TOP - RackGeometry.BOTTOM) / RackGeometry.ROWS;
         return new Area(RackGeometry.LEFT + slot % RackGeometry.COLUMNS * width,
                 RackGeometry.TOP - (slot / RackGeometry.COLUMNS + 1) * height, width, height);
+    }
+
+    /** @return la place {u, v} d'une prise du panneau : dans le bord gauche du cadre, de haut en bas */
+    public static double[] source(RackSource source) {
+        double step = (RackGeometry.TOP - RackGeometry.BOTTOM) / RackSource.values().length;
+        return new double[] {RackGeometry.LEFT / 2, RackGeometry.TOP - (source.ordinal() + 0.5) * step};
     }
 
     /**
