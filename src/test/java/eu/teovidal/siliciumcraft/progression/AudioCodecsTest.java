@@ -1,0 +1,149 @@
+package eu.teovidal.siliciumcraft.progression;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.JsonOps;
+
+import eu.teovidal.siliciumcraft.network.AudioReportPayload;
+import eu.teovidal.siliciumcraft.sim.audio.AudioSheet;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.VarInt;
+import net.minecraft.network.codec.StreamCodec;
+
+/** Aller-retour des codecs audio et refus des données hors limites. */
+class AudioCodecsTest {
+
+    private static AudioInvention invention(AudioModule module) {
+        return new AudioInvention(UUID.randomUUID(), "Dev", module, new AudioSheet().sallenKey().design());
+    }
+
+    private static <T> T networkRoundTrip(StreamCodec<ByteBuf, T> codec, T value) {
+        ByteBuf buffer = Unpooled.buffer();
+        codec.encode(buffer, value);
+        T decoded = codec.decode(buffer);
+        assertEquals(0, buffer.readableBytes());
+        return decoded;
+    }
+
+    @Test
+    @DisplayName("Les cinq modules font l'aller-retour, sur le disque et sur le réseau, sans arrondi")
+    void everyModuleRoundTrips() {
+        for (AudioModule module : AudioSamples.modules()) {
+            AudioInvention invention = invention(module);
+            Tag tag = AudioInvention.CODEC.encodeStart(NbtOps.INSTANCE, invention).getOrThrow();
+            assertEquals(invention, AudioInvention.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow());
+            assertEquals(invention, networkRoundTrip(AudioInvention.STREAM_CODEC, invention));
+            AudioReportPayload payload = new AudioReportPayload("VCO", new AudioReport.Accepted(module, 1234));
+            assertEquals(payload, networkRoundTrip(AudioReportPayload.STREAM_CODEC, payload));
+        }
+    }
+
+    @Test
+    void refusalRoundTrips() {
+        AudioReportPayload payload = new AudioReportPayload("VCA", new AudioReport.Rejected(
+                AudioReport.Reason.BIT_ORDER, List.of("D1", "0.5", "D0", "1")));
+        assertEquals(payload, networkRoundTrip(AudioReportPayload.STREAM_CODEC, payload));
+    }
+
+    @Test
+    void longRefusalValuesAreCut() {
+        AudioReportPayload payload = new AudioReportPayload("", new AudioReport.Rejected(
+                AudioReport.Reason.SEVERAL_OUTPUTS, List.of("J1, ".repeat(1000))));
+        assertEquals(payload, networkRoundTrip(AudioReportPayload.STREAM_CODEC, payload));
+    }
+
+    /** Le module écrit en JSON, modifié, doit être refusé par une erreur et non par une exception. */
+    private static void assertRefused(AudioModule module, Consumer<JsonObject> damage) {
+        JsonObject json = AudioCodecs.MODULE.encodeStart(JsonOps.INSTANCE, module).getOrThrow().getAsJsonObject();
+        damage.accept(json);
+        assertTrue(AudioCodecs.MODULE.parse(JsonOps.INSTANCE, json).isError(), json::toString);
+    }
+
+    @Test
+    void typesHaveStableIdentifiers() {
+        List<String> ids = AudioSamples.modules().stream().map(module -> AudioCodecs.MODULE
+                .encodeStart(JsonOps.INSTANCE, module).getOrThrow().getAsJsonObject().get("type").getAsString())
+                .toList();
+        assertEquals(List.of("oscillator", "filter", "controlled_amplifier", "envelope", "converter"), ids);
+    }
+
+    @Test
+    void refusesDamagedModulesOnDisk() {
+        AudioModule oscillator = AudioSamples.modules().get(0);
+        assertRefused(oscillator, json -> json.addProperty("type", "vocoder"));
+        assertRefused(oscillator, json -> json.addProperty("power_w", Double.NaN));
+        assertRefused(oscillator, json -> json.addProperty("power_w", Double.POSITIVE_INFINITY));
+        assertRefused(oscillator, json -> json.addProperty("power_w", 1.0e18));
+        assertRefused(oscillator, json -> json.getAsJsonArray("wave").set(3, new JsonPrimitive(-1.0e18)));
+        assertRefused(oscillator, json -> json.getAsJsonArray("wave").add(new JsonPrimitive(0.0))); // trop longue
+        assertRefused(oscillator, json -> json.getAsJsonArray("wave").remove(0)); // trop courte
+        assertRefused(oscillator, json -> {
+            JsonElement note = json.getAsJsonArray("notes").get(0);
+            for (int i = 0; i < AudioModule.MAX_COMMANDS; i++) {
+                json.getAsJsonArray("notes").add(note.deepCopy());
+            }
+        });
+    }
+
+    /** Sans ces refus, l'écran des mesures diviserait par zéro ou chercherait un point qui n'existe pas. */
+    @Test
+    void refusesModulesThatCannotBeDrawn() {
+        List<AudioModule> modules = AudioSamples.modules();
+        for (double hz : new double[] {0.0, -5.0}) {
+            assertRefused(modules.get(0), json -> json.getAsJsonArray("notes").get(0).getAsJsonObject()
+                    .addProperty("frequency_hz", hz));
+        }
+        assertRefused(modules.get(1), json -> json.getAsJsonArray("points").get(1).getAsJsonObject()
+                .addProperty("command_v", -100.0));
+        assertRefused(modules.get(2), json -> json.getAsJsonArray("points").get(1).getAsJsonObject()
+                .addProperty("control_v", -100.0));
+        for (String curve : List.of("opened", "closed")) {
+            assertRefused(modules.get(3), json -> json.getAsJsonArray(curve).get(0).getAsJsonObject()
+                    .addProperty("time_s", 5.0e-7));
+            assertRefused(modules.get(3), json -> json.getAsJsonArray(curve).get(1).getAsJsonObject()
+                    .addProperty("time_s", 0.0));
+        }
+        assertRefused(modules.get(4), json -> json.addProperty("full_v", -1.0));
+    }
+
+    @Test
+    void refusesDamagedModulesOnTheNetwork() {
+        ByteBuf unknown = Unpooled.buffer();
+        VarInt.write(unknown, 7);
+        unknown.writeBytes("vocoder".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThrows(DecoderException.class, () -> AudioCodecs.MODULE_STREAM.decode(unknown));
+
+        // Une liste annoncée trop longue est refusée avant toute allocation.
+        ByteBuf huge = Unpooled.buffer();
+        VarInt.write(huge, "oscillator".length());
+        huge.writeBytes("oscillator".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        VarInt.write(huge, Integer.MAX_VALUE);
+        assertThrows(DecoderException.class, () -> AudioCodecs.MODULE_STREAM.decode(huge));
+
+        AudioModule.Converter broken = new AudioModule.Converter(
+                eu.teovidal.siliciumcraft.sim.schematic.JackSignal.PITCH, 0.0,
+                Collections.nCopies(8, 0.1), 1.0, 0.0, 0.0, Double.NaN, 0.0);
+        ByteBuf buffer = Unpooled.buffer();
+        AudioCodecs.MODULE_STREAM.encode(buffer, broken);
+        assertThrows(DecoderException.class, () -> AudioCodecs.MODULE_STREAM.decode(buffer));
+    }
+}

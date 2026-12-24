@@ -2,7 +2,7 @@
 
 La phase 9 ajoute une branche audio : un **synthé modulaire** que le joueur fabrique module par module. C'est à la fois un instrument qu'on joue et un labo d'électronique. La branche est **facultative** : rien d'autre dans le mod n'en dépend (D120).
 
-> **État au 2026-12-24** : l'étape 1 est terminée : ±12 V (§3), composants (§4) et écoute (§5). À l'étape 2, l'OTA, les JFET et le moteur du banc (§6) sont codés ; le banc reste à relier au jeu. Les étapes 3 à 6 (§7) ne sont pas codées.
+> **État au 2026-12-24** : les étapes 1 et 2 sont terminées : ±12 V (§3), composants (§4), écoute (§5) et banc audio relié au jeu (§6). Les étapes 3 à 6 (§7) ne sont pas codées. Des montages complets à OTA et JFET sont dans `16-MODULES-AUDIO.md`.
 
 ## 1. Vision
 
@@ -157,10 +157,13 @@ alimentation      I + I_n + 0,3 mA                                              
 | Tension de commande à 0,1 µA, 10 µA, 1 mA | 0,98 V, 1,23 V, 1,49 V | figure 10 |
 | Sortie à vide sous ±15 V | −14,4 V à +14,2 V | les mêmes |
 | Résistance entre les entrées à 500 µA | 26 kΩ | 26 kΩ |
+| Courant de chaque entrée à 500 µA | 2 µA | 0,4 µA typique, 5 µA au plus |
 | Résistance de sortie à 1 mA | 1,6 MΩ | figure 12 |
 | Consommation à 500 µA | 1,3 mA | 2,6 mA pour les deux |
 | Capacité de sortie | 5 pF | figure 11 |
 | Limites | I_ABC 2 mA, ±5 V entre les entrées, 36 V, 0,57 W | §6.1 |
+
+**Le courant d'entrée est cinq fois celui d'une puce typique.** Dans le modèle, une paire simple relie les deux grandeurs : R_entrée = 4·β·V_T / I_ABC et I_entrée = I_ABC / 2β. Avec β = 125, la résistance est celle de la fiche et le courant reste sous son maximum ; la vraie puce a un étage d'entrée plus fin. On a gardé la résistance, car c'est elle qui charge les ponts diviseurs. Conséquence pour le joueur : 2 µA dans un pont de 220 Ω font 0,4 mV de décalage, sans gravité ; dans 100 kΩ, 0,2 V, et l'étage sature.
 
 **Ni diodes de linéarisation ni suiveurs Darlington.** Le boîtier en contient, mais un pont diviseur et un AOP en suiveur les remplacent : les trois modules se font sans eux, avec trois broches de moins à câbler. En contrepartie, l'entrée doit rester petite. À 20 mV entre les entrées, la tangente hyperbolique s'écarte de 5 % de la droite ; à 50 mV, de 23 %. C'est la saturation douce des vieux synthés.
 
@@ -241,7 +244,11 @@ Un oscillateur audio **posé dans le monde** tourne donc au ralenti et prend tou
 
 ## 6. Le banc audio (étape 2)
 
-Le banc de test existant mesure les plans de technologie Audio comme il mesure les portes (D130). Le moteur est écrit : paquetage `sim.audio.bench`, point d'entrée `AudioBench.test`. **Il n'est pas encore relié au jeu.**
+Le banc de test existant mesure les plans de technologie Audio comme il mesure les portes (D130). Le moteur est dans le paquetage `sim.audio.bench` (point d'entrée `AudioBench.test`).
+
+### Dans le jeu
+
+Un plan Audio passé au banc suit le chemin des portes : validation, composants dans l'inventaire (non consommés), calcul sur le fil du banc. Un module accepté donne une **fiche d'invention** (data component `audio_invention`) et ouvre ses mesures avec leurs courbes ; un refus dit quoi corriger. La fiche porte aussi le schéma et se suffit : aucun module n'est « appris », elle servira à le fabriquer à l'étape 4. En main, son infobulle résume le module, et un clic droit rouvre l'écran.
 
 ### Le montage d'essai
 
@@ -260,13 +267,13 @@ Il faut un seul jack de sortie, et au plus un jack d'entrée par sorte de signal
 
 | Module | Entrées | Sortie | La fonction est remplie si |
 | --- | --- | --- | --- |
-| Oscillateur | rien, ou une hauteur | audio | il oscille de lui-même, à plus de 100 mV crête ; avec une hauteur, la note monte avec la tension, sur une octave au moins |
+| Oscillateur | rien, ou une hauteur | audio | il oscille de lui-même, à plus de 100 mV crête ; avec une hauteur, la note monte avec la tension, sur une octave au moins, quelque part entre −5 et +5 V |
 | Filtre | audio, et une hauteur ou une commande si la coupure se règle | audio | il atténue d'au moins 12 dB une partie de la bande de 20 Hz à 20 kHz ; avec une commande, sa coupure se déplace d'une octave au moins |
 | Ampli commandé | audio et commande | audio | la commande change le gain d'au moins 20 dB, à toutes les fréquences |
 | Enveloppe | porte | commande | la sortie monte d'au moins 1 V quand la porte s'ouvre, puis revient au repos : il reste moins de 10 % de la montée, 60 s au plus après la fermeture |
 | Convertisseur | bus de 8 ou 16 bits | hauteur ou commande | chaque bit fait monter la sortie d'au moins 1 µV, et chacun plus que le précédent |
 
-**Filtre ou ampli ?** Ils ont les mêmes jacks, donc la mesure tranche. Le banc cherche deux réglages de même gain dans leur bande passante (à 6 dB près) dont les coupures sont éloignées d'une octave : s'il en trouve, c'est un filtre. Sinon, si le gain change de 20 dB à toutes les fréquences, c'est un ampli commandé. La règle des 20 dB ne suffit pas seule : un filtre qu'on ferme jusque sous 20 Hz perd lui aussi 20 dB partout.
+**Filtre ou ampli ?** Ils ont les mêmes jacks, donc la mesure tranche. Le banc cherche deux réglages de même gain dans leur bande passante (à 6 dB près) dont les coupures sont éloignées d'une octave : s'il en trouve, c'est un filtre. Sinon, si le gain change de 20 dB à toutes les fréquences, c'est un ampli commandé. La règle des 20 dB ne suffit pas seule : un filtre qu'on ferme jusque sous 20 Hz perd lui aussi 20 dB partout. Reste le filtre dont le gain suit la coupure, par exemple un MOSFET en parallèle du condensateur : aucun réglage n'y a le même gain qu'un autre. En dernier, donc, si la coupure des réglages audibles se déplace d'une octave, c'est un filtre.
 
 Un défaut est mesuré, jamais refusé (D127). Le banc ne refuse que dans ces cas :
 
@@ -278,7 +285,9 @@ Un défaut est mesuré, jamais refusé (D127). Le banc ne refuse que dans ces ca
 | Oscillateur | `NO_OSCILLATION`, `TOO_QUIET`, `TOO_SLOW`, `PITCH_RANGE`, `PITCH_FALLS` |
 | Filtre, ampli | `SILENT` (jamais plus de −60 dB), `NOT_A_FILTER`, `COMMAND_WITHOUT_EFFECT`, `COMMAND_TOO_WEAK` |
 | Enveloppe | `NO_RISE`, `NEVER_RETURNS` |
-| Convertisseur | `BIT_WITHOUT_EFFECT`, `BIT_ORDER` |
+| Convertisseur | `BIT_WITHOUT_EFFECT` (moins de 1 µV), `BIT_FALLS` (il fait descendre la sortie), `BIT_ORDER` |
+
+`FLOATING_PART` est prévu mais n'arrive pas : sur une carte, 1 GΩ d'isolement relie chaque nœud à la masse. Un oscillateur muet à 0 V est essayé à d'autres hauteurs (+2, −2, +4, −4 V) avant d'être refusé.
 
 Chaque refus porte les valeurs utiles au joueur : la mesure et le seuil, ou le repère du composant. Un composant grille selon les règles du monde (D38) : tout de suite s'il dépasse sa tension, à la longue s'il chauffe trop. L'essai est plus court qu'un échauffement : le banc prolonge donc sa charge de 100 s.
 
@@ -294,10 +303,13 @@ Chaque refus porte les valeurs utiles au joueur : la mesure et le seuil, ou le r
 
 Tous donnent aussi la puissance prise aux rails. Quelques définitions :
 
-- **Commandes essayées** : 11, de 0 à 5 V par demi-volt, ou de −5 à +5 V par volt pour une hauteur. Celles où le filtre siffle tout seul sont sautées.
+- **Commandes essayées** : 11, de 0 à 5 V par demi-volt, ou de −5 à +5 V par volt pour une hauteur. Celles où le filtre siffle tout seul sont sautées. Après trois sifflements de suite sans un réglage audible, le banc essaie tout de suite l'autre bout de la commande et le milieu du reste : s'ils sifflent aussi, il refuse (`OSCILLATES`) ; sinon il mesure toutes les commandes.
 - **Durées d'une enveloppe** : temps de réponse à 5 %, soit 3·R·C pour une charge RC.
 - **Coupure** : cherchée de 5 Hz à 80 kHz. Une valeur au bord veut dire « au-delà ».
-- **Distorsion** : sinus de ±5 V, dans la bande passante, à la commande qui ouvre le plus le module.
+- **Bande passante d'un passe-bas** : le premier palier de sa réponse en montant depuis 20 Hz, c'est-à-dire au moins 1,33 octave à 0,5 dB près. Sans palier, la coupure est très grave : on prend alors le gain en continu, car à 20 Hz on lirait la bosse de la résonance. Si le continu est bloqué par un condensateur de liaison, on prend le bas de la bande.
+- **Distorsion** : sinus de ±5 V, dans la bande passante, à la commande qui ouvre le plus le module. Il monte en huit périodes : appliqué d'un coup, il réveillerait la résonance, qui passerait pour de la distorsion.
+- **Loi d'un ampli** : les réglages sous −60 dB ne comptent pas. Un ampli à seuil, fermé sur le premier volt, reste linéaire.
+- **Moyenne d'un oscillateur** : celle du son établi, une fois les condensateurs de liaison chargés.
 - **INL et DNL** : un bus de 16 bits a 65 536 codes. Le banc mesure chaque bit seul et 16 codes répartis, puis calcule le pire cas en additionnant les bits.
 
 ### Comment il mesure
@@ -311,7 +323,21 @@ H(jω) = (1/ΔV) · ∫ (dv_s/dt) · e^(−jωt) dt
 
 L'échelon vaut **10 mV**, 1/500 du niveau normal : un étage prévu pour ±5 V reste linéaire. Le solveur est réglé mille fois plus fin que celui des cartes, car un condensateur chargé à 12 V n'est sinon suivi qu'à 24 mV près.
 
-**Oscillateur.** Le condensateur d'une carte neuve porte 1 mV, ce qui suffit d'ordinaire au démarrage. Si tout se fige, le banc secoue les condensateurs de 50 mV, une seule fois, puis attend de nouveau. En dessous, la méthode de calcul amortirait l'oscillation naissante. La fréquence est la moyenne d'au moins six périodes, entre passages interpolés à mi-hauteur. À la fin de l'attente (240 s simulées, 100 000 pas), une amplitude qui grandit encore donne `TOO_SLOW`, une amplitude qui baisse `NO_OSCILLATION`. La note la plus grave est à 0,033 Hz environ.
+**Résonance.** À Q = 300, un filtre sonne pendant 900 périodes : les calculer toutes coûterait trop cher, et le banc le prendrait pour un siffleur. Dès qu'il ne reste qu'un sinus amorti, mesuré dans trois fenêtres de suite, le banc s'arrête à l'instant T et ajoute la fin de la transformée, connue exactement :
+
+```
+dv/dt = Re( S·e^(p·(t − T)) )        p = −α + jβ        Q = β / 2α
+
+∫ de T à l'infini de (dv/dt)·e^(−jω(t−T)) dt = ½·[ S/(jω − p) + S̄/(jω − p̄) ]
+```
+
+Les trois fenêtres doivent donner le même amortissement à 1 % près, et le sinus tout expliquer à 10 µV près (un millième de l'échelon). À la limite des 20 000 pas, le banc compare l'amplitude à mi-parcours et à la fin : `OSCILLATES` seulement si elle ne baisse pas.
+
+**Oscillateur.** Le condensateur d'une carte neuve porte 1 mV, ce qui suffit d'ordinaire au démarrage. Si tout se fige, le banc secoue les condensateurs de 50 mV, une seule fois, puis attend de nouveau. En dessous, la méthode de calcul amortirait l'oscillation naissante. La fréquence est la moyenne d'au moins quatre périodes, entre passages interpolés à mi-hauteur. À la fin de l'attente (240 s simulées, 100 000 pas), une amplitude qui grandit encore donne `TOO_SLOW`, une amplitude qui baisse `NO_OSCILLATION`. La note la plus grave est à 0,033 Hz environ.
+
+**Période.** Des montées régulières ne suffisent pas : deux impulsions de largeurs différentes en donnent aussi, deux fois par période. Le banc compare donc la courbe à elle-même, une période plus tôt. Au-delà de 1/1000 de la hauteur (−60 dB) d'écart moyen, il essaie deux, trois, puis quatre montées par période. Le bruit du calcul est 50 fois plus petit. Deux oscillateurs désaccordés ne se répètent jamais : le son est gardé tel quel après un cinquième de l'attente.
+
+**Condensateur de liaison.** Avec 10 µF vers les 100 kΩ du jack, la moyenne met plusieurs secondes à s'annuler, des milliers de périodes. Le banc retire cette dérive exponentielle de la courbe avant de lire la note, la crête et la forme. Il amène ensuite le condensateur à sa tension finale par quelques sauts (méthode de la sécante), et c'est le circuit qui vérifie : la moyenne ne doit plus bouger. Si les sauts échouent, le son est pris tel quel, sans la dérive déjà mesurée.
 
 ### Précision et coût mesurés
 
@@ -319,7 +345,11 @@ L'échelon vaut **10 mV**, 1/500 du niveau normal : un étage prévu pour ±5 V 
 | --- | --- | --- |
 | Réponse d'un RC, 20 Hz à 20 kHz | formule | moins de 0,005 dB |
 | Réponse d'un Sallen-Key, jusqu'à −44 dB | formule, AOP parfait | moins de 0,03 dB, dont 0,014 dû au calcul |
-| Gain à la résonance, Q = 50 | extrapolation | 0,1 dB environ |
+| Prolongement d'une résonance, Q = 300 | formule, courbe exacte | moins de 0,01 dB |
+| R-L-C à 1 kHz, Q = 50 à 1000 | formule, 0,021 Ω de sortie d'AOP compris | moins de 0,01 dB |
+| Distorsion d'un R-L-C (linéaire), Q = 20 et 1000 | zéro | 0,0015 % et 0,008 % |
+| VCF à quatre étages d'OTA, crête jusqu'à 220 | gain de boucle calculé | 0,1 % |
+| Moyenne derrière 10 µF, signal décentré de 8,6 V | zéro | 0,01 V |
 | Fréquence d'un oscillateur | même calcul, 10 à 100 fois plus fin | 0,03 cent au plus |
 | Oscillateur 1 V/octave, de −5 à +3 V | LTspice (`ab1-exponential-oscillator.asc`) | 0,5 % au plus |
 | Le même à +5 V, 7,8 kHz | LTspice | 1,2 % |
@@ -328,15 +358,28 @@ L'écart à +5 V vient du comparateur : dans LTspice, l'AOP met environ 2 µs de
 
 | Module | Nœuds | Pas | Durée |
 | --- | --- | --- | --- |
-| Oscillateur à un AOP | 8 | 3 300 | 0,04 s |
-| Oscillateur 1 V/octave | 19 | 44 000 | 1,4 s |
-| Le même, avec quatre étages de filtre | 35 | 99 000 | 6 s |
-| Filtre commandé par un MOSFET | 13 | 8 800 | 0,16 s |
-| Ampli à paire différentielle | 22 | 4 600 | 0,13 s |
+| Oscillateur à un AOP | 8 | 2 800 | 0,04 s |
+| Oscillateur 1 V/octave | 19 | 36 000 | 1,2 s |
+| Le même, derrière 10 µF | 20 | 45 000 | 1,6 s |
+| Le même, avec quatre étages de filtre | 35 | 102 000 | 6,2 s |
+| Filtre commandé par un MOSFET | 13 | 14 000 | 0,3 s |
+| Filtre R-L-C, Q = 300 | 12 | 19 000 | 0,3 s |
+| VCF à quatre étages d'OTA, sans résonance | 36 | 17 000 | 1,0 s |
+| Le même, presque à l'oscillation (k = 4) | 36 | 87 000 | 6,2 s |
+| Ampli à paire différentielle | 22 | 7 700 | 0,24 s |
 | Enveloppe | 10 | 1 600 | 0,02 s |
 | Convertisseur 16 bits | 38 | 5 000 | 0,13 s |
 
-Un essai s'arrête à **400 000 pas**, moins au-delà de 24 nœuds (en 1/n²) : une dizaine de secondes de calcul au pire sur la machine de développement. Il s'arrête aussi quand son fil est interrompu.
+**Plafond de travail.** Compter les pas ne suffit pas : un pas coûte de 10 à 400 µs selon le circuit. Le banc compte donc chaque itération de Newton à son prix, et s'arrête à **8,5·10⁹** (`TRIAL_TOO_LONG`) :
+
+```
+itération = 700 + 110·n + 0,06·n³ + Σ composants          n : lignes de la matrice
+composants : 20 pour une résistance, 130 pour un transistor, 250 pour un régulateur, 450 pour un OTA, 500 pour un AOP
+```
+
+L'unité est la nanoseconde de la machine de développement (Core i5-14400F). Ce n'est pas une horloge : le même schéma donne le même verdict partout. Sur cette machine, un essai seul dure **9,5 s au pire**, mesuré sur 8 000 circuits tirés au hasard et sur des schémas faits pour être lents. Le pire du relecteur, un siffleur complété à 256 composants, passe de 88 s à 3 s. Une machine chargée ou plus lente met plus longtemps, pour le même résultat. L'essai s'arrête aussi en moins d'une milliseconde quand son fil est interrompu.
+
+**Limites connues.** Un oscillateur suivi de six étages de filtre (43 nœuds), ou un VCF de 42 nœuds réglé à la limite de l'oscillation, atteint le plafond. Deux résonances très pointues de même durée sont prolongées comme une seule. Deux oscillateurs désaccordés derrière un gros condensateur de liaison gardent une moyenne qui dérive.
 
 ## 7. La suite
 

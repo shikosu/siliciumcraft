@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.sim.audio.bench;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.DoubleUnaryOperator;
 
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Filter;
@@ -17,6 +18,13 @@ final class FilterShape {
     private static final double FLAT_DB_PER_OCTAVE = 3.0;
     /** Creux d'un coupe-bande, sous les deux bouts de la bande, en décibels. */
     private static final double NOTCH_DB = SoundPathBench.MIN_ATTENUATION_DB;
+    /** Un palier varie au plus de cela, en décibels. */
+    private static final double PLATEAU_DB = 0.5;
+    /**
+     * Longueur minimale d'un palier, en intervalles d'un tiers d'octave : 1,33 octave. Le sommet d'une bosse de plus
+     * de 1 dB tient dans 1,25 octave à 0,5 dB près : il ne compte pas pour un palier.
+     */
+    private static final int PLATEAU_POINTS = 4;
     /** Recherche d'une coupure : points par octave, puis dichotomies entre deux points. */
     private static final int POINTS_PER_OCTAVE = 12;
     private static final int BISECTIONS = 20;
@@ -28,6 +36,14 @@ final class FilterShape {
     private static final double HIGHEST_HZ = Filter.Point.HIGHEST_CUTOFF_HZ;
     private static final int POINTS = (int) Math.round(
             AudioModule.octaves(LOWEST_HZ, HIGHEST_HZ) * POINTS_PER_OCTAVE);
+
+    /**
+     * Partie plate d'une réponse.
+     *
+     * @param hz milieu de cette partie, en hertz
+     */
+    private record Plateau(double gain, double hz) {
+    }
 
     private FilterShape() {
     }
@@ -89,21 +105,31 @@ final class FilterShape {
     /** @return les mesures d'une réponse, pour un genre donné */
     static Filter.Point measure(Kind kind, double commandV, DoubleUnaryOperator gain, List<Double> gains) {
         double lowGain = gain.applyAsDouble(LOWEST_HZ);
-        double peak = gain.applyAsDouble(extremum(gain, true));
         double highGain = gain.applyAsDouble(HIGHEST_HZ);
-        // Un condensateur de liaison coupe souvent sous 20 Hz : on compare avec le premier point de la bande.
         return switch (kind) {
             case LOW_PASS -> {
-                double pass = Math.max(lowGain, gains.getFirst());
+                double steadyGain = gain.applyAsDouble(0.0);
+                double lowEnd = Math.max(lowGain, gains.getFirst());
+                Optional<Plateau> plateau = plateau(gains, lowEnd, steadyGain);
+                // Sans palier audible, la coupure est très grave : à 5 ou 20 Hz on lirait la bosse d'une résonance, et
+                // le continu est la bonne référence. Sauf si un condensateur de liaison le bloque, ou si la coupure
+                // est encore plus bas.
+                boolean steady = steadyGain >= HALF_POWER * Math.min(lowGain, gains.getFirst())
+                        && steadyGain * HALF_POWER <= lowEnd;
+                double pass = plateau.map(Plateau::gain).orElse(steady ? steadyGain : lowEnd);
+                double peak = gain.applyAsDouble(extremum(gain, true, plateau.map(Plateau::hz).orElse(LOWEST_HZ)));
                 // Le gain baisse déjà au bord de la plage : la coupure est plus bas, et la bande passante invisible.
-                boolean hidden = slope(gain, LOWEST_HZ, 2.0 * LOWEST_HZ) > FLAT_DB_PER_OCTAVE;
+                boolean hidden = plateau.isEmpty() && !steady
+                        && slope(gain, LOWEST_HZ, 2.0 * LOWEST_HZ) > FLAT_DB_PER_OCTAVE;
                 double cutoffHz = hidden ? LOWEST_HZ : edge(gain, pass * HALF_POWER, HIGHEST_HZ, LOWEST_HZ);
                 double toHz = Math.min(cutoffHz * SLOPE_TO, HIGHEST_HZ);
                 yield new Filter.Point(commandV, cutoffHz, pass, hidden ? 1.0 : Math.max(1.0, peak / pass),
                         slope(gain, toHz * SLOPE_FROM / SLOPE_TO, toHz), gains);
             }
             case HIGH_PASS -> {
+                // Un AOP faiblit souvent au-delà de 20 kHz : on compare avec le dernier point de la bande.
                 double pass = Math.max(highGain, gains.getLast());
+                double peak = gain.applyAsDouble(extremum(gain, true, LOWEST_HZ));
                 boolean hidden = slope(gain, HIGHEST_HZ, HIGHEST_HZ / 2.0) > FLAT_DB_PER_OCTAVE;
                 double cutoffHz = hidden ? HIGHEST_HZ : edge(gain, pass * HALF_POWER, LOWEST_HZ, HIGHEST_HZ);
                 double toHz = Math.max(cutoffHz / SLOPE_TO, LOWEST_HZ);
@@ -111,7 +137,7 @@ final class FilterShape {
                         slope(gain, toHz * SLOPE_TO / SLOPE_FROM, toHz), gains);
             }
             case BAND_PASS -> {
-                double centerHz = extremum(gain, true);
+                double centerHz = extremum(gain, true, LOWEST_HZ);
                 double pass = gain.applyAsDouble(centerHz);
                 double lowHz = edge(gain, pass * HALF_POWER, LOWEST_HZ, centerHz);
                 double highHz = edge(gain, pass * HALF_POWER, HIGHEST_HZ, centerHz);
@@ -122,13 +148,48 @@ final class FilterShape {
             }
             case BAND_STOP -> {
                 double pass = Math.max(gains.getFirst(), gains.getLast());
-                double centerHz = extremum(gain, false);
+                double centerHz = extremum(gain, false, LOWEST_HZ);
                 double lowHz = edge(gain, pass * HALF_POWER, centerHz, LOWEST_HZ);
                 double highHz = edge(gain, pass * HALF_POWER, centerHz, HIGHEST_HZ);
                 double middleHz = Math.sqrt(lowHz * highHz);
                 yield new Filter.Point(commandV, middleHz, pass, quality(middleHz, lowHz, highHz), 0.0, gains);
             }
         };
+    }
+
+    /**
+     * Bande passante d'un passe-bas : le premier palier de la bande audible, en montant depuis 20 Hz. Un
+     * condensateur de liaison ou de contre-réaction change souvent le gain sous ce palier, qui ne s'entend pas.
+     *
+     * @param lowEnd     gain en bas de la bande : un palier bien plus bas est la bande coupée
+     * @param steadyGain gain en continu : s'il est au même niveau, il est plus précis que le palier
+     * @return vide s'il n'y a pas de palier
+     */
+    private static Optional<Plateau> plateau(List<Double> gains, double lowEnd, double steadyGain) {
+        for (int from = 0; from + PLATEAU_POINTS < gains.size(); from++) {
+            double lowest = gains.get(from);
+            double highest = lowest;
+            int to = from;
+            while (to + 1 < gains.size()) {
+                double next = gains.get(to + 1);
+                if (StepResponse.decibels(Math.max(highest, next) / Math.min(lowest, next)) > PLATEAU_DB) {
+                    break;
+                }
+                lowest = Math.min(lowest, next);
+                highest = Math.max(highest, next);
+                to++;
+            }
+            if (to - from >= PLATEAU_POINTS) {
+                if (StepResponse.decibels(lowEnd / highest) > SoundPathBench.MIN_ATTENUATION_DB) {
+                    return Optional.empty();
+                }
+                int center = (from + to) / 2;
+                double middle = gains.get(center);
+                boolean same = Math.abs(StepResponse.decibels(steadyGain / middle)) < PLATEAU_DB;
+                return Optional.of(new Plateau(same ? steadyGain : middle, AudioModule.responseHz(center)));
+            }
+        }
+        return Optional.empty();
     }
 
     private static double quality(double centerHz, double lowHz, double highHz) {
@@ -144,12 +205,13 @@ final class FilterShape {
         return LOWEST_HZ * Math.pow(HIGHEST_HZ / LOWEST_HZ, index / (double) POINTS);
     }
 
-    /** @return la fréquence du plus grand gain, ou du plus petit */
-    private static double extremum(DoubleUnaryOperator gain, boolean highest) {
+    /** @return la fréquence du plus grand gain, ou du plus petit, à partir de {@code fromHz} */
+    private static double extremum(DoubleUnaryOperator gain, boolean highest, double fromHz) {
         DoubleUnaryOperator height = highest ? gain : hz -> -gain.applyAsDouble(hz);
-        int best = 0;
+        int first = (int) Math.ceil(AudioModule.octaves(LOWEST_HZ, fromHz) * POINTS_PER_OCTAVE);
+        int best = first;
         double bestHeight = Double.NEGATIVE_INFINITY;
-        for (int i = 0; i <= POINTS; i++) {
+        for (int i = first; i <= POINTS; i++) {
             double value = height.applyAsDouble(gridHz(i));
             if (value > bestHeight) {
                 bestHeight = value;
@@ -157,7 +219,7 @@ final class FilterShape {
             }
         }
         // Une résonance aiguë culmine entre deux points : on resserre par tiers.
-        double lowHz = gridHz(Math.max(0, best - 1));
+        double lowHz = gridHz(Math.max(first, best - 1));
         double highHz = gridHz(Math.min(POINTS, best + 1));
         for (int k = 0; k < BISECTIONS; k++) {
             double thirdHz = Math.cbrt(lowHz * lowHz * highHz);

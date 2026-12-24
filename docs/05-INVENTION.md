@@ -53,6 +53,8 @@ En pratique (décision D32), tout circuit à 2 entrées joue d'abord une séquen
 
 Le résultat est un item : la fiche d'invention. Elle contient le nom de la porte, la famille, t_pd, la puissance statique, la sortance et les marges de bruit. Elle sert à la fois d'ingrédient et de fiche technique, comme une vraie datasheet.
 
+Une fiche peut aussi décrire un **module audio** (oscillateur, filtre, ampli commandé, enveloppe, convertisseur) : un plan de technologie « Audio » passe au même banc, qui mesure le module au lieu d'une table de vérité (voir `15-AUDIO.md` §6). Elle porte alors les mesures et le schéma, et ne s'apprend pas.
+
 Un joueur peut inventer **plusieurs versions** d'une même porte (une NAND rapide mais gourmande, une autre lente mais sobre) et choisir laquelle utiliser dans chaque design.
 
 ## Familles technologiques

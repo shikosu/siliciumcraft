@@ -1,8 +1,10 @@
 package eu.teovidal.siliciumcraft.sim.audio.bench;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.Waveform;
@@ -48,15 +50,29 @@ final class OscillatorBench {
     /** La courbe est examinée après ce nombre de pas, puis à chaque fois qu'elle s'allonge de cette fraction. */
     private static final int FIRST_LOOK_STEPS = 500;
     private static final double LOOK_GROWTH = 1.1;
+    /**
+     * Un son régulier mais deux fois trop faible est refusé dès ce nombre de pas. S'il grandissait, il gagnerait moins
+     * de 0,2 % par tiers du temps écoulé : toute l'attente permise ne suffirait pas à le doubler.
+     */
+    private static final int QUIET_STEPS = 1_000;
+    /** Un son qui reste irrégulier est gardé tel quel après cette part de l'attente permise. */
+    private static final double UNEVEN_SHARE = 0.2;
+    /**
+     * On ajoute à la moyenne ce qui lui manque encore, si c'est moins que cette fraction de l'amplitude : une erreur de
+     * quelques pour cent sur la constante de temps n'y change alors rien.
+     */
+    private static final double MAX_MISSING_REL = 0.1;
     /** Part du début de l'essai laissée au démarrage : elle ne compte pas dans la mesure. */
     private static final double SETTLING_SHARE = 0.25;
     /** Une amplitude multipliée ou divisée par plus que cela, de la mi-attente à la fin, change encore (sans unité). */
     private static final double CHANGING = 1.05;
-    /** Fenêtre de cette amplitude, en fraction du temps écoulé. */
-    private static final double LOCAL_SHARE = 0.2;
 
     private final TestBoard board;
     private final double toleranceScale;
+    /** Constante de temps du condensateur de liaison le plus lent, en secondes ; 0 si on n'en a pas vu. */
+    private double couplingS;
+    /** Faux dès qu'un saut a échoué : ce circuit ne s'y prête pas, inutile de recommencer à chaque hauteur. */
+    private boolean canSkip = true;
 
     OscillatorBench(TestBoard board) {
         this(board, TOLERANCE_SCALE);
@@ -68,13 +84,20 @@ final class OscillatorBench {
         this.toleranceScale = toleranceScale;
     }
 
-    /** Un son régulier, et l'essai qui l'a donné. */
-    private record Sound(Trial trial, Rhythm rhythm) {
+    /**
+     * Un son, et l'essai qui l'a donné.
+     *
+     * @param curve    sa dernière période, sans la dérive, en volts
+     * @param missingV ce qui manque encore à cette courbe pour avoir sa moyenne finale, en volts
+     */
+    private record Sound(Trial trial, Rhythm rhythm, Curve curve, double missingV) {
 
         Oscillator.Note note(double pitchV) {
-            double toS = rhythm.startS() + rhythm.periodS();
-            return new Oscillator.Note(pitchV, 1.0 / rhythm.periodS(), rhythm.amplitudeV(),
-                    trial.output().mean(rhythm.startS(), Math.min(toS, trial.timeS())));
+            // Une seule période d'un son irrégulier ne dit rien de sa moyenne : on prend la seconde moitié de l'essai.
+            double meanV = rhythm.steady()
+                    ? curve.mean(rhythm.startS(), Math.min(rhythm.startS() + rhythm.periodS(), trial.timeS())) + missingV
+                    : trial.output().mean(trial.timeS() / 2.0, trial.timeS());
+            return new Oscillator.Note(pitchV, 1.0 / rhythm.periodS(), rhythm.amplitudeV(), meanV);
         }
 
         double powerW() {
@@ -87,25 +110,40 @@ final class OscillatorBench {
             Sound sound = listen(new Trial(board, board.powerUp(), 0.0, toleranceScale), MAX_START_STEPS);
             return new Oscillator(List.of(sound.note(0.0)), wave(sound), sound.powerW());
         }
-        double startV = 0.0;
-        Sound first = null;
-        RejectedException silence = null;
-        for (double pitchV : STARTING_PITCHES_V) {
+        RejectedException refusal = null;
+        Set<Double> heardV = new HashSet<>();
+        for (double startV : STARTING_PITCHES_V) {
+            if (heardV.contains(startV)) {
+                continue;
+            }
             try {
-                first = listen(at(pitchV, new Trial.State(board.powerUp(), 0.0)), MAX_START_STEPS);
-                startV = pitchV;
-                break;
-            } catch (RejectedException noSound) {
-                if (!isSilence(noSound) || noSound.report().reason() == Reason.TOO_QUIET) {
-                    throw noSound;
+                Sound first = listen(at(startV, new Trial.State(board.powerUp(), 0.0)), MAX_START_STEPS);
+                return follow(startV, first, heardV);
+            } catch (RejectedException failure) {
+                Reason reason = failure.report().reason();
+                if (refusal != null && reason == Reason.TRIAL_TOO_LONG && heardV.isEmpty()) {
+                    break; // aucune hauteur n'a sonné : le premier refus en dit plus
                 }
-                silence = silence == null ? noSound : silence; // la raison donnée est celle de 0 V
+                // Muet ici, ou sur une plage trop courte : il marche peut-être plus loin.
+                if (!isSilence(failure) && reason != Reason.PITCH_RANGE) {
+                    throw failure;
+                }
+                // La raison donnée est celle de 0 V, sauf si une autre hauteur a sonné.
+                if (refusal == null || isSilence(refusal) && !isSilence(failure)) {
+                    refusal = failure;
+                }
             }
         }
-        if (first == null) {
-            throw silence;
-        }
+        throw refusal;
+    }
 
+    /**
+     * Suit la note volt par volt, vers le haut puis vers le bas, jusqu'au silence.
+     *
+     * @param heardV reçoit les hauteurs qui donnent un son
+     */
+    private Oscillator follow(double startV, Sound first, Set<Double> heardV) {
+        heardV.add(startV);
         List<Oscillator.Note> notes = new ArrayList<>(List.of(first.note(startV)));
         List<Sound> sounds = new ArrayList<>(List.of(first));
         for (int direction : new int[] {1, -1}) {
@@ -116,6 +154,7 @@ final class OscillatorBench {
                     break; // muet à cette hauteur : la plage s'arrête là
                 }
                 last = next.get();
+                heardV.add(pitchV);
                 int at = direction > 0 ? notes.size() : 0;
                 notes.add(at, last.note(pitchV));
                 sounds.add(at, last);
@@ -198,9 +237,11 @@ final class OscillatorBench {
      * @throws RejectedException s'il n'y en a pas : figé ou qui s'éteint ({@code NO_OSCILLATION}), trop faible
      *                           ({@code TOO_QUIET}), pas encore établi ({@code TOO_SLOW})
      */
-    private Sound listen(Trial trial, int maxSteps) {
+    private Sound listen(Trial start, int maxSteps) {
+        Trial trial = start;
         RestMonitor rest = new RestMonitor(REST_TOLERANCE_V, 0.0);
         boolean kicked = false;
+        boolean skipped = false;
         int nextLook = FIRST_LOOK_STEPS;
         for (int steps = 1; steps <= maxSteps && trial.timeS() < MAX_WAIT_S; steps++) {
             trial.step(rest.maxStepS(trial.timeS()));
@@ -214,20 +255,57 @@ final class OscillatorBench {
             }
             if (steps == nextLook) {
                 nextLook = (int) (nextLook * LOOK_GROWTH);
-                Optional<Rhythm> rhythm = Rhythm.find(trial.output(), trial.timeS() * SETTLING_SHARE);
-                if (rhythm.isPresent() && rhythm.get().steady() && rhythm.get().amplitudeV() >= MIN_AMPLITUDE_V) {
-                    return accept(trial, rhythm.get());
+                Optional<Rhythm> found = Rhythm.find(trial.output(), SETTLING_SHARE * trial.timeS());
+                if (found.isEmpty()) {
+                    continue;
+                }
+                Rhythm rhythm = found.get();
+                if (rhythm.amplitudeV() < MIN_AMPLITUDE_V) {
+                    if (rhythm.steady() && steps >= QUIET_STEPS && rhythm.amplitudeV() < MIN_AMPLITUDE_V / 2.0) {
+                        throw tooQuiet(rhythm.amplitudeV());
+                    }
+                    continue;
+                }
+                if (rhythm.pace() == Rhythm.Pace.CHANGING
+                        || rhythm.pace() == Rhythm.Pace.UNEVEN && steps < UNEVEN_SHARE * maxSteps) {
+                    continue;
+                }
+                if (skipped || isNearlyCharged(rhythm)) {
+                    return accept(trial, rhythm);
+                }
+                if (!rhythm.drift().isStraight()) {
+                    continue; // une dérive brève : elle s'éteint d'elle-même
+                }
+                skipped = true;
+                Optional<Trial.State> charged = canSkip ? charged(trial, rhythm) : Optional.empty();
+                canSkip = charged.isPresent();
+                if (charged.isPresent()) {
+                    trial = new Trial(board, charged.get().components(), charged.get().outputV(), toleranceScale);
+                    rest = new RestMonitor(REST_TOLERANCE_V, 0.0); // cet essai repart de t = 0
                 }
             }
         }
         return lastChance(trial);
     }
 
+    private static RejectedException tooQuiet(double amplitudeV) {
+        return new RejectedException(Reason.TOO_QUIET, RejectedException.number(amplitudeV),
+                RejectedException.number(MIN_AMPLITUDE_V));
+    }
+
+    /** @return vrai si la moyenne finale se déduit de la dérive */
+    private boolean isNearlyCharged(Rhythm rhythm) {
+        Drift drift = rhythm.drift();
+        double tauS = drift.isStraight() ? couplingS : drift.tauS();
+        return drift.slopeVPerS() == 0.0
+                || tauS > 0.0 && Math.abs(drift.slopeVPerS()) * tauS <= MAX_MISSING_REL * rhythm.amplitudeV();
+    }
+
     /** L'attente est finie sans son régulier : tranche entre un circuit qui s'éteint, trop faible ou trop lent. */
-    private static Sound lastChance(Trial trial) {
+    private Sound lastChance(Trial trial) {
         double endS = trial.timeS();
-        double middleV = localAmplitudeV(trial.output(), endS / 2.0);
-        double endV = localAmplitudeV(trial.output(), endS);
+        double middleV = Trial.localAmplitudeV(trial.output(), endS / 2.0);
+        double endV = Trial.localAmplitudeV(trial.output(), endS);
         if (endV > middleV * CHANGING) {
             throw new RejectedException(Reason.TOO_SLOW, RejectedException.number(endS)); // il grandit encore
         }
@@ -235,23 +313,35 @@ final class OscillatorBench {
             throw new RejectedException(Reason.NO_OSCILLATION, RejectedException.number(trial.output().last()));
         }
         if (endV < MIN_AMPLITUDE_V) {
-            throw new RejectedException(Reason.TOO_QUIET, RejectedException.number(endV),
-                    RejectedException.number(MIN_AMPLITUDE_V));
+            throw tooQuiet(endV);
         }
         // Jamais tout à fait régulier : c'est un défaut, pas un refus.
         return accept(trial, Rhythm.find(trial.output(), endS / 2.0).orElseThrow(() ->
                 new RejectedException(Reason.TOO_SLOW, RejectedException.number(endS))));
     }
 
-    /** @return l'amplitude juste avant cet instant : sur une courte fenêtre, une dérive lente ne compte pas */
-    private static double localAmplitudeV(Curve curve, double toS) {
-        double fromS = toS * (1.0 - LOCAL_SHARE);
-        return (curve.highest(fromS, toS) - curve.lowest(fromS, toS)) / 2.0;
+    /** @return la carte, condensateurs de liaison chargés ; vide si le saut échoue : le son est alors pris tel quel */
+    private Optional<Trial.State> charged(Trial trial, Rhythm rhythm) {
+        try {
+            DriftSkip.Result skip = DriftSkip.run(new Trial(board, trial.components(), trial.output().last(),
+                    toleranceScale), rhythm);
+            if (skip.converged() && skip.slowestS() > 0.0) {
+                couplingS = Math.max(couplingS, skip.slowestS());
+                return Optional.of(skip.state());
+            }
+        } catch (RejectedException burnt) {
+            if (burnt.report().reason() != Reason.COMPONENT_BURNT) {
+                throw burnt;
+            }
+        }
+        return Optional.empty();
     }
 
-    private static Sound accept(Trial trial, Rhythm rhythm) {
+    private Sound accept(Trial trial, Rhythm rhythm) {
         trial.requireEndurance();
-        return new Sound(trial, rhythm);
+        Drift drift = rhythm.steady() ? rhythm.drift() : Drift.NONE;
+        return new Sound(trial, rhythm, drift.removeFrom(trial.output(), rhythm.startS()),
+                drift.isStraight() ? drift.slopeVPerS() * couplingS : 0.0);
     }
 
     /** @return la dernière période, en moyennes de durées égales */
@@ -261,7 +351,7 @@ final class OscillatorBench {
         List<Double> wave = new ArrayList<>(AudioModule.WAVE_SAMPLES);
         for (int i = 0; i < AudioModule.WAVE_SAMPLES; i++) {
             double fromS = rhythm.startS() + i * cellS;
-            wave.add(sound.trial().output().mean(fromS, fromS + cellS));
+            wave.add(sound.curve().mean(fromS, fromS + cellS) + sound.missingV());
         }
         return wave;
     }

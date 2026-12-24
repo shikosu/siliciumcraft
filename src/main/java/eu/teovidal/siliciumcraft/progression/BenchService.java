@@ -3,13 +3,19 @@ package eu.teovidal.siliciumcraft.progression;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
-import javax.annotation.Nullable;
+import com.mojang.serialization.DataResult;
 
+import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.network.AudioReportPayload;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioBench;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport;
 import eu.teovidal.siliciumcraft.sim.invention.GateUnderTest;
 import eu.teovidal.siliciumcraft.sim.invention.InventionBench;
 import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
@@ -20,6 +26,8 @@ import eu.teovidal.siliciumcraft.sim.schematic.DesignValidator;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.schematic.Technology;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -68,6 +76,14 @@ public final class BenchService {
             report(player, design.name(), issues, Optional.empty());
             return;
         }
+        if (Technology.of(design) == Technology.AUDIO) {
+            startAudio(player, design);
+        } else {
+            startGate(player, design);
+        }
+    }
+
+    private static void startGate(ServerPlayer player, SchematicDesign design) {
         GateUnderTest gate;
         try {
             gate = CircuitExtractor.forBench(design);
@@ -76,42 +92,87 @@ public final class BenchService {
             return;
         }
         LogicFamily family = LogicFamily.byName(design.family()).orElseThrow(); // validé plus haut
-        // Les composants doivent être dans l'inventaire ; le banc ne les consomme pas.
         Bom bom = Bom.of(design);
-        if (!player.hasInfiniteMaterials()) {
-            Inventory inventory = player.getInventory();
-            List<ErcIssue> missing = bom.missing(design,
-                    kind -> ModItems.forComponent(kind).map(inventory::countItem).orElse(0));
-            if (!missing.isEmpty()) {
-                report(player, design.name(), missing, Optional.empty());
-                return;
-            }
+        if (hasParts(player, design, bom)) {
+            submit(player, () -> InventionBench.test(gate, family),
+                    (current, verdict) -> finish(current, design.name(), bom, verdict));
         }
-        submit(player, design.name(), gate, family, bom);
     }
 
-    private static void submit(ServerPlayer player, String designName, GateUnderTest gate, LogicFamily family,
-                               Bom bom) {
-        switch (QUEUE.submit(player, () -> InventionBench.test(gate, family),
-                (current, verdict) -> finish(current, designName, bom, verdict))) {
+    private static void startAudio(ServerPlayer player, SchematicDesign design) {
+        Bom bom = Bom.of(design);
+        if (hasParts(player, design, bom)) {
+            submit(player, () -> AudioBench.test(design),
+                    (current, verdict) -> finishAudio(current, design, verdict));
+        }
+    }
+
+    /** Les composants doivent être dans l'inventaire ; le banc ne les consomme pas. Sinon, le joueur est prévenu. */
+    private static boolean hasParts(ServerPlayer player, SchematicDesign design, Bom bom) {
+        if (player.hasInfiniteMaterials()) {
+            return true;
+        }
+        Inventory inventory = player.getInventory();
+        List<ErcIssue> missing = bom.missing(design,
+                kind -> ModItems.forComponent(kind).map(inventory::countItem).orElse(0));
+        if (!missing.isEmpty()) {
+            report(player, design.name(), missing, Optional.empty());
+        }
+        return missing.isEmpty();
+    }
+
+    /** @param done sur le fil du serveur, seulement si le calcul a abouti */
+    private static <R> void submit(ServerPlayer player, Supplier<R> work, BiConsumer<ServerPlayer, R> done) {
+        switch (QUEUE.submit(player, work, (current, result) -> {
+            if (result == null) {
+                notify(current, FAILED_KEY);
+            } else {
+                done.accept(current, result);
+            }
+        })) {
             case STARTED -> notify(player, STARTED_KEY);
             case BUSY -> notify(player, BUSY_KEY);
             case FULL -> notify(player, QUEUE_FULL_KEY);
         }
     }
 
-    /** Sur le fil du serveur. {@code verdict} est {@code null} si le calcul a échoué. */
-    private static void finish(ServerPlayer player, String designName, Bom bom,
-                               @Nullable InventionReport verdict) {
-        if (verdict == null) {
-            notify(player, FAILED_KEY);
-            return;
-        }
+    private static void finish(ServerPlayer player, String designName, Bom bom, InventionReport verdict) {
         if (verdict instanceof InventionReport.Accepted accepted) {
             reward(player, designName, bom, accepted);
             Milestone.gateInvented(player, accepted.type());
         }
         report(player, designName, List.of(), Optional.of(verdict));
+    }
+
+    /** Un module se passe de la liste des inventions : sa fiche suffit. */
+    private static void finishAudio(ServerPlayer player, SchematicDesign design, AudioReport verdict) {
+        if (verdict instanceof AudioReport.Accepted accepted) {
+            AudioInvention invention = new AudioInvention(UUID.randomUUID(),
+                    player.getGameProfile().getName(), accepted.module(), design);
+            // Une mesure non finie rendrait la fiche illisible et couperait la connexion du joueur. La fiche donnée
+            // est celle qu'on relira du disque : NBT, par exemple, oublie le signe d'un zéro.
+            DataResult<AudioInvention> saved = AudioInvention.CODEC.encodeStart(NbtOps.INSTANCE, invention)
+                    .flatMap(tag -> AudioInvention.CODEC.parse(NbtOps.INSTANCE, tag));
+            if (saved.isError()) {
+                SiliciumCraft.LOGGER.error("Fiche audio illisible : {}", saved.error().orElseThrow().message());
+                notify(player, FAILED_KEY);
+                return;
+            }
+            ItemStack sheet = ModItems.INVENTION_SHEET.toStack();
+            sheet.set(ModDataComponents.AUDIO_INVENTION, saved.getOrThrow());
+            give(player, sheet);
+            notify(player, INVENTED_KEY);
+        }
+        PacketDistributor.sendToPlayer(player, new AudioReportPayload(design.name(), verdict));
+    }
+
+    /** Inventaire plein ou joueur mort : la fiche tombe à ses pieds. */
+    private static void give(ServerPlayer player, ItemStack sheet) {
+        // En créatif, un inventaire plein détruirait la fiche en annonçant qu'il l'a prise.
+        boolean destroyed = player.hasInfiniteMaterials() && player.getInventory().getFreeSlot() < 0;
+        if (!player.isAlive() || destroyed || !player.getInventory().add(sheet)) {
+            player.drop(sheet, false);
+        }
     }
 
     /**
@@ -137,10 +198,7 @@ public final class BenchService {
         }
         ItemStack sheet = ModItems.INVENTION_SHEET.toStack();
         sheet.set(ModDataComponents.INVENTION, invention);
-        // Inventaire plein ou joueur mort : la fiche tombe à ses pieds.
-        if (!player.isAlive() || !player.getInventory().add(sheet)) {
-            player.drop(sheet, false);
-        }
+        give(player, sheet);
     }
 
     private static void report(ServerPlayer player, String designName, List<ErcIssue> issues,

@@ -54,7 +54,7 @@ public sealed interface AudioReport {
         BAD_SCALE,
         /** Le calcul n'a pas convergé : repère du composant en cause, s'il est connu. */
         NOT_CONVERGED,
-        /** L'essai demande trop de pas de calcul. */
+        /** L'essai demande trop de calcul. */
         TRIAL_TOO_LONG,
         /** Un composant grille : valeur, limite, unité, repère. */
         COMPONENT_BURNT,
@@ -89,9 +89,11 @@ public sealed interface AudioReport {
         /** Elle ne revient pas au repos : tension atteinte, tension de repos. */
         NEVER_RETURNS,
         // ---- Convertisseur ----
-        /** Un bit ne fait pas monter la sortie : son nom, ce qu'il ajoute, en volts. */
+        /** Un bit ne change pas la sortie : son nom, ce qu'il ajoute, en volts. */
         BIT_WITHOUT_EFFECT,
         /** Un bit ne pèse pas plus que le précédent : son nom, son poids, nom et poids du précédent, en volts. */
-        BIT_ORDER
+        BIT_ORDER,
+        /** Un bit fait descendre la sortie : son nom, ce qu'il ajoute, en volts (négatif). */
+        BIT_FALLS
     }
 }

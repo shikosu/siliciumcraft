@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.audio.bench;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.ToDoubleFunction;
 
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 
@@ -61,10 +62,15 @@ public sealed interface AudioModule {
          * @param meanV       composante continue, en volts
          */
         public record Note(double pitchV, double frequencyHz, double amplitudeV, double meanV) {
+
+            public Note {
+                require(frequencyHz > 0.0, "fréquence", frequencyHz);
+            }
         }
 
         public Oscillator {
             notes = bounded(notes, 1, MAX_COMMANDS);
+            requireRising(notes, Note::pitchV);
             wave = bounded(wave, WAVE_SAMPLES, WAVE_SAMPLES);
         }
 
@@ -140,6 +146,7 @@ public sealed interface AudioModule {
 
         public Filter {
             points = bounded(points, 1, MAX_COMMANDS);
+            requireRising(points, Point::commandV);
             harmonics = bounded(harmonics, 1, MAX_HARMONICS);
         }
     }
@@ -172,6 +179,7 @@ public sealed interface AudioModule {
 
         public ControlledAmplifier {
             points = bounded(points, 2, MAX_COMMANDS);
+            requireRising(points, Point::controlV);
             response = bounded(response, RESPONSE_POINTS, RESPONSE_POINTS);
             harmonics = bounded(harmonics, 1, MAX_HARMONICS);
         }
@@ -189,8 +197,8 @@ public sealed interface AudioModule {
      * @param attackS  de l'ouverture de la porte au sommet (à 5 %), en secondes
      * @param decayS   du sommet au maintien (à 5 %), en secondes ; 0 sans déclin
      * @param releaseS de la fermeture de la porte au repos (à 5 %), en secondes
-     * @param opened   sortie après l'ouverture de la porte, en segments de droite
-     * @param closed   sortie après sa fermeture, en segments de droite
+     * @param opened   sortie après l'ouverture de la porte, en segments de droite, à partir de t = 0
+     * @param closed   sortie après sa fermeture, en segments de droite, à partir de t = 0
      * @param powerW   puissance prise aux rails, en watts
      */
     record Envelope(double restV, double peakV, double sustainV, double attackS, double decayS, double releaseS,
@@ -206,6 +214,10 @@ public sealed interface AudioModule {
         public Envelope {
             opened = bounded(opened, 2, MAX_CURVE_POINTS);
             closed = bounded(closed, 2, MAX_CURVE_POINTS);
+            for (List<Point> curve : List.of(opened, closed)) {
+                require(curve.getFirst().timeS() == 0.0, "premier instant", curve.getFirst().timeS());
+                requireRising(curve, Point::timeS);
+            }
         }
     }
 
@@ -229,6 +241,7 @@ public sealed interface AudioModule {
 
         public Converter {
             bitV = bounded(bitV, 1, MAX_BITS);
+            require(fullV > zeroV, "pleine échelle", fullV);
         }
 
         /** @return le pas moyen, en volts */
@@ -263,5 +276,20 @@ public sealed interface AudioModule {
             throw new IllegalArgumentException(values.size() + " valeurs, de " + min + " à " + max + " attendues");
         }
         return List.copyOf(values);
+    }
+
+    /** Lève aussi une exception pour NaN : aucune comparaison n'est vraie avec lui. */
+    private static void require(boolean valid, String what, double value) {
+        if (!valid) {
+            throw new IllegalArgumentException(what + " impossible : " + value);
+        }
+    }
+
+    /** Vérifie que l'axe d'une courbe est rangé, sans deux fois la même valeur. */
+    private static <T> void requireRising(List<T> points, ToDoubleFunction<T> axis) {
+        for (int i = 1; i < points.size(); i++) {
+            double value = axis.applyAsDouble(points.get(i));
+            require(value > axis.applyAsDouble(points.get(i - 1)), "ordre des points", value);
+        }
     }
 }

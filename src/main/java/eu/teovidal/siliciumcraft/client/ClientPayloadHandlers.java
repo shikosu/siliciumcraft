@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import eu.teovidal.siliciumcraft.client.screen.AudioReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.BoardScreen;
 import eu.teovidal.siliciumcraft.client.screen.ElectronicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.InventionReportScreen;
@@ -11,6 +12,7 @@ import eu.teovidal.siliciumcraft.client.screen.LogicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.PinoutScreen;
 import eu.teovidal.siliciumcraft.client.screen.SheetEditorScreen;
 import eu.teovidal.siliciumcraft.design.SiliconChip;
+import eu.teovidal.siliciumcraft.network.AudioReportPayload;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.network.BoardStatusPayload;
 import eu.teovidal.siliciumcraft.network.OpenBoardPayload;
@@ -105,5 +107,10 @@ public final class ClientPayloadHandlers {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(new InventionReportScreen(minecraft.screen,
                 payload.designName(), payload.issues(), payload.report()));
+    }
+
+    public static void audioReport(AudioReportPayload payload, IPayloadContext context) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.setScreen(new AudioReportScreen(minecraft.screen, payload.designName(), payload.report()));
     }
 }

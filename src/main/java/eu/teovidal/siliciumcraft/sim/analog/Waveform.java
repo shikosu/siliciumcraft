@@ -52,6 +52,29 @@ public sealed interface Waveform {
     }
 
     /**
+     * Sinusoïde dont l'amplitude monte en douceur, en demi-cosinus : {@code A·sin(2π·f·t)·(1 − cos(π·t/montée))/2}.
+     * Un sinus qui démarre d'un coup fait sonner un circuit résonant ; celui-ci, non.
+     *
+     * @param amplitudeV  amplitude finale (valeur crête), en volts
+     * @param frequencyHz fréquence en hertz (strictement positive)
+     * @param riseS       durée de la montée, en secondes (strictement positive)
+     */
+    record FadedSine(double amplitudeV, double frequencyHz, double riseS) implements Waveform {
+
+        public FadedSine {
+            requireFinite(amplitudeV, "amplitude");
+            requirePositive(frequencyHz, "fréquence");
+            requirePositive(riseS, "durée de la montée");
+        }
+
+        @Override
+        public double voltsAt(double timeS) {
+            double share = timeS < riseS ? (1.0 - Math.cos(Math.PI * timeS / riseS)) / 2.0 : 1.0;
+            return share * amplitudeV * Math.sin(2.0 * Math.PI * frequencyHz * timeS);
+        }
+    }
+
+    /**
      * Impulsions périodiques à fronts linéaires, équivalent de PULSE() en SPICE.
      * <pre>
      *   haut        ____________

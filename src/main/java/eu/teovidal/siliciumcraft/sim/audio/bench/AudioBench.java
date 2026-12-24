@@ -15,8 +15,8 @@ import eu.teovidal.siliciumcraft.sim.schematic.Technology;
  * Banc de test des modules de synthé (voir {@code docs/15-AUDIO.md} §6). Les jacks du schéma disent quel module le
  * joueur a voulu faire ; le banc le monte sur une vraie carte ±12 V, vérifie sa fonction et mesure ses défauts.
  *
- * <p>Le calcul est pur et déterministe. Il dure de quelques dixièmes de seconde à quelques secondes, et son nombre de
- * pas est plafonné ({@link TestBoard#MAX_STEPS}) : dans le jeu, il s'exécute sur un fil dédié.
+ * <p>Le calcul est pur et déterministe. Il dure de quelques dixièmes de seconde à quelques secondes, et son travail est
+ * plafonné ({@link WorkBudget#MAX_WORK_NS}) : dans le jeu, il s'exécute sur un fil dédié.
  */
 public final class AudioBench {
 
@@ -41,7 +41,7 @@ public final class AudioBench {
         TestBoard board = null;
         try {
             board = TestBoard.mount(design);
-            return new AudioReport.Accepted(measure(board), board.steps());
+            return new AudioReport.Accepted(measure(board), board.budget().steps());
         } catch (RejectedException rejected) {
             return rejected.report();
         } catch (ErcException invalid) {
@@ -64,7 +64,7 @@ public final class AudioBench {
     }
 
     /** Les jacks désignent le module ; filtre et ampli commandé, qui ont les mêmes, sont départagés plus loin. */
-    private static AudioModule measure(TestBoard board) {
+    static AudioModule measure(TestBoard board) {
         List<JackSignal> inputs = board.inputs();
         JackSignal output = board.outputSignal();
         if (board.bitCount() > 0) {

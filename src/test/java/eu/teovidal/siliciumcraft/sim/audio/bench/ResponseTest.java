@@ -121,19 +121,22 @@ class ResponseTest {
 
     // ---- Lecture d'une réponse, sur des formules -------------------------------------------------------------
 
-    private static AudioModule.Filter.Point measure(Kind expected, DoubleUnaryOperator gain) {
+    private static List<Double> gains(DoubleUnaryOperator gain) {
         List<Double> gains = new ArrayList<>();
         for (int i = 0; i < AudioModule.RESPONSE_POINTS; i++) {
             gains.add(gain.applyAsDouble(AudioModule.responseHz(i)));
         }
-        assertEquals(expected, FilterShape.kindOf(List.of(gains)));
-        return FilterShape.measure(expected, 0.0, gain, gains);
+        return gains;
+    }
+
+    private static AudioModule.Filter.Point measure(Kind expected, DoubleUnaryOperator gain) {
+        assertEquals(expected, FilterShape.kindOf(List.of(gains(gain))));
+        return FilterShape.measure(expected, 0.0, gain, gains(gain));
     }
 
     @Test
     void readsAFirstOrderLowPass() {
         AudioModule.Filter.Point point = measure(Kind.LOW_PASS, hz -> 2.0 / Math.hypot(1.0, hz / 1.0e3));
-        // À 5 Hz, le gain vaut déjà 1,25e-5 de moins que 2 : la coupure lue s'en ressent à peine.
         Reports.assertClose(1.0e3, point.cutoffHz(), 1.0e-4, "coupure");
         Reports.assertClose(2.0, point.passGain(), 1.0e-4, "gain");
         assertEquals(1.0, point.resonance(), 1.0e-4);
@@ -153,9 +156,99 @@ class ResponseTest {
         double q = 10.0;
         AudioModule.Filter.Point point = measure(Kind.LOW_PASS,
                 hz -> 1.0 / Math.hypot(1.0 - Math.pow(hz / 500.0, 2.0), hz / 500.0 / q));
-        // Sommet d'un second ordre : Q / √(1 − 1/(4Q²)). Le gain de référence, lu à 20 Hz, est déjà (20/500)² = 0,16 %
-        // au-dessus du continu.
-        Reports.assertClose(q / Math.sqrt(1.0 - 1.0 / (4.0 * q * q)), point.resonance(), 2.0e-3, "résonance");
+        // Sommet d'un second ordre : Q / √(1 − 1/(4Q²)).
+        Reports.assertClose(q / Math.sqrt(1.0 - 1.0 / (4.0 * q * q)), point.resonance(), 1.0e-4, "résonance");
+    }
+
+    /**
+     * La bosse couvre 5 Hz ou 20 Hz, où l'on ne peut donc pas lire la bande passante. Le genre est donné : vue de
+     * 20 Hz à 20 kHz, cette courbe seule ressemble à un passe-bande, et ce sont les autres réglages qui votent.
+     */
+    @Test
+    void aVeryLowResonanceIsComparedWithTheSteadyGain() {
+        double q = 4.5;
+        for (double centerHz : new double[] {6.0, 10.0, 15.0, 20.0, 30.0, 45.0}) {
+            DoubleUnaryOperator gain = hz -> 1.0 / Math.hypot(1.0 - Math.pow(hz / centerHz, 2.0), hz / centerHz / q);
+            AudioModule.Filter.Point point = FilterShape.measure(Kind.LOW_PASS, 0.0, gain, gains(gain));
+            String at = " à " + centerHz + " Hz";
+            Reports.assertClose(1.0, point.passGain(), 1.0e-9, "gain" + at);
+            Reports.assertClose(q / Math.sqrt(1.0 - 1.0 / (4.0 * q * q)), point.resonance(), 1.0e-3, "résonance" + at);
+            // |H| = 1/√2 : x² = b + √(b² + 1), avec b = 1 − 1/(2Q²).
+            double b = 1.0 - 1.0 / (2.0 * q * q);
+            Reports.assertClose(centerHz * Math.sqrt(b + Math.sqrt(b * b + 1.0)), point.cutoffHz(), 1.0e-4,
+                    "coupure" + at);
+        }
+    }
+
+    /** Passe-haut de liaison à 2 Hz puis passe-bas à 1 kHz : le gain nul en continu n'est pas la bande passante. */
+    @Test
+    void aCouplingCapacitorDoesNotHideThePassBand() {
+        AudioModule.Filter.Point point = measure(Kind.LOW_PASS,
+                hz -> hz / 2.0 / Math.hypot(1.0, hz / 2.0) / Math.hypot(1.0, hz / 1.0e3));
+        Reports.assertClose(1.0, point.passGain(), 1.0e-2, "gain");
+        Reports.assertClose(1.0e3, point.cutoffHz(), 2.0e-2, "coupure");
+        assertEquals(1.0, point.resonance(), 1.0e-2);
+    }
+
+    /**
+     * Un condensateur dans la contre-réaction change le gain en continu : au-dessus de {@code cornerHz}, il passe de
+     * 1 à {@code ratio}. Ce qu'on entend est le palier, pas le continu. À 30 Hz, une marche de 6 dB s'étalerait
+     * jusqu'à 150 Hz : il ne resterait plus de palier sous la coupure, donc seules les petites marches sont lues.
+     */
+    @Test
+    void aGainStepBelowTheBandDoesNotChangeThePassBand() {
+        for (double ratio : new double[] {0.5, 0.77, 1.1, 1.33, 1.39, 1.47, 3.0}) {
+            boolean small = ratio > 0.7 && ratio < 1.5;
+            for (double cornerHz : small ? new double[] {0.3, 3.0, 10.0, 30.0} : new double[] {0.3, 3.0, 10.0}) {
+                AudioModule.Filter.Point point = measure(Kind.LOW_PASS,
+                        hz -> Math.hypot(1.0, ratio * hz / cornerHz) / Math.hypot(1.0, hz / cornerHz)
+                                / Math.hypot(1.0, hz / 1.0e3));
+                String at = " pour un gain de " + ratio + " au-dessus de " + cornerHz + " Hz";
+                // 3,5 %, soit 0,3 dB : la marche et la coupure rognent chacune un peu le palier.
+                Reports.assertClose(ratio, point.passGain(), 3.5e-2, "gain" + at);
+                Reports.assertClose(1.0e3, point.cutoffHz(), 7.0e-2, "coupure" + at);
+                assertEquals(1.0, point.resonance(), 3.5e-2, "résonance" + at);
+            }
+        }
+    }
+
+    /**
+     * Une bosse douce et très grave a un sommet presque plat, qui n'est pas la bande passante. Le banc ne peut s'y
+     * tromper que si elle fait moins de 1 dB : l'erreur reste sous cette hauteur.
+     */
+    @Test
+    void aGentleBumpIsNotAPlateau() {
+        for (double q = 0.72; q < 2.5; q *= 1.05) {
+            for (double centerHz = 12.0; centerHz < 400.0; centerHz *= 1.13) {
+                double f0 = centerHz;
+                double damping = 1.0 / q;
+                DoubleUnaryOperator gain = hz -> 1.0 / Math.hypot(1.0 - Math.pow(hz / f0, 2.0), hz / f0 * damping);
+                AudioModule.Filter.Point point = FilterShape.measure(Kind.LOW_PASS, 0.0, gain, gains(gain));
+                assertEquals(0.0, StepResponse.decibels(point.passGain()), 1.0, "gain pour Q = " + q + " à " + f0 + " Hz");
+            }
+        }
+    }
+
+    /** RC à 1 kHz, puis ampli non inverseur de gain 1,33 dont le pied passe par 47 µF : gain 1 en continu. */
+    @Test
+    void aBlockedGainLegDoesNotLowerThePassBand() {
+        AudioSheet sheet = Modules.in(new AudioSheet(), "JA", JackSignal.AUDIO, "IN")
+                .resistor("R3", 9.0e3, "IN", "P").capacitor("C1", 1.5915e-8, "P", "0")
+                .resistor("R2", 3.3e3, "OUT", "M").resistor("R1", 1.0e4, "M", "X").capacitor("C2", 4.7e-5, "X", "0");
+        Modules.opAmp(sheet, "U1", "P", "M", "OUT");
+        AudioModule.Filter.Point point = Reports.accepted(AudioModule.Filter.class,
+                Modules.out(sheet, "JO", JackSignal.AUDIO, "OUT")).points().getFirst();
+        Reports.assertClose(1.33, point.passGain(), 1.0e-2, "gain");
+        Reports.assertClose(1.0e3, point.cutoffHz(), 1.0e-2, "coupure");
+        assertEquals(1.0, point.resonance(), 1.0e-2);
+    }
+
+    /** Coupure sous la plage : elle est annoncée au bord, sans résonance inventée. */
+    @Test
+    void aCutoffBelowTheRangeStaysAtItsEdge() {
+        AudioModule.Filter.Point point = measure(Kind.LOW_PASS, hz -> 1.0 / Math.hypot(1.0, hz));
+        assertEquals(AudioModule.Filter.Point.LOWEST_CUTOFF_HZ, point.cutoffHz());
+        assertEquals(1.0, point.resonance());
     }
 
     @Test

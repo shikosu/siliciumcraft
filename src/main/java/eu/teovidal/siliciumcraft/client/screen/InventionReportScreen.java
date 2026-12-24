@@ -15,27 +15,16 @@ import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 /** Résultat du banc d'invention, présenté comme une petite fiche technique. */
-public class InventionReportScreen extends Screen {
+public class InventionReportScreen extends PaperReportScreen {
 
-    private static final int PAPER = 0xFFF2EEDF;
-    private static final int INK = 0xFF1E2430;
-    private static final int RULE = 0xFFB9B29A;
-    private static final int PASS = 0xFF1E7A3C;
-    private static final int FAIL = 0xFFB3261E;
     private static final int ROW = 11;
-    private static final int PADDING = 10;
     private static final double PS = 1.0e-12;
 
-    @Nullable
-    private final Screen parent;
-    private final String designName;
     private final List<ErcIssue> issues;
     private final Optional<InventionReport> report;
     private static final Pattern DECIMAL = Pattern.compile("-?\\d+\\.\\d+");
@@ -53,9 +42,7 @@ public class InventionReportScreen extends Screen {
     /** @param parent écran à retrouver à la fermeture ; {@code null} pour revenir au jeu */
     public InventionReportScreen(@Nullable Screen parent, String designName, List<ErcIssue> issues,
                                  Optional<InventionReport> report) {
-        super(Component.translatable("screen.siliciumcraft.report.title"));
-        this.parent = parent;
-        this.designName = designName;
+        super(parent, designName);
         this.issues = List.copyOf(issues);
         this.report = report;
     }
@@ -108,9 +95,8 @@ public class InventionReportScreen extends Screen {
                 }
             }
         }
-        cardHeight = Math.min(height - 36, 40 + lines.size() * ROW + PADDING);
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-                .bounds(width / 2 - 50, (height + cardHeight - 24) / 2 + 4, 100, 20).build());
+        cardHeight = Math.min(height - 36, BANNER_BOTTOM + 6 + lines.size() * ROW + PADDING);
+        addDoneButton((height + cardHeight - 24) / 2 + 4, 20);
     }
 
     /** @return les valeurs du refus, écrites comme dans la langue du jeu */
@@ -155,23 +141,12 @@ public class InventionReportScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, width, height, 0xD0101418);
         int left = (width - cardWidth) / 2;
         int top = (height - cardHeight - 24) / 2;
         int right = left + cardWidth;
-        graphics.fill(left, top, right, top + cardHeight, PAPER);
-        graphics.renderOutline(left + 3, top + 3, cardWidth - 6, cardHeight - 6, RULE);
-        Component heading = Component.translatable("screen.siliciumcraft.report.heading",
-                designName.isBlank()
-                        ? Component.translatable("screen.siliciumcraft.report.unnamed")
-                        : Component.literal(designName));
-        graphics.drawString(font, font.plainSubstrByWidth(heading.getString(),
-                cardWidth - 2 * PADDING), left + PADDING, top + 9, INK, false);
-        graphics.fill(left + PADDING, top + 20, right - PADDING, top + 34,
-                accepted ? PASS : FAIL);
-        graphics.drawString(font, verdict, left + PADDING + 4, top + 23, 0xFFFFFFFF, false);
+        renderCard(graphics, left, top, cardWidth, cardHeight, verdict, accepted);
 
-        int y = top + 40;
+        int y = top + BANNER_BOTTOM + 6;
         for (Line line : lines) {
             if (y + ROW > top + cardHeight - 4) {
                 break;
@@ -184,15 +159,5 @@ public class InventionReportScreen extends Screen {
             }
             y += ROW;
         }
-    }
-
-    @Override
-    public void onClose() {
-        minecraft.setScreen(parent);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
     }
 }

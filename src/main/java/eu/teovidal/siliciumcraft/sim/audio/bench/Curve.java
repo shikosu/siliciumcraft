@@ -134,6 +134,38 @@ final class Curve {
     }
 
     /**
+     * Démodule la dérivée dans une fenêtre de Hann, qui efface une dérive lente et les autres fréquences.
+     *
+     * @param pulsation fréquence de démodulation, en rad/s
+     * @return ∫ hann(t)·(dv/dt)·e^(−jωt) dt, en volts, t compté depuis fromS
+     */
+    Phasor demodulatedSlope(double pulsation, double fromS, double windowS) {
+        double re = 0.0;
+        double im = 0.0;
+        double t = fromS;
+        double v = valueAt(fromS);
+        double toS = fromS + windowS;
+        for (int i = indexAt(fromS); i <= size; i++) {
+            boolean end = i == size || timesS[i] >= toS;
+            double nextS = end ? toS : timesS[i];
+            double nextV = end ? valueAt(toS) : values[i];
+            double middleS = (t + nextS) / 2.0 - fromS;
+            double half = pulsation * (nextS - t) / 2.0;
+            double sinc = Math.abs(half) < SMALL_ANGLE ? 1.0 : Math.sin(half) / half;
+            double hann = (1.0 - Math.cos(2.0 * Math.PI * middleS / windowS)) / 2.0;
+            double weight = (nextV - v) * sinc * hann;
+            re += weight * Math.cos(pulsation * middleS);
+            im -= weight * Math.sin(pulsation * middleS);
+            if (end) {
+                break;
+            }
+            t = nextS;
+            v = nextV;
+        }
+        return new Phasor(re, im);
+    }
+
+    /**
      * Harmonique d'un signal périodique, par intégration par parties de sa série de Fourier.
      *
      * @param rank 1 pour le fondamental

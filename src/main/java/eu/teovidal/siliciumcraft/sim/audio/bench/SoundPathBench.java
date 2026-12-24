@@ -1,8 +1,12 @@
 package eu.teovidal.siliciumcraft.sim.audio.bench;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
 
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.Waveform;
@@ -53,6 +57,24 @@ final class SoundPathBench {
     static final double STEP_TOLERANCE_SCALE = 1.0e-3;
     /** Au repos, rien ne bouge de plus d'un dix-millième d'échelon, en volts. */
     private static final double REST_TOLERANCE_V = 1.0e-6;
+    /**
+     * Une résonance termine la réponse à elle seule quand le reste ne bouge plus que de cela, en volts : un millième
+     * d'échelon.
+     */
+    private static final double RESIDUE_V = 1.0e-5;
+    /**
+     * Précision du calcul qui saute au repos quand une oscillation s'éteint (sans unité). À très grands pas, la méthode
+     * L-stable efface l'oscillation et garde le point de repos.
+     */
+    private static final double SKIP_TOLERANCE_SCALE = 1.0e3;
+    /**
+     * Après ce nombre de sifflements de suite sans un seul réglage qui s'entende, on essaie tout de suite l'autre bout
+     * de la commande et le milieu du reste. Un filtre qui ne siffle qu'à une partie de ses réglages marche à l'un des
+     * deux, et la mesure continue ; sinon, le module siffle partout, et l'essai s'arrête.
+     */
+    private static final int WHISTLES_BEFORE_SKIP = 3;
+    /** Lectures de la réponse par réglage : la bande, puis la recherche des coupures et des sommets (mesuré : 430). */
+    private static final int TRANSFORMS_PER_SETTING = 450;
     /** Attente maximale du repos, en secondes simulées : le temps de vider 10 µF dans l'isolement de la carte. */
     private static final double MAX_REST_S = 1.0e6;
 
@@ -75,10 +97,13 @@ final class SoundPathBench {
 
     private final TestBoard board;
     private final Optional<JackSignal> command;
+    /** Carte à la fin du dernier essai au repos : le suivant en part. */
+    private Trial.State state;
     private double powerW;
 
     SoundPathBench(TestBoard board) {
         this.board = board;
+        this.state = new Trial.State(board.powerUp(), 0.0);
         this.command = board.inputs().stream().filter(signal -> signal != JackSignal.AUDIO).findFirst();
     }
 
@@ -86,7 +111,8 @@ final class SoundPathBench {
         List<Setting> settings = sweep();
         double loudestDb = settings.stream().mapToDouble(Setting::passDb).max().orElseThrow();
         if (loudestDb < SILENCE_DB) {
-            throw new RejectedException(Reason.SILENT, RejectedException.number(loudestDb));
+            throw settings.size() < commands() ? new RejectedException(Reason.OSCILLATES) // il siffle dès qu'il s'ouvre
+                    : new RejectedException(Reason.SILENT, RejectedException.number(loudestDb));
         }
         Filter.Kind kind = FilterShape.kindOf(settings.stream().map(Setting::gains).toList());
         List<Filter.Point> points = new ArrayList<>();
@@ -119,6 +145,10 @@ final class SoundPathBench {
         if (command.get() == JackSignal.PITCH && !filters) {
             throw notAFilter(attenuationDb);
         }
+        // Une résistance commandée devant un condensateur déplace la coupure, et le gain avec elle.
+        if (filters && audibleShift(settings, points) >= MIN_CUTOFF_SHIFT_OCTAVES) {
+            return filter(kind, settings, points);
+        }
         throw new RejectedException(Reason.COMMAND_TOO_WEAK, RejectedException.number(gainRangeDb),
                 RejectedException.number(MIN_GAIN_RANGE_DB), RejectedException.number(shownShift),
                 RejectedException.number(MIN_CUTOFF_SHIFT_OCTAVES));
@@ -133,29 +163,67 @@ final class SoundPathBench {
 
     /** Mesure le module à chaque tension de commande, de la plus basse à la plus haute. */
     private List<Setting> sweep() {
-        List<Setting> settings = new ArrayList<>();
-        Trial.State state = new Trial.State(board.powerUp(), 0.0);
-        for (int i = 0; i < (command.isEmpty() ? 1 : COMMANDS); i++) {
-            double commandV = command.isEmpty() ? 0.0
-                    : command.get() == JackSignal.PITCH ? LOWEST_PITCH_V + i * PITCH_STEP_V : i * CONTROL_STEP_V;
-            List<Component> components = new ArrayList<>(state.components());
-            command.ifPresent(signal -> board.setInput(components, signal, new Waveform.Constant(commandV)));
-            Trial rest = new Trial(board, components, state.outputV(), 1.0);
-            boolean calm = rest.settle(REST_TOLERANCE_V, MAX_REST_S);
-            state = rest.state();
-            rest.requireEndurance();
-            if (calm) {
-                double restW = rest.finalPowerW();
-                stepResponse(commandV, state).ifPresent(setting -> {
-                    settings.add(setting);
-                    powerW = Math.max(powerW, restW);
-                });
+        TreeMap<Integer, Setting> settings = new TreeMap<>();
+        Set<Integer> tried = new HashSet<>();
+        int last = commands() - 1;
+        int whistles = 0; // de suite
+        for (int i = 0; i <= last; i++) {
+            if (!tried.add(i)) {
+                continue;
+            }
+            listenAt(i, settings);
+            whistles = settings.containsKey(i) ? 0 : whistles + 1;
+            if (whistles == WHISTLES_BEFORE_SKIP && !isHeard(settings)) {
+                for (int other : new int[] {last, (i + last) / 2}) {
+                    if (tried.add(other)) {
+                        listenAt(other, settings);
+                    }
+                }
+                if (!isHeard(settings)) {
+                    throw new RejectedException(Reason.OSCILLATES);
+                }
             }
         }
-        if (settings.isEmpty()) { // un filtre peut siffler à certains réglages, pas à tous
+        if (settings.isEmpty()) {
             throw new RejectedException(Reason.OSCILLATES);
         }
-        return settings;
+        return List.copyOf(settings.values());
+    }
+
+    /** @return vrai si un réglage au moins laisse passer le son */
+    private static boolean isHeard(Map<Integer, Setting> settings) {
+        return settings.values().stream().anyMatch(setting -> setting.passDb() >= SILENCE_DB);
+    }
+
+    private int commands() {
+        return command.isEmpty() ? 1 : COMMANDS;
+    }
+
+    private double commandV(int rank) {
+        return command.isEmpty() ? 0.0
+                : command.get() == JackSignal.PITCH ? LOWEST_PITCH_V + rank * PITCH_STEP_V : rank * CONTROL_STEP_V;
+    }
+
+    /** Ajoute la réponse à cette commande, sauf si le module y siffle. */
+    private void listenAt(int rank, Map<Integer, Setting> settings) {
+        List<Component> components = new ArrayList<>(state.components());
+        command.ifPresent(signal -> board.setInput(components, signal, new Waveform.Constant(commandV(rank))));
+        Trial rest = new Trial(board, components, state.outputV(), 1.0);
+        Trial.Motion motion = rest.follow(REST_TOLERANCE_V, Double.POSITIVE_INFINITY, MAX_REST_S).motion();
+        rest.requireEndurance();
+        if (motion == Trial.Motion.FADING) {
+            rest = new Trial(board, rest.components(), rest.output().last(), SKIP_TOLERANCE_SCALE);
+            motion = rest.settle(REST_TOLERANCE_V, MAX_REST_S) ? Trial.Motion.RESTING : Trial.Motion.WHISTLING;
+            rest.requireEndurance();
+        }
+        state = rest.state();
+        if (motion == Trial.Motion.RESTING) {
+            double restW = rest.finalPowerW();
+            stepResponse(commandV(rank), state).ifPresent(setting -> {
+                settings.put(rank, setting);
+                powerW = Math.max(powerW, restW);
+            });
+        }
     }
 
     /** @return vide si l'échelon réveille une oscillation */
@@ -163,10 +231,12 @@ final class SoundPathBench {
         List<Component> components = new ArrayList<>(rest.components());
         board.setInput(components, JackSignal.AUDIO, new Waveform.Constant(STEP_V));
         Trial trial = new Trial(board, components, rest.outputV(), STEP_TOLERANCE_SCALE);
-        if (!trial.settle(REST_TOLERANCE_V, MAX_REST_S)) {
+        Trial.Ending ending = trial.follow(REST_TOLERANCE_V, RESIDUE_V, MAX_REST_S);
+        if (ending.motion() == Trial.Motion.WHISTLING) {
             return Optional.empty();
         }
-        StepResponse response = new StepResponse(trial.output(), STEP_V);
+        board.budget().spendTransforms(TRANSFORMS_PER_SETTING, trial.output().size());
+        StepResponse response = new StepResponse(trial.output(), STEP_V, ending.ringing());
         return Optional.of(new Setting(commandV, rest, response, response.gains()));
     }
 
@@ -184,6 +254,19 @@ final class SoundPathBench {
             }
         }
         return widest;
+    }
+
+    /** @return le plus grand déplacement de la coupure entre deux réglages qui s'entendent, en octaves */
+    private static double audibleShift(List<Setting> settings, List<Filter.Point> points) {
+        double lowestHz = Double.POSITIVE_INFINITY;
+        double highestHz = 0.0;
+        for (int i = 0; i < settings.size(); i++) {
+            if (settings.get(i).passDb() >= SILENCE_DB) {
+                lowestHz = Math.min(lowestHz, points.get(i).cutoffHz());
+                highestHz = Math.max(highestHz, points.get(i).cutoffHz());
+            }
+        }
+        return AudioModule.octaves(lowestHz, highestHz);
     }
 
     /** @return ce que la commande change au gain, à la fréquence où elle agit le moins, en décibels */
@@ -227,9 +310,14 @@ final class SoundPathBench {
                 Distortion.harmonics(board, open.rest(), GAIN_HZ), powerW);
     }
 
-    /** Compare deux droites : le gain selon la commande, et ses décibels selon la commande. La mieux alignée gagne. */
+    /**
+     * Compare deux droites : le gain selon la commande, et ses décibels selon la commande. La mieux alignée gagne. Un
+     * réglage muet ne compte pas : sous son seuil, un ampli linéaire ne suit aucune loi.
+     */
     static Law lawOf(List<ControlledAmplifier.Point> points) {
-        return alignment(points, false) >= alignment(points, true) ? Law.LINEAR : Law.EXPONENTIAL;
+        List<ControlledAmplifier.Point> open = points.stream()
+                .filter(point -> StepResponse.decibels(point.gain()) >= SILENCE_DB).toList();
+        return alignment(open, false) >= alignment(open, true) ? Law.LINEAR : Law.EXPONENTIAL;
     }
 
     /** @return le coefficient de détermination r² de la droite des moindres carrés, de 0 à 1 */

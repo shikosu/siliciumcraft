@@ -64,6 +64,7 @@ public final class AdaptiveSolver {
     private final int nodeCount;
     private final double maxStepS;
     private final double toleranceScale;
+    private final Runnable beforeIteration;
     /** Composants dans leur état courant ; la liste est remplacée en bloc à chaque pas. */
     private List<Component> components;
     private List<VoltageSource> sources;
@@ -89,12 +90,24 @@ public final class AdaptiveSolver {
      *                       l'inverse de sa racine carrée
      */
     public AdaptiveSolver(int nodeCount, List<Component> components, double maxStepS, double toleranceScale) {
+        this(nodeCount, components, maxStepS, toleranceScale, MnaSolver.UNWATCHED);
+    }
+
+    /**
+     * Solveur dont on surveille le travail : un seul pas peut demander des milliers d'itérations de Newton.
+     *
+     * @param beforeIteration appelé avant chaque itération de Newton. S'il lève une exception, le pas est abandonné et
+     *                        l'état reste celui d'avant
+     */
+    public AdaptiveSolver(int nodeCount, List<Component> components, double maxStepS, double toleranceScale,
+                          Runnable beforeIteration) {
         if (!(toleranceScale > 0.0)) {
             throw new IllegalArgumentException("Tolérance invalide (> 0 requise) : " + toleranceScale);
         }
         this.nodeCount = nodeCount;
         this.maxStepS = maxStepS;
         this.toleranceScale = toleranceScale;
+        this.beforeIteration = beforeIteration;
         this.stepS = maxStepS;
         setComponents(new ArrayList<>(components));
     }
@@ -300,13 +313,13 @@ public final class AdaptiveSolver {
     private Solution solve(List<Component> stage, double stageS, double h, double atS, StepResult result) {
         result.attempts++;
         try {
-            return MnaSolver.solve(nodeCount, stage, sources, stageS, atS);
+            return MnaSolver.solve(nodeCount, stage, sources, stageS, atS, beforeIteration);
         } catch (NonConvergenceException cycling) {
             if (h > MIN_STEP_S) {
                 throw cycling;
             }
             Solution start = result.solution == null ? MnaSolver.unpowered(nodeCount) : result.solution;
-            return MnaSolver.solveByPowerUp(nodeCount, stage, sources, stageS, atS, start);
+            return MnaSolver.solveByPowerUp(nodeCount, stage, sources, stageS, atS, start, beforeIteration);
         }
     }
 

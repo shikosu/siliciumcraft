@@ -29,6 +29,8 @@ final class ConverterBench {
 
     private final TestBoard board;
     private final int bits;
+    /** Rang, sur la carte, de chaque bit du poids faible au poids fort. */
+    private final List<Integer> ranks;
     /** Sortie au repos des codes déjà mesurés, en volts. */
     private final TreeMap<Integer, Double> outputV = new TreeMap<>();
     private Trial.State state;
@@ -37,6 +39,7 @@ final class ConverterBench {
     ConverterBench(TestBoard board) {
         this.board = board;
         this.bits = board.bitCount();
+        this.ranks = board.bitsByName();
         this.state = new Trial.State(board.powerUp(), 0.0);
     }
 
@@ -47,12 +50,12 @@ final class ConverterBench {
         for (int bit = 0; bit < bits; bit++) {
             double weightV = at(1 << bit) - zeroV;
             if (weightV < MIN_BIT_V) {
-                throw new RejectedException(Reason.BIT_WITHOUT_EFFECT, board.bitName(bit),
-                        RejectedException.number(weightV));
+                throw new RejectedException(weightV > -MIN_BIT_V ? Reason.BIT_WITHOUT_EFFECT : Reason.BIT_FALLS,
+                        nameOf(bit), RejectedException.number(weightV));
             }
             if (bit > 0 && weightV <= bitV.getLast()) {
-                throw new RejectedException(Reason.BIT_ORDER, board.bitName(bit), RejectedException.number(weightV),
-                        board.bitName(bit - 1), RejectedException.number(bitV.getLast()));
+                throw new RejectedException(Reason.BIT_ORDER, nameOf(bit), RejectedException.number(weightV),
+                        nameOf(bit - 1), RejectedException.number(bitV.getLast()));
             }
             bitV.add(weightV);
         }
@@ -83,10 +86,14 @@ final class ConverterBench {
         return state.outputV();
     }
 
+    private String nameOf(int bit) {
+        return board.bitName(ranks.get(bit));
+    }
+
     private List<Component> withCode(Trial.State from, int code) {
         List<Component> components = new ArrayList<>(from.components());
         for (int bit = 0; bit < bits; bit++) {
-            board.setBit(components, bit, (code >> bit & 1) != 0);
+            board.setBit(components, ranks.get(bit), (code >> bit & 1) != 0);
         }
         return components;
     }

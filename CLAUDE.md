@@ -31,6 +31,7 @@ La conception complète est dans `docs/`. En cas de doute sur un comportement, l
 | Décisions et questions ouvertes | `docs/13-DECISIONS.md` |
 | Industrie, production à la chaîne | `docs/14-INDUSTRIE.md` |
 | Audio analogique, synthé modulaire | `docs/15-AUDIO.md` |
+| Montages de modules à OTA et JFET | `docs/16-MODULES-AUDIO.md` |
 | Glossaire | `docs/GLOSSAIRE.md` |
 
 **Phase actuelle : phase 9** (audio analogique), en cours. Les phases 0 à 8 sont codées ; l'équilibrage en survie reste à faire (voir `docs/12-ROADMAP.md`).

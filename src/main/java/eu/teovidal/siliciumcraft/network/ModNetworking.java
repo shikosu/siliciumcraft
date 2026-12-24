@@ -9,7 +9,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetworking {
 
     /** Version du protocole : à changer si le format d'un paquet change. */
-    private static final String PROTOCOL = "6";
+    private static final String PROTOCOL = "7";
 
     private ModNetworking() {
         // Classe utilitaire : pas d'instance.
@@ -48,6 +48,8 @@ public final class ModNetworking {
                 (payload, context) -> ClientPayloadHandlers.saveDesignResult(payload, context));
         registrar.playToClient(BenchReportPayload.TYPE, BenchReportPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.benchReport(payload, context));
+        registrar.playToClient(AudioReportPayload.TYPE, AudioReportPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.audioReport(payload, context));
         registrar.playToClient(OpenBoardPayload.TYPE, OpenBoardPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.openBoard(payload, context));
         registrar.playToClient(BoardStatusPayload.TYPE, BoardStatusPayload.STREAM_CODEC,

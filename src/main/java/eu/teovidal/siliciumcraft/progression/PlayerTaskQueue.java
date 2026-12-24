@@ -107,11 +107,12 @@ public final class PlayerTaskQueue {
         return Submission.STARTED;
     }
 
-    /** Joueur parti : son calcul est retiré de la file, ou son résultat sera ignoré. */
+    /** Joueur parti : son calcul est retiré de la file, ou interrompu pour laisser la place au suivant. */
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         FutureTask<Void> task = pending.remove(event.getEntity().getUUID());
         if (task != null && executor != null) {
             executor.remove(task);
+            task.cancel(true);
         }
     }
 

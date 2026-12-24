@@ -82,6 +82,7 @@ class ModLanguageProvider extends LanguageProvider {
         text(ServerConfig.CABLE_OVERHEAT_KEY, "Cables melt when overloaded", "Les câbles fondent en surintensité");
 
         addInventionTexts();
+        AudioTexts.addAll(entry -> text(entry.key(), entry.english(), entry.french()));
         addFabricationTexts();
         addSiliconTexts();
         addCleanRoomTexts();

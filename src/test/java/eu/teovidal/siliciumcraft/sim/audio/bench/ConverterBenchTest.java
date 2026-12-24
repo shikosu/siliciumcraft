@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.sim.audio.AudioSheet;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Converter;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport.Reason;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
@@ -83,5 +85,30 @@ class ConverterBenchTest {
     @Test
     void refusesABusOfTheWrongWidth() {
         assertEquals(List.of("6"), Reports.refused(Reason.BUS_WIDTH, Modules.ladder(6, 1.0e4, false)));
+    }
+
+    /** Résistances pondérées et AOP inverseur : chaque bit fait descendre la sortie. */
+    @Test
+    void refusesAnInvertingConverter() {
+        AudioSheet sheet = new AudioSheet().resistor("RF", 1.0e4, "S", "OUT").capacitor("CF", 1.0e-11, "S", "OUT");
+        for (int bit = 0; bit < 8; bit++) {
+            sheet.add("input", "D" + bit, Map.of(), "B" + bit).resistor("RA" + bit, 2.0e4 * (1 << (7 - bit)), "B" + bit, "S");
+        }
+        Modules.opAmp(sheet, "U1", "0", "S", "OUT");
+        List<String> values = Reports.refused(Reason.BIT_FALLS, Modules.out(sheet, "JO", JackSignal.CONTROL, "OUT"));
+        assertEquals("D0", values.get(0));
+        // −V · R_F / R_A : 10 kΩ sur 2,56 MΩ.
+        Reports.assertClose(-HIGH_V / 256.0, Double.parseDouble(values.get(1)), 1.0e-3, "poids de D0");
+    }
+
+    @Test
+    void refusesABitConnectedToNothing() {
+        AudioSheet sheet = new AudioSheet().resistor("RL", 1.0e4, "OUT", "0").add("input", "D0", Map.of(), "NC")
+                .resistor("RN", 1.0e4, "NC", "0");
+        for (int bit = 1; bit < 8; bit++) {
+            sheet.add("input", "D" + bit, Map.of(), "B" + bit).resistor("RA" + bit, 1.0e6 / (1 << bit), "B" + bit, "OUT");
+        }
+        assertEquals("D0", Reports.refused(Reason.BIT_WITHOUT_EFFECT,
+                Modules.out(sheet, "JO", JackSignal.CONTROL, "OUT")).getFirst());
     }
 }

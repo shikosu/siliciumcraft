@@ -6,7 +6,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CancellationException;
+import java.util.stream.IntStream;
 
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
@@ -33,20 +33,9 @@ import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
  *   bus 0 / 5 V ──[ 50 Ω ]──► étiquettes                                      masse
  * </pre>
  *
- * <p>Il compte aussi les pas de tout l'essai, pour que son coût reste borné.
+ * <p>Il porte aussi le {@link WorkBudget} de tout l'essai, pour que son coût reste borné.
  */
 final class TestBoard {
-
-    /**
-     * Plafond de pas d'un essai, tous calculs confondus, pour un petit circuit : une dizaine de secondes de calcul.
-     * Les modules courants en demandent de 1 500 à 45 000.
-     */
-    static final int MAX_STEPS = 400_000;
-    /**
-     * Un pas coûte plus cher sur un gros circuit (mesuré : de 10 µs à 8 nœuds à 90 µs à 43) : au-delà de ce nombre de
-     * nœuds, le plafond baisse comme l'inverse du carré.
-     */
-    private static final int SMALL_CIRCUIT_NODES = 24;
 
     /** Entrée logique d'un convertisseur : son nom et le rang de sa résistance dans le circuit. */
     private record Bit(String name, int index) {
@@ -55,12 +44,12 @@ final class TestBoard {
     private final BoardCircuit circuit;
     /** Rang du générateur de chaque jack d'entrée. */
     private final Map<JackSignal, Integer> generators = new EnumMap<>(JackSignal.class);
+    /** Entrées logiques, dans l'ordre du circuit ; {@link #bitsByName} donne celui des poids. */
     private final List<Bit> bits;
     private final JackSignal outputSignal;
     private final Node outputTip;
     private final Node outputSleeve;
-    private final int maxSteps;
-    private int steps;
+    private final WorkBudget budget;
 
     private TestBoard(BoardCircuit circuit) {
         this.circuit = circuit;
@@ -96,9 +85,9 @@ final class TestBoard {
         this.outputSleeve = ((Resistor) components.get(load + 1)).b();
         this.bits = circuit.inputs().entrySet().stream()
                 .map(input -> new Bit(input.getKey(), input.getValue()))
-                .sorted(Comparator.comparing(Bit::name, TestBoard::compareNames)).toList();
-        double size = Math.max(1.0, (double) circuit.circuit().nodeCount() / SMALL_CIRCUIT_NODES);
-        this.maxSteps = (int) (MAX_STEPS / (size * size));
+                .sorted(Comparator.comparingInt(Bit::index)).toList(); // une Map immuable n'a pas d'ordre fixe
+        this.budget = new WorkBudget(circuit.circuit().nodeCount() - 1 + circuit.circuit().voltageSources().size(),
+                components);
     }
 
     /**
@@ -109,26 +98,25 @@ final class TestBoard {
         return new TestBoard(CircuitExtractor.forBoard(design));
     }
 
-    /** « D2 » avant « D10 » : à préfixe égal, les nombres se comparent par leur valeur. */
-    private static int compareNames(String a, String b) {
-        int digitsA = trailingDigits(a);
-        int digitsB = trailingDigits(b);
-        String prefixA = a.substring(0, a.length() - digitsA);
-        if (digitsA > 0 && digitsB > 0 && prefixA.equals(b.substring(0, b.length() - digitsB))) {
-            int byValue = Long.compare(Long.parseLong(a.substring(prefixA.length())),
-                    Long.parseLong(b.substring(prefixA.length())));
-            return byValue != 0 ? byValue : a.compareTo(b);
-        }
-        return a.compareTo(b);
-    }
+    /** Un nom sans nombre passe avant les autres. */
+    private static final long NO_NUMBER = -1L;
+    /**
+     * Ordre des bits : « D2 » avant « D10 ». On compare toujours le préfixe, puis le nombre, puis le nom entier. Une
+     * règle qui changerait selon la paire comparée (« D10 » &lt; « D1A » &lt; « D2 » &lt; « D10 ») ne serait pas un ordre.
+     */
+    static final Comparator<String> BIT_ORDER = Comparator
+            .comparing((String name) -> name.substring(0, numberAt(name)))
+            .thenComparingLong(name -> numberAt(name) == name.length() ? NO_NUMBER
+                    : Long.parseLong(name.substring(numberAt(name))))
+            .thenComparing(Comparator.naturalOrder());
 
-    /** Un nom de broche a 8 caractères au plus : le nombre tient dans un {@code long}. */
-    private static int trailingDigits(String name) {
-        int digits = 0;
-        while (digits < name.length() && Character.isDigit(name.charAt(name.length() - 1 - digits))) {
-            digits++;
+    /** @return où commence le nombre final ; un nom de broche a 8 caractères au plus, il tient dans un {@code long} */
+    private static int numberAt(String name) {
+        int at = name.length();
+        while (at > 0 && Character.isDigit(name.charAt(at - 1))) {
+            at--;
         }
-        return digits;
+        return at;
     }
 
     // ---- Bornes ------------------------------------------------------------------------------------
@@ -152,6 +140,12 @@ final class TestBoard {
 
     String bitName(int bit) {
         return bits.get(bit).name();
+    }
+
+    /** @return les rangs des bits, du poids faible au poids fort */
+    List<Integer> bitsByName() {
+        return IntStream.range(0, bits.size()).boxed()
+                .sorted(Comparator.comparing(this::bitName, BIT_ORDER)).toList();
     }
 
     BoardCircuit circuit() {
@@ -203,20 +197,8 @@ final class TestBoard {
                 : 0.0));
     }
 
-    // ---- Budget ----------------------------------------------------------------------------------------
-
-    /** Compte un pas de calcul ; s'arrête aussi si le serveur ferme. */
-    void countStep() {
-        if (Thread.currentThread().isInterrupted()) {
-            throw new CancellationException("Essai interrompu");
-        }
-        if (++steps > maxSteps) {
-            throw new RejectedException(Reason.TRIAL_TOO_LONG);
-        }
-    }
-
-    int steps() {
-        return steps;
+    WorkBudget budget() {
+        return budget;
     }
 
     /** @return le repère du composant que Newton n'arrive pas à calculer ; vide pour un rail */

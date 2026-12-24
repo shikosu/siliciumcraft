@@ -104,6 +104,37 @@ class SoundPathBenchTest {
         assertEquals(ControlledAmplifier.Law.EXPONENTIAL, SoundPathBench.lawOf(exponential));
     }
 
+    /** Fermé jusqu'à 1,5 V, il monte ensuite tout droit : les réglages muets ne disent rien de sa loi. */
+    @Test
+    void anAmplifierWithAThresholdIsStillLinear() {
+        List<ControlledAmplifier.Point> points = new ArrayList<>();
+        for (int i = 0; i <= 10; i++) {
+            double controlV = 0.5 * i;
+            points.add(new ControlledAmplifier.Point(controlV, Math.max(1.0e-6, 0.3 * (controlV - 1.5)), 0.0));
+        }
+        assertEquals(ControlledAmplifier.Law.LINEAR, SoundPathBench.lawOf(points));
+    }
+
+    /**
+     * 47 kΩ, puis 100 nF et un MOSFET en parallèle : en s'ouvrant, il baisse le gain autant qu'il relève la coupure.
+     * Aucune paire de réglages n'a le même gain, et pourtant c'est la coupure que la commande déplace.
+     */
+    @Test
+    void aFilterWhoseGainFollowsItsCutoffIsStillAFilter() {
+        AudioSheet sheet = Modules.in(new AudioSheet(), "JA", JackSignal.AUDIO, "IN").resistor("R1", 4.7e4, "IN", "C")
+                .capacitor("C1", 1.0e-7, "C", "0").add("nmos", "M1", Map.of(), "G", "C", "0");
+        Modules.opAmp(Modules.in(sheet, "JC", JackSignal.CONTROL, "G"), "U1", "C", "OUT", "OUT");
+        Filter filter = Reports.accepted(Filter.class, Modules.out(sheet, "JO", JackSignal.AUDIO, "OUT"));
+        assertEquals(Filter.Kind.LOW_PASS, filter.kind());
+        // MOSFET bloqué : 1 / (2π · 48 kΩ · 100 nF), avec le 1 kΩ du jack.
+        Reports.assertClose(1.0 / (2.0 * Math.PI * 4.8e4 * 1.0e-7), filter.points().getFirst().cutoffHz(), 0.01, "coupure");
+        // Gain et coupure varient en sens inverse : leur produit reste celui de l'intégrateur R1·C1.
+        for (Filter.Point point : filter.points()) {
+            Reports.assertClose(1.0 / (2.0 * Math.PI * 4.8e4 * 1.0e-7), point.passGain() * point.cutoffHz(), 0.02,
+                    "produit gain-bande à " + point.commandV() + " V");
+        }
+    }
+
     // ---- Refus -----------------------------------------------------------------------------------------------
 
     @Test

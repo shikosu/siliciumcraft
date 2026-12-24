@@ -1,0 +1,65 @@
+package eu.teovidal.siliciumcraft.client.canvas;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import eu.teovidal.siliciumcraft.progression.AudioSamples;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
+
+class AudioPlotsTest {
+
+    private static List<AudioPlots.Plot> plots(AudioModule module) {
+        return AudioPlots.of(module, (value, unit) -> SiValue.format(value) + unit);
+    }
+
+    @Test
+    void everyPointFitsInItsAxes() {
+        for (AudioModule module : AudioSamples.modules()) {
+            for (AudioPlots.Plot plot : plots(module)) {
+                assertTrue(plot.y().ticks().size() >= 2 && plot.y().ticks().size() <= 6, plot::toString);
+                plot.series().forEach(series -> series.xy().forEach(point -> {
+                    assertTrue(point[0] >= plot.x().min() && point[0] <= plot.x().max(), plot.titleKey());
+                    double margin = AudioPlots.TICK_MARGIN * (plot.y().ticks().get(1).value() - plot.y().min());
+                    assertTrue(point[1] >= plot.y().min() - margin && point[1] <= plot.y().max() + margin,
+                            plot.titleKey());
+                }));
+            }
+        }
+    }
+
+    private static AudioPlots.Axis axis(double... values) {
+        return AudioPlots.axis(Arrays.stream(values).boxed().toList(), 0.0, (value, unit) -> SiValue.format(value));
+    }
+
+    @Test
+    void theAxisIgnoresAnInvisibleOverflow() {
+        assertEquals(0.0, axis(-1.2e-4, 5.0).min());
+        assertEquals(-2.0, axis(-0.5, 5.0).min());
+    }
+
+    /** Un signal constant, même très grand, garde un axe lisible. */
+    @Test
+    void theAxisOfAConstantHasAFewTicks() {
+        for (double value : new double[] {0.0, 5.0, -1.0e9, 1.0e9}) {
+            AudioPlots.Axis axis = axis(value, value);
+            assertTrue(axis.ticks().size() >= 2 && axis.ticks().size() <= 6, axis::toString);
+            assertTrue(axis.min() < value && value < axis.max(), axis::toString);
+        }
+    }
+
+    @Test
+    void oneCurvePerCommandAndAnEnvelopeInTwoPhases() {
+        List<AudioModule> modules = AudioSamples.modules();
+        assertEquals(2, plots(modules.get(0)).size()); // une période, et la justesse
+        assertEquals(2, plots(modules.get(1)).getFirst().series().size());
+        List<AudioPlots.Plot> envelope = plots(modules.get(3));
+        assertEquals(2, envelope.size());
+        // La traîne de 30 s est coupée : l'attaque et le déclin restent visibles.
+        assertEquals(1.6 * 0.102, envelope.getFirst().x().max(), 1.0e-9);
+    }
+}

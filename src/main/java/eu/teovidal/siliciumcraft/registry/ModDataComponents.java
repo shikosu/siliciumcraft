@@ -18,6 +18,7 @@ import eu.teovidal.siliciumcraft.design.LogicCodecs;
 import eu.teovidal.siliciumcraft.design.ReelContent;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.item.TeachState;
+import eu.teovidal.siliciumcraft.progression.AudioInvention;
 import eu.teovidal.siliciumcraft.progression.Invention;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.industry.PanelLayout;
@@ -55,6 +56,13 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("invention", builder -> builder
                     .persistent(Invention.CODEC)
                     .networkSynchronized(Invention.STREAM_CODEC));
+
+    /** Module de synthé décrit par une fiche, à la place de {@link #INVENTION}. */
+    public static final Supplier<DataComponentType<AudioInvention>> AUDIO_INVENTION =
+            COMPONENTS.registerComponentType("audio_invention", builder -> builder
+                    .persistent(AudioInvention.CODEC)
+                    .networkSynchronized(AudioInvention.STREAM_CODEC)
+                    .cacheEncoding());
 
     /** Circuit dessiné sur un plan logique. Absent : plan vierge. */
     public static final Supplier<DataComponentType<LogicDesign>> LOGIC =

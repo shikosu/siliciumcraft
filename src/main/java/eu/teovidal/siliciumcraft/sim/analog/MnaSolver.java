@@ -51,6 +51,9 @@ public final class MnaSolver {
     /** Plafond d'étapes de la mise sous tension (sans unité) : le coût reste borné. */
     private static final int MAX_POWER_UP_STAGES = 60;
 
+    /** Personne ne surveille les itérations. */
+    static final Runnable UNWATCHED = () -> { };
+
     private MnaSolver() {
         // Classe utilitaire : pas d'instance.
     }
@@ -75,7 +78,7 @@ public final class MnaSolver {
             return solve(circuit.nodeCount(), components, sources, DC_TIME_STEP_S, 0.0);
         } catch (NonConvergenceException cycling) {
             return solveByPowerUp(circuit.nodeCount(), new ArrayList<>(circuit.components()), sources,
-                    DC_TIME_STEP_S, 0.0, unpowered(circuit.nodeCount()));
+                    DC_TIME_STEP_S, 0.0, unpowered(circuit.nodeCount()), UNWATCHED);
         }
     }
 
@@ -100,7 +103,7 @@ public final class MnaSolver {
      * @param start  tensions d'où partent les nœuds
      */
     static Solution solveByPowerUp(int nodeCount, List<Component> target, List<VoltageSource> sources,
-                                   double timeStepS, double timeS, Solution start) {
+                                   double timeStepS, double timeS, Solution start, Runnable beforeIteration) {
         Solution reached = start;
         List<Component> components = target;
         double dampingS = FIRST_DAMPING_S;
@@ -110,7 +113,7 @@ public final class MnaSolver {
             List<Component> attempt = new ArrayList<>(components);
             try {
                 reached = newton(nodeCount, attempt, sources, timeStepS, timeS,
-                        new Damping(dampingS, reached));
+                        new Damping(dampingS, reached), beforeIteration);
                 if (dampingS == 0.0) {
                     for (int i = 0; i < attempt.size(); i++) {
                         target.set(i, attempt.get(i));
@@ -157,14 +160,21 @@ public final class MnaSolver {
      */
     static Solution solve(int nodeCount, List<Component> components,
                           List<VoltageSource> sources, double timeStepS, double timeS) {
-        return newton(nodeCount, components, sources, timeStepS, timeS, Damping.NONE);
+        return solve(nodeCount, components, sources, timeStepS, timeS, UNWATCHED);
+    }
+
+    /** @param beforeIteration voir {@link AdaptiveSolver#AdaptiveSolver(int, List, double, double, Runnable)} */
+    static Solution solve(int nodeCount, List<Component> components,
+                          List<VoltageSource> sources, double timeStepS, double timeS, Runnable beforeIteration) {
+        return newton(nodeCount, components, sources, timeStepS, timeS, Damping.NONE, beforeIteration);
     }
 
     private static Solution newton(int nodeCount, List<Component> components,
                                    List<VoltageSource> sources, double timeStepS, double timeS,
-                                   Damping damping) {
+                                   Damping damping, Runnable beforeIteration) {
         LinearizationError error = null;
         for (int iteration = 0; iteration < MAX_NEWTON_ITERATIONS; iteration++) {
+            beforeIteration.run();
             Solution solution;
             try {
                 solution = solveLinearized(nodeCount, components, sources, timeStepS, timeS, damping);

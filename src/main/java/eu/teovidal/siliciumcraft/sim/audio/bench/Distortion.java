@@ -19,7 +19,10 @@ final class Distortion {
     private static final double TOLERANCE_SCALE = 1.0e-2;
     /** Le régime est établi quand deux périodes de suite ont le même fondamental, à cette fraction près. */
     private static final double STEADY_REL = 1.0e-4;
-    private static final int MAX_PERIODS = 40;
+    /** Périodes de la montée du sinus : à Q = 1000, la résonance qu'elle réveille reste sous 10⁻⁴ de l'amplitude. */
+    private static final int FADE_PERIODS = 8;
+    /** Assez pour un passe-bande de Q = 50, essayé à sa résonance : son amplitude s'établit en Q/π périodes. */
+    private static final int MAX_PERIODS = 150;
     /** Reste d'une période qui n'est qu'un arrondi (sans unité). */
     private static final double ROUNDING = 1.0e-9;
 
@@ -46,7 +49,7 @@ final class Distortion {
      */
     static List<Double> harmonics(TestBoard board, Trial.State rest, double hz) {
         List<Component> components = new ArrayList<>(rest.components());
-        board.setInput(components, JackSignal.AUDIO, new Waveform.Sine(0.0, LEVEL_V, hz));
+        board.setInput(components, JackSignal.AUDIO, new Waveform.FadedSine(LEVEL_V, hz, FADE_PERIODS / hz));
         Trial trial = new Trial(board, components, rest.outputV(), TOLERANCE_SCALE);
         double periodS = 1.0 / hz;
         double before = Double.NaN;
@@ -58,7 +61,7 @@ final class Distortion {
             }
             fromS = trial.timeS() - periodS;
             double fundamental = trial.output().harmonic(1, fromS, periodS).magnitude();
-            if (Math.abs(fundamental - before) <= STEADY_REL * LEVEL_V) {
+            if (period > FADE_PERIODS + 1 && Math.abs(fundamental - before) <= STEADY_REL * LEVEL_V) {
                 break;
             }
             before = fundamental;

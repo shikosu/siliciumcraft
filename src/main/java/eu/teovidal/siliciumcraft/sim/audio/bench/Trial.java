@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.audio.bench;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver.StepResult;
@@ -33,6 +34,13 @@ final class Trial {
     private static final double ENDURANCE_S = 100.0;
     /** Pas demandés à un seul essai avant de renoncer à le voir au repos. */
     private static final int MAX_SETTLING_STEPS = 20_000;
+    /** On cherche une résonance après ce nombre de pas, puis à chaque fois qu'il augmente de cette fraction. */
+    private static final int FIRST_LOOK_STEPS = 500;
+    private static final double LOOK_GROWTH = 1.2;
+    /** Fenêtre d'une amplitude, en fraction du temps écoulé. */
+    private static final double LOCAL_SHARE = 0.2;
+    /** À la limite de pas, une oscillation qui a perdu moins que cela depuis la mi-parcours s'entretient. */
+    private static final double SUSTAINED_REL = 1.0e-2;
     /** Suite de fractions bien réparties et toutes différentes : i × nombre d'or, modulo 1. */
     private static final double GOLDEN_RATIO = 0.6180339887498949;
 
@@ -43,6 +51,24 @@ final class Trial {
      * @param outputV    tension de sortie, en volts
      */
     record State(List<Component> components, double outputV) {
+    }
+
+    /** Comment un essai finit. */
+    enum Motion {
+        /** Plus rien ne bouge. */
+        RESTING,
+        /** Une oscillation s'éteint : le repos est certain, mais loin. */
+        FADING,
+        /** Une oscillation s'entretient : le module siffle. */
+        WHISTLING
+    }
+
+    /**
+     * Fin d'un essai.
+     *
+     * @param ringing le sinus amorti qui termine la sortie, s'il a pu être mesuré
+     */
+    record Ending(Motion motion, Optional<Ringing> ringing) {
     }
 
     private final TestBoard board;
@@ -61,7 +87,8 @@ final class Trial {
     Trial(TestBoard board, List<Component> components, double startV, double toleranceScale) {
         this.board = board;
         // Le pas est borné par l'appelant : le solveur, lui, n'a pas de maximum.
-        this.solver = new AdaptiveSolver(board.nodeCount(), components, Double.MAX_VALUE, toleranceScale);
+        this.solver = new AdaptiveSolver(board.nodeCount(), components, Double.MAX_VALUE, toleranceScale,
+                board.budget()::spendIteration);
         this.stress = new StressMonitor(board.circuit().ratings(), FIRST_HEAT_WINDOW_S);
         output.add(0.0, startV);
         energy.add(0.0, 0.0);
@@ -69,7 +96,7 @@ final class Trial {
 
     /** Avance d'un pas, sans dépasser {@code maxStepS} secondes. */
     void step(double maxStepS) {
-        board.countStep();
+        board.budget().countStep();
         double stepS = solver.step(output.size() == 1 ? Math.min(maxStepS, JUMP_S) : maxStepS, step);
         stress.record(solver.components(), step.middle(), stepS * StepResult.MIDDLE_WEIGHT);
         stress.record(solver.components(), step.solution(), stepS * StepResult.END_WEIGHT);
@@ -103,6 +130,46 @@ final class Trial {
         return false;
     }
 
+    /**
+     * Calcule jusqu'au repos, ou jusqu'à ce qu'il ne reste qu'une résonance bien mesurée.
+     *
+     * @param toleranceV variation admise au repos, en volts
+     * @param residueV   ce que cette résonance peut laisser inexpliqué, en volts
+     * @param maxS       durée maximale, en secondes simulées
+     */
+    Ending follow(double toleranceV, double residueV, double maxS) {
+        RestMonitor rest = new RestMonitor(toleranceV, timeS());
+        Optional<Ringing> ringing = Optional.empty();
+        int nextLook = FIRST_LOOK_STEPS;
+        for (int steps = 1; steps <= MAX_SETTLING_STEPS && timeS() < maxS; steps++) {
+            step(Math.min(rest.maxStepS(timeS()), maxS - timeS()));
+            if (rest.isResting(timeS(), components(), output.last())) {
+                return new Ending(Motion.RESTING, Optional.empty());
+            }
+            if (steps == nextLook) {
+                nextLook = (int) (nextLook * LOOK_GROWTH);
+                ringing = Ringing.find(output);
+                if (ringing.filter(Ringing::isSustained).isPresent()) {
+                    return new Ending(Motion.WHISTLING, ringing);
+                }
+                if (ringing.filter(one -> one.explains(residueV)).isPresent()) {
+                    return new Ending(Motion.FADING, ringing);
+                }
+            }
+        }
+        double middleV = localAmplitudeV(output, timeS() / 2.0);
+        double endV = localAmplitudeV(output, timeS());
+        return endV < middleV * (1.0 - SUSTAINED_REL)
+                ? new Ending(Motion.FADING, ringing.filter(Ringing::isFading))
+                : new Ending(Motion.WHISTLING, ringing);
+    }
+
+    /** @return l'amplitude juste avant cet instant : sur une courte fenêtre, une dérive lente ne compte pas */
+    static double localAmplitudeV(Curve curve, double toS) {
+        double fromS = toS * (1.0 - LOCAL_SHARE);
+        return (curve.highest(fromS, toS) - curve.lowest(fromS, toS)) / 2.0;
+    }
+
     /** Refuse un circuit dont un composant finirait par griller si la fin de cet essai durait. */
     void requireEndurance() {
         stress.hold(ENDURANCE_S);
@@ -121,11 +188,19 @@ final class Trial {
 
     /** Secoue le circuit : chaque condensateur reçoit une tension différente, d'au plus {@code volts}. */
     void kick(double volts) {
-        List<Component> kicked = new ArrayList<>(solver.components());
-        for (int i = 0; i < kicked.size(); i++) {
-            if (kicked.get(i) instanceof Capacitor capacitor) {
-                double share = 2.0 * ((i + 1) * GOLDEN_RATIO % 1.0) - 1.0; // de −1 à +1
-                solver.replace(i, capacitor.withState(capacitor.voltageV() + share * volts));
+        double[] addedV = new double[solver.components().size()];
+        for (int i = 0; i < addedV.length; i++) {
+            addedV[i] = volts * (2.0 * ((i + 1) * GOLDEN_RATIO % 1.0) - 1.0); // de −1 à +1 fois volts
+        }
+        charge(addedV);
+    }
+
+    /** Ajoute une tension, en volts, à chaque condensateur ; les autres composants ne changent pas. */
+    void charge(double[] addedV) {
+        List<Component> components = solver.components();
+        for (int i = 0; i < addedV.length; i++) {
+            if (addedV[i] != 0.0 && components.get(i) instanceof Capacitor capacitor) {
+                solver.replace(i, capacitor.withState(capacitor.voltageV() + addedV[i]));
             }
         }
     }
