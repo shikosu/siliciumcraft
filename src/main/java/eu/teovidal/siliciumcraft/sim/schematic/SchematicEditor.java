@@ -385,7 +385,17 @@ public final class SchematicEditor implements SheetEditing {
             return false;
         }
         return kind.params().stream().filter(ComponentCatalog::isToggle).findFirst()
-                .filter(param -> setValue(index, param, part.value(param) >= 0.5 ? 0.0 : 1.0)).isPresent();
+                .filter(param -> cycle(index, param)).isPresent();
+    }
+
+    /** Passe un réglage à positions à la suivante ; après la dernière, il revient à la première. */
+    public boolean cycle(int index, ParamSpec param) {
+        int positions = ComponentCatalog.positionsOf(param);
+        if (positions == 0) {
+            return false;
+        }
+        long position = Math.round(design().parts().get(index).value(param));
+        return setValue(index, param, (position + 1) % positions);
     }
 
     public boolean setName(String name) {

@@ -481,6 +481,7 @@ class ModLanguageProvider extends LanguageProvider {
             case "position" -> text(key, "Wiper position", "Curseur");
             case "rated_volts" -> text(key, "Rated voltage", "Tension nominale");
             case "jack_input" -> text(key, "Direction", "Sens");
+            case "jack_signal" -> text(key, "Signal", "Signal");
             case "offset" -> text(key, "Offset", "Tension continue");
             case "amplitude" -> text(key, "Amplitude", "Amplitude");
             case "frequency" -> text(key, "Frequency", "Fréquence");

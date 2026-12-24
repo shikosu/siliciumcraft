@@ -399,7 +399,8 @@ public final class ComponentCatalog {
                         line(0.1, -1.2, 1.3, -2, 1.3, 2, 0.1, 1.2)),
                 AudioParts.SPEAKER, AudioParts.SPEAKER_RATINGS));
         add(new ComponentKind("jack", "J", Role.CIRCUIT, List.of(new Pin("T", -2, -1), new Pin("S", -2, 1)),
-                List.of(AudioParts.JACK_INPUT, AudioParts.OFFSET, AudioParts.AMPLITUDE, AudioParts.FREQUENCY),
+                List.of(AudioParts.JACK_INPUT, AudioParts.JACK_SIGNAL, AudioParts.OFFSET, AudioParts.AMPLITUDE,
+                        AudioParts.FREQUENCY),
                 ComponentCatalog::jackSymbol, AudioParts.JACK, Ratings.NONE));
 
         // ---- Semi-conducteurs ----
@@ -519,6 +520,14 @@ public final class ComponentCatalog {
     /** @return vrai pour un réglage à deux positions, qui se bascule d'un double-clic */
     public static boolean isToggle(ParamSpec param) {
         return param == CLOSED || param == LEVEL || param == AudioParts.JACK_INPUT;
+    }
+
+    /** @return le nombre de positions d'un réglage qui se choisit d'un clic ; 0 pour une valeur qui se saisit */
+    public static int positionsOf(ParamSpec param) {
+        if (isToggle(param)) {
+            return 2;
+        }
+        return param == AudioParts.JACK_SIGNAL ? JackSignal.values().length : 0;
     }
 
     /** @return vrai pour un tube à vide, dont le filament doit être chauffé par la carte */

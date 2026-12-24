@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -452,11 +453,11 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         int x = canvasRight() + 4;
         int y = FIELDS_TOP;
         for (ParamSpec param : kind.params()) {
-            if (ComponentCatalog.isToggle(param)) {
+            if (ComponentCatalog.positionsOf(param) > 0) {
                 propertyWidgets.add(addRenderableWidget(Button.builder(
                         Component.translatable("screen.siliciumcraft.editor." + stateName(param, part)), b -> {
                             // Relu au clic : un composant grillé entre-temps a décalé les rangs.
-                            editor.singlePart().ifPresent(editor::toggle);
+                            editor.singlePart().ifPresent(selected -> editor.cycle(selected, param));
                             setFocused(null);
                             refresh();
                         }).bounds(x, y + 10, PROPERTIES_WIDTH - 8, 14).build()));
@@ -477,7 +478,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         }
     }
 
-    /** @return la fin de la clé de traduction de l'état d'un réglage à deux positions */
+    /** @return la fin de la clé de traduction de l'état d'un réglage à positions */
     private static String stateName(ParamSpec param, Part part) {
         boolean on = part.value(param) >= 0.5;
         if (param == ComponentCatalog.LEVEL) {
@@ -485,6 +486,9 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         }
         if (param == AudioParts.JACK_INPUT) {
             return on ? "jack_in" : "jack_out";
+        }
+        if (param == AudioParts.JACK_SIGNAL) {
+            return "jack_" + AudioParts.signalOf(part).name().toLowerCase(Locale.ROOT);
         }
         return on ? "closed" : "open";
     }

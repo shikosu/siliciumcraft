@@ -98,6 +98,9 @@ public final class AudioParts {
     // ---- Jack ------------------------------------------------------------------------------
     /** 1 = entrée : un module voisin y envoie un signal ; 0 = sortie. */
     public static final ParamSpec JACK_INPUT = ParamSpec.toggle("jack_input", false);
+    /** Rang d'un {@link JackSignal}. */
+    public static final ParamSpec JACK_SIGNAL =
+            new ParamSpec("jack_signal", "", 0.0, 0.0, JackSignal.values().length - 1.0);
     static final ParamSpec OFFSET = new ParamSpec("offset", "V", 0.0, -10.0, 10.0);
     static final ParamSpec AMPLITUDE = new ParamSpec("amplitude", "V", 5.0, 0.0, 10.0);
     static final ParamSpec FREQUENCY = new ParamSpec("frequency", "Hz", 440.0, 1.0e-2, 2.0e4);
@@ -143,6 +146,11 @@ public final class AudioParts {
     /** @return vrai pour un jack réglé en entrée */
     public static boolean isInput(Part jack) {
         return jack.value(JACK_INPUT) >= 0.5;
+    }
+
+    /** @return ce que transporte ce jack ; un plan d'avant ce réglage transporte du son */
+    public static JackSignal signalOf(Part jack) {
+        return JackSignal.values()[(int) Math.round(jack.value(JACK_SIGNAL))];
     }
 
     /**

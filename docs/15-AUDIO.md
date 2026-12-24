@@ -17,8 +17,9 @@ Ces valeurs sont des **propositions retenues** : elles restent modifiables (D125
 
 | Signal | Norme |
 | --- | --- |
-| Hauteur d'une note (CV) | 1 V par octave : f = f₀ · 2^V. La fréquence de référence f₀ est à préciser |
-| Porte (*gate*) | 0 V ou 5 V. Le seuil de lecture est à préciser |
+| Hauteur d'une note (CV) | 1 V par octave : f = f₀ · 2^V, avec f₀ = 261,63 Hz, le do du milieu du piano, à 0 V (D129) |
+| Commande | 0 à 5 V |
+| Porte (*gate*) | 0 V ou 5 V ; lue à 1 au-dessus de 2,5 V (D129) |
 | Audio | ±5 V, soit 10 V crête à crête |
 | Alimentation | ±12 V, 500 mA par rail |
 | Rack | 8 emplacements |
@@ -140,6 +141,7 @@ sortie :  pointe ──[ 100 kΩ ]── corps
 ```
 
 - 1 kΩ est la résistance de la source voisine, 100 kΩ la charge de l'entrée voisine (D125).
+- Son réglage **Signal** dit ce qu'il transporte : audio, hauteur, commande ou porte (§2). Le banc audio s'en sert pour savoir quoi envoyer (§6).
 - Le **générateur d'essai** (décalage, amplitude, fréquence d'un sinus) n'existe que dans l'aperçu. Au banc et sur une carte, l'entrée vaut 0 V derrière 1 kΩ, comme un jack sans cordon.
 
 ## 5. Écouter dans l'éditeur
@@ -181,13 +183,45 @@ Le solveur est donc trop lent pour jouer en direct. C'est **la raison du modèle
 
 Un oscillateur audio **posé dans le monde** tourne donc au ralenti et prend tout ce budget. Il ne sert à rien avant l'étape 4 : d'ici là, l'audio s'essaie dans l'éditeur.
 
-## 6. La suite
+## 6. Le banc audio (étape 2)
+
+Le banc de test existant mesure les plans de technologie Audio comme il mesure les portes (D130). Il monte le circuit sur les vrais rails ±12 V, avec 1 kΩ derrière chaque entrée et 100 kΩ sur la sortie, et le calcule avec le solveur MNA.
+
+**Ce qu'il attend** : un seul jack de sortie, et au plus un jack d'entrée par sorte de signal. Le convertisseur est le seul à prendre un bus : 8 ou 16 étiquettes d'entrée logiques, la première étant le bit de poids faible. Les potentiomètres restent à la position dessinée.
+
+| Module | Entrées | Sortie | La fonction est remplie si |
+| --- | --- | --- | --- |
+| Oscillateur | rien, ou une hauteur | audio | il oscille de lui-même, à plus de 100 mV crête ; avec une hauteur, la note monte avec la tension, sur une octave au moins |
+| Filtre | audio, et une hauteur ou une commande si la coupure se règle | audio | il atténue d'au moins 12 dB une partie de la bande de 20 Hz à 20 kHz ; avec une commande, sa coupure se déplace d'une octave au moins |
+| Ampli commandé | audio et commande | audio | la commande change le gain d'au moins 20 dB, à toutes les fréquences |
+| Enveloppe | porte | commande | la sortie monte d'au moins 1 V quand la porte s'ouvre, puis revient au repos |
+| Convertisseur | bus de 8 ou 16 bits | hauteur ou commande | chaque bit fait monter la sortie, et chacun plus que le précédent |
+
+Filtre et ampli commandé ont les mêmes jacks : c'est la **mesure** qui les départage. Un filtre garde son gain dans la bande passante et déplace sa coupure ; un ampli commandé change tout le gain.
+
+**Ce qu'il mesure**, sans jamais refuser pour cela :
+
+| Module | Mesures |
+| --- | --- |
+| Oscillateur | fréquence à 0 V, plage en octaves, justesse (écart au 1 V/octave en centièmes de demi-ton, les *cents*), forme d'une période, amplitude, composante continue |
+| Filtre | réponse en fréquence pour plusieurs commandes, coupure à −3 dB, pente, résonance, distorsion |
+| Ampli commandé | gain selon la commande, loi linéaire ou exponentielle, distorsion, fuite quand il est fermé |
+| Enveloppe | attaque, déclin, maintien, relâchement, forme des courbes |
+| Convertisseur | tension à 0, pas (LSB), pleine échelle, erreurs INL et DNL, temps d'établissement |
+
+Tous donnent aussi la puissance prise aux rails. La **réponse en fréquence** vient d'un seul calcul : on applique un petit échelon à l'entrée, et H(jω) est la transformée de Fourier de la dérivée de la sortie, rapportée à la hauteur de l'échelon.
+
+```
+H(jω) = (1/ΔV) · ∫ (dv_s/dt) · e^(−jωt) dt
+```
+
+## 7. La suite
 
 Seules les grandes lignes sont décidées. La feuille de route est dans `12-ROADMAP.md`.
 
 | Étape | Contenu | À préciser |
 | --- | --- | --- |
-| 2 · OTA, JFET, banc audio | OTA de type LM13700 et JFET. Le banc mesure le circuit. Il accepte un module imparfait, et ne le refuse que si la fonction n'est pas remplie (D127) | Les sortes de modules, les grandeurs mesurées, les seuils de refus |
+| 2 · OTA, JFET, banc audio | OTA de type LM13700 et JFET. Le banc mesure le circuit. Il accepte un module imparfait, et ne le refuse que si la fonction n'est pas remplie (D127, §6) | Plusieurs sorties par module, mesure à plusieurs positions des potentiomètres (étape 3) |
 | 3 · Moteur rapide | Paquetage `sim.audio`, 48 kHz, sans repliement audible, avec les défauts mesurés | La forme des modèles rapides |
 | 4 · Rack et haut-parleur | Modules dans un rack, cordons tirés à la souris, bloc haut-parleur (D128) | La portée du son, le partage entre joueurs |
 | 5 · Clavier et séquenceur | Bloc clavier. Séquenceur construit par le joueur, avec un module à inventer qui convertit un bus 8 ou 16 bits en tension (réseau R-2R et AOP). Ni redstone ni MIDI réel | La façon dont les notes arrivent au rack |

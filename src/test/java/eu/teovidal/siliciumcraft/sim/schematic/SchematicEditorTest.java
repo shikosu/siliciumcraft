@@ -283,4 +283,17 @@ class SchematicEditorTest {
         assertFalse(AudioParts.isInput(editor.design().parts().getFirst()));
         assertFalse(editor.toggle(1));
     }
+
+    @Test
+    @DisplayName("Le signal d'un jack part de l'audio, passe par ses quatre valeurs, puis recommence")
+    void cyclesJackSignal() {
+        SchematicEditor editor = empty();
+        editor.place("jack", at(0, 0), Orientation.R0);
+        for (JackSignal signal : JackSignal.values()) {
+            assertEquals(signal, AudioParts.signalOf(editor.design().parts().getFirst()));
+            assertTrue(editor.cycle(0, AudioParts.JACK_SIGNAL));
+        }
+        assertEquals(JackSignal.AUDIO, AudioParts.signalOf(editor.design().parts().getFirst()));
+        assertFalse(editor.cycle(0, AudioParts.FREQUENCY)); // une fréquence se saisit
+    }
 }
