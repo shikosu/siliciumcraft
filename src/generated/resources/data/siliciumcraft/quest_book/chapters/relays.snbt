@@ -1,0 +1,307 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "relays",
+    group: "5A70BF4004C8E9F9",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:relay"
+    },
+    id: "2EC80033500E8DDB",
+    order_index: 3,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "4DD7A4BC6D0DEE04"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:coil_winder"
+            },
+            id: "15C00E7F61145E62",
+            rewards: [
+                {
+                    id: "140634D753E79E78",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "267F183A2D8D1C37",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:coil_winder"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "15C00E7F61145E62"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:inductor"
+            },
+            id: "5FE606E55EE321D8",
+            rewards: [
+                {
+                    id: "403F67BF8D1E3B3E",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 2L,
+                    id: "6214003AB64FA189",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:inductor"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: -1.5d
+        },
+        {
+            dependencies: [
+                "15C00E7F61145E62"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:relay"
+            },
+            id: "4B4CADC5788B5190",
+            rewards: [
+                {
+                    id: "09974AD346860247",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 2L,
+                    id: "7AA4D31CE2E72F64",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:relay"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "15C00E7F61145E62"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:transformer"
+            },
+            id: "00E6FD81F6D2C1B0",
+            rewards: [
+                {
+                    id: "75DE1C55E036402F",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "3E374F3AEE0B0688",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:transformer"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 1.5d
+        },
+        {
+            dependencies: [
+                "4B4CADC5788B5190",
+                "52D100A03A0EA6CB"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:relay"
+            },
+            id: "69CCC5D6B5DD7C5F",
+            rewards: [
+                {
+                    id: "4628C2414C6BA382",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:relay_click",
+                    criterion: "",
+                    id: "5C3DFBBCAF852B8A",
+                    type: "advancement"
+                }
+            ],
+            x: 4.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "69CCC5D6B5DD7C5F",
+                "5FE606E55EE321D8"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:buzzer"
+            },
+            id: "0D622ED13C236E22",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "5480662FA5D2EECD",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "09E6C4BF4D5AEEA7",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:buzzer"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 6.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "5FE606E55EE321D8"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:circuit_breaker"
+            },
+            id: "5607DD0833964EE0",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "5DAFA5ED58490140",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "11012695D49954F2",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:circuit_breaker"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.5d,
+            y: -2.0d
+        },
+        {
+            dependencies: [
+                "4B4CADC5788B5190",
+                "00E6FD81F6D2C1B0"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:lead_battery"
+            },
+            id: "082E762C272D1582",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "7960C0D5D1B64D7D",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "0EE9F01DE8B67717",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:lead_battery"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.5d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "4B4CADC5788B5190"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:contactor"
+            },
+            id: "2F212D66D4C8A702",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "70E20F97CA7A4F0D",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "57833D678B1C147A",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:contactor"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.5d,
+            y: 3.5d
+        }
+    ]
+}

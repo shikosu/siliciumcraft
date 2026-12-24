@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:relay",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "relay_clicked"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.relay_click.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:contactor"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.relay_click.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

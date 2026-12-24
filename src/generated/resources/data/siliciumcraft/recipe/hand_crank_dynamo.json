@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": {
+      "item": "minecraft:compass"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "S": {
+      "tag": "c:rods/wooden"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "WSW",
+    "WCW",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:hand_crank_dynamo"
+  }
+}

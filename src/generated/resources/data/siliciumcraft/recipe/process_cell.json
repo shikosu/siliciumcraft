@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "siliciumcraft:robotic_arm"
+    },
+    "C": {
+      "item": "siliciumcraft:chip"
+    },
+    "F": {
+      "item": "siliciumcraft:clean_room_filter"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "K": {
+      "item": "siliciumcraft:power_cable"
+    },
+    "P": {
+      "item": "siliciumcraft:process_station"
+    }
+  },
+  "pattern": [
+    "PCP",
+    "FAF",
+    "IKI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:process_cell"
+  }
+}

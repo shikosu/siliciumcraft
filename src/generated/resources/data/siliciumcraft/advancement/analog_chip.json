@@ -1,0 +1,37 @@
+{
+  "parent": "siliciumcraft:chip",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siliciumcraft:regulator",
+              "siliciumcraft:op_amp"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.analog_chip.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:op_amp"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.analog_chip.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

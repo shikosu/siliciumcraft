@@ -1,0 +1,317 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "transistors",
+    group: "5A70BF4004C8E9F9",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:npn"
+    },
+    id: "4AD50C17E67E24DC",
+    order_index: 5,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "4FEDAD90A5A0DDBF"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:arc_furnace"
+            },
+            id: "701BBA111FD16396",
+            rewards: [
+                {
+                    id: "516FE19AD78C1AF9",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "0782D26D44CA6EC5",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:arc_furnace"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 4L,
+                    id: "6D8ABE97F4E54CD5",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:raw_silicon"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "701BBA111FD16396"
+            ],
+            icon: {
+                count: 1,
+                id: "minecraft:bone_meal"
+            },
+            id: "53427DCF4FDD3B76",
+            rewards: [
+                {
+                    id: "7ED7BA4262D767E9",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 2L,
+                    id: "6CC75F9E8D70AE08",
+                    item: {
+                        count: 1,
+                        id: "minecraft:bone_meal"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 2L,
+                    id: "7C63B5C8C913BE1F",
+                    item: {
+                        count: 1,
+                        id: "minecraft:clay_ball"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "56F322DEC46AF372",
+                    item: {
+                        count: 1,
+                        id: "minecraft:glass_pane"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 1.5d
+        },
+        {
+            dependencies: [
+                "701BBA111FD16396"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:diffusion_furnace"
+            },
+            id: "65C616F4497E9644",
+            rewards: [
+                {
+                    id: "01B41BA0C9D39172",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "0A139AABE887A1E0",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:diffusion_furnace"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "65C616F4497E9644",
+                "53427DCF4FDD3B76"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:npn"
+            },
+            id: "77BD8F1ABA0CE636",
+            rewards: [
+                {
+                    id: "38DD395DD5D11ABD",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "35D6E085A844F2BE",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:npn"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "77BD8F1ABA0CE636"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:nmos"
+            },
+            id: "7B4F91D73382A8C3",
+            rewards: [
+                {
+                    id: "3F0BAFF339908995",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "357D947AFDFEF5D2",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:nmos"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 4L,
+                    id: "165D248DFBC49785",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:pmos"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 7.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "65C616F4497E9644",
+                "53427DCF4FDD3B76"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:diode"
+            },
+            id: "0CE834A5A5EC650C",
+            rewards: [
+                {
+                    id: "69B73283255A03FB",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "1902C95805421923",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:diode"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.5d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "0CE834A5A5EC650C"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:led"
+            },
+            id: "5DBF72D07F4E9A80",
+            rewards: [
+                {
+                    id: "31AF09F2AF0E27A6",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "44254E2D574CFE47",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:led"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "3DD07D996BAA3580",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:zener"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 6.5d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "77BD8F1ABA0CE636",
+                "52D100A03A0EA6CB"
+            ],
+            icon: {
+                count: 1,
+                id: "minecraft:blaze_powder"
+            },
+            id: "5EA410DF7182FC43",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "18CD2D68AC3A1B51",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:part_burnt",
+                    criterion: "",
+                    id: "703A740BFCF8A6F2",
+                    type: "advancement"
+                }
+            ],
+            x: 9.0d,
+            y: 0.0d
+        }
+    ]
+}

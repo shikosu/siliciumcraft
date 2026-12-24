@@ -1,0 +1,898 @@
+package eu.teovidal.siliciumcraft.client.screen;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.function.BiConsumer;
+
+import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
+import eu.teovidal.siliciumcraft.client.canvas.SiValue;
+import eu.teovidal.siliciumcraft.item.EngineeringFormat;
+import eu.teovidal.siliciumcraft.sim.analog.Ratings;
+import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
+import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
+import eu.teovidal.siliciumcraft.sim.schematic.DesignValidator;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcChecker;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.schematic.ParamSpec;
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.schematic.PreviewSession;
+import eu.teovidal.siliciumcraft.sim.schematic.PreviewSnapshot;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicEditor;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits;
+import eu.teovidal.siliciumcraft.sim.schematic.Technology;
+import eu.teovidal.siliciumcraft.sim.schematic.TimeBase;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
+import eu.teovidal.siliciumcraft.sim.sheet.SheetGeometry;
+import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+
+/**
+ * Éditeur électronique : palette à gauche, feuille au centre, propriétés à droite, oscilloscope en
+ * bas. L'écran ne fait que traduire la souris et le clavier en appels à {@link SchematicEditor} et
+ * dessiner le résultat ; la simulation d'aperçu tourne sur le fil de {@link PreviewSession}.
+ */
+public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
+
+    // ---- Disposition, en pixels d'interface ------------------------------------------
+    private static final int PALETTE_WIDTH = 46;
+    private static final int CELL_WIDTH = 22;
+    /** En dessous, les symboles de la palette sont illisibles : elle défile. */
+    private static final int MIN_CELL_HEIGHT = 18;
+    /** Ordonnée du premier paramètre, sous le titre (deux lignes au plus) et le repère. */
+    private static final int FIELDS_TOP = TOP + 36;
+
+    // ---- Couleurs ---------------------------------------------------------------
+    private static final int LOW_VOLTS = 0x5B8CFF;
+    private static final int HIGH_VOLTS = 0xFF6B4A;
+    private static final int NEGATIVE_VOLTS = 0xC060FF;
+    private static final int MIDDLE_VOLTS = 0xC9CDB4;
+    /** Cathode d'un tube : grise à froid, orange à chaud. */
+    private static final int COLD_CATHODE = 0x808890;
+    private static final int HOT_CATHODE = 0xFF8A1F;
+
+    /** Un composant sain est gris clair ; il rougit en chauffant. */
+    private static final int WARM = 0xFFC24A;
+    private static final int RED_HOT = 0xFF3B1F;
+
+    private static final long UNDO_GRACE_MS = 1_500;
+
+    /** Au-delà de ce multiple de la limite, la valeur exacte n'a plus de sens (sans unité). */
+    private static final double ABSURD_RATIO = 1.0e3;
+
+    private record ValueField(ParamSpec param, EditBox box, String initial) {
+    }
+
+    private final SchematicEditor editor;
+    private final ScopePanel scope = new ScopePanel();
+    private PreviewSession session;
+    private TimeBase timeBase = TimeBase.DEFAULT;
+    private boolean framed;
+
+    // ---- État dérivé du schéma, recalculé par refresh() ----------------------------
+    private SchematicDesign analysed;
+    private TimeBase analysedTimeBase;
+    private int revision;
+    private NetMap nets;
+    private Map<GridPoint, Integer> branches = Map.of();
+    private List<ErcIssue> issues = List.of();
+
+    private String placeKind = "";
+    /** Première rangée visible de la palette. */
+    private int paletteScroll;
+    /** Aucun composant n'est retiré avant cette heure. */
+    private long burnsFromMs;
+    /** Composants en train de brûler : déjà retirés du schéma, encore visibles un instant. */
+    private final List<BurnEffect> burning = new ArrayList<>();
+
+    // ---- Widgets --------------------------------------------------------------------
+    private Button familyButton;
+    private Button probeButton;
+    private final List<AbstractWidget> propertyWidgets = new ArrayList<>();
+    private final List<ValueField> fields = new ArrayList<>();
+    private Part shownPart;
+
+    /**
+     * @param design le plan à modifier
+     * @param pinout son brochage, vide s'il n'en a pas
+     * @param onSave envoie le plan au serveur, qui répond par {@link #showSaveResult}
+     */
+    public ElectronicEditorScreen(SchematicDesign design, Pinout pinout,
+                                  BiConsumer<SchematicDesign, Pinout> onSave) {
+        this(new SchematicEditor(design), design, pinout, onSave);
+    }
+
+    private ElectronicEditorScreen(SchematicEditor editor, SchematicDesign design, Pinout pinout,
+                                   BiConsumer<SchematicDesign, Pinout> onSave) {
+        super(Component.translatable("screen.siliciumcraft.editor.title"), editor, design, pinout, onSave);
+        this.editor = editor;
+    }
+
+    // ---- Cycle de vie ------------------------------------------------------------------
+
+    @Override
+    public void added() {
+        session = new PreviewSession();
+        analysed = null; // relance la simulation
+    }
+
+    @Override
+    public void removed() {
+        if (session != null) {
+            session.close();
+            session = null;
+        }
+    }
+
+    @Override
+    protected void init() {
+        propertyWidgets.clear();
+        fields.clear();
+        shownPart = null;
+
+        addNameBox(SchematicLimits.MAX_NAME_LENGTH, editor.design().name());
+
+        familyButton = button(92, 36, technologyName(technology()),
+                "screen.siliciumcraft.editor.tip.family", this::nextFamily);
+        int x = addToolButtons(132);
+        probeButton = button(x, 38, Component.translatable("screen.siliciumcraft.editor.probe"),
+                "screen.siliciumcraft.editor.tip.probe", () -> setTool(Tool.PROBE));
+        addPinoutButton(addHistoryButtons(x + 42) + 4);
+
+        int scopeHeight = Math.clamp(height * 36 / 100, 84, 180);
+        scope.setBounds(PALETTE_WIDTH, height - STATUS - scopeHeight,
+                width - PALETTE_WIDTH - PROPERTIES_WIDTH, scopeHeight);
+        int scopeX = PALETTE_WIDTH + 2;
+        int scopeY = height - STATUS - scopeHeight + 2;
+        scopeButton(scopeX, scopeY, "−", "faster", () -> timeBase = timeBase.faster());
+        scopeButton(scopeX + 62, scopeY, "+", "slower", () -> timeBase = timeBase.slower());
+        scopeButton(scopeX + 80, scopeY, "−", "scale_down", () -> scope.changeScale(-1));
+        scopeButton(scopeX + 94, scopeY, "+", "scale_up", () -> scope.changeScale(1));
+        addRenderableWidget(Button.builder(Component.literal("auto"), b -> {
+            scope.autoScale();
+            setFocused(null);
+        }).bounds(scopeX + 108, scopeY, 28, 12).build());
+
+        if (!framed) {
+            frameDesign();
+            framed = true;
+        }
+        analysed = null;
+        refresh();
+    }
+
+    private void scopeButton(int x, int y, String label, String tooltipKey, Runnable action) {
+        addRenderableWidget(Button.builder(Component.literal(label), pressed -> {
+            action.run();
+            refresh();
+        }).bounds(x, y, 12, 12).tooltip(Tooltip.create(
+                Component.translatable("screen.siliciumcraft.scope.tip." + tooltipKey))).build());
+    }
+
+    @Override
+    protected int paletteWidth() {
+        return PALETTE_WIDTH;
+    }
+
+    @Override
+    protected int canvasBottom() {
+        return height - STATUS - Math.clamp(height * 36 / 100, 84, 180);
+    }
+
+    @Override
+    protected SchematicDesign design() {
+        return editor.design();
+    }
+
+    @Override
+    protected List<BoardPort> ports(SchematicDesign design) {
+        return BoardPort.of(design);
+    }
+
+    @Override
+    protected List<WireSegment> wires() {
+        return editor.design().wires();
+    }
+
+    private void frameDesign() {
+        frame(editor.design().parts().stream().map(SchematicEditor::bounds).toList());
+    }
+
+    // ---- État dérivé ------------------------------------------------------------------
+
+    /** Relance l'analyse et la simulation si le schéma a changé. */
+    @Override
+    protected void refresh() {
+        SchematicDesign design = editor.design();
+        boolean electrical = analysed == null || !timeBase.equals(analysedTimeBase)
+                || !design.parts().equals(analysed.parts())
+                || !design.wires().equals(analysed.wires())
+                || !design.probes().equals(analysed.probes())
+                || !design.family().equals(analysed.family());
+        if (electrical) {
+            if (analysed != null) {
+                serverIssues = List.of();
+                closeConfirmed = false;
+            }
+            analysed = design;
+            analysedTimeBase = timeBase;
+            revision++;
+            simulate(design);
+        }
+        familyButton.setMessage(technologyName(technology()));
+        if (getFocused() != nameBox && !nameBox.getValue().equals(design.name())) {
+            nameBox.setValue(design.name());
+        }
+        updateHistoryButtons();
+        rebuildProperties();
+    }
+
+    private void simulate(SchematicDesign design) {
+        nets = CircuitExtractor.netsOf(design);
+        branches = SchematicEditor.branches(design);
+        List<ErcIssue> invalid = DesignValidator.validate(design);
+        issues = invalid.isEmpty() ? ErcChecker.check(design) : invalid;
+        if (session == null) {
+            return;
+        }
+        if (issues.stream().anyMatch(i -> i.code().severity() == ErcIssue.Severity.ERROR)) {
+            session.stop();
+        } else {
+            session.start(revision, CircuitExtractor.forPreview(design), design.probes(), timeBase);
+        }
+    }
+
+    /**
+     * Un claquage est immédiat : sans ce répit, le composant remis par Ctrl+Z disparaîtrait avant
+     * qu'on puisse annuler aussi sa cause.
+     */
+    @Override
+    protected void historyMoved() {
+        burnsFromMs = Util.getMillis() + UNDO_GRACE_MS;
+    }
+
+    /** Vingt fois par seconde : retire le composant que l'aperçu vient de voir griller. */
+    @Override
+    public void tick() {
+        burning.removeIf(BurnEffect::isOver);
+        if (Util.getMillis() < burnsFromMs) {
+            return;
+        }
+        if (drag != Drag.NONE) {
+            return; // on ne change pas le schéma sous un glissé : ce sera au relâchement
+        }
+        snapshot().flatMap(PreviewSnapshot::burn).filter(burn -> editor.burn(burn.part()))
+                .ifPresent(burn -> {
+                    burning.add(new BurnEffect(burn.part(), burn.excess().quantity().isBreakdown()));
+                    burning.getLast().playSound();
+                    say(burnText(burn), ERROR);
+                    refresh();
+                });
+    }
+
+    /** « R1 a grillé : 2,5 W pour 250 mW au plus. » */
+    private static Component burnText(PreviewSnapshot.Burn burn) {
+        var excess = burn.excess();
+        String unit = excess.quantity().unit();
+        // Une source idéale sur une diode donne des puissances absurdes : on borne ce qu'on écrit.
+        boolean absurd = excess.value() > ABSURD_RATIO * excess.limit();
+        String value = (absurd ? "> " : "") + EngineeringFormat.format(
+                absurd ? ABSURD_RATIO * excess.limit() : excess.value(), unit, InventionReportScreen.locale());
+        return Component.translatable(excess.quantity().isBreakdown()
+                        ? "screen.siliciumcraft.editor.broke_down" : "screen.siliciumcraft.editor.burnt",
+                burn.part().ref(), value,
+                EngineeringFormat.format(excess.limit(), unit, InventionReportScreen.locale()));
+    }
+
+    private Optional<PreviewSnapshot> snapshot() {
+        return Optional.ofNullable(session).map(PreviewSession::latest)
+                .filter(photo -> photo.revision() == revision);
+    }
+
+    /** Défauts à montrer : dessin, serveur, puis simulation. */
+    private List<ErcIssue> shownIssues() {
+        Set<ErcIssue> all = new LinkedHashSet<>(issues);
+        all.addAll(serverIssues);
+        snapshot().flatMap(PreviewSnapshot::issue).ifPresent(all::add);
+        return all.stream()
+                .sorted(java.util.Comparator.comparing((ErcIssue i) -> i.code().severity()).reversed())
+                .toList();
+    }
+
+    // ---- Actions ----------------------------------------------------------------------
+
+    private void nextFamily() {
+        Technology[] all = Technology.values();
+        editor.setFamily(all[(technology().ordinal() + 1) % all.length].name());
+    }
+
+    private Technology technology() {
+        return Technology.of(editor.design());
+    }
+
+    /** « CMOS », « TTL » et « RTL » ne se traduisent pas. */
+    private static Component technologyName(Technology technology) {
+        return switch (technology) {
+            case CMOS, TTL, RTL -> Component.literal(technology.name());
+            case RELAY -> Component.translatable("screen.siliciumcraft.editor.technology.relay");
+            case TUBE -> Component.translatable("screen.siliciumcraft.editor.technology.tube");
+        };
+    }
+
+    /** La tension d'alimentation de la carte, en haut à gauche de la feuille. */
+    private void drawSupply(GuiGraphics graphics) {
+        Component supply = Component.translatable("screen.siliciumcraft.editor.supply",
+                EngineeringFormat.format(technology().supply().nominalV(), "V", InventionReportScreen.locale()));
+        int x = PALETTE_WIDTH + 6;
+        int y = TOP + 4;
+        graphics.fill(x - 3, y - 2, x + font.width(supply) + 3, y + 10, 0xC0101418);
+        graphics.drawString(font, supply, x, y, TEXT, false);
+    }
+
+    /** Applique le nom et les valeurs saisis ; une valeur illisible ou hors bornes est signalée. */
+    @Override
+    protected void commitFields() {
+        if (!nameBox.getValue().equals(editor.design().name())) {
+            editor.setName(nameBox.getValue());
+        }
+        OptionalInt index = editor.singlePart();
+        if (index.isEmpty()) {
+            return;
+        }
+        for (ValueField field : fields) {
+            String typed = field.box().getValue();
+            if (typed.equals(field.initial())) {
+                continue;
+            }
+            ParamSpec param = field.param();
+            OptionalDouble value = SiValue.parse(typed, param.unit());
+            if (value.isEmpty() || !editor.setValue(index.getAsInt(), param, value.getAsDouble())) {
+                say(Component.translatable("screen.siliciumcraft.editor.bad_value",
+                        InventionReportScreen.quantity(param.min(), param.unit()),
+                        InventionReportScreen.quantity(param.max(), param.unit())), ERROR);
+                field.box().setValue(field.initial());
+            }
+        }
+    }
+
+    /** Reconstruit le panneau de droite quand le composant affiché change. */
+    private void rebuildProperties() {
+        OptionalInt index = editor.singlePart();
+        Part part = index.isPresent() ? editor.design().parts().get(index.getAsInt()) : null;
+        if (part == shownPart) {
+            return;
+        }
+        shownPart = part;
+        if (propertyWidgets.contains(getFocused())) {
+            setFocused(null);
+        }
+        propertyWidgets.forEach(this::removeWidget);
+        propertyWidgets.clear();
+        fields.clear();
+        ComponentKind kind = part == null ? null
+                : ComponentCatalog.find(part.kind()).orElse(null);
+        if (kind == null) {
+            return;
+        }
+        int x = canvasRight() + 4;
+        int y = FIELDS_TOP;
+        for (ParamSpec param : kind.params()) {
+            if (param == ComponentCatalog.CLOSED || param == ComponentCatalog.LEVEL) {
+                String state = param == ComponentCatalog.CLOSED
+                        ? part.value(param) >= 0.5 ? "closed" : "open"
+                        : part.value(param) >= 0.5 ? "high" : "low";
+                propertyWidgets.add(addRenderableWidget(Button.builder(
+                        Component.translatable("screen.siliciumcraft.editor." + state), b -> {
+                            // Relu au clic : un composant grillé entre-temps a décalé les rangs.
+                            editor.singlePart().ifPresent(editor::toggle);
+                            setFocused(null);
+                            refresh();
+                        }).bounds(x, y + 10, PROPERTIES_WIDTH - 8, 14).build()));
+            } else {
+                EditBox box = new EditBox(font, x, y + 10, PROPERTIES_WIDTH - 8, 12,
+                        Component.translatable("param.siliciumcraft." + param.key()));
+                String initial = InventionReportScreen.quantity(part.value(param), "").strip();
+                if (param.unit().isEmpty()) { // une proportion s'écrit « 0.5 », pas « 500m »
+                    initial = BigDecimal.valueOf(part.value(param)).stripTrailingZeros().toPlainString();
+                }
+                box.setValue(initial);
+                box.moveCursorToStart(false);
+                fields.add(new ValueField(param, box, initial));
+                propertyWidgets.add(addRenderableWidget(box));
+            }
+            // 7 paramètres (générateur d'impulsions) doivent tenir sur un petit écran.
+            y += Math.min(27, (height - STATUS - FIELDS_TOP) / kind.params().size());
+        }
+    }
+
+    @Override
+    protected void revertFields() {
+        shownPart = null;
+        nameBox.setValue(editor.design().name());
+    }
+
+    // ---- Souris -----------------------------------------------------------------------
+
+    @Override
+    protected boolean isPin(GridPoint point) {
+        return SchematicEditor.pinPositions(editor.design()).contains(point);
+    }
+
+    @Override
+    protected boolean placeAt(GridPoint point) {
+        return editor.place(placeKind, point, placeOrientation);
+    }
+
+    @Override
+    protected boolean doubleClickPart(int index) {
+        return editor.toggle(index);
+    }
+
+    @Override
+    protected void clickProbe(GridPoint point) {
+        if (!editor.toggleProbe(point)) {
+            refused("probe_refused");
+        }
+    }
+
+    @Override
+    protected void clickPanel(double mouseX, double mouseY) {
+        if (!clickPalette(mouseX, mouseY)) {
+            scope.click(mouseX, mouseY, editor.design().probes().size());
+        }
+    }
+
+    private boolean clickPalette(double mouseX, double mouseY) {
+        int index = paletteIndex(mouseX, mouseY);
+        if (index < 0) {
+            return false;
+        }
+        setTool(Tool.PLACE);
+        placeKind = ComponentCatalog.all().get(index).id();
+        placeOrientation = Orientation.R0;
+        return true;
+    }
+
+    private static int paletteRows() {
+        return (ComponentCatalog.all().size() + 1) / 2;
+    }
+
+    private int cellHeight() {
+        return Math.clamp((height - TOP - STATUS) / paletteRows(), MIN_CELL_HEIGHT, CELL_WIDTH);
+    }
+
+    private int visibleRows() {
+        return Math.min(paletteRows(), (height - TOP - STATUS) / cellHeight());
+    }
+
+    /** @return la première rangée affichée, ramenée dans les bornes après un redimensionnement */
+    private int firstRow() {
+        return Math.clamp(paletteScroll, 0, paletteRows() - visibleRows());
+    }
+
+    private int paletteIndex(double mouseX, double mouseY) {
+        if (mouseX < 1 || mouseX >= 1 + 2 * CELL_WIDTH || mouseY < TOP
+                || mouseY >= TOP + visibleRows() * cellHeight()) {
+            return -1;
+        }
+        int row = firstRow() + (int) ((mouseY - TOP) / cellHeight());
+        int index = row * 2 + (int) ((mouseX - 1) / CELL_WIDTH);
+        return index < ComponentCatalog.all().size() ? index : -1;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX < PALETTE_WIDTH && mouseY >= TOP && mouseY < height - STATUS) {
+            paletteScroll = Math.clamp(firstRow() - (int) Math.signum(scrollY), 0,
+                    paletteRows() - visibleRows());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    protected boolean typed(char letter) {
+        if (letter == 'p') {
+            setTool(Tool.PROBE);
+            return true;
+        }
+        return super.typed(letter);
+    }
+
+    @Override
+    protected Button activeToolButton() {
+        return tool == Tool.PROBE ? probeButton : super.activeToolButton();
+    }
+
+    // ---- Dessin ---------------------------------------------------------------------
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        CanvasPainter painter = new CanvasPainter(graphics, font, guiScale());
+        Optional<PreviewSnapshot> photo = snapshot();
+        List<ErcIssue> found = shownIssues();
+        double volts = fullScale(photo);
+
+        graphics.enableScissor(PALETTE_WIDTH, TOP, canvasRight(), canvasBottom());
+        List<Component> hover = drawSheet(painter, mouseX, mouseY, photo, found, volts);
+        drawVoltageKey(graphics, photo, volts);
+        drawSupply(graphics);
+        graphics.disableScissor();
+
+        drawPalette(graphics, painter);
+        drawProperties(graphics);
+        scope.render(graphics, font, painter, guiScale(), editor.design().probes().size(), photo,
+                timeBase, InventionReportScreen.locale());
+        drawScopeHeader(graphics, photo);
+        drawStatus(graphics, found);
+        drawToolMarker(graphics);
+
+        int cell = paletteIndex(mouseX, mouseY);
+        if (cell >= 0) {
+            graphics.renderTooltip(font, Component.translatable(
+                    "part.siliciumcraft." + ComponentCatalog.all().get(cell).id()), mouseX, mouseY);
+        } else if (!hover.isEmpty() && drag == Drag.NONE) {
+            graphics.renderComponentTooltip(font, hover, mouseX, mouseY);
+        }
+    }
+
+    /** @return la tension qui correspond à la couleur la plus chaude, en volts */
+    private double fullScale(Optional<PreviewSnapshot> photo) {
+        double volts = technology().supply().nominalV();
+        if (photo.isPresent()) {
+            for (double v : photo.get().netVolts()) {
+                if (!Double.isNaN(v)) {
+                    volts = Math.max(volts, Math.abs(v));
+                }
+            }
+        }
+        return volts;
+    }
+
+    private static int voltageColor(double volts, double fullScale) {
+        double ratio = Math.clamp(volts / fullScale, -1, 1);
+        if (ratio < 0) {
+            return 0xFF000000 | blend(LOW_VOLTS, NEGATIVE_VOLTS, -ratio);
+        }
+        return 0xFF000000 | (ratio < 0.5 ? blend(LOW_VOLTS, MIDDLE_VOLTS, ratio * 2)
+                : blend(MIDDLE_VOLTS, HIGH_VOLTS, ratio * 2 - 1));
+    }
+
+    private static int heatColor(double heat) {
+        return 0xFF000000 | (heat < 1 ? blend(SYMBOL & 0xFFFFFF, WARM, heat)
+                : blend(WARM, RED_HOT, Math.min(1, heat - 1)));
+    }
+
+    private static int blend(int from, int to, double t) {
+        int color = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int a = from >> shift & 0xFF;
+            int b = to >> shift & 0xFF;
+            color |= (int) Math.round(a + (b - a) * t) << shift;
+        }
+        return color;
+    }
+
+    private static double netVolts(Optional<PreviewSnapshot> photo, int net) {
+        return photo.map(p -> net < p.netVolts().length ? p.netVolts()[net] : Double.NaN)
+                .orElse(Double.NaN);
+    }
+
+    /** Dessine la feuille. @return le texte de l'infobulle sous la souris */
+    private List<Component> drawSheet(CanvasPainter painter, int mouseX, int mouseY,
+                                      Optional<PreviewSnapshot> photo, List<ErcIssue> found,
+                                      double volts) {
+        double step = view.step();
+        int thick = CanvasPainter.stroke(step);
+        boolean over = inCanvas(mouseX, mouseY);
+        double mx = gridX(mouseX);
+        double my = gridY(mouseY);
+        GridPoint cursor = snap(mx, my);
+
+        // Pendant un glissé, on dessine le résultat prévu sans l'enregistrer.
+        SchematicDesign design = editor.design();
+        NetMap drawnNets = nets;
+        Map<GridPoint, Integer> drawnBranches = branches;
+        boolean moving = drag == Drag.MOVE && dragged;
+        if (moving) {
+            GridPoint delta = moveDelta(mouseX, mouseY);
+            design = editor.moved(delta.x(), delta.y());
+            drawnNets = CircuitExtractor.netsOf(design);
+            drawnBranches = SchematicEditor.branches(design);
+            photo = Optional.empty();
+        }
+
+        // Équipotentielle sous la souris.
+        OptionalInt hovered = OptionalInt.empty();
+        if (over && tool != Tool.PLACE && !moving && drag != Drag.PAN) {
+            OptionalInt wire = editor.wireAt(mx, my);
+            if (Math.hypot(mx - cursor.x(), my - cursor.y()) <= PIN_REACH && isPin(cursor)) {
+                hovered = drawnNets.netAt(cursor);
+            } else if (wire.isPresent()) {
+                hovered = OptionalInt.of(drawnNets.netOfWire(wire.getAsInt()));
+            }
+        }
+
+        SchematicDesign sheet = design;
+        NetMap map = drawnNets;
+        Map<GridPoint, Integer> ends = drawnBranches;
+        OptionalInt lit = hovered;
+        Optional<PreviewSnapshot> values = photo;
+        Set<Integer> chosenParts = editor.selectedParts();
+        Set<Integer> chosenWires = editor.selectedWires();
+        painter.draw(() -> {
+            drawGrid(painter);
+            List<WireSegment> wires = sheet.wires();
+            if (lit.isPresent()) {
+                for (int i = 0; i < wires.size(); i++) {
+                    if (map.netOfWire(i) == lit.getAsInt()) {
+                        wire(painter, wires.get(i), thick * 4, HOVER);
+                    }
+                }
+                for (GridPoint pin : SchematicEditor.pinPositions(sheet)) {
+                    if (map.netAt(pin).equals(lit)) {
+                        painter.disc(view.screenX(pin.x()), view.screenY(pin.y()), thick * 3, HOVER);
+                    }
+                }
+            }
+            for (int i = 0; i < wires.size(); i++) {
+                double v = netVolts(values, map.netOfWire(i));
+                wire(painter, wires.get(i), thick, chosenWires.contains(i) ? SELECTION
+                        : Double.isNaN(v) ? WIRE : voltageColor(v, volts));
+            }
+            for (int i = 0; i < sheet.parts().size(); i++) {
+                Part part = sheet.parts().get(i);
+                boolean chosen = chosenParts.contains(i);
+                double heat = values.map(p -> p.heat().getOrDefault(part, 0.0)).orElse(0.0);
+                int tint = heat > 0 ? heatColor(heat) : chosen ? SELECTION : SYMBOL;
+                Double motion = values.map(p -> p.motion().get(part)).orElse(null);
+                // La lame d'un relais suit la simulation, sur une copie du composant jamais enregistrée.
+                Part drawn = motion != null && part.kind().equals("relay")
+                        ? part.withValue(ComponentCatalog.ARMATURE, motion) : part;
+                painter.symbol(drawn, view.screenX(part.x()), view.screenY(part.y()), step, tint);
+                if (motion != null && ComponentCatalog.isTube(part.kind())) {
+                    painter.strokes(ComponentCatalog.cathodeStrokes(part.kind()), part.orientation(),
+                            view.screenX(part.x()), view.screenY(part.y()), step, thick,
+                            0xFF000000 | blend(COLD_CATHODE, HOT_CATHODE, motion));
+                }
+                if (heat > 1) { // au-delà de sa limite permanente
+                    BurnEffect.drawSmoke(painter, view.screenX(part.x()), view.screenY(part.y()), step);
+                }
+                label(painter, part, chosen ? SELECTION : LABEL);
+            }
+            ends.forEach((point, count) -> {
+                double v = map.netAt(point).isPresent()
+                        ? netVolts(values, map.netAt(point).getAsInt()) : Double.NaN;
+                drawEnd(painter, point, count, Double.isNaN(v) ? WIRE : voltageColor(v, volts));
+            });
+            burning.forEach(effect -> effect.draw(painter, view));
+            drawProbes(painter, sheet);
+            drawPreview(painter, mouseX, mouseY, cursor, over);
+            for (ErcIssue issue : found) {
+                if (issue.code().severity() == ErcIssue.Severity.ERROR) {
+                    drawErrorMarker(painter, issue.at());
+                }
+            }
+        });
+
+        List<Component> tip = new ArrayList<>();
+        if (!over) {
+            return tip;
+        }
+        for (ErcIssue issue : found) {
+            if (Math.hypot(mx - issue.at().x(), my - issue.at().y()) <= 1.0) {
+                tip.add(InventionReportScreen.issueText(issue));
+            }
+        }
+        if (hovered.isPresent()) {
+            double v = netVolts(photo, hovered.getAsInt());
+            tip.add(Double.isNaN(v) ? Component.translatable("screen.siliciumcraft.editor.net")
+                    : Component.translatable("screen.siliciumcraft.editor.net_volts",
+                            EngineeringFormat.format(v, "V", InventionReportScreen.locale())));
+        }
+        return tip;
+    }
+
+    /** Repère et valeur principale d'un composant. */
+    private void label(CanvasPainter painter, Part part, int color) {
+        ComponentKind kind = ComponentCatalog.find(part.kind()).orElse(null);
+        if (kind == null || view.step() < 8 || kind.role().isLabel()) {
+            return; // les broches portent déjà leur nom dans leur symbole
+        }
+        String value = "";
+        if (!kind.params().isEmpty() && kind.params().getFirst() != ComponentCatalog.CLOSED) {
+            ParamSpec main = kind.params().stream()
+                    .filter(p -> p.key().equals("frequency") || p.key().equals("period")
+                            || p.key().equals("secondary_volts"))
+                    .findFirst().orElse(kind.params().getFirst());
+            value = InventionReportScreen.quantity(part.value(main), main.unit()).replace(" ", "");
+        }
+        label(painter, SchematicEditor.bounds(part), part.ref(), value, color);
+    }
+
+    private void drawProbes(CanvasPainter painter, SchematicDesign sheet) {
+        double step = view.step();
+        int s = (int) guiScale();
+        for (int i = 0; i < sheet.probes().size(); i++) {
+            GridPoint probe = sheet.probes().get(i);
+            double px = view.screenX(probe.x());
+            double py = view.screenY(probe.y());
+            double r = Math.max(4.5 * s, step * 0.38);
+            double cx = px + r * 1.3; // en haut à droite : laisse voir le symbole
+            double cy = py - r * 1.3;
+            int color = ScopePanel.CHANNEL_COLORS[i];
+            painter.line(px, py, cx, cy, CanvasPainter.stroke(step), color);
+            painter.disc(cx, cy, r, color);
+            painter.text(Integer.toString(i + 1), cx + s / 2.0, cy, s, 0xFF101418);
+        }
+    }
+
+    /** Ce qui n'est pas encore posé : composant fantôme, puis les gestes en cours. */
+    private void drawPreview(CanvasPainter painter, int mouseX, int mouseY, GridPoint cursor,
+                             boolean over) {
+        if (tool == Tool.PLACE && over) {
+            String ref = placeKind.equals("input") ? "A" : placeKind.equals("output") ? "Y" : "";
+            Part ghost = new Part(placeKind, cursor.x(), cursor.y(), placeOrientation, ref, Map.of());
+            painter.symbol(ghost, view.screenX(cursor.x()), view.screenY(cursor.y()), view.step(),
+                    GHOST);
+        }
+        drawGesture(painter, mouseX, mouseY, cursor, over);
+    }
+
+    /** Échelle des couleurs de fil, dans un coin de la feuille. */
+    private void drawVoltageKey(GuiGraphics graphics, Optional<PreviewSnapshot> photo,
+                                double volts) {
+        if (photo.isEmpty() || photo.get().netVolts().length == 0) {
+            return;
+        }
+        String high = EngineeringFormat.format(volts, "V", InventionReportScreen.locale());
+        int barWidth = 40;
+        int right = canvasRight() - 4;
+        int left = right - font.width(high) - 4 - barWidth - 4 - font.width("0 V");
+        int y = TOP + 4;
+        graphics.fill(left - 3, y - 2, right + 2, y + 10, 0xC0101418);
+        graphics.drawString(font, "0 V", left, y, TEXT, false);
+        int barLeft = left + font.width("0 V") + 4;
+        for (int i = 0; i < barWidth; i++) {
+            graphics.fill(barLeft + i, y + 2, barLeft + i + 1, y + 6,
+                    voltageColor(volts * i / (barWidth - 1), volts));
+        }
+        graphics.drawString(font, high, barLeft + barWidth + 4, y, TEXT, false);
+    }
+
+    private void drawPalette(GuiGraphics graphics, CanvasPainter painter) {
+        List<ComponentKind> kinds = ComponentCatalog.all();
+        int cell = cellHeight();
+        double s = guiScale();
+        int first = firstRow() * 2;
+        int end = Math.min(kinds.size(), first + visibleRows() * 2);
+        for (int i = first; i < end; i++) {
+            int x = 1 + i % 2 * CELL_WIDTH;
+            int y = TOP + (i - first) / 2 * cell;
+            boolean active = tool == Tool.PLACE && kinds.get(i).id().equals(placeKind);
+            graphics.fill(x, y + 1, x + CELL_WIDTH - 1, y + cell, active ? 0xFF5A5130 : SHEET);
+            if (active) {
+                graphics.renderOutline(x, y + 1, CELL_WIDTH - 1, cell - 1, SELECTION);
+            }
+        }
+        painter.draw(() -> {
+            for (int i = first; i < end; i++) {
+                String id = kinds.get(i).id();
+                Part icon = kinds.get(i).create(
+                        id.equals("input") ? "A" : id.equals("output") ? "Y" : "");
+                SheetGeometry.Box box = SchematicEditor.bounds(icon);
+                double step = Math.min((CELL_WIDTH - 3) * s / (box.maxX() - box.minX()),
+                        (cell - 3) * s / (box.maxY() - box.minY()));
+                step = Math.min(step, 6 * s);
+                double centerX = (1 + i % 2 * CELL_WIDTH + (CELL_WIDTH - 1) / 2.0) * s;
+                double centerY = (TOP + (i - first) / 2 * cell + (cell + 1) / 2.0) * s;
+                painter.symbol(icon, centerX - (box.minX() + box.maxX()) / 2 * step,
+                        centerY - (box.minY() + box.maxY()) / 2 * step, step, SYMBOL);
+            }
+        });
+        // Barre de défilement, entre la palette et la feuille.
+        if (visibleRows() < paletteRows()) {
+            int track = visibleRows() * cell;
+            int top = TOP + track * firstRow() / paletteRows();
+            graphics.fill(PALETTE_WIDTH - 1, top, PALETTE_WIDTH, top + track * visibleRows() / paletteRows(),
+                    SELECTION);
+        }
+    }
+
+    private void drawProperties(GuiGraphics graphics) {
+        int x = canvasRight() + 4;
+        int y = TOP + 4;
+        int wrap = PROPERTIES_WIDTH - 8;
+        if (shownPart != null) {
+            ComponentKind kind = ComponentCatalog.find(shownPart.kind()).orElse(null);
+            Component title = Component.translatable("part.siliciumcraft." + shownPart.kind());
+            List<FormattedCharSequence> titleLines = font.split(title, wrap);
+            for (int i = 0; i < Math.min(2, titleLines.size()); i++) {
+                graphics.drawString(font, titleLines.get(i), x, y + i * 9, SELECTION, false);
+            }
+            graphics.drawString(font, Component.translatable("screen.siliciumcraft.editor.ref",
+                    shownPart.ref()), x, y + Math.min(2, titleLines.size()) * 9 + 2, DIM_TEXT, false);
+            if (kind == null) {
+                return;
+            }
+            for (int i = 0; i < propertyWidgets.size(); i++) {
+                ParamSpec param = kind.params().get(i);
+                Component name = Component.translatable("param.siliciumcraft." + param.key());
+                String unit = param.unit().isEmpty() ? "" : " (" + param.unit() + ")";
+                String text = name.getString() + unit;
+                if (font.width(text) > wrap) { // trop long : on sacrifie l'unité avant le nom
+                    text = font.plainSubstrByWidth(name.getString(), wrap);
+                }
+                graphics.drawString(font, text, x, propertyWidgets.get(i).getY() - 9, TEXT, false);
+            }
+            drawRatings(graphics, kind.ratings(), x);
+            return;
+        }
+        drawHelp(graphics, y, "screen.siliciumcraft.editor.help_text");
+    }
+
+    /** Limites du composant, en bas du panneau : au-delà, il grille. */
+    private void drawRatings(GuiGraphics graphics, Ratings ratings, int x) {
+        List<String> lines = new ArrayList<>();
+        addRating(lines, "P", ratings.powerW(), "W");
+        addRating(lines, "I", ratings.currentA(), "A");
+        addRating(lines, "U", ratings.voltageV(), "V");
+        String control = shownPart.kind().endsWith("mos") ? "|V_GS|"
+                : shownPart.kind().equals("triode") ? "−V_GK" : "V_EB";
+        addRating(lines, control, ratings.controlV(), "V");
+        if (lines.isEmpty()) {
+            return;
+        }
+        int y = height - STATUS - 4 - 9 * lines.size();
+        graphics.drawString(font, Component.translatable("screen.siliciumcraft.editor.ratings"), x, y - 10,
+                SELECTION, false);
+        for (int i = 0; i < lines.size(); i++) {
+            graphics.drawString(font, lines.get(i), x, y + 9 * i, DIM_TEXT, false);
+        }
+    }
+
+    private static void addRating(List<String> lines, String symbol, double limit, String unit) {
+        if (Double.isFinite(limit)) {
+            lines.add(symbol + " ≤ " + EngineeringFormat.format(limit, unit, InventionReportScreen.locale()));
+        }
+    }
+
+    private void drawScopeHeader(GuiGraphics graphics, Optional<PreviewSnapshot> photo) {
+        int y = canvasBottom() + 4;
+        graphics.drawCenteredString(font, ScopePanel.timeLabel(timeBase), PALETTE_WIDTH + 39, y + 1,
+                TEXT);
+        int x = PALETTE_WIDTH + 142;
+        if (!editor.design().probes().isEmpty()) {
+            graphics.drawString(font, Component.translatable("screen.siliciumcraft.scope.selected",
+                    scope.selected() + 1), x, y + 1,
+                    ScopePanel.CHANNEL_COLORS[scope.selected()], false);
+        }
+        double speed = photo.map(PreviewSnapshot::speed).orElse(0.0);
+        if (speed > 0) {
+            String factor = speed >= 0.95 ? "1" : "1/" + Math.round(1 / speed);
+            Component text = Component.translatable("screen.siliciumcraft.scope.speed", factor);
+            graphics.drawString(font, text, canvasRight() - 4 - font.width(text), y + 1, DIM_TEXT,
+                    false);
+        }
+    }
+}

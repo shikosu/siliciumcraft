@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "PPP",
+    "WRW",
+    "PPP"
+  ],
+  "result": {
+    "count": 16,
+    "id": "siliciumcraft:signal_cable"
+  }
+}

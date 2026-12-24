@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "siliciumcraft:robotic_arm"
+    },
+    "C": {
+      "item": "siliciumcraft:chip"
+    },
+    "F": {
+      "item": "siliciumcraft:clean_room_filter"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "M": {
+      "item": "siliciumcraft:conveyor_motor"
+    }
+  },
+  "pattern": [
+    "GCG",
+    "FAF",
+    "IMI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:photo_cell"
+  }
+}

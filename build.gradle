@@ -23,11 +23,59 @@ sourceSets.main.resources {
 
     // Exclude common development only resources from finalized outputs
     exclude("**/*.bbmodel") // BlockBench project files
-    exclude("src/generated/**/.cache") // datagen cache files
+    exclude(".cache/**") // datagen cache files (chemin relatif à srcDir)
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    // Dépôt de JEI, réservé à ses deux groupes : aucune autre dépendance ne peut venir de là.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'BlameJared (JEI)'
+                url = 'https://maven.blamejared.com/'
+            }
+        }
+        filter {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config' // bibliothèque de réglages exigée par JEI
+        }
+    }
+    // Dépôt des auteurs de Create, réservé à Ponder (tutoriels animés) et à Flywheel, dont il dépend.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'createmod.net (Ponder)'
+                url = 'https://maven.createmod.net/'
+            }
+        }
+        filter {
+            includeGroup 'net.createmod.ponder'
+            includeGroup 'dev.engine-room.flywheel'
+        }
+    }
+    // Dépôts de FTB (livre de quêtes) et d'Architectury, la bibliothèque dont ses mods dépendent.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'FTB (Quests, Library, Teams)'
+                url = 'https://maven.ftb.dev/releases'
+            }
+        }
+        filter {
+            includeGroup 'dev.ftb.mods'
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Architectury'
+                url = 'https://maven.architectury.dev/'
+            }
+        }
+        filter {
+            includeGroup 'dev.architectury'
+        }
+    }
 }
 
 base {
@@ -69,6 +117,8 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
+            // Dossier à part : les tests peuvent tourner pendant qu'un client est ouvert.
+            gameDirectory = project.file('run/gametest')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -107,6 +157,10 @@ neoForge {
     }
 }
 
+// Les tests des codecs (paquetages design, progression, network) ont besoin des classes de
+// Minecraft et de NeoForge. Ceux de sim n'en importent aucune (voir PureJavaTest).
+neoForge.addModdingDependenciesTo(sourceSets.test)
+
 // Sets up a dependency configuration called 'localRuntime'.
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is
@@ -116,12 +170,42 @@ configurations {
 }
 
 dependencies {
-    // Example optional mod dependency with JEI
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+    // JEI, le livre de recettes : facultatif (décision D85). On compile avec son API seule ; le mod entier
+    // n'est présent que dans les lancements de développement (localRuntime), jamais dans notre jar.
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    // FTB Quests, le livre de quêtes : facultatif (décision D116). Sa licence interdit de l'embarquer ; il n'est là
+    // que pour les lancements de développement et pour le test qui charge nos quêtes avec son vrai lecteur.
+    // « transitive = false » : on nomme chaque mod, sans les bibliothèques de compilation que FTB déclare en plus.
+    compileOnly("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version}") { transitive = false }
+    localRuntime("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version}") { transitive = false }
+    localRuntime("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}") { transitive = false }
+    localRuntime("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version}") { transitive = false }
+    localRuntime("dev.architectury:architectury-neoforge:${architectury_version}") { transitive = false }
+    // Relie les quêtes à JEI : un clic sur l'objet demandé montre sa recette. Facultatif lui aussi.
+    localRuntime("dev.ftb.mods:ftb-xmod-compat-neoforge:${ftb_xmod_compat_version}") { transitive = false }
+
+    // Ponder, le moteur de tutoriels animés de Create, et Flywheel, qu'il exige côté client (décision D86).
+    // jarJar : nos deux dépendances (licence MIT) voyagent dans notre jar, le joueur n'a rien à installer.
+    // Si Create est aussi présent, NeoForge ne charge que la version la plus récente.
+    implementation "net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}"
+    jarJar("net.createmod.ponder:ponder-neoforge") {
+        version {
+            strictly "[${ponder_version}+mc${minecraft_version},)"
+            prefer "${ponder_version}+mc${minecraft_version}"
+        }
+    }
+    runtimeOnly "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"
+    jarJar("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}") {
+        version {
+            strictly "[${flywheel_version},2.0)"
+            prefer flywheel_version
+        }
+    }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
@@ -137,6 +221,28 @@ dependencies {
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
+
+    // Tests unitaires du cœur de simulation (paquetage sim, sans Minecraft).
+    // testImplementation : visible à la compilation et à l'exécution des tests seulement.
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    // Le lanceur de JUnit Platform, requis à l'exécution par Gradle 9 (version alignée par junit-jupiter).
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Gradle doit utiliser JUnit 5 (« JUnit Platform ») pour découvrir et lancer les tests.
+test {
+    // Les tests « slow » (certification de chaque processeur fautif depuis le début, plusieurs minutes)
+    // ne tournent qu'avec « ./gradlew test -PslowTests ».
+    useJUnitPlatform {
+        if (!project.hasProperty('slowTests')) {
+            excludeTags 'slow'
+        }
+    }
+    // Affiche chaque test (réussi, ignoré, échoué) dans la console de « ./gradlew test ».
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -145,6 +251,9 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
+            jei_min_version        : jei_min_version,
+            ftb_quests_min_version : ftb_quests_min_version,
+            ponder_version         : ponder_version,
             neo_version            : neo_version,
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
@@ -187,4 +296,10 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+// Les GameTests tournent depuis les sources : ils n'ont rien à faire dans le jar livré.
+tasks.named('jar') {
+    exclude 'eu/teovidal/siliciumcraft/gametest/**'
+    exclude 'data/siliciumcraft/structure/empty.nbt'
 }

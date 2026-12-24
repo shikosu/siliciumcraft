@@ -1,0 +1,289 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "siliciumcraft:block/lamp_base"
+  },
+  "children": {
+    "body": {
+      "parent": "minecraft:block/block",
+      "render_type": "minecraft:cutout",
+      "textures": {
+        "particle": "siliciumcraft:block/lamp_base",
+        "base": "siliciumcraft:block/lamp_base",
+        "side": "siliciumcraft:block/lamp_side",
+        "socket": "siliciumcraft:block/lamp_socket",
+        "filament": "siliciumcraft:block/lamp_filament_lit"
+      },
+      "elements": [
+        {
+          "from": [1, 0, 1],
+          "to": [15, 2, 15],
+          "faces": {
+            "north": {
+              "uv": [0, 0, 14, 2],
+              "texture": "#side"
+            },
+            "south": {
+              "uv": [0, 0, 14, 2],
+              "texture": "#side"
+            },
+            "east": {
+              "uv": [0, 0, 14, 2],
+              "texture": "#side"
+            },
+            "west": {
+              "uv": [0, 0, 14, 2],
+              "texture": "#side"
+            },
+            "up": {
+              "uv": [0, 0, 14, 14],
+              "texture": "#base"
+            },
+            "down": {
+              "uv": [0, 0, 14, 14],
+              "texture": "#base",
+              "cullface": "down"
+            }
+          }
+        },
+        {
+          "from": [2, 2, 2],
+          "to": [14, 6, 14],
+          "faces": {
+            "north": {
+              "uv": [0, 2, 12, 6],
+              "texture": "#side"
+            },
+            "south": {
+              "uv": [0, 2, 12, 6],
+              "texture": "#side"
+            },
+            "east": {
+              "uv": [0, 2, 12, 6],
+              "texture": "#side"
+            },
+            "west": {
+              "uv": [0, 2, 12, 6],
+              "texture": "#side"
+            },
+            "up": {
+              "uv": [1, 1, 13, 13],
+              "texture": "#base"
+            }
+          }
+        },
+        {
+          "from": [5, 6, 5],
+          "to": [11, 8, 11],
+          "faces": {
+            "north": {
+              "uv": [0, 6, 6, 8],
+              "texture": "#socket"
+            },
+            "south": {
+              "uv": [0, 6, 6, 8],
+              "texture": "#socket"
+            },
+            "east": {
+              "uv": [0, 6, 6, 8],
+              "texture": "#socket"
+            },
+            "west": {
+              "uv": [0, 6, 6, 8],
+              "texture": "#socket"
+            },
+            "up": {
+              "uv": [0, 0, 6, 6],
+              "texture": "#socket"
+            }
+          }
+        },
+        {
+          "from": [5, 2, 0],
+          "to": [11, 8, 2],
+          "faces": {
+            "north": {
+              "uv": [8, 0, 14, 6],
+              "texture": "#socket",
+              "cullface": "north"
+            },
+            "south": {
+              "uv": [8, 0, 14, 6],
+              "texture": "#socket"
+            },
+            "up": {
+              "uv": [8, 6, 14, 8],
+              "texture": "#socket"
+            },
+            "down": {
+              "uv": [8, 8, 14, 6],
+              "texture": "#socket"
+            },
+            "east": {
+              "uv": [14, 0, 16, 6],
+              "texture": "#socket"
+            },
+            "west": {
+              "uv": [14, 0, 16, 6],
+              "texture": "#socket"
+            }
+          }
+        },
+        {
+          "from": [5, 2, 14],
+          "to": [11, 8, 16],
+          "faces": {
+            "south": {
+              "uv": [8, 0, 14, 6],
+              "texture": "#socket",
+              "cullface": "south"
+            },
+            "north": {
+              "uv": [8, 0, 14, 6],
+              "texture": "#socket"
+            },
+            "up": {
+              "uv": [8, 6, 14, 8],
+              "texture": "#socket"
+            },
+            "down": {
+              "uv": [8, 8, 14, 6],
+              "texture": "#socket"
+            },
+            "east": {
+              "uv": [14, 0, 16, 6],
+              "texture": "#socket"
+            },
+            "west": {
+              "uv": [14, 0, 16, 6],
+              "texture": "#socket"
+            }
+          }
+        },
+        {
+          "from": [0, 2, 5],
+          "to": [2, 8, 11],
+          "faces": {
+            "west": {
+              "uv": [8, 0, 14, 6],
+              "texture": "#socket",
+              "cullface": "west"
+            },
+            "east": {
+              "uv": [8, 0, 14, 6],
+              "texture": "#socket"
+            },
+            "up": {
+              "uv": [8, 8, 14, 6],
+              "texture": "#socket",
+              "rotation": 90
+            },
+            "down": {
+              "uv": [14, 8, 8, 6],
+              "texture": "#socket",
+              "rotation": 90
+            },
+            "north": {
+              "uv": [14, 0, 16, 6],
+              "texture": "#socket"
+            },
+            "south": {
+              "uv": [14, 0, 16, 6],
+              "texture": "#socket"
+            }
+          }
+        },
+        {
+          "from": [14, 2, 5],
+          "to": [16, 8, 11],
+          "faces": {
+            "east": {
+              "uv": [8, 0, 14, 6],
+              "texture": "#socket",
+              "cullface": "east"
+            },
+            "west": {
+              "uv": [8, 0, 14, 6],
+              "texture": "#socket"
+            },
+            "up": {
+              "uv": [8, 8, 14, 6],
+              "texture": "#socket",
+              "rotation": 90
+            },
+            "down": {
+              "uv": [14, 8, 8, 6],
+              "texture": "#socket",
+              "rotation": 90
+            },
+            "north": {
+              "uv": [14, 0, 16, 6],
+              "texture": "#socket"
+            },
+            "south": {
+              "uv": [14, 0, 16, 6],
+              "texture": "#socket"
+            }
+          }
+        },
+        {
+          "from": [4.5, 7.5, 8],
+          "to": [11.5, 14.5, 8],
+          "shade": false,
+          "rotation": {
+            "origin": [8, 8, 8],
+            "axis": "y",
+            "angle": 45
+          },
+          "faces": {
+            "north": {
+              "uv": [0, 0, 7, 7],
+              "texture": "#filament"
+            },
+            "south": {
+              "uv": [0, 0, 7, 7],
+              "texture": "#filament"
+            }
+          }
+        },
+        {
+          "from": [4.5, 7.5, 8],
+          "to": [11.5, 14.5, 8],
+          "shade": false,
+          "rotation": {
+            "origin": [8, 8, 8],
+            "axis": "y",
+            "angle": -45
+          },
+          "faces": {
+            "north": {
+              "uv": [0, 0, 7, 7],
+              "texture": "#filament"
+            },
+            "south": {
+              "uv": [0, 0, 7, 7],
+              "texture": "#filament"
+            }
+          }
+        }
+      ]
+    },
+    "bulb": {
+      "parent": "minecraft:block/block",
+      "loader": "neoforge:obj",
+      "render_type": "minecraft:translucent",
+      "model": "siliciumcraft:models/block/lamp_bulb.obj",
+      "flip_v": true,
+      "textures": {
+        "particle": "siliciumcraft:block/lamp_glass_lit",
+        "glass": "siliciumcraft:block/lamp_glass_lit"
+      },
+      "mtl_override": "siliciumcraft:models/block/lamp_bulb_lit.mtl"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "bulb"
+  ]
+}

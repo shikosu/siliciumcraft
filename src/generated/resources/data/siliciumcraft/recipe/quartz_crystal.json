@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "tag": "c:nuggets/iron"
+    },
+    "Q": {
+      "tag": "c:gems/quartz"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    " Q ",
+    "WIW"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:quartz_crystal"
+  }
+}

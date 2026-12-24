@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "siliciumcraft:block/lamp"
+    },
+    "lit=true": {
+      "model": "siliciumcraft:block/lamp_lit"
+    }
+  }
+}

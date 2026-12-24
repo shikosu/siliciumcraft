@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "siliciumcraft:block/vacuum_pump"
+    },
+    "facing=north,lit=true": {
+      "model": "siliciumcraft:block/vacuum_pump_lit"
+    },
+    "facing=east,lit=false": {
+      "model": "siliciumcraft:block/vacuum_pump",
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "siliciumcraft:block/vacuum_pump_lit",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "siliciumcraft:block/vacuum_pump",
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "siliciumcraft:block/vacuum_pump_lit",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "siliciumcraft:block/vacuum_pump",
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "siliciumcraft:block/vacuum_pump_lit",
+      "y": 270
+    }
+  }
+}

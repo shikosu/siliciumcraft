@@ -1,0 +1,870 @@
+{
+    chapter.096DEFCF70273945.chapter_subtitle: [
+        "Du dessin à la carte en service"
+    ],
+    chapter.096DEFCF70273945.title: "0. La première carte",
+    chapter.09F0FC86BB5C165A.chapter_subtitle: [
+        "Le premier amplificateur (facultatif)"
+    ],
+    chapter.09F0FC86BB5C165A.title: "2. Les tubes à vide",
+    chapter.1680FDD517AAF428.chapter_subtitle: [
+        "Votre circuit, gravé dans le silicium"
+    ],
+    chapter.1680FDD517AAF428.title: "4. Les puces",
+    chapter.22B9EF723C379B25.chapter_subtitle: [
+        "Cartes, composants et puces à la chaîne"
+    ],
+    chapter.22B9EF723C379B25.title: "L'usine",
+    chapter.2EC80033500E8DDB.chapter_subtitle: [
+        "Un interrupteur actionné par une bobine"
+    ],
+    chapter.2EC80033500E8DDB.title: "1. Les relais",
+    chapter.31DCA70C70BBBED1.chapter_subtitle: [
+        "Les inventer, puis construire avec"
+    ],
+    chapter.31DCA70C70BBBED1.title: "3. Les portes logiques",
+    chapter.4AD50C17E67E24DC.chapter_subtitle: [
+        "Du quartz au grand tournant"
+    ],
+    chapter.4AD50C17E67E24DC.title: "3. Les transistors",
+    chapter.6C729E8F9694147B.chapter_subtitle: [
+        "L'assembler, le programmer, puis dessiner son processeur"
+    ],
+    chapter.6C729E8F9694147B.title: "5. L'ordinateur",
+    chapter.75F35480A665D9B7.chapter_subtitle: [
+        "D'une lampe allumée à votre propre processeur"
+    ],
+    chapter.75F35480A665D9B7.title: "Votre chemin",
+    chapter.7FC9D14B233B28A5.chapter_subtitle: [
+        "Produire, transporter et mesurer"
+    ],
+    chapter.7FC9D14B233B28A5.title: "0. Le courant",
+    chapter_group.477325719A253BB9.title: "Produire en série",
+    chapter_group.5A70BF4004C8E9F9.title: "Les six ères",
+    quest.00E6FD81F6D2C1B0.quest_desc: [
+        "Un lingot de fer et 8 fils. Deux bobines se partagent le même fer : un courant variable dans l'une crée une tension dans l'autre.",
+        "",
+        "Avec un courant continu, il ne fait rien. Il faut quelque chose qui fasse varier le courant."
+    ],
+    quest.00E6FD81F6D2C1B0.title: "Le transformateur",
+    quest.02C8F72692D8F457.quest_desc: [
+        "Dans SiliciumCraft, vous refaites le chemin de l'électronique : d'une lampe au bout d'un fil à un ordinateur dont vous avez dessiné le processeur.",
+        "",
+        "Rien n'est donné d'avance. Vous dessinez vos circuits, vous les essayez, puis vous les fabriquez.",
+        "",
+        "Cette page est votre carte. Suivez les flèches : chaque étape dit ce qu'elle apporte et où elle mène. Les chapitres, derrière la flèche de gauche, donnent le détail, objet par objet.",
+        "",
+        "Un engrenage est un moment clé. Un losange est un détour : utile, jamais obligatoire.",
+        "",
+        "&aLes quêtes ne bloquent rien. Elles se valident toutes seules, même faites en avance. Seules les pages à lire demandent un clic sur leur coche : commencez par celle-ci."
+    ],
+    quest.02C8F72692D8F457.title: "Bienvenue",
+    quest.05CD0F70CCC2268D.quest_desc: [
+        "Dans une salle blanche, l'essentiel de la poussière vient des gens. La combinaison complète n'en laisse que 11 %.",
+        "",
+        "Ajoutez un sas : une petite pièce filtrée entre deux portes, jamais ouvertes ensemble."
+    ],
+    quest.05CD0F70CCC2268D.title: "Le plus sale, c'est vous",
+    quest.062F202C70E953C8.quest_desc: [
+        "Dans le vide, un fil chaud laisse partir des électrons. Une grille placée sur leur chemin les commande : c'est le premier amplificateur.",
+        "",
+        "Rien, dans la suite, ne dépend des tubes. Venez pour leur lueur, et pour comprendre ce que les transistors ont remplacé.",
+        "",
+        '["",{"text":"» La pompe à vide","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"3FED2A8B511B5040"}}]'
+    ],
+    quest.062F202C70E953C8.title: "Ère 2 : les tubes à vide",
+    quest.064EEA515CBCA957.quest_desc: [
+        "Collez le terminal au châssis, par n'importe quelle face sauf l'écran. Tenez une bande programme et cliquez dessus : écrivez en assembleur, ou importez un fichier compilé.",
+        "",
+        "Votre premier programme peut tenir en trois instructions : mettre 0xF0000010 dans un registre, la lettre A dans un autre, puis écrire. Cette adresse est l'écran.",
+        "",
+        "&aFinissez par un saut sur place : un processeur ne s'arrête jamais de lui-même."
+    ],
+    quest.064EEA515CBCA957.title: "Écrire un programme",
+    quest.081C8517C29F24AA.quest_desc: [
+        "Une fiole, une pépite de fer pour l'anode, un charbon pour le filament et un fil.",
+        "",
+        "Seul le filament chaud libère des électrons : le courant ne passe donc que dans un sens."
+    ],
+    quest.081C8517C29F24AA.title: "La diode à vide",
+    quest.082E762C272D1582.quest_desc: [
+        "Il se charge tant que la source tient, et prend le relais quand le combustible manque. Plein, il contient l'énergie de 20 charbons.",
+        "",
+        "Cliquez dessus pour l'accorder à la tension de la ligne : 12, 24 ou 48 V."
+    ],
+    quest.082E762C272D1582.title: "Garder une réserve",
+    quest.0B8DFA0DF8D2BF99.quest_desc: [
+        "Il déplace des objets entre coffres, bandes et machines, à 3 blocs au plus. Apprenez-lui le geste avec le boîtier : cliquez sur le bras, la prise, puis la dépose.",
+        "",
+        "&bPrise à l'arrière : 24 V, 60 W.",
+        "",
+        "En Manuel, le bouton Cycle fait un mouvement. À Distance, un câble de signal ou un poste de supervision le commande."
+    ],
+    quest.0B8DFA0DF8D2BF99.title: "Le bras robotisé",
+    quest.0CE834A5A5EC650C.quest_desc: [
+        "Deux couches suffisent : P puis N, avec 2 fils. Le courant passe de P vers N, et pas dans l'autre sens.",
+        "",
+        "Il vous en faudra pour la carte d'alimentation de l'ordinateur."
+    ],
+    quest.0CE834A5A5EC650C.title: "La diode",
+    quest.0D622ED13C236E22.quest_desc: [
+        "Alimentez la bobine à travers son propre contact : VCC sur COM, NC sur A1, A2 à la masse. La bobine attire, se coupe elle-même, retombe et recommence, des centaines de fois par seconde.",
+        "",
+        "Mettez un buzzer aux bornes de la bobine : vous l'entendez. Voilà votre premier oscillateur."
+    ],
+    quest.0D622ED13C236E22.title: "Une sonnette",
+    quest.0E6BDB99E227CD3B.quest_desc: [
+        "Il grave, dope ou métallise le lot insolé, et voilà une couche de faite. Gardez-y les quatre matières : gaz, les deux dopants, fil de cuivre.",
+        "",
+        "&bPrise derrière l'entrée : 48 V, 1200 W.",
+        "",
+        "Le lot retourne ensuite à la lithographie pour la couche suivante, jusqu'à la dernière."
+    ],
+    quest.0E6BDB99E227CD3B.title: "Traiter un lot entier",
+    quest.0FF1B5D72213BACE.quest_desc: [
+        "Un câble de signal porte un bit de la sortie d'une carte à l'entrée d'une autre. Deux cartes côte à côte s'en passent : leurs broches en vis-à-vis se touchent.",
+        "",
+        "&cDeux sorties en désaccord sur un même fil donnent X, et les cartes fument."
+    ],
+    quest.0FF1B5D72213BACE.title: "Relier deux cartes",
+    quest.10B9534DB8056FE2.quest_desc: [
+        "Il reçoit une carte de chaque sorte et les relie par son fond de panier. Le courant entre à l'arrière, 24 V au plus.",
+        "",
+        "&cRetirer une carte arrête l'ordinateur et efface sa RAM."
+    ],
+    quest.10B9534DB8056FE2.title: "Le châssis",
+    quest.10D90F40C4787253.quest_desc: [
+        "Si un autre mod vous donne déjà des FE, ce bloc les change en volts : 1 FE par tick fait 20 W, avec 5 % de pertes au passage.",
+        "",
+        "Cliquez dessus pour choisir 6, 12, 24 ou 48 V. Il donne jusqu'à 1000 W."
+    ],
+    quest.10D90F40C4787253.title: "L'énergie des autres mods",
+    quest.10FE7BB53B7AEC11.quest_desc: [
+        "Wafer fini, votre plan, des boîtiers : le testeur essaie chaque puce, découpe le wafer et met les bonnes en boîtier. Le reste devient des rebuts : 8 redonnent un silicium brut dans la grille de fabrication.",
+        "",
+        "&bPrise à l'arrière : 24 V, 96 W.",
+        "",
+        "Jusqu'à 40 broches, un boîtier DIP suffit. Au-delà, il faut un QFP.",
+        "",
+        "&6Votre circuit va deux fois plus vite et consomme dix fois moins que sur une carte. Dans l'éditeur logique, c'est une pièce comme une autre.",
+        "",
+        '["",{"text":"» Des plans tout faits","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"225BBCC67869E453"}}]',
+        '["",{"text":"» 2. Placer","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"5A997C787948590A"}}]'
+    ],
+    quest.10FE7BB53B7AEC11.title: "Gravé dans le silicium",
+    quest.1216EA39010959A5.quest_desc: [
+        "Un lingot de cuivre donne 6 fils dans la grille de fabrication. Presque tous les composants commencent ici.",
+        "",
+        "On prend du cuivre parce qu'il résiste peu : environ 0,017 ohm pour un mètre de fil de 1 mm²."
+    ],
+    quest.1216EA39010959A5.title: "Du fil de cuivre",
+    quest.12E462D22F78186C.quest_desc: [
+        "Gravez votre processeur certifié, mettez-le dans le châssis, et lancez un programme.",
+        "",
+        "Chaque transistor de cette machine a une raison que vous connaissez. Peu de gens peuvent en dire autant de leur ordinateur."
+    ],
+    quest.12E462D22F78186C.title: "Du cuivre au code",
+    quest.14F252DE75402FF8.quest_desc: [
+        "Bouclez deux portes l'une sur l'autre, et le circuit se souvient. Le plus simple est le verrou SR : deux portes NON-OU, la sortie de chacune allant sur une entrée de l'autre.",
+        "",
+        "Visez ensuite la bascule D : elle recopie son entrée au front montant de l'horloge, et la garde jusqu'au suivant. Toute l'électronique numérique bat à ce rythme."
+    ],
+    quest.14F252DE75402FF8.title: "Un bit pour se souvenir",
+    quest.1539DDEA34A3DF5B.quest_desc: [
+        "Il projette une image réduite du masque. Des transistors 10 fois plus petits, des portes 6 fois plus rapides que sur une carte, en 9 couches.",
+        "",
+        "&bPrise à l'arrière : 24 V, 360 W.",
+        "",
+        "&cLes poussières font 3 fois plus de dégâts : la salle blanche devient nécessaire."
+    ],
+    quest.1539DDEA34A3DF5B.title: "Tier 2 : plus fin",
+    quest.15C00E7F61145E62.quest_desc: [
+        "Du fil enroulé autour de fer devient un électroaimant. Cette machine fait les trois composants bobinés du mod.",
+        "",
+        "&bPrise à l'arrière : 12 V, 36 W.",
+        "",
+        "&cElle veut du 12 V, pas du 24. Laissez-la sur la ligne des lampes, ou donnez-lui sa propre source."
+    ],
+    quest.15C00E7F61145E62.title: "La bobineuse",
+    quest.16158927D063A981.quest_desc: [
+        "Tenez un plan logique et cliquez : ce second éditeur assemble les portes que vous avez inventées. Orange vaut 1, bleu vaut 0.",
+        "",
+        "Une feuille peut devenir une puce dans une autre feuille : c'est ainsi que l'on passe d'une porte à un processeur.",
+        "",
+        "Un plan logique devient une carte dans les quatre mêmes machines, ou une puce de silicium."
+    ],
+    quest.16158927D063A981.title: "L'établi logique",
+    quest.16F190EA4A20646A.quest_desc: [
+        "Cliquez avec sur le câble : avec une lampe, 11,2 V au lieu de 12. Avec trois lampes, 9,93 V.",
+        "",
+        "Toute source a une résistance interne R. Sa tension vaut U = E − R × I : plus on lui tire de courant, plus elle baisse.",
+        "",
+        "&aUne machine lente est presque toujours une machine qui manque de volts. Mesurez avant de tout reconstruire."
+    ],
+    quest.16F190EA4A20646A.title: "Mesurer d'abord",
+    quest.1D55861E6B12D20E.quest_desc: [
+        "Dessinez un circuit sur l'établi électronique, faites-en une carte avec quatre machines, puis posez-la dans le monde : elle fonctionne vraiment.",
+        "",
+        "Tout le reste se fabrique de cette façon. Apprenez bien cette chaîne.",
+        "",
+        "&6De là, deux routes : tout droit vers les transistors, ou d'abord les relais.",
+        "",
+        '["",{"text":"» L\\u0027établi électronique","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"65E929F81FA99A18"}}]'
+    ],
+    quest.1D55861E6B12D20E.title: "Votre première carte électronique",
+    quest.1E366CD89CF2941E.quest_desc: [
+        "Du papier et du verre font un stratifié. La presse y colle une feuille de cuivre : un stratifié et un lingot de cuivre donnent une plaque cuivrée.",
+        "",
+        "&bPrise à l'arrière : 24 V, 240 W.",
+        "",
+        "&cLes quatre machines de cette chaîne veulent du 24 V. Sous 12 V, elles se traîneraient."
+    ],
+    quest.1E366CD89CF2941E.title: "1. Presser",
+    quest.21192B25596C7ACC.quest_desc: [
+        "Il surveille un morceau de bande et donne 1 tant qu'un objet est là. Il se passe de courant.",
+        "",
+        "Une de vos cartes peut alors compter les objets, arrêter la bande, ou lancer une machine au bon moment."
+    ],
+    quest.21192B25596C7ACC.title: "Le capteur optique",
+    quest.225BBCC67869E453.quest_desc: [
+        "Une mémoire répète la même case des milliers de fois : personne ne dessine cela à la main. Cliquez sur l'établi logique avec un plan de puce : chaque clic passe à la puce suivante que vos inventions permettent.",
+        "",
+        "La RAM demande un verrou ou une bascule CMOS, la ROM une NAND ou une NOR CMOS. Le processeur demande trois portes : voir le chapitre suivant.",
+        "",
+        '["",{"text":"» Trois portes pour un processeur","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"560AB21C7B145594"}}]'
+    ],
+    quest.225BBCC67869E453.title: "Des plans tout faits",
+    quest.258C31A41D1E9871.quest_desc: [
+        "Une poussière est plus grosse qu'un transistor. Enfermez les machines dans une pièce étanche et mettez un filtre au plafond : il souffle dedans, et se branche dehors en 24 V.",
+        "",
+        "Cliquez sur le filtre pour lire la classe ISO de l'air. Une classe de moins, c'est 10 fois moins de particules."
+    ],
+    quest.258C31A41D1E9871.title: "Chasse à la poussière",
+    quest.2770B0740195CF42.quest_desc: [
+        "Une carte de mille portes remplirait une pièce. Gravée dans le silicium, elle tient sur un ongle.",
+        "",
+        "Vous tirez un cristal, vous le tranchez, vous y imprimez votre circuit couche après couche, puis vous triez les bonnes puces et les mauvaises.",
+        "",
+        "&6Ensuite, à vous de choisir : un ordinateur, une usine, ou les deux.",
+        "",
+        '["",{"text":"» Un seul cristal","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"467C0DCCCFD15E88"}}]'
+    ],
+    quest.2770B0740195CF42.title: "Ère 4 : votre première puce",
+    quest.28FB56CEDCA27F1C.quest_desc: [
+        "Une ligne vide le coffre ou la machine placé derrière elle, et remplit celui de devant. Si la sortie est pleine, les objets font la queue : rien ne tombe, rien ne se perd.",
+        "",
+        "Les machines de votre atelier s'en accommodent telles quelles."
+    ],
+    quest.28FB56CEDCA27F1C.title: "Les convoyeurs",
+    quest.295F31C90CBF9C33.quest_desc: [
+        "Fabriquez les cartes, puis montez les puces dessus dans la grille de fabrication, une par case : le processeur sur sa carte, quatre RAM sur une autre, quatre ROM sur la dernière.",
+        "",
+        "La carte d'alimentation fait les 5 V de toutes les autres. La carte d'entrées-sorties relie le programme au terminal et à la redstone."
+    ],
+    quest.295F31C90CBF9C33.title: "Cinq cartes",
+    quest.2A3415C2E9D7F56B.quest_desc: [
+        "La scie tranche le lingot en 8 disques minces, et les polit comme des miroirs.",
+        "",
+        "&bPrise à l'arrière : 24 V, 240 W.",
+        "",
+        "Chaque wafer porte jusqu'à 64 exemplaires de votre puce, tous faits en même temps."
+    ],
+    quest.2A3415C2E9D7F56B.title: "Les wafers",
+    quest.2AAF5C2A88E0D94A.quest_desc: [
+        "Le bain dissout le cuivre, sauf là où votre plan a une piste. Mettez-y la plaque cuivrée et votre plan.",
+        "",
+        "&bPrise à l'arrière : 24 V, 48 W.",
+        "",
+        "&cLa plaque est maintenant liée à ce plan. Si vous changez le circuit, gravez-en une autre."
+    ],
+    quest.2AAF5C2A88E0D94A.title: "2. Graver",
+    quest.2C1B928989229E33.quest_desc: [
+        "Remettez un lingot dans la tireuse pour le refondre : les impuretés restent dans le liquide. Le cristal a 5 fois moins de défauts.",
+        "",
+        "Pour une petite puce, cela change peu. Pour une grande, cela vaut le coup."
+    ],
+    quest.2C1B928989229E33.title: "Encore plus pur",
+    quest.2CB3DC3F1C8E2D30.quest_desc: [
+        "Elle scie le panneau le long de ses rainures : les cartes finies sortent.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 96 W.",
+        "",
+        "Collez les quatre machines l'une à l'autre, toutes en Manuel. Allumez le four, attendez qu'il soit chaud, puis appuyez sur le bouton Cycle des trois autres : votre première ligne de montage tourne."
+    ],
+    quest.2CB3DC3F1C8E2D30.title: "4. Séparer",
+    quest.2CFEC4EC55CE516B.quest_desc: [
+        "Les cinq cartes en place, le courant mis : le processeur lit sa première instruction à l'adresse 0, et votre lettre s'affiche.",
+        "",
+        "S'il ne se passe rien, le terminal sait mettre le programme en pause, l'avancer pas à pas et montrer les registres.",
+        "",
+        "&6Ce processeur était un cadeau. Le prochain sera le vôtre."
+    ],
+    quest.2CFEC4EC55CE516B.title: "Bonjour, monde !",
+    quest.2DD3BF338E01F8AE.quest_desc: [
+        "Un processeur, quatre RAM et quatre ROM : trois plans de puce, trois jeux de masques.",
+        "",
+        "Chaque mémoire donne 8 bits à la fois, et le processeur en veut 32 : voilà pourquoi il en faut quatre de chaque.",
+        "",
+        "Le processeur a plus de 40 broches : il lui faut un boîtier QFP."
+    ],
+    quest.2DD3BF338E01F8AE.title: "Neuf puces",
+    quest.2F212D66D4C8A702.quest_desc: [
+        "Un gros relais pour les câbles : un signal de redstone ferme la ligne, son absence l'ouvre.",
+        "",
+        "Un levier, un capteur ou l'une de vos cartes peut maintenant démarrer et arrêter tout un atelier."
+    ],
+    quest.2F212D66D4C8A702.title: "Le contacteur",
+    quest.2FAAD768088EC064.quest_desc: [
+        "Mettez-y une de vos machines de lithographie : c'est elle qui donne la finesse. Ajoutez jusqu'à quatre jeux de masques, et de la résine : une pour quatre wafers.",
+        "",
+        "&bPrise derrière l'entrée : 48 V, 960 W."
+    ],
+    quest.2FAAD768088EC064.title: "Insoler un lot entier",
+    quest.2FC20240A817DD96.quest_desc: [
+        "Choisissez la technologie Tubes : la carte fabrique elle-même 250 V à partir du 12 V du réseau, et chauffe les filaments.",
+        "",
+        "Pour commencer, un suiveur : VCC sur l'anode, une entrée A sur la grille, et sur la cathode une sortie Y avec une résistance de 2,2 kΩ vers la masse. Y suit A.",
+        "",
+        "Une carte qu'on vient d'alimenter reste muette. Laissez-lui une dizaine de secondes : les tubes doivent chauffer."
+    ],
+    quest.2FC20240A817DD96.title: "Laisser chauffer",
+    quest.2FF2AB008832B05B.quest_desc: [
+        "Un laser dans l'ultraviolet profond : des transistors 100 fois plus petits qu'au tier 1, des portes 20 fois plus rapides que sur une carte, en 11 couches.",
+        "",
+        "&bPrise à l'arrière : 48 V, 720 W.",
+        "",
+        "&cLes poussières font 10 fois plus de dégâts qu'au tier 1."
+    ],
+    quest.2FF2AB008832B05B.title: "Tier 3 : l'ultraviolet profond",
+    quest.3175EE809BA8442A.quest_desc: [
+        "Le banc lance les tests officiels de RISC-V sur votre dessin, et compare chaque pas à une référence. Si un essai échoue, il nomme l'instruction fautive.",
+        "",
+        "&bPrise à l'arrière : 24 V, 96 W.",
+        "",
+        "&aDonnez-lui le plan logique seul : la mise au point ne coûte alors aucune gravure."
+    ],
+    quest.3175EE809BA8442A.title: "Conforme",
+    quest.348ABFF74241B603.quest_desc: [
+        "Elle perce jusqu'à quatre panneaux identiques empilés en 10 secondes, le temps d'un seul.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 240 W.",
+        "",
+        "Collée à la ligne de gravure, et juste avant le sérigraphe, elle complète une ligne qui va du cuivre à la carte finie."
+    ],
+    quest.348ABFF74241B603.title: "Quatre panneaux d'un coup",
+    quest.35F268F8798D0019.quest_desc: [
+        "Une tranche vierge suffit pour 256 diodes, DEL ou transistors.",
+        "",
+        "&bPrise derrière l'entrée : 48 V, 600 W.",
+        "",
+        "Avec cette ligne, tout ce que pose une placeuse se fabrique en série."
+    ],
+    quest.35F268F8798D0019.title: "Des transistors à la bobine",
+    quest.3725D41C7E8C8CA9.quest_desc: [
+        "Il essaie chaque puce du lot, découpe les wafers et met les bonnes en boîtier. Donnez-lui les plans de vos puces, qu'il garde, et des boîtiers.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 240 W."
+    ],
+    quest.3725D41C7E8C8CA9.title: "Trier un lot entier",
+    quest.37CB8417085AE130.quest_desc: [
+        "Sept allers-retours : l'aligneur imprime une couche avec une résine, la station de procédé la réalise avec sa matière.",
+        "",
+        "&bPrise à l'arrière : 24 V, 360 W.",
+        "",
+        "Pointez le wafer : son infobulle nomme l'étape suivante.",
+        "",
+        "&cChaque passage ramasse des poussières. Ne laissez pas une grande puce à l'air libre."
+    ],
+    quest.37CB8417085AE130.title: "Couche après couche",
+    quest.3C342BE76B1DDFA0.quest_desc: [
+        "Une porte n'existe pour vous qu'une fois câblée par vos soins et acceptée par le banc de test. Elle garde partout le retard et la puissance mesurés ce jour-là.",
+        "",
+        "Vos portes ouvrent le second éditeur, celui de la logique, où l'on ne dessine plus des transistors mais des fonctions entières.",
+        "",
+        '["",{"text":"» Le banc de test","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"71E5461047EC03C8"}}]'
+    ],
+    quest.3C342BE76B1DDFA0.title: "Inventer une porte logique",
+    quest.3D07C96FE7AC5246.quest_desc: [
+        "Un seul moteur contre la bande entraîne toute la ligne, jusqu'à 32 segments. En 24 V, il prend 10 W, plus 2 W par segment.",
+        "",
+        "Il tourne tout le temps, sauf si vous lui posez un câble de signal : il obéit alors à votre circuit."
+    ],
+    quest.3D07C96FE7AC5246.title: "Le moteur",
+    quest.3E599316B5855222.quest_desc: [
+        "Il étale de la pâte à travers un pochoir, juste là où iront les composants. Pour avoir le pochoir, mettez un lingot de fer et votre plan dans la station de gravure.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 96 W.",
+        "",
+        "Vu de face, les panneaux vont de gauche à droite, et deux machines voisines se les passent."
+    ],
+    quest.3E599316B5855222.title: "1. La pâte à braser",
+    quest.3ECD14CCC9278828.quest_desc: [
+        "Inventez une porte faite de transistors bipolaires : les plans de puce du régulateur 5 V et de l'amplificateur opérationnel s'ouvrent à vous.",
+        "",
+        "Tous deux servent dans l'éditeur électronique : alimentations stables, comparateurs, filtres, amplificateurs."
+    ],
+    quest.3ECD14CCC9278828.title: "Ni 0 ni 1",
+    quest.3FED2A8B511B5040.quest_desc: [
+        "Elle vide une ampoule de verre et la scelle. Sans air, des électrons peuvent voler d'un fil à l'autre.",
+        "",
+        "&bPrise à l'arrière : 12 V, 36 W.",
+        "",
+        "Comme la bobineuse, elle veut du 12 V."
+    ],
+    quest.3FED2A8B511B5040.title: "La pompe à vide",
+    quest.40648DB1B8156E38.quest_desc: [
+        "De quoi faire une dynamo, quatre câbles et une lampe. Quatre des lingots de fer et la redstone passent dans une boussole.",
+        "",
+        "Le papier isole les câbles : plantez de la canne à sucre dès maintenant, vous en utiliserez beaucoup.",
+        "",
+        "&6La suite du mod demande surtout du cuivre et du fer. Un bon filon de cuivre est un bon départ."
+    ],
+    quest.40648DB1B8156E38.title: "Ce qu'il faut réunir",
+    quest.42590D8EFF8B3A94.quest_desc: [
+        "Elle tire 8 fils d'un lingot, au lieu de 6 à la main. À la longue, c'est un tiers de fil en plus.",
+        "",
+        "&bPrise à l'arrière : 12 V, 36 W.",
+        "",
+        "Un entonnoir peut la remplir. Donnez-lui du 12 V : une dynamo suffit, un générateur réglé sur 12 V fait mieux."
+    ],
+    quest.42590D8EFF8B3A94.title: "La tréfileuse",
+    quest.45F9845E2F10D96A.quest_desc: [
+        '["1. Les tutoriels animés. Dans votre inventaire, pointez un bloc du mod et gardez ",{"keybind":"key.ponder.ponder","color":"gold"}," enfoncé. Dans la fenêtre d\\u0027une machine, le point d\\u0027interrogation ouvre le même tutoriel."]',
+        "",
+        "2. Les recettes. Avec JEI, cliquez sur un objet pour voir comment le fabriquer, machines comprises.",
+        "",
+        "3. Le multimètre. Cliquez avec sur un câble ou une machine : il lit la tension, le courant et la puissance. C'est le premier réflexe quand quelque chose ne marche pas."
+    ],
+    quest.45F9845E2F10D96A.title: "Trois aides à connaître",
+    quest.467C0DCCCFD15E88.quest_desc: [
+        "Une puce demande des atomes parfaitement rangés. La tireuse trempe un germe dans le silicium fondu et le remonte lentement : tout le lingot est un seul cristal.",
+        "",
+        "&bPrise à l'arrière : 48 V, 720 W.",
+        "",
+        "Il lui faut 8 siliciums et une motte d'argile, qui le rend de type P.",
+        "",
+        "&cElle veut du 48 V, et presque un générateur pour elle seule. Donnez-lui sa propre ligne."
+    ],
+    quest.467C0DCCCFD15E88.title: "Un seul cristal",
+    quest.48E56F340BCFD471.quest_desc: [
+        "Votre premier but : une manivelle, deux câbles et une lampe. Il suffit d'un peu de cuivre, de fer et de redstone.",
+        "",
+        "Vous y rencontrerez la tension, le courant et la puissance, et vous verrez pourquoi une tension baisse quand on demande trop à sa source.",
+        "",
+        "&6Un générateur à combustion remplacera ensuite votre bras, et alimentera toutes les machines de la suite.",
+        "",
+        '["",{"text":"» Ce qu\\u0027il faut réunir","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"40648DB1B8156E38"}}]'
+    ],
+    quest.48E56F340BCFD471.title: "Ère 0 : faire de la lumière",
+    quest.4B4CADC5788B5190.quest_desc: [
+        "Un lingot de fer, 4 fils et une pépite d'or pour les contacts donnent 2 relais.",
+        "",
+        "&cMettez l'or en premier. Sans lui, la machine commence un transformateur.",
+        "",
+        "Un relais a une bobine, A1 et A2, et un contact : COM touche NC au repos, et NO quand la bobine attire."
+    ],
+    quest.4B4CADC5788B5190.title: "Le relais",
+    quest.4C89EA5654F37E45.quest_desc: [
+        "Une bande à trois sorties. Cliquez sur le bord d'une sortie avec un objet : elle ne prend plus que celui-là. Le reste part vers une sortie sans filtre."
+    ],
+    quest.4C89EA5654F37E45.title: "Trier",
+    quest.4DD7A4BC6D0DEE04.quest_desc: [
+        "Posez la dynamo, tirez des câbles de son dos jusqu'à la lampe, et tournez la manivelle.",
+        "",
+        "Votre premier circuit marche. La lampe prend 10 W sous 12 V, soit moins de 1 A.",
+        "",
+        "&6Ensuite : lire ce qui se passe vraiment dans le câble."
+    ],
+    quest.4DD7A4BC6D0DEE04.title: "Que la lumière soit",
+    quest.4DDE69D6EBEF4CF4.quest_desc: [
+        "Dans une vraie usine, les wafers ne voyagent jamais seuls : ils vont par 25, dans une boîte fermée.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 96 W.",
+        "",
+        "L'îlot de procédés traite 25 wafers aussi vite qu'un seul. Et la boîte arrête la poussière : un lot gagne une classe ISO sur celle de la pièce."
+    ],
+    quest.4DDE69D6EBEF4CF4.title: "Des puces par lots",
+    quest.4F619BE0A5DB4ACA.quest_desc: [
+        "Deux lingots de cuivre et du papier dans la tréfileuse font un câble de 6 mm² : sa section est quatre fois plus grande, il perd quatre fois moins et porte 40 A.",
+        "",
+        "Gardez-le pour la ligne principale, et le câble de cuivre pour chaque machine."
+    ],
+    quest.4F619BE0A5DB4ACA.title: "Un câble plus gros",
+    quest.4FEDAD90A5A0DDBF.quest_desc: [
+        "Il brûle tout ce que brûle un four et donne jusqu'à 800 W. Un charbon tient 80 secondes à pleine puissance, bien plus quand on lui demande peu.",
+        "",
+        "Accroupi et main vide, cliquez pour choisir 12, 24 ou 48 V.",
+        "",
+        "&cRéglez-le sur 24 V pour l'atelier, et retirez de cette ligne les lampes de 12 V.",
+        "",
+        "&6Vous pouvez alimenter des machines : allez faire votre première carte.",
+        "",
+        '["",{"text":"» L\\u0027établi électronique","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"65E929F81FA99A18"}}]'
+    ],
+    quest.4FEDAD90A5A0DDBF.title: "Le générateur à combustion",
+    quest.502D32311A8829A1.quest_desc: [
+        "La pâte fond, et tout est soudé d'un coup. Le four chauffe d'abord, pendant une minute environ.",
+        "",
+        "&bPrise derrière l'entrée : 48 V, 600 W.",
+        "",
+        "&cIl veut du 48 V : donnez-lui sa propre ligne. En 24 V, il n'est jamais assez chaud. Les panneaux attendent alors, et rien n'est perdu."
+    ],
+    quest.502D32311A8829A1.title: "3. Fondre",
+    quest.519380DDFA225949.quest_desc: [
+        "Il porte le courant de bloc en bloc. Il est prévu pour 16 A : au-delà il chauffe, et à partir de 27 A il finit par fondre.",
+        "",
+        "&aLe courant dépend de la tension : pour une même puissance, deux fois plus de volts font deux fois moins d'ampères."
+    ],
+    quest.519380DDFA225949.title: "Le câble de cuivre",
+    quest.52D100A03A0EA6CB.quest_desc: [
+        "Posez la carte et amenez de 5 à 24 V à l'arrière. Elle en tire elle-même ses 5 V.",
+        "",
+        "Mettez un levier ou un bloc de redstone du côté de l'entrée : la sortie commande la redstone de l'autre côté. Cliquez sur la carte pour lire son état.",
+        "",
+        "&6Voilà toute la boucle du mod : dessiner, fabriquer, poser. Ce qui change maintenant, c'est ce que vous mettez sur la carte.",
+        "",
+        '["",{"text":"» Produire du silicium","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"701BBA111FD16396"}}]',
+        '["",{"text":"» La bobineuse","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15C00E7F61145E62"}}]'
+    ],
+    quest.52D100A03A0EA6CB.title: "En service",
+    quest.53427DCF4FDD3B76.quest_desc: [
+        "Le silicium pur conduit à peine. Une pincée d'impuretés change tout.",
+        "",
+        "La poudre d'os contient du phosphore : il apporte des électrons libres, et fait du silicium N. L'argile contient de l'aluminium : il en manque, et fait du silicium P.",
+        "",
+        "Une vitre est un isolant : elle servira à la grille d'un MOSFET."
+    ],
+    quest.53427DCF4FDD3B76.title: "N et P",
+    quest.5351D69108836421.quest_desc: [
+        "Allez bloc par bloc, une feuille pour chacun : un additionneur, puis l'ALU avec ses décalages et ses comparaisons. Les 32 registres. Le décodeur, qui change une instruction en ordres. Le compteur de programme.",
+        "",
+        "Essayez chaque feuille seule avant de les réunir. Les copies multiples et les étiquettes épargnent des milliers de fils.",
+        "",
+        "&aUne instruction par cycle d'horloge est l'architecture la plus simple, et c'est déjà un vrai processeur."
+    ],
+    quest.5351D69108836421.title: "Dessiner un processeur",
+    quest.53F06308D8450271.quest_desc: [
+        "Convoyeurs, bras robotisés et machines d'assemblage fabriquent vos cartes, vos composants et vos puces en série. Depuis un poste de supervision, vous commandez des cartes et la ligne fait le reste.",
+        "",
+        "On peut s'y mettre dès les premiers transistors. Les machines qui posent des composants demandent une puce.",
+        "",
+        '["",{"text":"» Les convoyeurs","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"28FB56CEDCA27F1C"}}]'
+    ],
+    quest.53F06308D8450271.title: "Bâtir une usine",
+    quest.555B7B07FA49E644.quest_desc: [
+        "Dessinez un plan logique fait uniquement de portes CMOS. Mettez-le dans l'aligneur par contact avec 7 masques vierges : vous obtenez l'image de chaque couche de votre puce.",
+        "",
+        "&bPrise à l'arrière : 24 V, 360 W.",
+        "",
+        "Le jeu ne s'use jamais. Le faire coûte cher, recopier une puce non.",
+        "",
+        "&aCommencez petit, avec votre compteur par exemple. Une petite puce n'attrape presque jamais de poussière."
+    ],
+    quest.555B7B07FA49E644.title: "Le jeu de masques",
+    quest.55875A3BED4E846A.quest_desc: [
+        "Deux NMOS en série de Y à la masse, deux PMOS en parallèle de VCC à Y. Chaque entrée va sur un NMOS et un PMOS.",
+        "",
+        "Y ne tombe à 0 que si les deux entrées sont à 1. Quatre transistors, et toutes les autres portes peuvent se construire avec celle-ci.",
+        "",
+        "&aDeux versions d'une même porte peuvent coexister : une rapide et une économe."
+    ],
+    quest.55875A3BED4E846A.title: "La NAND sait tout faire",
+    quest.5607DD0833964EE0.quest_desc: [
+        "Posé en série sur une ligne, il coupe avant que le câble ne fonde : lentement sur une surcharge, tout de suite sur un court-circuit.",
+        "",
+        "Accroupi et main vide, cliquez pour le régler : 16 A au plus sur du câble de cuivre, jusqu'à 32 A sur du câble de puissance."
+    ],
+    quest.5607DD0833964EE0.title: "Couper plutôt que fondre",
+    quest.560AB21C7B145594.quest_desc: [
+        "Inventez une NAND, un OU exclusif et une bascule D, les trois en CMOS. Cliquez ensuite sur l'établi logique avec un plan de puce, jusqu'à voir le processeur.",
+        "",
+        "C'est un RISC-V, version RV32I : 40 instructions, 32 registres de 32 bits. Sa vitesse vient de votre NAND et de votre bascule les plus rapides."
+    ],
+    quest.560AB21C7B145594.title: "Trois portes pour un processeur",
+    quest.5A77E891F4B1D8E8.quest_desc: [
+        "Ajoutez une grille entre les deux, et une petite tension sur elle commande un gros courant. La triode amplifie.",
+        "",
+        "&cMettez la grille en premier. Sinon, la pompe démarre aussitôt et fait une diode."
+    ],
+    quest.5A77E891F4B1D8E8.title: "La troisième électrode",
+    quest.5A997C787948590A.quest_desc: [
+        "Elle pose 40 composants par seconde sur la pâte. Donnez-lui le plan et une bobine par sorte de composant.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 240 W.",
+        "",
+        "C'est la première machine qui demande une de vos puces."
+    ],
+    quest.5A997C787948590A.title: "2. Placer",
+    quest.5BBFE602F523E66B.quest_desc: [
+        "La perceuse fait les trous pour les pattes des composants. La plaque gravée lui suffit.",
+        "",
+        "&bPrise à l'arrière : 24 V, 96 W.",
+        "",
+        "Sa recette demande un diamant : le seul de ce chapitre."
+    ],
+    quest.5BBFE602F523E66B.title: "3. Percer",
+    quest.5C8F54C18E6B4273.quest_desc: [
+        "Elle donne 12 V tant que la manivelle tourne. Un clic la fait tourner 10 secondes.",
+        "",
+        "Sa prise est à l'arrière, à l'opposé de la manivelle. Retenez-le pour presque tout le mod : le courant entre ou sort par l'arrière."
+    ],
+    quest.5C8F54C18E6B4273.title: "La dynamo",
+    quest.5D966A0466C869FE.quest_desc: [
+        "Un processeur, des mémoires, un terminal : montez vos puces sur des cartes et vos cartes dans un châssis, puis écrivez un programme et lancez-le.",
+        "",
+        "Le mod vous donne le plan d'un processeur RISC-V dès que vous avez inventé les trois portes qui le composent. Il parle la même langue que les vrais : un programme compilé depuis le C y fonctionne.",
+        "",
+        '["",{"text":"» Trois portes pour un processeur","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"560AB21C7B145594"}}]'
+    ],
+    quest.5D966A0466C869FE.title: "Ère 5 : un ordinateur",
+    quest.5DBF72D07F4E9A80.quest_desc: [
+        "Une troisième couche change la diode. Avec de la glowstone, elle éclaire : c'est une DEL. Avec une seconde couche N, elle garde une tension fixe à l'envers : c'est une Zener.",
+        "",
+        "&cUne DEL demande toujours une résistance en série. Sans elle, elle grille."
+    ],
+    quest.5DBF72D07F4E9A80.title: "Lumière et référence",
+    quest.5DED948948DD6254.quest_desc: [
+        "Une pompe soulève une vague de soudure fondue, qui lèche le dessous du panneau. Il faut une barre de soudure par panneau.",
+        "",
+        "&bPrise derrière l'entrée : 48 V, 600 W.",
+        "",
+        "Comme le four, elle veut du 48 V et une bonne minute de chauffe. Placez-la entre l'inséreuse et la dépaneleuse."
+    ],
+    quest.5DED948948DD6254.title: "La vague de soudure",
+    quest.5E378A3B794F25C5.quest_desc: [
+        "Le quartz devient du silicium, et le silicium des transistors. Plus de pièce mobile, plus de filament : une petite tension commande un courant.",
+        "",
+        "C'est le tournant du mod. Les machines à puces et la production en série demandent toutes des transistors.",
+        "",
+        "&6Ensuite : en faire des portes logiques.",
+        "",
+        '["",{"text":"» Produire du silicium","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"701BBA111FD16396"}}]'
+    ],
+    quest.5E378A3B794F25C5.title: "Ère 3 : le transistor",
+    quest.5EA410DF7182FC43.quest_desc: [
+        "Chaque composant a ses limites : puissance, tension, courant. Au-delà, sur une vraie carte, il grille. L'éditeur vous prévient avant.",
+        "",
+        "Cela arrive une fois à tout le monde. Mettez 5 V aux bornes d'une résistance de 10 Ω : 2,5 W, c'est beaucoup trop pour elle."
+    ],
+    quest.5EA410DF7182FC43.title: "La fumée magique",
+    quest.5F00FDEC4A767329.quest_desc: [
+        "Un OU exclusif donne la somme de deux bits, un ET donne la retenue : c'est le demi-additionneur. Deux demi-additionneurs et un OU additionnent trois bits : c'est l'additionneur complet.",
+        "",
+        "Chaînez huit additionneurs complets, chaque retenue vers le suivant : vous additionnez deux octets.",
+        "",
+        "&aRegardez le chemin critique : la retenue traverse les huit. C'est elle qui limite la vitesse."
+    ],
+    quest.5F00FDEC4A767329.title: "Apprendre à additionner",
+    quest.5FE606E55EE321D8.quest_desc: [
+        "Une pépite de fer et 2 fils donnent 2 bobines.",
+        "",
+        "Une bobine s'oppose aux variations du courant : u = L × di/dt. Elle lisse, elle filtre, et elle fait osciller."
+    ],
+    quest.5FE606E55EE321D8.title: "La bobine",
+    quest.60A4C6F339894347.quest_desc: [
+        "Tenez un plan électronique et cliquez sur l'établi. Posez une entrée A, une résistance de 1 kΩ, une sortie Y, une résistance de 2 kΩ et une masse, l'une après l'autre sur la même ligne.",
+        "",
+        "Y reçoit les deux tiers de A : 3,3 V pour 5 V. Avec la redstone, un signal de 15 entre et il en ressort 10.",
+        "",
+        "&aDonnez à chaque broche sa face avec le bouton Broches, puis enregistrez. Les machines ne consomment jamais un plan."
+    ],
+    quest.60A4C6F339894347.title: "Premier circuit : le diviseur",
+    quest.62C1ADD5B4177CCC.quest_desc: [
+        "Relais, transformateurs, tubes et puces DIP ont des pattes. Cette machine les enfile dans les trous, après le four.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 240 W.",
+        "",
+        "Un panneau sans pièce de ce genre passe sans être touché : une seule ligne fait toutes les cartes."
+    ],
+    quest.62C1ADD5B4177CCC.title: "Les composants à pattes",
+    quest.6348040AEB0A5242.quest_desc: [
+        "Un laser dessine votre plan, le bain dissout le cuivre, l'eau rince. Trois panneaux s'y suivent, et il en sort un toutes les 4 secondes.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 360 W."
+    ],
+    quest.6348040AEB0A5242.title: "Graver sans s'arrêter",
+    quest.646805D0DBC62905.quest_desc: [
+        "Chaque porte acceptée donne une fiche d'invention, avec son retard, sa puissance et ses marges de bruit : une vraie fiche technique.",
+        "",
+        "Donnez-la à quelqu'un d'autre : votre porte s'apprend avec elle."
+    ],
+    quest.646805D0DBC62905.title: "Une invention se partage",
+    quest.65C616F4497E9644.quest_desc: [
+        "La chaleur fait entrer les impuretés dans le silicium, couche par couche. Vous choisissez les couches, de haut en bas, et le four fait le composant qu'elles décrivent.",
+        "",
+        "&bPrise à l'arrière : 24 V, 240 W.",
+        "",
+        "Chaque fournée prend un silicium, du fil de cuivre pour les pattes, et donne 4 composants."
+    ],
+    quest.65C616F4497E9644.title: "Le four à diffusion",
+    quest.65E929F81FA99A18.quest_desc: [
+        "C'est ici que l'on dessine les circuits. Le simulateur tourne pendant que vous dessinez : les tensions et les courants se lisent tout de suite.",
+        "",
+        "Dessiner est gratuit et ne brûle rien. Essayez."
+    ],
+    quest.65E929F81FA99A18.title: "L'établi électronique",
+    quest.666ECFCC9D01C515.quest_desc: [
+        "Tout ce qu'il faut à un wafer pour ses 7 couches : une résine photosensible à chaque fois, 3 gaz de procédé, 2 poudres d'os, 1 argile et 1 fil de cuivre.",
+        "",
+        "Le gaz fait pousser les oxydes, la poudre d'os et l'argile dopent, le cuivre fait les pistes."
+    ],
+    quest.666ECFCC9D01C515.title: "Les courses d'un wafer",
+    quest.6807FE9FF794575B.quest_desc: [
+        "Une placeuse ne sait pas piocher dans un tas. L'embobineuse range les composants en vrac sur une bande, 256 par bobine, une seule sorte à la fois.",
+        "",
+        "&bPrise à l'arrière : 24 V, 48 W."
+    ],
+    quest.6807FE9FF794575B.title: "Des composants en bobine",
+    quest.69CCC5D6B5DD7C5F.quest_desc: [
+        "Dans l'éditeur électronique, choisissez la technologie Relais : la carte reçoit alors la tension du réseau telle quelle.",
+        "",
+        "Reliez une entrée A à A1 et la masse à A2. Reliez VCC à COM et NO à une sortie Y. Soudez, posez, alimentez en 12 V, et envoyez de la redstone dans A : clic.",
+        "",
+        "Environ 12 mA dans la bobine commandent jusqu'à 1 A dans le contact, et aucun fil ne relie les deux. C'est tout l'intérêt d'un relais."
+    ],
+    quest.69CCC5D6B5DD7C5F.title: "Clic-clac",
+    quest.6A172D4DE9433B29.quest_desc: [
+        "Le bout du chemin : un processeur dessiné par vous, porte par porte, certifié par les tests officiels de RISC-V, qui exécute votre programme.",
+        "",
+        "Tout a commencé par un fil de cuivre. Ce qu'il y a entre les deux, vous l'avez fait.",
+        "",
+        '["",{"text":"» Dessiner un processeur","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"5351D69108836421"}}]'
+    ],
+    quest.6A172D4DE9433B29.title: "Votre propre processeur",
+    quest.6FB2B4F84C8B9C31.quest_desc: [
+        "Posez un composant comme modèle : la ligne ne le consomme jamais. Ajoutez des matières et une bobine vide : elle en fait 256 copies d'un coup.",
+        "",
+        "&bPrise derrière l'entrée : 24 V, 360 W.",
+        "",
+        "Avec un câble de signal, elle garde une bobine pleine d'avance pour chaque modèle. Avec un poste de supervision, elle ne fait que ce que demandent vos commandes."
+    ],
+    quest.6FB2B4F84C8B9C31.title: "Des résistances à la bobine",
+    quest.701BBA111FD16396.quest_desc: [
+        "Le quartz est du silicium lié à de l'oxygène. Vers 1900 °C, le carbone emporte l'oxygène : un quartz et 2 charbons donnent un silicium.",
+        "",
+        "&bPrise à l'arrière : 24 V, 360 W.",
+        "",
+        "Le quartz vient du Nether : c'est le moment d'y aller."
+    ],
+    quest.701BBA111FD16396.title: "Produire du silicium",
+    quest.70D501AFF3763697.quest_desc: [
+        "Mettez la plaque percée, son plan, puis tous les composants du circuit. Pour le diviseur : deux résistances.",
+        "",
+        "&bPrise à l'arrière : 24 V, 48 W.",
+        "",
+        "L'écran nomme ce qui manque."
+    ],
+    quest.70D501AFF3763697.title: "4. Souder",
+    quest.71E5461047EC03C8.quest_desc: [
+        "Tenez un plan électronique et cliquez sur le banc. Il essaie toutes les combinaisons d'entrées, reconnaît la porte, et mesure son retard, sa puissance et ses marges de bruit.",
+        "",
+        "Ayez les composants du circuit sur vous : le banc les vérifie, mais ne les consomme pas.",
+        "",
+        "&cIl n'accepte que des transistors, des résistances et autres pièces simples. Il refuse les relais et les tubes."
+    ],
+    quest.71E5461047EC03C8.title: "Le banc de test",
+    quest.726229D037C7532E.quest_desc: [
+        "Un panneau porte plusieurs cartes identiques : 8 pour un petit circuit, 4, 2 ou 1 pour les plus grands. Il se presse, se grave et se perce à l'atelier, dans le temps d'une seule carte.",
+        "",
+        "Tout le gain est là : le même travail, huit cartes."
+    ],
+    quest.726229D037C7532E.title: "Des panneaux",
+    quest.73CF98BE4DBEDFF3.quest_desc: [
+        "Suspendez un rail 2 à 6 blocs au-dessus des machines, sur leurs ports, avec la station au bout. Le chariot trouve seul son chemin et porte d'abord la boîte la plus urgente.",
+        "",
+        "&bPrise à l'arrière : 24 V, 120 W.",
+        "",
+        "Dans un poste de supervision, un jeu de masques est une commande de puces, comptée en wafers.",
+        "",
+        "&6Du quartz à la carte, votre usine sait maintenant tout faire."
+    ],
+    quest.73CF98BE4DBEDFF3.title: "Le chariot de plafond",
+    quest.766820CDC33C014E.quest_desc: [
+        "Un relais est un interrupteur actionné par une bobine. Il est lent et bruyant, mais il a suffi à construire les premiers ordinateurs.",
+        "",
+        "Vous pouvez vous passer des relais, mais pas de la bobineuse de cette ère : plus tard, l'ordinateur et l'usine auront besoin des inductances qu'elle fabrique.",
+        "",
+        '["",{"text":"» La bobineuse","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15C00E7F61145E62"}}]'
+    ],
+    quest.766820CDC33C014E.title: "Ère 1 : les relais",
+    quest.77BD8F1ABA0CE636.quest_desc: [
+        "N, P, N : poudre d'os, argile, poudre d'os, avec 3 fils. Voici 4 transistors NPN.",
+        "",
+        "Un petit courant dans la base en laisse passer un grand, du collecteur à l'émetteur : environ 100 fois plus.",
+        "",
+        "&6Gardez-en quelques-uns : les machines des chapitres suivants en demandent."
+    ],
+    quest.77BD8F1ABA0CE636.title: "Le tournant",
+    quest.78A2BF0AF3D8AE38.quest_desc: [
+        "Reliez la sortie inversée d'une bascule D à sa propre entrée : elle change d'état à chaque front d'horloge, donc elle divise la fréquence par deux.",
+        "",
+        "Mettez-en quatre à la suite, chacune cadencée par la sortie inversée de la précédente : elles comptent de 0 à 15. Un quartz donne le rythme, dès 0,5 Hz pour le suivre à l'œil.",
+        "",
+        "&6Sur une carte, il y faut une centaine de transistors. Dans le silicium, c'est une poussière : chapitre suivant.",
+        "",
+        '["",{"text":"» Un seul cristal","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"467C0DCCCFD15E88"}}]'
+    ],
+    quest.78A2BF0AF3D8AE38.title: "Un compteur 4 bits",
+    quest.7920B5C98263769E.quest_desc: [
+        "Il copie la bande programme dans la carte ROM, munie de ses puces. La bande est gardée.",
+        "",
+        "&bPrise à l'arrière : 24 V, 48 W.",
+        "",
+        "Pour changer de programme, regravez simplement la même carte."
+    ],
+    quest.7920B5C98263769E.title: "Graver la ROM",
+    quest.7A87015642F166E1.quest_desc: [
+        "Un PMOS en haut, sa source sur VCC. Un NMOS en bas, sa source à la masse. Reliez les deux grilles : c'est l'entrée A. Reliez les deux drains : c'est la sortie Y.",
+        "",
+        "A à 0 : celui du haut conduit, Y vaut 1. A à 1 : celui du bas conduit, Y vaut 0. C'est une porte NON.",
+        "",
+        "Portez-le au banc. S'il est accepté, la porte est à vous, avec sa fiche technique."
+    ],
+    quest.7A87015642F166E1.title: "Eurêka : l'inverseur",
+    quest.7B4F91D73382A8C3.quest_desc: [
+        "N, vitre, N : un NMOS. P, vitre, P : un PMOS. La grille est isolée : une tension suffit à les commander, sans courant.",
+        "",
+        "L'un conduit quand sa grille est à l'état haut, l'autre quand elle est à l'état bas. Ensemble, ils font des portes qui ne consomment presque rien au repos.",
+        "",
+        "&6Vous avez tout ce qu'il faut pour inventer une porte logique.",
+        "",
+        '["",{"text":"» Le banc de test","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"71E5461047EC03C8"}}]'
+    ],
+    quest.7B4F91D73382A8C3.title: "Le couple CMOS",
+    quest.7C0381096338C657.quest_desc: [
+        "Passez du câble réseau sous les machines et les bras jusqu'au poste, et mettez-les tous sur Distance. Posez vos plans, choisissez le nombre de cartes, et lancez.",
+        "",
+        "&bPrise à l'arrière : 24 V, 12 W.",
+        "",
+        "L'écran montre l'état de chaque machine et ce qui lui manque. Une fois la commande finie, la ligne s'arrête seule."
+    ],
+    quest.7C0381096338C657.title: "Commander des cartes",
+    task.02E2A2E1D9AC2DF0.title: "Posez une carte et alimentez-la",
+    task.04F4192D6ABFC5C0.title: "Inventez une NAND : toutes les autres portes peuvent se faire avec elle",
+    task.09F791036B447CBD.title: "Exécutez un programme sur un processeur dessiné porte par porte",
+    task.0CFC76995A2CC3F5.title: "Faites exécuter un programme à un ordinateur",
+    task.0D4AADC9C52195B8.title: "Fabriquez un transistor",
+    task.133DD1399995117A.title: "Câblez une porte logique et faites-la accepter par le banc de test",
+    task.1AF2D744C33348A0.title: "Fabriquez un régulateur 5 V ou un amplificateur opérationnel",
+    task.28193ACE0B409535.title: "Entendez un relais claquer sur l'une de vos cartes",
+    task.2A1EBBC27D8857E9.title: "Obtenez une puce testée et mise en boîtier",
+    task.2E999BECA475B487.title: "Compris : cliquez ici",
+    task.33055020E84EA34C.title: "Attendez que les tubes d'une carte soient chauds",
+    task.3544EADBBD5580EB.title: "Faites certifier RV32I un processeur que vous avez dessiné",
+    task.392D5CC98427EDA4.title: "Faites exécuter un programme à un ordinateur",
+    task.3AAC78319AAF3B10.title: "Exécutez un programme sur un processeur dessiné porte par porte",
+    task.4A0513FAE03A0841.title: "Câblez une porte logique et faites-la accepter par le banc de test",
+    task.541D5D954C7B6D00.title: "Compris : cliquez ici",
+    task.567BFBE3F7D8D232.title: "Compris : cliquez ici",
+    task.57AAB80022D1B89C.title: "Attendez que les tubes d'une carte soient chauds",
+    task.5C3DFBBCAF852B8A.title: "Entendez un relais claquer sur l'une de vos cartes",
+    task.5EBB27FDB532B695.title: "Allumez une lampe au bout de vos câbles de cuivre",
+    task.621E65B2BE5B1C48.title: "Inventez un verrou ou une bascule",
+    task.62552F99C0938571.title: "Compris : cliquez ici",
+    task.68C928DC9CF0B5C8.title: "Allumez une lampe au bout de vos câbles de cuivre",
+    task.6ABD2E0AE956B22E.title: "Inventez les trois portes CMOS qui ouvrent le plan du processeur de référence",
+    task.703A740BFCF8A6F2.title: "Laissez-la s'échapper d'un composant : elle n'y rentre plus",
+    task.70ECB4958B1F03B7.title: "Obtenez une puce testée et mise en boîtier",
+    task.7438DF27949092FF.title: "Posez une carte et alimentez-la",
+    task.7C6D5A89A7811252.title: "Compris : cliquez ici"
+}

@@ -1,0 +1,125 @@
+{
+  "machine.arc": {
+    "sounds": [
+      "siliciumcraft:machine/arc"
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.arc"
+  },
+  "machine.arm": {
+    "sounds": [
+      {
+        "attenuation_distance": 12,
+        "name": "siliciumcraft:machine/arm"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.arm"
+  },
+  "machine.bubbles": {
+    "sounds": [
+      {
+        "attenuation_distance": 10,
+        "name": "siliciumcraft:machine/bubbles"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.bubbles"
+  },
+  "machine.conveyor": {
+    "sounds": [
+      {
+        "attenuation_distance": 8,
+        "name": "siliciumcraft:machine/conveyor"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.conveyor"
+  },
+  "machine.exposure": {
+    "sounds": [
+      {
+        "attenuation_distance": 12,
+        "name": "siliciumcraft:machine/exposure"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.exposure"
+  },
+  "machine.fan": {
+    "sounds": [
+      {
+        "attenuation_distance": 10,
+        "name": "siliciumcraft:machine/fan"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.fan"
+  },
+  "machine.heater": {
+    "sounds": [
+      {
+        "attenuation_distance": 10,
+        "name": "siliciumcraft:machine/heater"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.heater"
+  },
+  "machine.hoist": {
+    "sounds": [
+      {
+        "attenuation_distance": 14,
+        "name": "siliciumcraft:machine/hoist"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.hoist"
+  },
+  "machine.placer": {
+    "sounds": [
+      {
+        "attenuation_distance": 12,
+        "name": "siliciumcraft:machine/placer"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.placer"
+  },
+  "machine.pump": {
+    "sounds": [
+      {
+        "attenuation_distance": 12,
+        "name": "siliciumcraft:machine/pump"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.pump"
+  },
+  "machine.saw": {
+    "sounds": [
+      {
+        "attenuation_distance": 14,
+        "name": "siliciumcraft:machine/saw"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.saw"
+  },
+  "machine.solder": {
+    "sounds": [
+      {
+        "attenuation_distance": 10,
+        "name": "siliciumcraft:machine/solder"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.solder"
+  },
+  "machine.spindle": {
+    "sounds": [
+      {
+        "attenuation_distance": 14,
+        "name": "siliciumcraft:machine/spindle"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.spindle"
+  },
+  "machine.winder": {
+    "sounds": [
+      {
+        "attenuation_distance": 12,
+        "name": "siliciumcraft:machine/winder"
+      }
+    ],
+    "subtitle": "subtitles.siliciumcraft.machine.winder"
+  }
+}

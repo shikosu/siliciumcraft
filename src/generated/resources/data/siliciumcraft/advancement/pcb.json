@@ -1,0 +1,34 @@
+{
+  "parent": "siliciumcraft:workbench",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:pcb"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.pcb.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:pcb"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.pcb.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

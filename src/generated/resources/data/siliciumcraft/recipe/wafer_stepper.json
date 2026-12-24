@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "siliciumcraft:contact_aligner"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "N": {
+      "item": "siliciumcraft:nmos"
+    },
+    "P": {
+      "item": "siliciumcraft:pmos"
+    },
+    "S": {
+      "item": "minecraft:spyglass"
+    }
+  },
+  "pattern": [
+    "NSN",
+    "PAP",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:wafer_stepper"
+  }
+}

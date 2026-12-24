@@ -1,0 +1,302 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_rail_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_rail_right"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "false",
+        "right": "false",
+        "running": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_belt"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "false",
+        "right": "false",
+        "running": "true"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_belt_running"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "north"
+          },
+          {
+            "OR": [
+              {
+                "left": "true"
+              },
+              {
+                "right": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_table"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_rail_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_rail_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "false",
+        "right": "false",
+        "running": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_belt",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "false",
+        "right": "false",
+        "running": "true"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_belt_running",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "east"
+          },
+          {
+            "OR": [
+              {
+                "left": "true"
+              },
+              {
+                "right": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_table",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_rail_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_rail_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "false",
+        "right": "false",
+        "running": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_belt",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "false",
+        "right": "false",
+        "running": "true"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_belt_running",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "south"
+          },
+          {
+            "OR": [
+              {
+                "left": "true"
+              },
+              {
+                "right": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_table",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_rail_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_rail_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "false",
+        "right": "false",
+        "running": "false"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_belt",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "false",
+        "right": "false",
+        "running": "true"
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_belt_running",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "facing": "west"
+          },
+          {
+            "OR": [
+              {
+                "left": "true"
+              },
+              {
+                "right": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "siliciumcraft:block/conveyor_table",
+        "y": 270
+      }
+    }
+  ]
+}

@@ -1,0 +1,293 @@
+# 04 — Éditeur électronique et solveur MNA
+
+L'éditeur électronique est un mini-LTspice en jeu : on place des composants sur une grille de schéma, on câble, et le solveur calcule toutes les tensions et tous les courants. La méthode est l'**analyse nodale modifiée (MNA)**, celle de SPICE.
+
+## 1. Principe
+
+On numérote les nœuds (la masse est le nœud 0, exclu des inconnues). Le circuit devient un système linéaire :
+
+```
+G · x = b
+```
+
+- `x` = [tensions des n nœuds | courants des m sources de tension]
+- `G` = matrice (n+m)×(n+m)
+- `b` = sources de courant connues et tensions des sources
+
+Chaque composant ajoute son **tampon** (*stamp*) dans G et b, sans se soucier du reste du circuit. C'est ce qui rend la méthode modulaire.
+
+## 2. Les tampons de base
+
+### Résistance R entre les nœuds i et j (g = 1/R)
+
+```
+        i      j
+  i  [ +g     -g ]
+  j  [ -g     +g ]
+```
+
+Si un des nœuds est la masse, on n'écrit que la ligne et la colonne de l'autre.
+
+### Source de courant I de i vers j
+
+```
+b[i] -= I ;  b[j] += I
+```
+
+### Source de tension V entre + (i) et − (j), courant inconnu k
+
+On ajoute une ligne et une colonne k :
+
+```
+        i    j    k
+  i  [            +1 ]
+  j  [            -1 ]
+  k  [ +1   -1     0 ]      b[k] = V
+```
+
+## 3. Exemple chiffré : diviseur de tension
+
+```
+   (1)───/\/\/\───(2)
+    │    R1=1kΩ    │
+   (+)            /\/\  R2 = 2 kΩ
+  V=5V            │
+   (−)             │
+    └──────(0)─────┘
+```
+
+Inconnues : x = [V1, V2, i_V].
+
+```
+ [  1/R1    -1/R1         1 ] [ V1  ]   [ 0 ]
+ [ -1/R1   1/R1+1/R2      0 ] [ V2  ] = [ 0 ]
+ [   1        0           0 ] [ i_V ]   [ 5 ]
+```
+
+Solution : V1 = 5 V, **V2 = 5 × 2k / 3k ≈ 3,333 V**, i_V = −1,667 mA. Le signe négatif vient de la convention : i_V est compté comme entrant par la borne + de la source. C'est le **premier test JUnit** de la phase 0.
+
+## 4. Régime transitoire : modèles compagnons
+
+En **Euler implicite** (stable, simple) de pas Δt :
+
+### Condensateur C
+
+```
+i_C = C·dv/dt  ≈  C·(v(t) − v(t−Δt)) / Δt
+
+⇒  G_eq = C / Δt   en parallèle avec   I_eq = (C / Δt) · v(t−Δt)
+```
+
+### Bobine L
+
+```
+v_L = L·di/dt  ⇒  G_eq = Δt / L   en parallèle avec   I_eq = i_L(t−Δt)
+```
+
+À chaque pas, on met à jour I_eq avec la solution précédente, puis on résout à nouveau. Le banc d'invention utilise cette méthode, à pas fixe (`TransientSolver`).
+
+### Cartes dans le monde et aperçu : SDIRK2 à pas adaptatif
+
+Euler implicite est du premier ordre : il amortit tout ce qui oscille. Les cartes posées et l'aperçu de l'éditeur utilisent donc une méthode de Runge-Kutta implicite en deux étapes (`AdaptiveSolver`, décision D41). Avec x l'état (v_C ou i_L), k sa dérivée, h le pas et d = 1 − 1/√2 ≈ 0,293 :
+
+```
+étape 1 :  x₁    = x_n + d·h·k₁                       à t + d·h
+étape 2 :  x_n+1 = x_n + (1 − d)·h·k₁ + d·h·k₂        à t + h
+```
+
+Chaque étape est un pas d'Euler implicite de durée d·h, qui part d'un état connu : **les modèles compagnons ci-dessus servent tels quels**. Comparaison des trois méthodes sur un circuit LC de pulsation ω :
+
+| Méthode | Ordre | Amplitude perdue par pas | Après un front |
+| --- | --- | --- | --- |
+| Euler implicite | 1 | (ω·h)² / 2 | s'éteint |
+| Trapèzes (LTspice, par défaut) | 2 | 0 | peut osciller sans fin |
+| SDIRK2 | 2 | (d·ω·h)⁴ / 2 | s'éteint |
+
+**Choix du pas.** d·h·|k₂ − k₁| est l'écart avec une méthode du premier ordre. S'il dépasse 0,2 % de l'état (plus 50 µV ou 1 µA), le pas est refait plus court ; sinon le suivant s'allonge, au plus 4 fois. L'écart varie comme h², d'où h_idéal = h / √(écart / tolérance).
+
+**Résistance série r** (ESR du condensateur, fil de la bobine, 10 mΩ). Quand h tend vers 0, C/h explose et la matrice perd toute précision ; avec r, la conductance reste bornée :
+
+```
+G_eq = 1 / (Δt/C + r)   ≤ 1/r
+```
+
+## 5. Composants non linéaires : Newton-Raphson
+
+### Diode (Shockley)
+
+```
+I_D = I_S · (exp(V_D / (n·V_T)) − 1)          V_T ≈ 25,85 mV à 300 K
+```
+
+Linéarisation autour du point courant V_k :
+
+```
+G_d  = (I_S / (n·V_T)) · exp(V_k / (n·V_T))
+I_eq = I_D(V_k) − G_d · V_k
+```
+
+La diode devient une conductance G_d en parallèle avec une source I_eq. On résout, on obtient un nouveau V_k, et on recommence.
+
+### Algorithme
+
+```
+pour chaque pas de temps :
+    x ← solution du pas précédent (point de départ)
+    répéter (max 50 fois) :
+        construire G, b (linéaires + compagnons + non linéaires linéarisés en x)
+        x_new ← résoudre G · x_new = b
+        limiter la variation des tensions de jonction (évite exp() → ∞)
+        si max |écart des tensions de jonction| < 1 µV : convergé, sortir   (D17)
+        x ← x_new
+    si non convergé : réduire Δt et réessayer, ou signaler « non convergé »
+```
+
+### MOSFET niveau 1 (Shichman-Hodges)
+
+| Régime | Condition | I_D |
+| --- | --- | --- |
+| Bloqué | V_GS < V_th | 0 |
+| Linéaire | V_DS < V_GS − V_th | K·[(V_GS − V_th)·V_DS − V_DS²/2]·(1 + λ·V_DS) |
+| Saturé | V_DS ≥ V_GS − V_th | (K/2)·(V_GS − V_th)²·(1 + λ·V_DS) |
+
+On le linéarise avec g_m = ∂I_D/∂V_GS et g_ds = ∂I_D/∂V_DS, ce qui donne une source de courant commandée et une conductance.
+
+### BJT : Ebers-Moll simplifié
+
+Deux diodes (base-émetteur, base-collecteur) et deux sources de courant commandées, avec β_F et β_R. Assez pour les portes RTL et TTL, et pour un amplificateur à émetteur commun.
+
+### Relais
+
+Bobine : la résistance r du fil en série avec l'inductance L, elle-même en parallèle avec R_p (pertes dans le fer). L'état est i_L.
+
+```
+r = U_n² / 0,15 W      L = 1,7 ms · r      R_p = 10 · r
+v = r·i + e            i = i_L + e / R_p   L · di_L/dt = e
+```
+
+L'**armature** a une position p, de 0 (repos) à 1 (collée), qu'elle parcourt en 0,9 ms. Elle part quand i_L atteint 0,62·U_n/r et revient quand i_L retombe à 0,30·U_n/r : cet écart (hystérésis) évite les battements. Chaque contact rebondit une fois en se fermant. Fermé, il vaut 0,1 Ω ; ouvert, 1 GΩ. Référence : Omron [G5V-1](https://files.tapr.org/product_docs/TUC52/g5v-1.pdf) (2,5 ms au collage, 0,9 ms au relâchement).
+
+Au repos, le solveur fait des pas de 50 ms : l'armature pourrait partir et arriver dans le même pas. Chaque composant de ce genre (`EvolvingComponent`) annonce donc son prochain **évènement**. Le pas s'y arrête, et il est refait une fois plus court si l'évènement n'apparaît qu'après coup. À la coupure, L impose une surtension de 10·U_n : il faut une diode de roue libre pour protéger le transistor qui commande la bobine.
+
+### Tubes
+
+La **triode** (ECC83) suit le modèle de [Koren](https://www.normankoren.com/Audio/Tubemodspice_article.html) :
+
+```
+E1  = (V_ak / 600) · ln(1 + exp(600 · (1/100 + V_gk / √(300 + V_ak²))))
+I_a = 2 · E1^1,4 / 1060                                      (0 si V_ak ≤ 0)
+```
+
+La **diode à vide** ([6X4](https://frank.pocnet.net/sheets/093/6/6X4.pdf)) suit la loi de Child-Langmuir, I = 6,8·10⁻⁴ · V^1,5 (22 V à 70 mA, p. 2).
+
+Le **filament** met plusieurs secondes à chauffer. Son échauffement x tend vers (V_h / 6,3)² avec τ = 10 s ; la température varie comme x^¼ (rayonnement), et la cathode ne peut fournir plus que le courant d'émission de Richardson. Un tube froid donne 12 % de son courant à 2 s, 54 % à 3 s, 96 % à 5 s. Le filament n'est pas câblé sur le schéma : la carte le chauffe. Dans l'aperçu, les tubes sont déjà chauds.
+
+### Transformateur
+
+Un seul état, le courant magnétisant i_m ; les fuites sont négligées. Avec n = U_2/U_1 :
+
+```
+v_1 = r_1·i_1 + e        v_2 = r_2·i_2 + n·e        (i_1 et i_2 entrants)
+i_1 + n·i_2 = i_m + e/R_fer                         L_m · di_m/dt = e
+```
+
+Puissance 5 VA, calculé pour 50 Hz. En continu, e s'annule et seul r_1 limite le courant : le transformateur grille, comme un vrai.
+
+### Zener et LED
+
+La zener ajoute à la diode un courant inverse 5 mA · exp((−v − V_z) / V_K). V_K, la raideur du coude, dépend de V_z : mou sous 6 V, raide vers 7,5 V ([BZX55](https://www.vishay.com/docs/85604/bzx55.pdf), tableau p. 2). La LED rouge est une diode de Shockley (I_S = 1,33·10⁻²⁴ A, n = 1,344) avec 10 Ω en série : 1,85 V à 10 mA ([TLUR5400](https://www.vishay.com/docs/83055/tlur540.pdf), fig. 5).
+
+### Circuits intégrés analogiques : des macromodèles
+
+Simuler les 20 transistors d'un 7805 coûterait cher pour rien. On écrit directement le comportement de la fiche.
+
+**Régulateur** `LinearRegulator` ([µA7805](https://www.ti.com/lit/ds/symlink/ua78.pdf), TI SLVS056P) : 5 V derrière 17 mΩ, chute minimale 1,7 V + 0,3 Ω·I, courant limité à 2,2 A puis replié (0,75 A en court-circuit). La puce chauffe de 19 °C/W avec τ = 10 s et réduit son courant à 150 °C : une surcharge ne la détruit pas. Plus de 35 V à l'entrée, si.
+
+**AOP** `OpAmp` ([LM358](https://www.ti.com/lit/ds/symlink/lm358.pdf), TI SLOS068AB, §5.5 ; un seul amplificateur par boîtier, comme le LM321) :
+
+```
+étage d'entrée :  I = gm · (V+ − V−), saturé        → pente maximale 0,5 V/µs
+compensation   :  C en parallèle avec R, nœud caché → gain 140 000, produit gain-bande 1,2 MHz
+sortie         :  suiveur limité à +30 / −20 mA, de V− à V+ − 1,35 V
+```
+
+La sortie ne monte donc pas jusqu'à V+ : sous 5 V, un comparateur donne 3,65 V.
+
+## 6. Coût de calcul : la contrainte principale
+
+Une constante de temps RC de 1 kΩ × 1 µF vaut 1 ms : il faut Δt ≤ 100 µs, soit environ **500 pas par tick** de 50 ms. Pour n = 100 nœuds, une LU dense coûte ~n³/3 ≈ 3·10⁵ opérations. Avec 3 itérations de Newton par pas, cela fait de l'ordre de **5·10⁸ opérations par tick et par carte**. C'est beaucoup trop.
+
+Les parades, à combiner :
+
+1. **Circuit linéaire + pas fixe** : G est constante, donc on factorise une fois et chaque pas ne coûte qu'une substitution, en O(n²).
+2. **Matrice creuse** : un circuit réel a peu de connexions par nœud, et une LU creuse est bien moins chère.
+3. **Pas adaptatif** : grand Δt quand rien ne bouge, petit Δt sur les fronts.
+4. **Séparation des rôles** : la simulation fine tourne dans l'éditeur (oscilloscope). Dans le monde, une carte analogique reste petite (alimentation, ampli, oscillateur lent), et le gros du calcul passe par le moteur logique (`06-SIMULATION-LOGIQUE.md`).
+5. **Fil séparé** : la simulation d'aperçu côté client tourne hors du fil de rendu.
+
+### Mesures (2026-12-22, un cœur du PC de développement, JDK 21)
+
+LU dense, matrice refactorisée à chaque itération, sans aucune des parades ci-dessus.
+
+| Nœuds | Réseau RC linéaire | Chaîne d'inverseurs CMOS |
+| --- | --- | --- |
+| 10 | 1,2 µs/pas | 2,2 µs/pas |
+| 50 | 15 µs/pas | 38 µs/pas |
+| 100 | 65 µs/pas | 308 µs/pas |
+
+Un tick dure 50 ms, et tout le serveur le partage. Avec un budget de 1 ms par carte, on peut donc calculer environ 450 pas pour un circuit CMOS de 10 nœuds, mais 3 seulement à 100 nœuds. Les parades 1 et 2 restent nécessaires avant d'autoriser de grosses cartes analogiques dans le monde.
+
+Relais et tubes, mesurés en 2026-12 sur le même PC : au repos, une carte coûte un pas par tick puis s'endort. Un vibreur (relais qui se coupe lui-même, 295 Hz) avec son buzzer coûte 1,0 à 1,7 ms par tick. Une carte porte 16 relais au plus, et les cartes les moins gourmandes sont servies d'abord.
+
+## 7. Composants par ère
+
+| Ère | Composants |
+| --- | --- |
+| 0 · Électricité | Sources, interrupteur, résistance, voltmètre, ampèremètre (dynamo, câble et lampe sont des blocs du monde) |
+| 1 · Relais | Bobine, relais inverseur (COM, NC, NO), condensateur, buzzer |
+| 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension |
+| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre |
+| 4 · CI | Régulateur 5 V et AOP. Le quartz et les puces sont dans l'éditeur **logique** |
+
+## 8. Outils de l'éditeur
+
+- **Sondes** : tension d'un nœud, courant d'une branche.
+- **Oscilloscope** : 2 à 4 voies, base de temps réglable.
+- **ERC** (contrôle des règles électriques) : nœud flottant, source de tension en court-circuit, broche non connectée.
+- **Mise en garde** : composant hors de ses limites (puissance, V_max) → il grille en simulation, et donc aussi dans le monde.
+
+### Quand un composant grille
+
+La chaleur suit la même équation qu'un circuit RC (`Ratings`, `StressMonitor`) :
+
+```
+charge = max(P / P_max, (I / I_max)²)        dx/dt = (charge − x) / τ
+```
+
+x = 1 est la limite permanente, x = 2 la destruction. Sous une charge constante c > 2, la mort arrive à t = τ·ln(c / (c − 2)) : 3,1 s pour une résistance de 1/4 W qui dissipe 2,5 W (c = 10, τ = 14 s). Une tension trop élevée claque le composant immédiatement.
+
+Quand la simulation ne suit pas le temps réel :
+
+- **dans l'aperçu**, la chaleur garde le temps réel : la charge moyenne mesurée est prolongée pendant le temps qui n'a pas été calculé. Sans cela, à 1 µs/div, rien ne chaufferait jamais ;
+- **sur une carte posée**, la chaleur ralentit avec le circuit. Une carte 100 fois trop lente met donc 100 fois plus de temps à griller un composant surchargé. Prolonger la charge détruirait des composants sains : l'appel de courant d'un condensateur dure 1 ms, mais plusieurs secondes réelles sur une telle carte (D82).
+
+## 9. Plan de validation (phase 0)
+
+| Test | Circuit | Grandeur vérifiée | Tolérance |
+| --- | --- | --- | --- |
+| DC-1 | Diviseur 5 V, 1 kΩ / 2 kΩ | V2 = 3,333 V | 0,1 % |
+| DC-2 | Pont de Wheatstone | Tension différentielle | 0,1 % |
+| TR-1 | RC 1 kΩ / 1 µF, échelon 5 V | v_C(τ) = 63,2 % | 1 % |
+| NL-1 | 5 V, 1 kΩ, diode 1N4148 | V_D et I_D | 1 % vs LTspice |
+| NL-2 | Inverseur CMOS 5 V | Caractéristique V_out(V_in), seuil | 1 % vs LTspice |
+| TR-2 | Inverseur CMOS chargé | t_pd | 5 % vs LTspice |
+| TR-3 | Multivibrateur astable, 47 kΩ et 10 µF (`tr3-astable.asc`) | Période : 0,6796 s | 1 % vs LTspice |
+| TR-4 | LC 0,1 H et 1 mF sans perte | Amplitude après 100 périodes | 1 % vs calcul exact |
+
+Les fichiers `.asc` LTspice de référence vont dans `src/test/resources/ltspice/`.
+
+## Références
+
+- **Falstad CircuitJS** ([github.com/pfalstad/circuitjs1](https://github.com/pfalstad/circuitjs1)) : simulateur MNA temps réel en Java (GWT). Référence de lecture pour les modèles compagnons et le pas adaptatif. **Licence GPL** : s'en inspirer, ne pas copier.
+- **EJML** ([ejml.org](https://ejml.org)) : algèbre linéaire Java (LU dense et creuse).
+- **LTspice** : référence de validation pour tous les tests.

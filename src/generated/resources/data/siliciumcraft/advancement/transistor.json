@@ -1,0 +1,39 @@
+{
+  "parent": "siliciumcraft:diffusion_furnace",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "siliciumcraft:npn",
+              "siliciumcraft:pnp",
+              "siliciumcraft:nmos",
+              "siliciumcraft:pmos"
+            ]
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.transistor.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:npn"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.transistor.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

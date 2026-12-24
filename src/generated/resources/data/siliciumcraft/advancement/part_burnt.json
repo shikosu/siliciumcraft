@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:transistor",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "part_burnt"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.part_burnt.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:blaze_powder"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.part_burnt.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

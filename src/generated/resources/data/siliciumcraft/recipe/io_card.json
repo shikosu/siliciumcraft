@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "L": {
+      "item": "siliciumcraft:copper_wire"
+    },
+    "M": {
+      "item": "siliciumcraft:signal_cable"
+    },
+    "P": {
+      "item": "siliciumcraft:copper_clad"
+    },
+    "R": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "LMR",
+    " P "
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:io_card"
+  }
+}

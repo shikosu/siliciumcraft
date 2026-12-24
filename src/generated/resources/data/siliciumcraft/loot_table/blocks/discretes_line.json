@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "block": "siliciumcraft:discretes_line",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "part": "0"
+              }
+            }
+          ],
+          "name": "siliciumcraft:discretes_line"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "siliciumcraft:blocks/discretes_line"
+}

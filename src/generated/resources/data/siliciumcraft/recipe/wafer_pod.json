@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "K": {
+      "item": "minecraft:dried_kelp"
+    }
+  },
+  "pattern": [
+    "KGK",
+    "K K",
+    "KKK"
+  ],
+  "result": {
+    "count": 2,
+    "id": "siliciumcraft:wafer_pod"
+  }
+}

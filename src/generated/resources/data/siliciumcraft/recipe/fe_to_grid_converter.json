@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": {
+      "item": "siliciumcraft:copper_cable"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "IRI",
+    "WWW",
+    "ICI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:fe_to_grid_converter"
+  }
+}

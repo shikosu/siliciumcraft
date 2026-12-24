@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "siliciumcraft:robotic_arm"
+    },
+    "C": {
+      "item": "siliciumcraft:chip"
+    },
+    "D": {
+      "item": "siliciumcraft:diffusion_furnace"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "S": {
+      "item": "siliciumcraft:wafer_saw"
+    },
+    "V": {
+      "item": "siliciumcraft:conveyor"
+    },
+    "W": {
+      "item": "siliciumcraft:reel_winder"
+    }
+  },
+  "pattern": [
+    "GCG",
+    "VDV",
+    "SAW"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:discretes_line"
+  }
+}

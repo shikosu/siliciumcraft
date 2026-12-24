@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "K": {
+      "item": "minecraft:dried_kelp"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "pattern": [
+    " K ",
+    "KPK",
+    " K "
+  ],
+  "result": {
+    "count": 4,
+    "id": "siliciumcraft:empty_reel"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "siliciumcraft:block/bus_cable_32",
+    "cable": "siliciumcraft:block/bus_cable_32",
+    "joint": "siliciumcraft:block/bus_cable_32_joint",
+    "end": "siliciumcraft:block/bus_cable_32_end"
+  },
+  "elements": [
+    {
+      "from": [3, 3, 0],
+      "to": [13, 13, 3],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 10, 10],
+          "texture": "#end",
+          "cullface": "north"
+        },
+        "up": {
+          "uv": [0, 10, 3, 0],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [3, 0, 0, 10],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "east": {
+          "uv": [3, 0, 0, 10],
+          "texture": "#cable"
+        },
+        "west": {
+          "uv": [16, 0, 13, 10],
+          "texture": "#cable"
+        }
+      }
+    }
+  ]
+}
