@@ -10,6 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.sim.audio.example.ModuleExample;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -63,6 +64,20 @@ class SchematicEditorTest {
         assertEquals(List.of("R1", "R2"), refs(editor));
         editor.redo();
         assertEquals(List.of("R2"), refs(editor));
+    }
+
+    @Test
+    @DisplayName("Remplacer tout le plan oublie la sélection et s'annule d'un coup")
+    void replacesTheWholeDesign() {
+        SchematicEditor editor = empty();
+        editor.place("resistor", at(0, 0), Orientation.R0);
+        SchematicDesign before = editor.design();
+        SchematicDesign example = ModuleExample.ADSR.design().withName("ADSR");
+        assertTrue(editor.replace(example));
+        assertEquals(example, editor.design());
+        assertTrue(editor.singlePart().isEmpty());
+        editor.undo();
+        assertEquals(before, editor.design());
     }
 
     @Test

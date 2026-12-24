@@ -60,6 +60,8 @@ public abstract class SheetEditorScreen<D> extends Screen {
 
     /** Distance à une broche en dessous de laquelle on la vise, en pas de grille. */
     protected static final double PIN_REACH = 0.45;
+    /** Une boîte carrée, comme celle d'un AOP, l'est à cet arrondi près, en pas de grille. */
+    private static final double ROUNDING = 1.0e-6;
     private static final long DOUBLE_CLICK_MS = 350;
     private static final long MESSAGE_MS = 4000;
 
@@ -303,8 +305,14 @@ public abstract class SheetEditorScreen<D> extends Screen {
                 Component.translatable("screen.siliciumcraft.editor.name"));
         nameBox.setMaxLength(maxLength);
         nameBox.setHint(Component.translatable("screen.siliciumcraft.editor.name"));
-        nameBox.setValue(value);
+        showName(value);
         addRenderableWidget(nameBox);
+    }
+
+    /** Écrit le nom dans son champ ; s'il est trop long, c'est son début qu'on voit. */
+    protected void showName(String name) {
+        nameBox.setValue(name);
+        nameBox.moveCursorToStart(false);
     }
 
     protected Button button(int x, int w, Component label, String tooltipKey, Runnable action) {
@@ -375,6 +383,11 @@ public abstract class SheetEditorScreen<D> extends Screen {
         return x >= paletteWidth() && x < canvasRight() && y >= TOP && y < canvasBottom();
     }
 
+    /** @return hauteur de la légende posée sur le haut de la feuille : le cadrage la laisse libre */
+    protected int legendHeight() {
+        return 0;
+    }
+
     /** Cadre le dessin ; une feuille vide est cadrée autour de l'origine. */
     protected void frame(List<SheetGeometry.Box> boxes) {
         double minX = -10;
@@ -392,8 +405,9 @@ public abstract class SheetEditorScreen<D> extends Screen {
             }
         }
         double s = guiScale();
-        view.fit(minX, minY, maxX, maxY, paletteWidth() * s, TOP * s,
-                (canvasRight() - paletteWidth()) * s, (canvasBottom() - TOP) * s, (int) (8 * s));
+        int top = TOP + legendHeight();
+        view.fit(minX, minY, maxX, maxY, paletteWidth() * s, top * s,
+                (canvasRight() - paletteWidth()) * s, (canvasBottom() - top) * s, (int) (8 * s));
     }
 
     protected double gridX(double mouseX) {
@@ -808,12 +822,12 @@ public abstract class SheetEditorScreen<D> extends Screen {
         }
     }
 
-    /** Repère et valeur, au-dessus d'un composant couché ou à droite d'un composant debout. */
+    /** Repère et valeur, au-dessus d'un composant couché ou carré, à droite d'un composant debout. */
     protected void label(CanvasPainter painter, SheetGeometry.Box box, String ref, String value,
                          int color) {
         double step = view.step();
         int scale = step < 12 ? 1 : (int) Math.max(1, Math.round(guiScale() * step / 24));
-        if (box.maxX() - box.minX() >= box.maxY() - box.minY()) {
+        if (box.maxX() - box.minX() >= box.maxY() - box.minY() - ROUNDING) {
             painter.text((ref + " " + value).strip(),
                     view.screenX((box.minX() + box.maxX()) / 2),
                     view.screenY(box.minY()) - font.lineHeight * scale / 2.0, scale, color);

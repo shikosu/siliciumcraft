@@ -11,6 +11,7 @@ import eu.teovidal.siliciumcraft.client.screen.AudioRackScreen;
 import eu.teovidal.siliciumcraft.client.screen.AudioReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.BoardScreen;
 import eu.teovidal.siliciumcraft.client.screen.ElectronicEditorScreen;
+import eu.teovidal.siliciumcraft.client.screen.ExamplePlansScreen;
 import eu.teovidal.siliciumcraft.client.screen.InventionReportScreen;
 import eu.teovidal.siliciumcraft.client.screen.LogicEditorScreen;
 import eu.teovidal.siliciumcraft.client.screen.PinoutScreen;
@@ -142,9 +143,11 @@ public final class ClientPayloadHandlers {
 
     public static void saveDesignResult(SaveDesignResultPayload payload, IPayloadContext context) {
         Screen screen = Minecraft.getInstance().screen;
-        // La réponse peut arriver alors que le joueur est déjà passé à l'écran de brochage.
+        // La réponse peut arriver alors que le joueur est déjà passé au brochage ou aux montages d'exemple.
         if (screen instanceof PinoutScreen pins) {
             screen = pins.parent();
+        } else if (screen instanceof ExamplePlansScreen examples) {
+            screen = examples.parent();
         }
         if (screen instanceof SheetEditorScreen<?> editor) {
             editor.showSaveResult(payload.saved(), payload.issues());

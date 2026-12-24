@@ -290,6 +290,8 @@
         "",
         "&aAyez les composants sur vous : le banc ne les consomme pas. Il donne une fiche avec les mesures, ou dit quoi corriger.",
         "",
+        "&6Pour commencer, prenez l'Oscillateur simple : une feuille Audio vide propose des Montages d'exemple. Il ne demande qu'un AOP audio, 5 résistances, un condensateur et un jack.",
+        "",
         '["",{"text":"» Le banc de test","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"71E5461047EC03C8"}}]'
     ],
     quest.29265251107D005D.title: "Inventer un module",
@@ -863,7 +865,7 @@
         "",
         "Une échelle R-2R de 100 kΩ, puis un AOP de gain 1 + 1 kΩ / 15 kΩ : un pas vaut 1/48 V, et un demi-ton 4 pas. Envoyez 4 fois le numéro de la note.",
         "",
-        "&6Le rack lit ces bits sur un câble de bus."
+        "&6Il est dans les Montages d'exemple : Convertisseur 8 bits. Le rack lit ces bits sur un câble de bus."
     ],
     quest.73C6E70C4F8F2172.title: "Des nombres en notes",
     quest.73CF98BE4DBEDFF3.quest_desc: [
@@ -905,7 +907,7 @@
         "",
         "VCO : un OTA charge 3,9 nF, un AOP l'inverse à chaque butée. Deux PNP donnent le 1 V par octave. VCF : deux OTA qui chargent chacun 470 pF. VCA : un OTA sur une résistance. Enveloppe : 10 kΩ chargent 1 µF, 470 kΩ le vident. Son bouton de porte, en façade, joue une note.",
         "",
-        "&6Les schémas complets sont dans la documentation du mod : docs/16-MODULES-AUDIO.md.",
+        "&6Ces montages sont dans l'éditeur électronique, déjà dessinés : sur une feuille vide, avec la technologie Audio, cliquez Montages d'exemple.",
         "",
         "&cMettez toujours une résistance sur la broche de commande d'un OTA, sinon il grille.",
         "",

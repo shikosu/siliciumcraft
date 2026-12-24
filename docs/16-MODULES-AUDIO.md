@@ -2,8 +2,22 @@
 
 Des montages complets pour le synthé de `15-AUDIO.md` : schémas, valeurs, équations et mesures du banc.
 
-Tous les montages sont vérifiés par `OtaModulesTest.java` sur le banc audio (carte ±12 V).
+Tous les montages sont vérifiés sur le banc audio (carte ±12 V) : §1 à §6 par `OtaModulesTest.java`, §7 par `ModuleExampleTest.java`, §8 par `ConverterBenchTest.java`.
 Notations : `[11k]` résistance, `||C` condensateur, V_T = 25,85 mV.
+
+**Dans le jeu**, ces montages sont déjà dessinés : dans l'éditeur électronique, sur une feuille vide en technologie Audio, le bouton « Montages d'exemple… » les propose (D155). `ModuleExampleTest.java` vérifie que chaque dessin est bien le circuit décrit ici.
+
+| Montage d'exemple | Où | Repères à régler |
+| --- | --- | --- |
+| Oscillateur simple | §7 | R3 ou C1 : la note |
+| VCO, 1 V/octave | §1 et §2 | C1 : le registre |
+| VCF passe-bas, VCF résonant, VCF à JFET | §1 et §3 | C1 et C2 : la coupure ; R20 du résonant : la crête |
+| VCA | §4 | R7 : le gain |
+| Enveloppe AR | §5 | R1 : l'attaque ; R2 : le relâchement |
+| Enveloppe ADSR | §6 | R1 : l'attaque ; R2 et R3 : le maintien ; C1 : le relâchement |
+| Convertisseur 8 bits | §8 | — |
+
+Dans le convertisseur exponentiel (§1), R3 et R4 sont le 560 kΩ et le 24 kΩ, R5 le 4,7 kΩ, C9 le 1 nF, RL0 et RL1 les 10 kΩ des sorties.
 
 ## 0. Rappels
 
@@ -154,6 +168,8 @@ gain en bande passante ≈ 56/270 = 0,207        crête ≈ Q × gain ≈ 0,93
 | f_c (Hz) | 26,0 | 101 | 402 | 805 | 1613 | 6464 | 25 600 |
 | crête / gain passant | 3,84 | 4,31 | 4,45 | 4,48 | 4,49 | 4,53 | 4,62 |
 
+f_c est le point à −3 dB, au-delà du pic. Le pic lui-même est à f0, soit 520 Hz à 0 V : la bande passante y sort à 0,207 et le pic à 0,93, donc jamais plus fort que l'entrée.
+
 Dans le grave, la crête baisse un peu : l'isolement de 1 GΩ de la carte charge les condensateurs, et il compte quand le courant de commande est très faible. Puissance : 0,21 W.
 
 ## 4. VCA (ampli commandé)
@@ -227,10 +243,12 @@ Puissance : 0,07 W. Régler 10k change l'attaque, 470k le relâchement.
 ```
    porte G ── (+) U2 (−) ── X           sortie U2 ──|>|── X
    X ──[4,7k]── B
-   B ──[100k]── C    et    B ──||10µ── C        (en parallèle)
+   B ──[100k]── C    et    B ──+||10µ── C       (en parallèle)
    C ──[100k]── masse et    C ──||1µ── masse    (en parallèle)
    U1 suiveur : C → OUT
 ```
+
+Le 10 µF est un condensateur **polarisé**, son + côté B : D1 ne laisse passer le courant que dans ce sens, donc il ne se charge jamais à l'envers.
 
 **Fonctionnement.** Au début, le 10 µF est vide : il court-circuite les 100 kΩ, et la sortie monte vite. Puis il se charge, et la sortie redescend jusqu'au pont diviseur. Au relâchement la diode se bloque, et le 1 µF se vide seul.
 
@@ -243,13 +261,49 @@ relâchement  = 3 · 100k · 1 µF                                = 0,30 s
 
 | Grandeur | Mesure | Théorie (intégration numérique) |
 | --- | --- | --- |
-| attaque | 11,47 ms | 11,46 ms |
-| sommet | 4,293 V | 4,293 V |
-| déclin | 1,677 s | 1,677 s |
-| maintien | 2,442 V | 2,443 V |
+| attaque | 11,52 ms | 11,46 ms |
+| sommet | 4,292 V | 4,293 V |
+| déclin | 1,669 s | 1,677 s |
+| maintien | 2,459 V | 2,443 V |
 | relâchement | 0,298 s | 0,300 s |
+
+Le maintien mesuré est un peu plus haut : le condensateur polarisé fuit, en parallèle avec R2. La théorie compte un condensateur parfait.
 
 **Limites à dire au joueur.**
 
 - Les réglages ne sont pas tout à fait indépendants : la résistance de masse change le maintien et le relâchement.
 - Le 10 µF met environ 1 s (100k · 10µ) à se vider. Une note rejouée plus tôt a un sommet plus bas.
+
+## 7. Oscillateur simple
+
+Le premier module à construire : un seul AOP audio, sans entrée. Il donne un signal carré.
+
+```
+   (+) U1 ──┬──[R1 100k]── sortie U1            (−) U1 ──┬──[R3 10k]── sortie U1
+            └──[R2 100k]── masse                         └──||C1 100n── masse
+
+   sortie U1 ──[R4 10k]──┬── jack audio
+                         └──[R5 10k]── masse
+```
+
+C1 se charge vers la sortie. Quand il atteint la moitié de V_sat (pont R1-R2), la sortie bascule et il repart dans l'autre sens. R4 et R5 divisent par deux, pour ramener la sortie aux ±5 V d'un signal audio.
+
+```
+T = 2 · R3 · C1 · ln(1 + 2·R2/R1) = 2 · 1 ms · ln 3 = 2,197 ms        f = 455 Hz
+```
+
+Mesures : 454,2 Hz, 5,02 V de crête, 0,05 W.
+
+## 8. Convertisseur 8 bits
+
+```
+   D0 à D7 ──[200k]── une échelle R-2R (100k entre deux barreaux, 200k de fin) ── (+) U1
+   (−) U1 ──┬──[RF 1k]── sortie U1 ── jack hauteur
+            └──[RG 15k]── masse
+```
+
+```
+V = N · (5 V / 256) · (1 + 1/15) = N / 48 V
+```
+
+Un demi-ton vaut 1/12 V, donc 4 pas (D149) : on envoie 4 fois le numéro de la note.

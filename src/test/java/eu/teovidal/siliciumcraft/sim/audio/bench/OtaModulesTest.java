@@ -581,7 +581,7 @@ class OtaModulesTest {
         AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G");
         Modules.opAmp(sheet, "U2", "G", "X", "DRV");
         diode(sheet, "D1", "DRV", "X").resistor("R1", ADSR_ATTACK_OHM, "X", "B").resistor("R2", ADSR_DECAY_OHM, "B", "C")
-                .capacitor("C2", ADSR_DECAY_F, "B", "C").resistor("R3", ADSR_HOLD_OHM, "C", "0")
+                .add("capacitor_polarized", "C2", Map.of("farads", ADSR_DECAY_F), "B", "C").resistor("R3", ADSR_HOLD_OHM, "C", "0")
                 .capacitor("C1", ADSR_F, "C", "0");
         Modules.opAmp(sheet, "U1", "C", "OUT", "OUT");
         return Modules.out(sheet, "JO", JackSignal.CONTROL, "OUT");

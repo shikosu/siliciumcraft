@@ -110,6 +110,28 @@ public final class SchematicEditor implements SheetEditing {
                 part.orientation(), part.x(), part.y());
     }
 
+    /** @return la boîte de tout le dessin, composants et fils ; il en faut au moins un */
+    public static Box bounds(SchematicDesign design) {
+        double minX = Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        for (Box box : boxes(design)) {
+            minX = Math.min(minX, box.minX());
+            minY = Math.min(minY, box.minY());
+            maxX = Math.max(maxX, box.maxX());
+            maxY = Math.max(maxY, box.maxY());
+        }
+        return new Box(minX, minY, maxX, maxY);
+    }
+
+    /** @return la boîte de chaque composant, puis de chaque fil */
+    public static List<Box> boxes(SchematicDesign design) {
+        List<Box> boxes = new ArrayList<>(design.parts().stream().map(SchematicEditor::bounds).toList());
+        design.wires().forEach(wire -> boxes.add(new Box(wire.x1(), wire.y1(), wire.x2(), wire.y2())));
+        return boxes;
+    }
+
     /** @return le composant visé ; le plus petit si plusieurs boîtes se recouvrent */
     @Override
     public OptionalInt partAt(double x, double y) {
@@ -140,6 +162,12 @@ public final class SchematicEditor implements SheetEditing {
     }
 
     // ---- Modifications ---------------------------------------------------------
+
+    /** Remplace tout le plan, nom compris. Annulable. */
+    public boolean replace(SchematicDesign other) {
+        clearSelection();
+        return commit(other);
+    }
 
     /** Pose un composant avec son repère automatique, et le sélectionne. */
     public boolean place(String kindId, GridPoint at, Orientation orientation) {

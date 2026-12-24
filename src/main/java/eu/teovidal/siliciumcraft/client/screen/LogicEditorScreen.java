@@ -346,7 +346,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
             setTool(Tool.SELECT);
         }
         if (getFocused() != nameBox && !nameBox.getValue().equals(editor.sheet().name())) {
-            nameBox.setValue(editor.sheet().name());
+            showName(editor.sheet().name());
         }
         nameBox.setEditable(!editor.isReadOnly());
         updateHistoryButtons();

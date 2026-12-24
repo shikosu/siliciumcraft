@@ -123,6 +123,9 @@ final class SynthQuests {
 
                         + Have the components on you: the bench does not use them up. It gives a sheet with the
                         measurements, or says what to fix.
+
+                        > To begin, take the Simple oscillator: an empty Audio sheet offers Example circuits. It needs
+                        only one audio op-amp, 5 resistors, one capacitor and one jack.
                         """, """
                         Dessinez un schéma Audio avec une masse et des jacks. Réglez chaque jack : entrée ou sortie, et
                         son Signal. Une sortie, et au plus une entrée par signal. Puis cliquez le banc de test avec le
@@ -134,6 +137,9 @@ final class SynthQuests {
 
                         + Ayez les composants sur vous : le banc ne les consomme pas. Il donne une fiche avec les
                         mesures, ou dit quoi corriger.
+
+                        > Pour commencer, prenez l'Oscillateur simple : une feuille Audio vide propose des Montages
+                        d'exemple. Il ne demande qu'un AOP audio, 5 résistances, un condensateur et un jack.
                         """).linkTo("gates.bench"),
                 Quest.at(8, 0, "rack", ModItems.RACK_MODULE).title("The Rack", "Le rack")
                         .after("module", "boards.running", "relays.transformer").own(ModItems.AUDIO_RACK).own(ModItems.RACK_MODULE)
@@ -188,7 +194,8 @@ final class SynthQuests {
                         VCF: two OTAs, each charging 470 pF. VCA: an OTA into a resistor. Envelope: 10 kΩ charges 1 µF,
                         470 kΩ empties it. Its gate button on the panel plays a note.
 
-                        > The full schematics are in the mod documentation: docs/16-MODULES-AUDIO.md.
+                        > These circuits are in the electronics editor, already drawn: on an empty sheet, with the
+                        technology Audio, click Example circuits.
 
                         ! Always put a resistor on the control pin of an OTA, or it burns.
 
@@ -200,7 +207,8 @@ final class SynthQuests {
                         VCF : deux OTA qui chargent chacun 470 pF. VCA : un OTA sur une résistance. Enveloppe : 10 kΩ
                         chargent 1 µF, 470 kΩ le vident. Son bouton de porte, en façade, joue une note.
 
-                        > Les schémas complets sont dans la documentation du mod : docs/16-MODULES-AUDIO.md.
+                        > Ces montages sont dans l'éditeur électronique, déjà dessinés : sur une feuille vide, avec
+                        la technologie Audio, cliquez Montages d'exemple.
 
                         ! Mettez toujours une résistance sur la broche de commande d'un OTA, sinon il grille.
 
@@ -234,7 +242,7 @@ final class SynthQuests {
                         An R-2R ladder of 100 kΩ, then an op-amp of gain 1 + 1 kΩ / 15 kΩ: one step is 1/48 V, and a
                         semitone is 4 steps. Send 4 times the note number.
 
-                        > The rack reads these bits on a bus cable.
+                        > It is among the Example circuits: 8-bit converter. The rack reads these bits on a bus cable.
                         """, """
                         Un module convertisseur fait une tension avec 8 bits. Ses entrées sont 8 composants Entrée,
                         nommés D0 à D7, D0 étant le bit de poids faible. Son jack est une sortie, signal Hauteur.
@@ -242,7 +250,8 @@ final class SynthQuests {
                         Une échelle R-2R de 100 kΩ, puis un AOP de gain 1 + 1 kΩ / 15 kΩ : un pas vaut 1/48 V, et un
                         demi-ton 4 pas. Envoyez 4 fois le numéro de la note.
 
-                        > Le rack lit ces bits sur un câble de bus.
+                        > Il est dans les Montages d'exemple : Convertisseur 8 bits. Le rack lit ces bits sur un câble
+                        de bus.
                         """),
                 Quest.at(16, 0, "sequencer", ModItems.LOGIC_PLAN).milestone()
                         .title("The Sequencer", "Le séquenceur")

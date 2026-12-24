@@ -228,6 +228,12 @@ Un signal faible n'est **jamais amplifié** : il s'entend faible. Un signal trop
 
 Le calcul s'arrête après 20 s réelles : on entend ce qui est prêt. Un composant qui grille l'arrête aussi.
 
+### Montages d'exemple
+
+Sur une feuille **vide**, en technologie Audio, le bouton « Montages d'exemple… » ouvre une liste de neuf modules : leur schéma, une explication et leurs composants (D155). « Dessiner sur la feuille » pose le montage, avec une sonde sur sa sortie ; Ctrl+Z vide la feuille. C'est ensuite un plan ordinaire : le joueur peut le modifier, et il doit toujours réunir les composants, passer le banc et fabriquer la carte.
+
+Les dessins sont dans `sim.audio.example`. Leurs équations et leurs mesures sont dans `16-MODULES-AUDIO.md`.
+
 ### Coût mesuré
 
 Sur un i5-14400F, un cœur, en secondes de calcul par seconde de son :
@@ -748,7 +754,7 @@ Le code vaut donc `4 × demi-ton` : les bits 2 à 7 choisissent la note, sur 5,3
 ### Le bloc clavier
 
 - Clic droit : l'écran montre 29 touches, d'un do à un mi. On joue à la souris, ou au clavier de l'ordinateur, d'après la **position** des touches et non leur lettre : la même main en AZERTY et en QWERTY. Deux touches changent d'octave, de −4 à +4.
-- **Une note à la fois** (Q12 reste ouverte) : la dernière touche enfoncée gagne. Quand on la lâche, la précédente encore tenue reprend, sans rouvrir la porte. La hauteur reste quand on lâche tout : la fin de la note est juste.
+- **Une note à la fois** (D156) : la dernière touche enfoncée gagne. Quand on la lâche, la précédente encore tenue reprend, sans rouvrir la porte. La hauteur reste quand on lâche tout : la fin de la note est juste.
 - Relié au rack par le câble audio, à 16 blocs au plus. Un clavier par rack, un rack par clavier. Il ne consomme rien.
 - Un seul joueur à la fois devant un clavier.
 - Fermer l'écran, partir, mourir ou s'éloigner lâche la touche : le serveur s'en charge, comme pour les poussoirs du rack.
@@ -835,4 +841,4 @@ Le chapitre « Le synthé modulaire » compte douze quêtes, du premier haut-par
 
 ## 11. La suite
 
-Les questions ouvertes (nombre de voix, modules en plus) sont dans `13-DECISIONS.md`, Q12 et Q13. Restent aussi l'équilibrage des coûts, avec tout le reste du mod, et un essai sur une vraie carte son.
+Une question reste ouverte, les modules en plus : Q13 dans `13-DECISIONS.md`. Restent aussi l'équilibrage des coûts, avec tout le reste du mod, et un essai sur une vraie carte son.

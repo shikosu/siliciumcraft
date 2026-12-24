@@ -13,11 +13,14 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 
+import eu.teovidal.siliciumcraft.sim.audio.example.ModuleExample;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.network.BenchReportPayload;
 import eu.teovidal.siliciumcraft.progression.Invention;
@@ -68,6 +71,15 @@ class CodecsTest {
         T decoded = codec.decode(buffer);
         assertEquals(0, buffer.readableBytes(), "tout le paquet doit être lu");
         return decoded;
+    }
+
+    /** Un montage d'exemple est un plan comme un autre : il s'enregistre et passe sur le réseau. */
+    @ParameterizedTest
+    @EnumSource(ModuleExample.class)
+    void anExampleIsAnOrdinaryPlan(ModuleExample example) {
+        SchematicDesign design = example.design().withName("x".repeat(SchematicLimits.MAX_NAME_LENGTH));
+        assertEquals(design, diskRoundTrip(SchematicCodecs.CODEC, design));
+        assertEquals(design, networkRoundTrip(SchematicCodecs.STREAM_CODEC, design));
     }
 
     private static boolean rejectedOnDisk(String json) {

@@ -290,6 +290,8 @@
         "",
         "&aHave the components on you: the bench does not use them up. It gives a sheet with the measurements, or says what to fix.",
         "",
+        "&6To begin, take the Simple oscillator: an empty Audio sheet offers Example circuits. It needs only one audio op-amp, 5 resistors, one capacitor and one jack.",
+        "",
         '["",{"text":"» Test Bench","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"71E5461047EC03C8"}}]'
     ],
     quest.29265251107D005D.title: "Invent a Module",
@@ -863,7 +865,7 @@
         "",
         "An R-2R ladder of 100 kΩ, then an op-amp of gain 1 + 1 kΩ / 15 kΩ: one step is 1/48 V, and a semitone is 4 steps. Send 4 times the note number.",
         "",
-        "&6The rack reads these bits on a bus cable."
+        "&6It is among the Example circuits: 8-bit converter. The rack reads these bits on a bus cable."
     ],
     quest.73C6E70C4F8F2172.title: "Numbers into Notes",
     quest.73CF98BE4DBEDFF3.quest_desc: [
@@ -905,7 +907,7 @@
         "",
         "VCO: an OTA charges 3.9 nF, an op-amp reverses it at each limit. Two PNP give 1 V per octave. VCF: two OTAs, each charging 470 pF. VCA: an OTA into a resistor. Envelope: 10 kΩ charges 1 µF, 470 kΩ empties it. Its gate button on the panel plays a note.",
         "",
-        "&6The full schematics are in the mod documentation: docs/16-MODULES-AUDIO.md.",
+        "&6These circuits are in the electronics editor, already drawn: on an empty sheet, with the technology Audio, click Example circuits.",
         "",
         "&cAlways put a resistor on the control pin of an OTA, or it burns.",
         "",

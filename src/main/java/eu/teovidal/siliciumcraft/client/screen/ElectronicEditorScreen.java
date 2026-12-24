@@ -16,6 +16,7 @@ import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
 import eu.teovidal.siliciumcraft.client.canvas.SiValue;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
+import eu.teovidal.siliciumcraft.sim.audio.example.ModuleExample;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.schematic.AudioParts;
@@ -56,6 +57,10 @@ import net.minecraft.util.FormattedCharSequence;
 public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
     // ---- Disposition, en pixels d'interface ------------------------------------------
+    /** Hauteur d'une ligne de légende, sur le haut de la feuille. */
+    private static final int LEGEND_LINE = 13;
+    /** Largeur de la barre de l'échelle des couleurs. */
+    private static final int VOLTAGE_BAR_WIDTH = 40;
     private static final int PALETTE_WIDTH = 46;
     private static final int CELL_WIDTH = 22;
     /** En dessous, les symboles de la palette sont illisibles : elle défile. */
@@ -111,6 +116,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private Button familyButton;
     private Button probeButton;
     private Button listenButton;
+    /** Proposé tant que la feuille audio est vide : il ne recouvre donc jamais un dessin. */
+    private Button examplesButton;
     /** Faux sur un écran étroit : « Écouter » prend la place du numéro de voie, que la légende montre aussi. */
     private boolean channelShown;
     private final List<AbstractWidget> propertyWidgets = new ArrayList<>();
@@ -179,6 +186,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
             setFocused(null);
         }).bounds(scopeX + 108, scopeY, 28, 12).build());
         addListenButton(scopeX + 140, scopeY);
+        addExamplesButton();
 
         if (!framed) {
             frameDesign();
@@ -218,6 +226,33 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                 Component.translatable("screen.siliciumcraft.editor.tip.listen"))).build());
     }
 
+    /** Ajoute « Montages d'exemple… » au milieu de la feuille. {@link #render} le dessine, par-dessus la grille. */
+    private void addExamplesButton() {
+        Component label = Component.translatable("screen.siliciumcraft.editor.examples");
+        int buttonWidth = font.width(label) + 16;
+        int x = (PALETTE_WIDTH + canvasRight() - buttonWidth) / 2;
+        examplesButton = addWidget(Button.builder(label, pressed -> {
+            // Au clavier, rien n'a encore validé le nom saisi ni oublié l'avertissement de fermeture.
+            commitFields();
+            closeConfirmed = false;
+            minecraft.setScreen(new ExamplePlansScreen(this, this::drawExample));
+        }).bounds(x, (TOP + canvasBottom()) / 2 - 8, buttonWidth, 16)
+                .tooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.editor.tip.examples"))).build());
+    }
+
+    /** Dessine un montage d'exemple sur la feuille vide. Le plan prend son nom, sauf si le joueur en a donné un. */
+    private void drawExample(ModuleExample example) {
+        String name = editor.design().name();
+        if (name.isBlank()) {
+            name = ExamplePlansScreen.nameOf(example).getString();
+            name = name.substring(0, Math.min(name.length(), SchematicLimits.MAX_NAME_LENGTH));
+        }
+        if (editor.replace(example.design().withName(name))) {
+            framed = false; // l'éditeur se recadre en se rouvrant
+            say(Component.translatable("screen.siliciumcraft.editor.example_drawn"), WIRE);
+        }
+    }
+
     @Override
     protected int paletteWidth() {
         return PALETTE_WIDTH;
@@ -244,7 +279,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     }
 
     private void frameDesign() {
-        frame(editor.design().parts().stream().map(SchematicEditor::bounds).toList());
+        frame(SchematicEditor.boxes(editor.design()));
     }
 
     // ---- État dérivé ------------------------------------------------------------------
@@ -269,8 +304,10 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
             simulate(design);
         }
         familyButton.setMessage(technologyName(technology()));
+        examplesButton.visible = technology() == Technology.AUDIO && tool == Tool.SELECT
+                && design.parts().isEmpty() && design.wires().isEmpty();
         if (getFocused() != nameBox && !nameBox.getValue().equals(design.name())) {
-            nameBox.setValue(design.name());
+            showName(design.name());
         }
         updateHistoryButtons();
         rebuildProperties();
@@ -395,14 +432,28 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
      * @param right abscisse à ne pas dépasser : au-delà, le texte passe sous l'échelle des couleurs
      */
     private void drawSupply(GuiGraphics graphics, int right) {
-        String volts = EngineeringFormat.format(technology().supply().nominalV(), "V", InventionReportScreen.locale());
-        Component supply = technology().supply().hasNegativeRail()
-                ? Component.translatable("screen.siliciumcraft.editor.supply_dual", volts, volts)
-                : Component.translatable("screen.siliciumcraft.editor.supply", volts);
+        Component supply = supplyText();
         int x = PALETTE_WIDTH + 6;
-        int y = TOP + 4 + (x + font.width(supply) + 6 > right ? 13 : 0);
+        int y = TOP + 4 + (supplyBelow(supply, right) ? LEGEND_LINE : 0);
         graphics.fill(x - 3, y - 2, x + font.width(supply) + 3, y + 10, 0xC0101418);
         graphics.drawString(font, supply, x, y, TEXT, false);
+    }
+
+    private Component supplyText() {
+        String volts = EngineeringFormat.format(technology().supply().nominalV(), "V", InventionReportScreen.locale());
+        return technology().supply().hasNegativeRail()
+                ? Component.translatable("screen.siliciumcraft.editor.supply_dual", volts, volts)
+                : Component.translatable("screen.siliciumcraft.editor.supply", volts);
+    }
+
+    /** @return vrai si la feuille est trop étroite pour la tension et l'échelle des couleurs sur la même ligne */
+    private boolean supplyBelow(Component supply, int right) {
+        return PALETTE_WIDTH + 6 + font.width(supply) + 6 > right;
+    }
+
+    @Override
+    protected int legendHeight() {
+        return LEGEND_LINE * (supplyBelow(supplyText(), voltageKeyLeft(technology().supply().nominalV())) ? 2 : 1);
     }
 
     /** Applique le nom et les valeurs saisis ; une valeur illisible ou hors bornes est signalée. */
@@ -606,6 +657,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         graphics.enableScissor(PALETTE_WIDTH, TOP, canvasRight(), canvasBottom());
         List<Component> hover = drawSheet(painter, mouseX, mouseY, photo, found, volts);
         drawSupply(graphics, drawVoltageKey(graphics, photo, volts));
+        examplesButton.render(graphics, mouseX, mouseY, partialTick);
         graphics.disableScissor();
 
         drawPalette(graphics, painter);
@@ -793,8 +845,11 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         boolean silent = kind.params().isEmpty() || kind.params().getFirst() == ComponentCatalog.CLOSED
                 || kind.params().getFirst() == AudioParts.JACK_INPUT && !AudioParts.isInput(part);
         if (!silent) {
+            // Sans amplitude, un jack ou une source sinusoïdale donne une tension continue : on montre celle-ci.
+            boolean constant = kind.params().stream()
+                    .anyMatch(p -> p.key().equals("amplitude") && part.value(p) == 0.0);
             ParamSpec main = kind.params().stream()
-                    .filter(p -> p.key().equals("frequency") || p.key().equals("period")
+                    .filter(p -> p.key().equals(constant ? "offset" : "frequency") || p.key().equals("period")
                             || p.key().equals("secondary_volts"))
                     .findFirst().orElse(kind.params().getFirst());
             value = InventionReportScreen.quantity(part.value(main), main.unit()).replace(" ", "");
@@ -838,16 +893,17 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
      * @return son bord gauche, même tant qu'elle n'est pas dessinée : rien ne bouge autour quand elle apparaît
      */
     private int drawVoltageKey(GuiGraphics graphics, Optional<PreviewSnapshot> photo, double volts) {
+        int edge = voltageKeyLeft(volts);
+        if (photo.isEmpty() || photo.get().netVolts().length == 0) {
+            return edge;
+        }
         boolean dual = technology().supply().hasNegativeRail();
-        double lowVolts = dual ? -volts : 0.0;
+        double lowVolts = lowVolts(volts);
         String low = EngineeringFormat.format(lowVolts, "V", InventionReportScreen.locale());
         String high = EngineeringFormat.format(volts, "V", InventionReportScreen.locale());
-        int barWidth = 40;
+        int barWidth = VOLTAGE_BAR_WIDTH;
         int right = canvasRight() - 4;
-        int left = right - font.width(high) - 4 - barWidth - 4 - font.width(low);
-        if (photo.isEmpty() || photo.get().netVolts().length == 0) {
-            return left - 3;
-        }
+        int left = edge + 3;
         int y = TOP + 4;
         graphics.fill(left - 3, y - 2, right + 2, y + 10, 0xC0101418);
         graphics.drawString(font, low, left, y, TEXT, false);
@@ -860,7 +916,19 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
             graphics.fill(barLeft + barWidth / 2, y, barLeft + barWidth / 2 + 1, y + 8, TEXT);
         }
         graphics.drawString(font, high, barLeft + barWidth + 4, y, TEXT, false);
-        return left - 3;
+        return edge;
+    }
+
+    /** @return bord gauche de l'échelle des couleurs, qui va jusqu'à {@code volts} */
+    private int voltageKeyLeft(double volts) {
+        String low = EngineeringFormat.format(lowVolts(volts), "V", InventionReportScreen.locale());
+        String high = EngineeringFormat.format(volts, "V", InventionReportScreen.locale());
+        return canvasRight() - 4 - font.width(high) - 4 - VOLTAGE_BAR_WIDTH - 4 - font.width(low) - 3;
+    }
+
+    /** @return bas de l'échelle des couleurs : l'autre rail sur une carte audio, sinon la masse */
+    private double lowVolts(double volts) {
+        return technology().supply().hasNegativeRail() ? -volts : 0.0;
     }
 
     private void drawPalette(GuiGraphics graphics, CanvasPainter painter) {

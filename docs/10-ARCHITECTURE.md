@@ -50,8 +50,8 @@ eu.teovidal.siliciumcraft
 │   ├── silicon/                  Lithography, DieReport, ChipYield, CleanAir, RoomScanner
 │   ├── cpu/                      Rv32iCore, Decoder, Memory, MmioBus, Assembler
 │   ├── grid/                     GridSolver (réseau d'énergie du monde)
-│   ├── audio/                    son à partir des circuits (phase 9, en cours) : écoute de l'éditeur, puis
-│   │                             moteur rapide à 48 kHz (étape 3)
+│   ├── audio/                    son à partir des circuits (phase 9) : écoute de l'éditeur, banc audio,
+│   │                             moteur rapide à 48 kHz, montages d'exemple
 │   └── industry/                 Belt (pièces d'un convoyeur), ArmPose (cinématique du bras),
 │                                 ControlPins (connecteur RUN, SEL, READY…), PanelLayout, SolderHeater,
 │                                 ProductionOrder (commande de N cartes), HoistTrip (trajet du chariot),

@@ -113,5 +113,6 @@ Conception : `15-AUDIO.md`. Branche facultative : rien n'en dépend. Il est prop
 - [x] Étape 4 : rack de 8 modules, façade à cordons, câble audio et bloc haut-parleur. Essayé avec deux clients : même suite de notes chez les deux ; un geste de l'un s'entend chez l'autre en 0,15 s ; aucun craquement sur une note tenue 60 s
 - [x] Étape 5 : bloc clavier et rack sur le bus. Essayé avec deux clients : la touche s'entend 85 ms après l'appui (155 ms avant la pompe de son) ; un séquenceur câblé avec des portes joue en mesure chez les deux, même après un gel du serveur de 0,9 s
 - [x] Étape 6 : survie. Les semi-conducteurs et l'aluminium sortent des machines du mod (D151 à D154) ; trois progrès, douze quêtes, deux tutoriels, fiches JEI
+- [x] Montages d'exemple dans l'éditeur : neuf modules déjà dessinés (D155)
 
 **Étape 1 terminée quand** : un oscillateur alimenté en ±12 V s'entend dans l'éditeur à la fréquence donnée par LTspice, à 1 % près.
