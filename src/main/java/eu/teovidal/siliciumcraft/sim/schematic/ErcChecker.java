@@ -1,7 +1,9 @@
 package eu.teovidal.siliciumcraft.sim.schematic;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind.Role;
@@ -25,7 +27,9 @@ public final class ErcChecker {
         }
         List<ErcIssue> issues = new ArrayList<>();
         missingHeater(design).ifPresent(issues::add);
+        missingNegativeRail(design).ifPresent(issues::add);
         NetMap nets = CircuitExtractor.netsOf(design);
+        shortedRail(design, nets).ifPresent(issues::add);
         int[] pinsOnNet = new int[nets.netCount()];
         boolean grounded = false;
         for (Part part : design.parts()) {
@@ -59,6 +63,41 @@ public final class ErcChecker {
         }
         return design.parts().stream().filter(part -> ComponentCatalog.isTube(part.kind())).findFirst()
                 .map(part -> new ErcIssue(Code.NO_HEATER, new GridPoint(part.x(), part.y()), part.ref()));
+    }
+
+    /** @return le premier rail négatif d'un schéma qui n'est pas audio : sa carte ne le fournirait pas */
+    static Optional<ErcIssue> missingNegativeRail(SchematicDesign design) {
+        if (Technology.of(design).supply().hasNegativeRail()) {
+            return Optional.empty();
+        }
+        return partsOf(design, Role.SUPPLY_NEGATIVE).stream().findFirst()
+                .map(part -> new ErcIssue(Code.NO_NEGATIVE_RAIL, new GridPoint(part.x(), part.y()), part.ref()));
+    }
+
+    /**
+     * Le solveur trouve seul une source idéale en court-circuit : elle rend la matrice singulière. Un rail
+     * ±12 V, lui, est limité en courant : son court-circuit se calcule, et resterait invisible.
+     */
+    private static Optional<ErcIssue> shortedRail(SchematicDesign design, NetMap nets) {
+        if (!Technology.of(design).supply().hasNegativeRail()) {
+            return Optional.empty();
+        }
+        Map<Integer, Role> roleOfNet = new HashMap<>();
+        for (Role role : List.of(Role.GROUND, Role.SUPPLY, Role.SUPPLY_NEGATIVE)) {
+            for (Part part : partsOf(design, role)) {
+                Role other = roleOfNet.putIfAbsent(nets.netAt(new GridPoint(part.x(), part.y())).orElseThrow(), role);
+                if (other != null && other != role) {
+                    return Optional.of(new ErcIssue(Code.SHORTED_PORTS, new GridPoint(part.x(), part.y()), part.ref()));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static List<Part> partsOf(SchematicDesign design, Role role) {
+        return design.parts().stream()
+                .filter(part -> ComponentCatalog.find(part.kind()).filter(kind -> kind.role() == role).isPresent())
+                .toList();
     }
 
     private static int netOf(NetMap nets, Part part, Pin pin) {

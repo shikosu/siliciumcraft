@@ -30,9 +30,10 @@ La conception complète est dans `docs/`. En cas de doute sur un comportement, l
 | Feuille de route | `docs/12-ROADMAP.md` |
 | Décisions et questions ouvertes | `docs/13-DECISIONS.md` |
 | Industrie, production à la chaîne | `docs/14-INDUSTRIE.md` |
+| Audio analogique, synthé modulaire | `docs/15-AUDIO.md` |
 | Glossaire | `docs/GLOSSAIRE.md` |
 
-**Phase actuelle : phase 8** (industrie). Les phases 0 à 7 sont codées ; l'équilibrage en survie reste à faire (voir `docs/12-ROADMAP.md`).
+**Phase actuelle : phase 9** (audio analogique), en cours. Les phases 0 à 8 sont codées ; l'équilibrage en survie reste à faire (voir `docs/12-ROADMAP.md`).
 
 ## Stack technique
 
@@ -62,8 +63,8 @@ Avant de déclarer une tâche terminée : `./gradlew test` doit passer, et `./gr
 
 ## Règles d'architecture (non négociables)
 
-1. **Le paquetage `sim` n'importe jamais `net.minecraft` ni `net.neoforged`.** Il contient `sim.analog` (MNA), `sim.logic` (événementiel) et `sim.cpu` (RV32I). Il doit compiler et se tester sans le jeu.
-2. **Le serveur fait autorité.** Il stocke les designs et exécute les cartes du monde. Le client ne simule que pour l'aperçu dans les éditeurs, et n'envoie jamais un résultat de simulation que le serveur croirait sur parole.
+1. **Le paquetage `sim` n'importe jamais `net.minecraft` ni `net.neoforged`.** Il contient `sim.analog` (MNA), `sim.logic` (événementiel), `sim.cpu` (RV32I) et `sim.audio` (son, phase 9). Il doit compiler et se tester sans le jeu.
+2. **Le serveur fait autorité.** Il stocke les designs et exécute les cartes du monde. Le client ne simule que pour l'aperçu dans les éditeurs, et n'envoie jamais un résultat de simulation que le serveur croirait sur parole. Une exception, limitée au son : le client calcule le son du synthé (D121).
 3. **Unités SI partout dans `sim`** : volts, ampères, ohms, farads, henrys, secondes, en `double`. Pas de conversion implicite. Les constantes portent leur unité dans le nom : `R_INT_OHM`, `DT_S`.
 4. **Les designs sont des données**, sérialisées par `Codec` / `StreamCodec`. Ils sont stockés en data components sur les items (pas de NBT brut sur les items depuis la 1.20.5).
 5. **Budget de performance** : aucune simulation ne doit dépasser son budget par tick. Toute boucle de simulation a un plafond d'itérations et une sortie propre (état « non convergé » remonté, jamais de boucle infinie).

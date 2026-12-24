@@ -12,7 +12,7 @@ import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
  */
 public enum Technology {
 
-    CMOS, TTL, RTL, RELAY, TUBE;
+    CMOS, TTL, RTL, RELAY, TUBE, AUDIO;
 
     /** @return l'alimentation d'une carte de cette technologie */
     public BoardSupply supply() {
@@ -20,10 +20,11 @@ public enum Technology {
             case CMOS, TTL, RTL -> BoardSupply.LOGIC_5V;
             case RELAY -> BoardSupply.RELAY_12V;
             case TUBE -> BoardSupply.TUBE_250V;
+            case AUDIO -> BoardSupply.AUDIO_12V;
         };
     }
 
-    /** @return la famille des portes que le banc peut en tirer ; vide pour les relais et les tubes */
+    /** @return la famille des portes que le banc peut en tirer ; vide pour les relais, les tubes et l'audio */
     public Optional<LogicFamily> gates() {
         return LogicFamily.byName(name());
     }

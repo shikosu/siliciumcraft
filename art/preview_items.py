@@ -27,6 +27,8 @@ SHEETS = {
                       "populated_panel", "assembled_panel", "stencil", "solder_paste", "empty_reel",
                       "component_reel", "chip_qfp", "chip", "dip_package", "qfp_package"],
     "items_phase11": ["assembled_panel", "inserted_panel", "wave_soldered_panel", "solder_bar", "populated_panel"],
+    "items_phase15": ["capacitor_polarized", "op_amp_audio", "speaker", "jack",
+                      "capacitor", "capacitor_hv", "op_amp", "buzzer"],
 }
 COLUMNS = 5
 ZOOM = 16

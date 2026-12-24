@@ -24,7 +24,6 @@ import eu.teovidal.siliciumcraft.sim.analog.Solution;
 import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
 import eu.teovidal.siliciumcraft.sim.analog.Triode;
 import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
-import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.logic.Signal;
 import eu.teovidal.siliciumcraft.sim.schematic.BoardCircuit;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
@@ -37,9 +36,9 @@ import eu.teovidal.siliciumcraft.sim.schematic.Part;
  *   <li>Une broche de rang 0 convertit la redstone : V = niveau / 15 × VCC en entrée, niveau = arrondi
  *       de 15 × V / VCC en sortie. La redstone sert de convertisseur 4 bits.</li>
  *   <li>Une broche reliée à un bus vaut 0 V, VCC, ou VCC/2 si son niveau est indéterminé.</li>
- *   <li>Sur une carte à tubes, ce « VCC » des broches est remplacé par 5 V
- *       ({@link BoardSupply#signalV}) : aucune haute tension n'en sort. La carte chauffe les filaments,
- *       dont la puissance s'ajoute à la sienne.</li>
+ *   <li>Sur une carte à tubes ou audio, ce « VCC » des broches est remplacé par 5 V
+ *       ({@link BoardSupply#signalV}) : aucune haute tension n'en sort. Une carte à tubes chauffe les
+ *       filaments, dont la puissance s'ajoute à la sienne.</li>
  *   <li>Un composant hors de ses limites grille : il disparaît, et le circuit continue sans lui.</li>
  *   <li>Un circuit stable s'endort : il ne coûte presque plus rien.</li>
  * </ul>
@@ -275,9 +274,9 @@ public final class AnalogBoard implements Board {
             suppliedV = vccV;
             charged = false;
             asleep = false; // même sans symbole VCC : les seuils de sortie en dépendent
-            if (circuit.supplyIndex().isPresent()) {
-                solver.replace(circuit.supplyIndex().getAsInt(), new VoltageSource(supply().plus(), Node.GROUND,
-                        circuit.supply().waveform(fromV, vccV, solver.timeS())));
+            for (BoardCircuit.Rail rail : circuit.rails()) {
+                solver.replace(rail.index(), circuit.supply().railSource(rail.node(), rail.negative(), fromV, vccV,
+                        solver.timeS()));
             }
             solver.setHeaterVoltage(circuit.supply().heaterV(vccV));
         }
@@ -293,10 +292,6 @@ public final class AnalogBoard implements Board {
                 asleep = false;
             }
         }
-    }
-
-    private VoltageSource supply() {
-        return (VoltageSource) solver.components().get(circuit.supplyIndex().getAsInt());
     }
 
     // ---- Fonctionnement ---------------------------------------------------------------
@@ -354,9 +349,8 @@ public final class AnalogBoard implements Board {
     /** Ajoute l'énergie et l'échauffement d'une durée passée dans l'état de cette solution. */
     private void accumulate(Solution solution, double durationS) {
         stress.record(solver.components(), solution, durationS);
-        if (circuit.supplyIndex().isPresent()) {
-            // Le courant d'une source est compté entrant par sa borne + : négatif quand elle débite.
-            measuredJ -= vccV * solution.current(supply()) * durationS;
+        for (BoardCircuit.Rail rail : circuit.rails()) {
+            measuredJ += BoardSupply.railPowerW(solver.components().get(rail.index()), solution) * durationS;
         }
         for (int i = 0; i < appliedV.length; i++) {
             if (!Double.isNaN(appliedV[i])) {

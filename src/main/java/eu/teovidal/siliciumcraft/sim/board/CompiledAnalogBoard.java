@@ -11,7 +11,6 @@ import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.analog.Triode;
 import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
-import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.schematic.BoardCircuit;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
 import eu.teovidal.siliciumcraft.sim.schematic.DesignValidator;
@@ -73,9 +72,8 @@ public record CompiledAnalogBoard(BoardCircuit circuit, List<BoardPort> ports) i
                 circuit.circuit().components(), Board.TICK_S);
         AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
         BoardSupply supply = circuit.supply();
-        circuit.supplyIndex().ifPresent(index -> solver.replace(index, new VoltageSource(
-                ((VoltageSource) circuit.circuit().components().get(index)).plus(), Node.GROUND,
-                supply.nominalV())));
+        circuit.rails().forEach(rail -> solver.replace(rail.index(), supply.railSource(rail.node(),
+                rail.negative(), supply.nominalV(), supply.nominalV(), 0.0)));
         List<Component> components = circuit.circuit().components();
         for (int i = 0; i < components.size(); i++) {
             if (components.get(i) instanceof Triode || components.get(i) instanceof VacuumDiode) {

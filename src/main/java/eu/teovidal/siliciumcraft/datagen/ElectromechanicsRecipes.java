@@ -80,6 +80,39 @@ abstract class ElectromechanicsRecipes extends RecipeProvider {
                 .define('P', Items.PAPER)
                 .unlockedBy("has_copper_ingot", has(Tags.Items.INGOTS_COPPER))
                 .save(output);
+
+        audio(output);
+    }
+
+    /** Composants de l'audio : recettes provisoires, à revoir avec l'équilibrage. */
+    private static void audio(RecipeOutput output) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.CAPACITOR_POLARIZED)
+                .requires(ModItems.CAPACITOR)
+                .requires(Items.PAPER) // buvard imbibé d'électrolyte
+                .requires(Tags.Items.NUGGETS_IRON) // boîtier
+                .unlockedBy("has_capacitor", has(ModItems.CAPACITOR))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.SPEAKER)
+                .requires(ModItems.INDUCTOR) // bobine mobile
+                .requires(Tags.Items.INGOTS_IRON) // aimant et saladier
+                .requires(Items.PAPER) // membrane
+                .unlockedBy("has_inductor", has(ModItems.INDUCTOR))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.JACK)
+                .requires(ModItems.COPPER_WIRE) // lames
+                .requires(Tags.Items.NUGGETS_IRON) // canon
+                .requires(Items.PAPER) // isolant
+                .unlockedBy("has_copper_wire", has(ModItems.COPPER_WIRE))
+                .save(output);
+
+        // Un AOP audio se tire d'un AOP ordinaire : il faut donc déjà savoir graver des puces.
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.OP_AMP_AUDIO)
+                .requires(ModItems.OP_AMP)
+                .requires(Tags.Items.NUGGETS_GOLD)
+                .unlockedBy("has_op_amp", has(ModItems.OP_AMP))
+                .save(output);
     }
 
     private static void machine(RecipeOutput output, ItemLike machine, ItemLike part) {

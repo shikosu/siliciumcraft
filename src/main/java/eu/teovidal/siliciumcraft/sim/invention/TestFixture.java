@@ -16,6 +16,7 @@ import eu.teovidal.siliciumcraft.sim.analog.LinearRegulator;
 import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.OpAmp;
+import eu.teovidal.siliciumcraft.sim.analog.RailSource;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
@@ -114,6 +115,7 @@ final class TestFixture {
                 case Zener zener -> staticParts.add(zener);
                 case VoltageSource source -> throw unsupported(i);
                 case CurrentSource source -> throw unsupported(i);
+                case RailSource rail -> throw unsupported(i);
                 case Inductor inductor -> throw unsupported(i);
                 case Transformer transformer -> throw unsupported(i);
                 // Ni relais, ni tubes, ni circuits intégrés : le banc n'invente que des portes à transistors.

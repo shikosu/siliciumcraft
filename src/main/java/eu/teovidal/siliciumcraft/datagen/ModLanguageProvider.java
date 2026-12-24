@@ -239,6 +239,7 @@ class ModLanguageProvider extends LanguageProvider {
         text(PcbItem.RELAY_KEY, "Relay board, supplied at 12 V", "Carte à relais, alimentée en 12 V");
         text(PcbItem.TUBE_KEY, "Tube board, 250 V inside: warms up for a few seconds",
                 "Carte à tubes, 250 V à l'intérieur : chauffe quelques secondes");
+        text(PcbItem.AUDIO_KEY, "Audio board, supplied at ±12 V", "Carte audio, alimentée en ±12 V");
         text(LogicPlanItem.PARTS_KEY, "Elements: %s", "Éléments : %s");
         text(LogicPlanItem.CHIPS_KEY, "Subcircuits: %s", "Sous-circuits : %s");
 
@@ -358,6 +359,9 @@ class ModLanguageProvider extends LanguageProvider {
             case NO_HEATER -> text(key,
                     "A tube needs the \"Tubes\" technology: nothing else heats its filament",
                     "Un tube exige la technologie « Tubes » : rien d'autre ne chauffe son filament");
+            case NO_NEGATIVE_RAIL -> text(key,
+                    "The negative supply needs the \"Audio\" technology: no other board makes it",
+                    "Le rail négatif demande la technologie « Audio » : aucune autre carte ne le fabrique");
         }
     }
 
@@ -423,10 +427,12 @@ class ModLanguageProvider extends LanguageProvider {
         switch (kind.id()) {
             case "ground" -> text(key, "Ground", "Masse");
             case "supply" -> text(key, "Supply (VCC)", "Alimentation (VCC)");
+            case "supply_negative" -> text(key, "Negative supply (VEE)", "Alimentation négative (VEE)");
             case "input" -> text(key, "Input", "Entrée");
             case "output" -> text(key, "Output", "Sortie");
             case "resistor" -> text(key, "Resistor", "Résistance");
             case "capacitor" -> text(key, "Capacitor", "Condensateur");
+            case "capacitor_polarized" -> text(key, "Polarized capacitor", "Condensateur polarisé");
             case "inductor" -> text(key, "Inductor", "Bobine");
             case "switch" -> text(key, "Switch", "Interrupteur");
             case "diode" -> text(key, "Diode", "Diode");
@@ -437,10 +443,13 @@ class ModLanguageProvider extends LanguageProvider {
             case "transformer" -> text(key, "Transformer", "Transformateur");
             case "relay" -> text(key, "Relay", "Relais");
             case "buzzer" -> text(key, "Buzzer", "Buzzer");
+            case "speaker" -> text(key, "8 Ω speaker", "Haut-parleur 8 Ω");
+            case "jack" -> text(key, "Jack", "Jack");
             case "vacuum_diode" -> text(key, "Vacuum diode", "Diode à vide");
             case "triode" -> text(key, "Triode", "Triode");
             case "regulator" -> text(key, "5 V regulator (7805)", "Régulateur 5 V (7805)");
             case "op_amp" -> text(key, "Operational amplifier (LM321)", "Amplificateur opérationnel (LM321)");
+            case "op_amp_audio" -> text(key, "Audio op-amp (TL072 type)", "AOP audio (type TL072)");
             case "nmos" -> text(key, "N-channel MOSFET", "MOSFET canal N");
             case "pmos" -> text(key, "P-channel MOSFET", "MOSFET canal P");
             case "npn" -> text(key, "NPN transistor", "Transistor NPN");
@@ -470,6 +479,8 @@ class ModLanguageProvider extends LanguageProvider {
             case "secondary_volts" -> text(key, "Secondary (rms)", "Secondaire (eff.)");
             case "zener_volts" -> text(key, "Zener voltage", "Tension zener");
             case "position" -> text(key, "Wiper position", "Curseur");
+            case "rated_volts" -> text(key, "Rated voltage", "Tension nominale");
+            case "jack_input" -> text(key, "Direction", "Sens");
             case "offset" -> text(key, "Offset", "Tension continue");
             case "amplitude" -> text(key, "Amplitude", "Amplitude");
             case "frequency" -> text(key, "Frequency", "Fréquence");

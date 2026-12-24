@@ -85,14 +85,16 @@ Un interrupteur du réseau, commandé par la redstone : sous signal, il relie le
 | 0–1 | 12 V | Dynamo ; une carte à relais reçoit la tension du réseau telle quelle |
 | 2 | 250 V, sur la carte seulement | Tubes : anode sous 250 V, filament sous 6,3 V. Le réseau reste en 12 V : la carte porte un vibreur et un transformateur élévateur, comme un autoradio des années 1950 |
 | 3–5 | 5 V | Logique ; il faut un régulateur. Une seule tension : toutes les portes inventées sont caractérisées à 5 V (D66) |
+| Audio (3–4) | ±12 V, sur la carte seulement | Convertisseur à deux sorties (D122). Le réseau ne change pas |
 
-La technologie choisie dans l'éditeur (CMOS, TTL, RTL, relais, tubes) fixe l'alimentation montée sur la carte (`BoardSupply`, D76) :
+La technologie choisie dans l'éditeur (CMOS, TTL, RTL, relais, tubes, audio) fixe l'alimentation montée sur la carte (`BoardSupply`, D76) :
 
 | Alimentation | VCC | Puissance prise au réseau | Fonctionne à partir de |
 | --- | --- | --- | --- |
 | Logique | 5 V, régulateur linéaire | V·(I + 5 mA) : l'excédent part en chaleur | VCC = 4,5 V |
 | Relais | la tension du réseau | V·(I + 5 mA) | 4,5 V |
 | Tubes | 250 V, proportionnel sous 10,5 V | (P + 1,9 W par filament) / 0,7 | VCC = 225 V |
+| Audio | +12 V (VCC) et −12 V (VEE), 500 mA chacun (limités à 550 mA), proportionnels sous 9 V | 0,96 W + P / 0,9 (à partir de 9 V) | VCC = 10,8 V |
 
 Toutes se coupent au-dessus de 26 V.
 

@@ -213,6 +213,18 @@ sortie         :  suiveur limité à +30 / −20 mA, de V− à V+ − 1,35 V
 
 La sortie ne monte donc pas jusqu'à V+ : sous 5 V, un comparateur donne 3,65 V.
 
+### Composants de l'audio (phase 9, en cours)
+
+Équations complètes, valeurs et sources dans `15-AUDIO.md` §3 et §4.
+
+| Composant | Modèle |
+| --- | --- |
+| Rail ±12 V `RailSource` | I = I_max · s(e / (r·I_max)), avec e = consigne − v et s(x) = x/√(1 + x²). Non linéaire, sans inconnue de courant |
+| Condensateur polarisé | C avec ESR = tan δ / (2π·120 Hz·C), résistance de fuite 1/(0,01·C), diode du − vers le + |
+| AOP TL072 | Le macromodèle ci-dessus avec d'autres valeurs (`OpAmpModel`) ; entrées et sortie s'arrêtent avant les deux alimentations |
+| Haut-parleur | Résistance de 8 Ω, 1 W |
+| Jack | 1 kΩ et générateur d'essai (entrée), ou 100 kΩ (sortie) |
+
 ## 6. Coût de calcul : la contrainte principale
 
 Une constante de temps RC de 1 kΩ × 1 µF vaut 1 ms : il faut Δt ≤ 100 µs, soit environ **500 pas par tick** de 50 ms. Pour n = 100 nœuds, une LU dense coûte ~n³/3 ≈ 3·10⁵ opérations. Avec 3 itérations de Newton par pas, cela fait de l'ordre de **5·10⁸ opérations par tick et par carte**. C'est beaucoup trop.
@@ -248,12 +260,13 @@ Relais et tubes, mesurés en 2026-12 sur le même PC : au repos, une carte coût
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension |
 | 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre |
 | 4 · CI | Régulateur 5 V et AOP. Le quartz et les puces sont dans l'éditeur **logique** |
+| Audio | Ère 3 : condensateur polarisé, rail VEE. Ère 4 : AOP audio, OTA (étape 2). Jacks, haut-parleur et JFET (étape 2) : ère à préciser |
 
 ## 8. Outils de l'éditeur
 
 - **Sondes** : tension d'un nœud, courant d'une branche.
 - **Oscilloscope** : 2 à 4 voies, base de temps réglable.
-- **ERC** (contrôle des règles électriques) : nœud flottant, source de tension en court-circuit, broche non connectée.
+- **ERC** (contrôle des règles électriques) : nœud flottant, source de tension en court-circuit, broche non connectée. Sur une carte audio : rail ±12 V en court-circuit ; ailleurs : VEE refusé.
 - **Mise en garde** : composant hors de ses limites (puissance, V_max) → il grille en simulation, et donc aussi dans le monde.
 
 ### Quand un composant grille

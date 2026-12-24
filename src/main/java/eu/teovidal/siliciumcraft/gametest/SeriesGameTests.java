@@ -329,7 +329,8 @@ public final class SeriesGameTests {
     @GameTest(template = GridTestKit.EMPTY)
     public static void everySurfacePartHasItsLine(GameTestHelper helper) {
         Set<Item> made = SeriesRecipe.all().stream().map(SeriesRecipe::product).collect(Collectors.toSet());
-        Set<Item> integrated = Set.of(ModItems.REGULATOR.get(), ModItems.OP_AMP.get());
+        Set<Item> integrated = Set.of(ModItems.REGULATOR.get(), ModItems.OP_AMP.get(),
+                ModItems.OP_AMP_AUDIO.get());
         ModItems.components().stream().filter(item -> !Mounting.isThroughHole(item.getId().getPath()))
                 .filter(item -> !integrated.contains(item.get()))
                 .forEach(item -> helper.assertTrue(made.contains(item.get()), "sans ligne : " + item.getId()));

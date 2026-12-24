@@ -20,6 +20,7 @@ import eu.teovidal.siliciumcraft.sim.analog.Mosfet;
 import eu.teovidal.siliciumcraft.sim.analog.MosfetModel;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.OpAmp;
+import eu.teovidal.siliciumcraft.sim.analog.OpAmpModel;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
@@ -158,7 +159,13 @@ public final class ComponentCatalog {
     public static final ParamSpec CLOCK_PERIOD = new ParamSpec("period", "s", 0.0, 0.0, 100.0);
 
     private static final ParamSpec OHMS = new ParamSpec("ohms", "Ω", 1.0e3, 1.0e-3, 1.0e9);
-    private static final ParamSpec FARADS = new ParamSpec("farads", "F", 1.0e-6, 1.0e-12, 1.0);
+    /**
+     * Au-delà de 10 µF, un condensateur est polarisé : l'éditeur ne laisse plus saisir davantage ici. Les plans
+     * plus anciens gardent leur valeur (décision D123).
+     */
+    private static final double UNPOLARIZED_MAX_F = 1.0e-5;
+    private static final ParamSpec FARADS =
+            new ParamSpec("farads", "F", 1.0e-6, 1.0e-12, 1.0, UNPOLARIZED_MAX_F);
     private static final ParamSpec HENRYS = new ParamSpec("henrys", "H", 1.0e-3, 1.0e-9, 1.0e3);
     private static final ParamSpec VOLTS = new ParamSpec("volts", "V", 5.0, -1.0e3, 1.0e3);
     private static final ParamSpec AMPS = new ParamSpec("amps", "A", 1.0e-3, -100.0, 100.0);
@@ -198,7 +205,8 @@ public final class ComponentCatalog {
             new ParamSpec("zener_volts", "V", 5.1, Zener.MIN_ZENER_V, Zener.MAX_ZENER_V);
     private static final ParamSpec TRACK_OHMS = new ParamSpec("ohms", "Ω", 1.0e4, 10.0, 1.0e7);
     private static final ParamSpec POSITION = new ParamSpec("position", "", 0.5, 0.0, 1.0);
-    private static final ParamSpec FARADS_HV = new ParamSpec("farads", "F", 1.0e-5, 1.0e-10, 1.0e-3);
+    private static final ParamSpec FARADS_HV =
+            new ParamSpec("farads", "F", 1.0e-5, 1.0e-10, 1.0e-3, UNPOLARIZED_MAX_F);
 
     /** LED : la jonction, puis sa résistance interne, de part et d'autre d'un nœud propre au modèle. */
     private static final SimModel LED = new SimModel() {
@@ -215,21 +223,47 @@ public final class ComponentCatalog {
         }
     };
 
-    /** AOP : l'amplificateur et son condensateur de compensation, sur un nœud propre au modèle. */
-    private static final SimModel OP_AMP = new SimModel() {
-        @Override
-        public int internalNodes() {
-            return 1;
-        }
+    /**
+     * TL071, un amplificateur de TL072 (TI SLOS080W) : 42 V d'alimentation et sur les entrées (§5.1), et
+     * (150 − 25)/85 = 1,5 W en boîtier DIP (§5.5). Ses sorties supportent le court-circuit.
+     */
+    private static final Ratings AUDIO_OP_AMP_RATINGS =
+            new Ratings(1.5, UNLIMITED, 42.0, 42.0, SMALL_CASE_S);
 
-        @Override
-        public List<eu.teovidal.siliciumcraft.sim.analog.Component> build(Part part, List<Node> nodes) {
-            Node negative = nodes.get(4);
-            Node compensation = nodes.get(5);
-            return List.of(new OpAmp(nodes.get(0), nodes.get(1), nodes.get(2), nodes.get(3), negative, compensation),
-                    new Capacitor(compensation, negative, OpAmp.COMPENSATION_F, 0.0, REACTIVE_SERIES_OHM));
-        }
-    };
+    /** AOP : l'amplificateur et son condensateur de compensation, sur un nœud propre au modèle. */
+    private static SimModel opAmp(OpAmpModel values) {
+        return new SimModel() {
+            @Override
+            public int internalNodes() {
+                return 1;
+            }
+
+            @Override
+            public List<eu.teovidal.siliciumcraft.sim.analog.Component> build(Part part, List<Node> nodes) {
+                Node negative = nodes.get(4);
+                Node compensation = nodes.get(5);
+                return List.of(
+                        new OpAmp(nodes.get(0), nodes.get(1), nodes.get(2), nodes.get(3), negative, compensation,
+                                values),
+                        new Capacitor(compensation, negative, OpAmp.COMPENSATION_F, 0.0, REACTIVE_SERIES_OHM));
+            }
+        };
+    }
+
+    /** Dessin d'un AOP : triangle, « − » en haut, « + » en bas, avec un nom ou non au centre. */
+    private static Function<Part, List<Stroke>> opAmpSymbol(Stroke... marks) {
+        List<Stroke> symbol = new ArrayList<>(List.of(line(-1.3, -1.7, 1.5, 0, -1.3, 1.7, -1.3, -1.7),
+                line(-2, 1, -1.3, 1), line(-2, -1, -1.3, -1), line(1.5, 0, 2, 0), line(0, -2, 0, -0.91),
+                line(0, 2, 0, 0.91), line(-1.05, -1, -0.55, -1), line(-1.05, 1, -0.55, 1),
+                line(-0.8, 0.75, -0.8, 1.25)));
+        symbol.addAll(List.of(marks));
+        return fixed(symbol.toArray(Stroke[]::new));
+    }
+
+    private static List<Pin> opAmpPins() {
+        return List.of(new Pin("+", -2, 1), new Pin("-", -2, -1), new Pin("OUT", 2, 0), new Pin("V+", 0, -2),
+                new Pin("V-", 0, 2));
+    }
 
     /**
      * Potentiomètre : deux résistances. Chacune peut brûler, et le courant admis est celui qui dissipe
@@ -271,6 +305,9 @@ public final class ComponentCatalog {
         add(new ComponentKind("supply", "VCC", Role.SUPPLY, List.of(new Pin("VCC", 0, 0)), List.of(),
                 fixed(line(0, 0, 0, -0.6), line(-0.6, -0.6, 0.6, -0.6),
                         new Stroke.Text(0, -1.1, "VCC")), SimModel.NONE, Ratings.NONE));
+        add(new ComponentKind("supply_negative", "VEE", Role.SUPPLY_NEGATIVE, List.of(new Pin("VEE", 0, 0)),
+                List.of(), fixed(line(0, 0, 0, 0.6), line(-0.6, 0.6, 0.6, 0.6), new Stroke.Text(0, 1.1, "VEE")),
+                SimModel.NONE, Ratings.NONE));
         add(new ComponentKind("input", "", Role.INPUT, List.of(new Pin("IN", 0, 0)),
                 List.of(LEVEL, CLOCK_PERIOD),
                 part -> List.of(line(0, 0, -0.6, -0.6, -2.2, -0.6, -2.2, 0.6, -0.6, 0.6, 0, 0),
@@ -304,6 +341,15 @@ public final class ComponentCatalog {
                 (part, pins) -> List.of(new Capacitor(pins.get(0), pins.get(1), part.value(FARADS_HV), 0.0,
                         REACTIVE_SERIES_OHM)),
                 CAPACITOR_HV_RATINGS));
+        // Armature positive creuse et marquée « + », armature négative pleine.
+        add(new ComponentKind("capacitor_polarized", "C", Role.CIRCUIT,
+                List.of(new Pin("+", -2, 0), new Pin("-", 2, 0)),
+                List.of(AudioParts.FARADS, AudioParts.RATED_VOLTS),
+                fixed(line(-2, 0, -0.5, 0), line(-0.5, -0.8, -0.2, -0.8, -0.2, 0.8, -0.5, 0.8, -0.5, -0.8),
+                        line(0.2, -0.8, 0.2, 0.8), line(0.3, -0.8, 0.3, 0.8), line(0.4, -0.8, 0.4, 0.8),
+                        line(0.5, -0.8, 0.5, 0.8), line(0.5, 0, 2, 0),
+                        line(-1.4, -0.7, -0.8, -0.7), line(-1.1, -1, -1.1, -0.4)),
+                AudioParts.POLARIZED_CAPACITOR, Ratings.NONE));
         add(twoPins("inductor", "L", List.of(HENRYS),
                 fixed(line(-2, 0, -1.2, 0), halfTurn(-0.9), halfTurn(-0.3), halfTurn(0.3),
                         halfTurn(0.9), line(1.2, 0, 2, 0)),
@@ -345,6 +391,16 @@ public final class ComponentCatalog {
                         line(-1, 0.2, 1, 0.2), arc(0, 0.2, 1.0, Math.PI, 2.0 * Math.PI)),
                 (part, pins) -> List.of(new Resistor(pins.get(0), pins.get(1), BUZZER_OHM)),
                 BUZZER_RATINGS));
+
+        add(new ComponentKind("speaker", "LS", Role.CIRCUIT, List.of(new Pin("+", -2, -1), new Pin("-", -2, 1)),
+                List.of(),
+                fixed(line(-2, -1, -0.6, -1), line(-2, 1, -0.6, 1),
+                        line(-0.6, -1.2, 0.1, -1.2, 0.1, 1.2, -0.6, 1.2, -0.6, -1.2),
+                        line(0.1, -1.2, 1.3, -2, 1.3, 2, 0.1, 1.2)),
+                AudioParts.SPEAKER, AudioParts.SPEAKER_RATINGS));
+        add(new ComponentKind("jack", "J", Role.CIRCUIT, List.of(new Pin("T", -2, -1), new Pin("S", -2, 1)),
+                List.of(AudioParts.JACK_INPUT, AudioParts.OFFSET, AudioParts.AMPLITUDE, AudioParts.FREQUENCY),
+                ComponentCatalog::jackSymbol, AudioParts.JACK, Ratings.NONE));
 
         // ---- Semi-conducteurs ----
         add(twoPins("diode", "D", List.of(),
@@ -418,13 +474,12 @@ public final class ComponentCatalog {
                         line(1.6, 0, 2, 0), line(0, 0.9, 0, 2), new Stroke.Text(0, 0, "7805")),
                 (part, pins) -> List.of(new LinearRegulator(pins.get(0), pins.get(2), pins.get(1))),
                 REGULATOR_RATINGS));
-        add(new ComponentKind("op_amp", "U", Role.CIRCUIT,
-                List.of(new Pin("+", -2, 1), new Pin("-", -2, -1), new Pin("OUT", 2, 0), new Pin("V+", 0, -2),
-                        new Pin("V-", 0, 2)), List.of(),
-                fixed(line(-1.3, -1.7, 1.5, 0, -1.3, 1.7, -1.3, -1.7), line(-2, 1, -1.3, 1), line(-2, -1, -1.3, -1),
-                        line(1.5, 0, 2, 0), line(0, -2, 0, -0.91), line(0, 2, 0, 0.91),
-                        line(-1.05, -1, -0.55, -1), line(-1.05, 1, -0.55, 1), line(-0.8, 0.75, -0.8, 1.25)),
-                OP_AMP, OP_AMP_RATINGS));
+        add(new ComponentKind("op_amp", "U", Role.CIRCUIT, opAmpPins(), List.of(), opAmpSymbol(),
+                opAmp(OpAmpModel.LM358), OP_AMP_RATINGS));
+        // Une petite onde le distingue de l'AOP ordinaire.
+        add(new ComponentKind("op_amp_audio", "U", Role.CIRCUIT, opAmpPins(), List.of(),
+                opAmpSymbol(arc(-0.25, 0, 0.25, Math.PI, 2.0 * Math.PI), arc(0.25, 0, 0.25, Math.PI, 0)),
+                opAmp(OpAmpModel.TL072), AUDIO_OP_AMP_RATINGS));
 
         // ---- Générateurs et mesure ----
         add(source("dc_source", List.of(VOLTS), List.of(),
@@ -461,6 +516,11 @@ public final class ComponentCatalog {
         return List.copyOf(KINDS.values());
     }
 
+    /** @return vrai pour un réglage à deux positions, qui se bascule d'un double-clic */
+    public static boolean isToggle(ParamSpec param) {
+        return param == CLOSED || param == LEVEL || param == AudioParts.JACK_INPUT;
+    }
+
     /** @return vrai pour un tube à vide, dont le filament doit être chauffé par la carte */
     public static boolean isTube(String kindId) {
         return kindId.equals("triode") || kindId.equals("vacuum_diode");
@@ -495,6 +555,17 @@ public final class ComponentCatalog {
                 line(-1.2, -0.4, 1.2, -0.4, 1.2, 0.4, -1.2, 0.4, -1.2, -0.4), line(1.2, 0, 2, 0),
                 line(0, -2, 0, -1.2, wiperX, -1.2, wiperX, -0.4),
                 line(wiperX - 0.25, -0.75, wiperX, -0.4, wiperX + 0.25, -0.75));
+    }
+
+    /** Lame de la pointe, corps, et une flèche qui donne le sens du signal. */
+    private static List<Stroke> jackSymbol(Part part) {
+        boolean input = AudioParts.isInput(part);
+        double tailX = input ? 1.2 : -0.6;
+        double headX = input ? -0.6 : 1.2;
+        double barbX = input ? headX + 0.4 : headX - 0.4;
+        return List.of(line(-2, -1, 0.1, -1, 0.5, -0.5, 0.9, -1), line(-2, 1, 1.4, 1),
+                line(1.4, 1.3, 1.4, -0.4, 1.8, -0.4, 1.8, 1.3, 1.4, 1.3),
+                line(tailX, -1.7, headX, -1.7), line(barbX, -2, headX, -1.7, barbX, -1.4));
     }
 
     /** La lame va de NC (repos) à NO selon {@link #ARMATURE} ; un trait pointillé la lie à la bobine. */

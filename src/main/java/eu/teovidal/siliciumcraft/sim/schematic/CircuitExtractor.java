@@ -120,10 +120,10 @@ public final class CircuitExtractor {
      * ampèremètres sont de simples fils, comme au banc.
      *
      * @throws ErcException si la masse manque, si VCC y est relié, si le circuit est trop grand, ou
-     *                      s'il a un tube sans être à tubes
+     *                      s'il a un tube sans être à tubes, ou VEE sans être audio
      */
     public static BoardCircuit forBoard(SchematicDesign design) {
-        ErcChecker.missingHeater(design).ifPresent(issue -> {
+        ErcChecker.missingHeater(design).or(() -> ErcChecker.missingNegativeRail(design)).ifPresent(issue -> {
             throw new ErcException(issue);
         });
         List<Part> relays = design.parts().stream().filter(part -> part.kind().equals("relay")).toList();
@@ -170,7 +170,7 @@ public final class CircuitExtractor {
     /** Toutes les masses ne font qu'un nœud, tous les VCC aussi ; les entrées vont par nom. */
     private static String labelOf(Part part, ComponentKind kind) {
         return switch (kind.role()) {
-            case GROUND, SUPPLY -> kind.role().name();
+            case GROUND, SUPPLY, SUPPLY_NEGATIVE -> kind.role().name();
             default -> kind.role() + " " + part.ref();
         };
     }
@@ -191,7 +191,7 @@ public final class CircuitExtractor {
             boolean present = switch (kind.role()) {
                 case CIRCUIT -> true;
                 case GENERATOR, AMMETER -> !bench;
-                case GROUND, SUPPLY, INPUT, OUTPUT -> false;
+                case GROUND, SUPPLY, SUPPLY_NEGATIVE, INPUT, OUTPUT -> false;
             };
             if (present) {
                 List<Node> nodes = new ArrayList<>(
@@ -199,7 +199,7 @@ public final class CircuitExtractor {
                 for (int i = 0; i < kind.model().internalNodes(); i++) {
                     nodes.add(circuit.addNode());
                 }
-                List<Component> built = kind.model().build(part, nodes);
+                List<Component> built = kind.model().build(bench ? AudioParts.unplugged(part) : part, nodes);
                 for (int i = 0; i < built.size(); i++) {
                     add(built.get(i), part, kind.model().limitsOf(i, part, kind.ratings()));
                 }
@@ -225,12 +225,14 @@ public final class CircuitExtractor {
         BoardSupply supply = technology.supply();
         Set<String> done = new HashSet<>();
         kindOf.forEach((part, kind) -> {
-            boolean driven = kind.role() == Role.SUPPLY || kind.role() == Role.INPUT;
+            boolean negative = kind.role() == Role.SUPPLY_NEGATIVE;
+            // Hors d'une carte audio, VEE n'est relié à rien : ErcChecker le signale.
+            boolean driven = kind.role() == Role.SUPPLY || kind.role() == Role.INPUT
+                    || negative && supply.hasNegativeRail();
             if (driven && done.add(labelOf(part, kind))) {
-                Waveform waveform = kind.role() == Role.SUPPLY
-                        ? supply.waveform(0.0, supply.nominalV(), 0.0) : inputWaveform(part);
-                add(new VoltageSource(nodeOf(part, kind.pins().getFirst()), Node.GROUND, waveform),
-                        part, Ratings.NONE);
+                Node node = nodeOf(part, kind.pins().getFirst());
+                add(kind.role() == Role.INPUT ? new VoltageSource(node, Node.GROUND, inputWaveform(part))
+                        : supply.railSource(node, negative, 0.0, supply.nominalV(), 0.0), part, Ratings.NONE);
             }
         });
     }
@@ -315,16 +317,17 @@ public final class CircuitExtractor {
         }
         Map<String, Node> inputs = new TreeMap<>();
         Map<String, Node> outputs = new TreeMap<>();
-        Node[] supply = {null};
+        Node[] rails = {null, null}; // VCC, VEE
         kindOf.forEach((part, kind) -> {
             switch (kind.role()) {
                 case INPUT -> inputs.put(part.ref(), nodeOf(part, kind.pins().getFirst()));
                 case OUTPUT -> outputs.put(part.ref(), nodeOf(part, kind.pins().getFirst()));
-                case SUPPLY -> {
-                    supply[0] = nodeOf(part, kind.pins().getFirst());
-                    if (supply[0].isGround()) {
+                case SUPPLY, SUPPLY_NEGATIVE -> {
+                    int rail = kind.role() == Role.SUPPLY ? 0 : 1;
+                    rails[rail] = nodeOf(part, kind.pins().getFirst());
+                    if (rails[rail].isGround() || rails[rail].equals(rails[1 - rail])) {
                         throw new ErcException(new ErcIssue(Code.SHORTED_PORTS,
-                                new GridPoint(part.x(), part.y()), "VCC"));
+                                new GridPoint(part.x(), part.y()), part.ref()));
                     }
                 }
                 default -> { }
@@ -334,6 +337,6 @@ public final class CircuitExtractor {
             throw new ErcException(new ErcIssue(Code.TOO_LARGE, new GridPoint(0, 0),
                     circuit.nodeCount() + " > " + SchematicLimits.MAX_BOARD_NODES));
         }
-        return BoardCircuit.of(circuit, origins, ratings, supply[0], inputs, outputs, technology.supply());
+        return BoardCircuit.of(circuit, origins, ratings, rails[0], rails[1], inputs, outputs, technology.supply());
     }
 }

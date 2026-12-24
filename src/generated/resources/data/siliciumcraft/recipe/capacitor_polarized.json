@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "siliciumcraft:capacitor"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "tag": "c:nuggets/iron"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:capacitor_polarized"
+  }
+}

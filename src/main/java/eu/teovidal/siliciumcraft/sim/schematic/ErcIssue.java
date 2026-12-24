@@ -77,7 +77,10 @@ public record ErcIssue(Code code, GridPoint at, String detail, String path) {
         /** Le banc n'invente que des portes à transistors. */
         TRANSISTORS_REQUIRED(Severity.ERROR),
         /** Tube sur un schéma qui n'est pas de la technologie « tubes » : rien ne chauffe son filament. */
-        NO_HEATER(Severity.ERROR);
+        NO_HEATER(Severity.ERROR),
+        // ---- Audio ----
+        /** Rail négatif sur un schéma qui n'est pas de la technologie « audio » : la carte n'en fabrique pas. */
+        NO_NEGATIVE_RAIL(Severity.ERROR);
 
         private final Severity severity;
 

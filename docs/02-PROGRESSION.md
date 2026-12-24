@@ -42,9 +42,13 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 | 0 · Électricité | Résistance, interrupteur, source (pile), voltmètre, ampèremètre. Dans le monde : dynamo, câble, lampe | 12 V | Dynamo à manivelle, tréfileuse (fil de cuivre, câble de puissance), accumulateur, disjoncteur | Éditeur électronique (version basique) |
 | 1 · Relais | Bobine, relais inverseur, condensateur, buzzer | 12 V | Bobineuse | Automatismes : temporisation, mémoire, oscillateur, contacteur de puissance |
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension | 250 V, fabriqués sur la carte à partir du 12 V | Pompe à vide | Amplification, redressement |
-| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre | 5 V | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
-| 4 · CI | Régulateur 5 V et AOP ; quartz et puces (éditeur logique) | 5 V | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
+| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre ; condensateur polarisé (audio) | 5 V ; ±12 V sur la carte (audio) | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
+| 4 · CI | Régulateur 5 V et AOP ; AOP audio, puis OTA (étape 2) ; quartz et puces (éditeur logique) | 5 V ; ±12 V sur la carte (audio) | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
 | 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |
+
+## Branche audio
+
+Le synthé modulaire (`15-AUDIO.md`, phase 9 en cours) est une branche **facultative** : aucune ère n'en dépend. Le condensateur polarisé et le ±12 V sont prévus en ère 3, l'AOP audio et l'OTA en ère 4. L'ère du JFET, des jacks et du haut-parleur est à préciser (Q14). Les recettes actuelles sont provisoires : la fabrication en survie vient à la dernière étape.
 
 ## Progrès en jeu
 

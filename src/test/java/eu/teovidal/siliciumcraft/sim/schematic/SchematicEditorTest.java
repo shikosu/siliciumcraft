@@ -234,4 +234,53 @@ class SchematicEditorTest {
         assertFalse(empty().place("ground", at(SchematicLimits.MAX_COORDINATE + 1, 0),
                 Orientation.R0));
     }
+
+    private static ParamSpec param(SchematicEditor editor, String key) {
+        return ComponentCatalog.find(editor.design().parts().getFirst().kind()).orElseThrow().params().stream()
+                .filter(p -> p.key().equals(key)).findFirst().orElseThrow();
+    }
+
+    @Test
+    @DisplayName("Condensateur non polarisé : 10 µF au plus à la saisie ; le polarisé accepte 22 µF")
+    void unpolarizedCapacitorLimit() {
+        for (String kind : List.of("capacitor", "capacitor_hv")) {
+            SchematicEditor editor = empty();
+            editor.place(kind, at(0, 0), Orientation.R0);
+            ParamSpec farads = param(editor, "farads");
+            assertFalse(editor.setValue(0, farads, 2.2e-5), kind);
+            assertTrue(editor.setValue(0, farads, 4.7e-6), kind);
+            assertTrue(editor.setValue(0, farads, 1.0e-5), kind);
+            assertEquals(1.0e-5, editor.design().parts().getFirst().value(farads), kind);
+        }
+        SchematicEditor editor = empty();
+        editor.place("capacitor_polarized", at(0, 0), Orientation.R0);
+        assertTrue(editor.setValue(0, param(editor, "farads"), 2.2e-5));
+    }
+
+    @Test
+    @DisplayName("Un plan existant avec 1 mF reste valide et se modifie encore")
+    void oldLargeCapacitorStaysValid() {
+        Part old = new Part("capacitor", 0, 0, Orientation.R0, "C1", Map.of("farads", 1.0e-3));
+        SchematicDesign design = new SchematicDesign("", "CMOS", List.of(old), List.of(), List.of());
+        assertTrue(DesignValidator.validate(design).isEmpty());
+        SchematicEditor editor = new SchematicEditor(design);
+        assertFalse(editor.setValue(0, param(editor, "farads"), 2.2e-5));
+        assertEquals(1.0e-3, editor.design().parts().getFirst().value(param(editor, "farads")));
+        assertTrue(editor.place("resistor", at(12, 0), Orientation.R0));
+        assertTrue(DesignValidator.validate(editor.design()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Basculer un jack change son sens ; une résistance ne bascule pas")
+    void togglesJack() {
+        SchematicEditor editor = empty();
+        editor.place("jack", at(0, 0), Orientation.R0);
+        editor.place("resistor", at(12, 0), Orientation.R0);
+        assertFalse(AudioParts.isInput(editor.design().parts().getFirst()));
+        assertTrue(editor.toggle(0));
+        assertTrue(AudioParts.isInput(editor.design().parts().getFirst()));
+        assertTrue(editor.toggle(0));
+        assertFalse(AudioParts.isInput(editor.design().parts().getFirst()));
+        assertFalse(editor.toggle(1));
+    }
 }

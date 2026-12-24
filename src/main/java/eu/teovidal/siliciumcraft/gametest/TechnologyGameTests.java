@@ -18,8 +18,12 @@ import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.board.BoardSound;
 import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.schematic.Pin;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,7 +37,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Cartes à relais et à tubes posées dans le monde. */
+/** Cartes à relais, à tubes et audio posées dans le monde. */
 @GameTestHolder(SiliciumCraft.MODID)
 @PrefixGameTestTemplate(false)
 public final class TechnologyGameTests {
@@ -67,6 +71,29 @@ public final class TechnologyGameTests {
         BoardTestKit.wired(sheet, "triode", "V1", Map.of(), "VCC", ">A", "Y");
         BoardTestKit.wired(sheet, "resistor", "R1", Map.of("ohms", 2.2e3), "Y", "0");
         return BoardTestKit.schematic("SUIVEUR", "TUBE", sheet);
+    }
+
+    /**
+     * Amplificateur inverseur à AOP audio, attaqué par VEE : Y = −10 kΩ / 30 kΩ × (−12 V) = 4 V, soit 12 sur 15.
+     * La sortie n'a cette valeur que si les deux rails sont là.
+     */
+    private static SchematicDesign amplifier() {
+        List<Part> sheet = new ArrayList<>();
+        BoardTestKit.wired(sheet, "op_amp_audio", "U1", Map.of(), "0", "N", "Y", "VCC", "-");
+        negativeRail(sheet, "op_amp_audio", "V-");
+        BoardTestKit.wired(sheet, "resistor", "R1", Map.of("ohms", 3.0e4), "-", "N");
+        negativeRail(sheet, "resistor", "1");
+        BoardTestKit.wired(sheet, "resistor", "R2", Map.of("ohms", 1.0e4), "N", "Y");
+        return BoardTestKit.schematic("AMPLI", "AUDIO", sheet);
+    }
+
+    /** Pose VEE sur une broche, laissée libre, du dernier composant de ce type. */
+    private static void negativeRail(List<Part> sheet, String kind, String pinName) {
+        Part part = sheet.stream().filter(p -> p.kind().equals(kind)).reduce((first, last) -> last).orElseThrow();
+        Pin pin = ComponentCatalog.find(kind).orElseThrow().pins().stream()
+                .filter(p -> p.name().equals(pinName)).findFirst().orElseThrow();
+        GridPoint at = part.positionOf(pin);
+        sheet.add(new Part("supply_negative", at.x(), at.y(), Orientation.R0, "VEE", Map.of()));
     }
 
     /** Niveau de la redstone à partir duquel une sortie est un « 1 » : 3,5 V sur 5 V. */
@@ -191,6 +218,30 @@ public final class TechnologyGameTests {
                 .thenIdle(20)
                 .thenExecute(() -> helper.assertTrue(!high(helper), "restée chaude"))
                 .thenWaitUntil(() -> helper.assertTrue(high(helper), "ne rechauffe pas"))
+                .thenSucceed();
+    }
+
+    /** Une carte audio alimentée par le réseau amplifie ; sans courant, elle s'éteint, puis repart. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 300)
+    public static void audioBoardFollowsTheGrid(GameTestHelper helper) {
+        PcbBlockEntity pcb = BoardTestKit.place(helper, BOARD, Direction.EAST,
+                BoardTestKit.analog(amplifier()));
+        BoardTestKit.power(helper, BOARD);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(signal(pcb) == 12, "Y = " + signal(pcb)))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    helper.assertTrue(pcb.defect().isEmpty(), "refusée");
+                    helper.assertTrue(pcb.supply() == BoardSupply.AUDIO_12V, "alimentation " + pcb.supply());
+                    helper.assertTrue(signal(pcb) == 12, "Y = " + signal(pcb));
+                    helper.assertTrue(pcb.powerW() > 0.02 && pcb.powerW() < 0.1, "P = " + pcb.powerW());
+                    // Le convertisseur consomme près de 1 W à vide.
+                    helper.assertTrue(pcb.currentA() > 0.02 && pcb.currentA() < 0.3, "I = " + pcb.currentA());
+                    helper.setBlock(BOARD.west(), Blocks.AIR);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(signal(pcb) == 0, "encore active : " + signal(pcb)))
+                .thenExecute(() -> helper.setBlock(BOARD.west(), ModBlocks.COPPER_CABLE.get()))
+                .thenWaitUntil(() -> helper.assertTrue(signal(pcb) == 12, "ne repart pas : " + signal(pcb)))
                 .thenSucceed();
     }
 

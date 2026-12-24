@@ -9,7 +9,6 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 
-import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind.Role;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.History;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -166,7 +165,7 @@ public final class SchematicEditor implements SheetEditing {
         Set<String> used = new HashSet<>();
         parts.forEach(part -> used.add(part.ref()));
         return switch (kind.role()) {
-            case GROUND, SUPPLY -> Optional.of(kind.refPrefix()); // toutes reliées : même nom
+            case GROUND, SUPPLY, SUPPLY_NEGATIVE -> Optional.of(kind.refPrefix()); // toutes reliées : même nom
             case OUTPUT -> Optional.of(OUTPUT_NAME);
             case INPUT -> INPUT_NAMES.stream().filter(name -> !used.contains(name)).findFirst();
             default -> {
@@ -365,7 +364,7 @@ public final class SchematicEditor implements SheetEditing {
 
     /** @return {@code false} si la valeur est hors bornes ou incohérente avec les autres */
     public boolean setValue(int index, ParamSpec param, double value) {
-        if (!param.accepts(value)) {
+        if (!param.acceptsTyped(value)) {
             return false;
         }
         Part changed = design().parts().get(index).withValue(param, value);
@@ -378,17 +377,15 @@ public final class SchematicEditor implements SheetEditing {
         return commit(design().withParts(parts));
     }
 
-    /** Bascule un interrupteur, ou le niveau d'une entrée. */
+    /** Bascule le réglage à deux positions d'un composant : interrupteur, niveau d'une entrée, sens d'un jack. */
     public boolean toggle(int index) {
         Part part = design().parts().get(index);
         ComponentKind kind = ComponentCatalog.find(part.kind()).orElse(null);
         if (kind == null) {
             return false;
         }
-        ParamSpec param = kind.role() == Role.INPUT ? ComponentCatalog.LEVEL
-                : ComponentCatalog.CLOSED;
-        return kind.params().contains(param)
-                && setValue(index, param, part.value(param) >= 0.5 ? 0.0 : 1.0);
+        return kind.params().stream().filter(ComponentCatalog::isToggle).findFirst()
+                .filter(param -> setValue(index, param, part.value(param) >= 0.5 ? 0.0 : 1.0)).isPresent();
     }
 
     public boolean setName(String name) {

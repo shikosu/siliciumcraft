@@ -77,7 +77,7 @@ public final class DesignValidator {
                                   List<ErcIssue> issues) {
         if (!REF.matcher(part.ref()).matches()) {
             issues.add(issueOn(Code.BAD_REF, part, ""));
-        } else if (kind.role() != Role.GROUND && kind.role() != Role.SUPPLY) {
+        } else if (!kind.role().isPower()) {
             // Une broche peut être répétée (même nom = même fil), un composant non.
             Role other = roleOfRef.putIfAbsent(part.ref(), kind.role());
             if (other != null && !(kind.role().isLabel() && other == kind.role())) {

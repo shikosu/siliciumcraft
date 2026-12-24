@@ -2,7 +2,7 @@ package eu.teovidal.siliciumcraft.datagen;
 
 import java.util.List;
 
-/** Textes des ères des relais et des tubes : machines, contacteur et composants. */
+/** Textes des composants ajoutés depuis les relais, et des machines des ères des relais et des tubes. */
 final class ElectromechanicsTexts {
 
     /** @param key clé de traduction complète */
@@ -27,7 +27,11 @@ final class ElectromechanicsTexts {
             new Text(ITEM + "capacitor_hv", "High-Voltage Capacitor", "Condensateur haute tension"),
             new Text(ITEM + "buzzer", "Buzzer", "Buzzer"),
             new Text(ITEM + "regulator", "5 V Regulator", "Régulateur 5 V"),
-            new Text(ITEM + "op_amp", "Operational Amplifier", "Amplificateur opérationnel"));
+            new Text(ITEM + "op_amp", "Operational Amplifier", "Amplificateur opérationnel"),
+            new Text(ITEM + "capacitor_polarized", "Polarized Capacitor", "Condensateur polarisé"),
+            new Text(ITEM + "op_amp_audio", "Audio Op-Amp (TL072 Type)", "AOP audio (type TL072)"),
+            new Text(ITEM + "speaker", "8 Ω Speaker", "Haut-parleur 8 Ω"),
+            new Text(ITEM + "jack", "Jack", "Jack"));
 
     private ElectromechanicsTexts() {
         // Classe utilitaire : pas d'instance.

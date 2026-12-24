@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.item;
 
 import java.util.List;
+import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
@@ -21,6 +22,7 @@ public class PcbItem extends BlockItem {
 
     public static final String RELAY_KEY = "tooltip.siliciumcraft.pcb.relay";
     public static final String TUBE_KEY = "tooltip.siliciumcraft.pcb.tube";
+    public static final String AUDIO_KEY = "tooltip.siliciumcraft.pcb.audio";
 
     public PcbItem(Block block, Properties properties) {
         super(block, properties);
@@ -33,11 +35,19 @@ public class PcbItem extends BlockItem {
             tooltip.add(Component.literal(design.name()).withStyle(ChatFormatting.AQUA));
             tooltip.add(portsLine(INPUTS_KEY, design.ports().stream().filter(BoardPort::input).toList()));
             tooltip.add(portsLine(OUTPUTS_KEY, design.ports().stream().filter(port -> !port.input()).toList()));
-            if (design.supply() != BoardSupply.LOGIC_5V) {
-                tooltip.add(Component.translatable(design.supply() == BoardSupply.RELAY_12V ? RELAY_KEY : TUBE_KEY)
-                        .withStyle(ChatFormatting.GOLD));
-            }
+            supplyKey(design.supply()).ifPresent(key ->
+                    tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GOLD)));
         }, () -> tooltip.add(Component.translatable(BLANK_KEY).withStyle(ChatFormatting.GRAY)));
+    }
+
+    /** Une carte logique en 5 V est la carte ordinaire : rien à signaler. */
+    private static Optional<String> supplyKey(BoardSupply supply) {
+        return switch (supply) {
+            case LOGIC_5V -> Optional.empty();
+            case RELAY_12V -> Optional.of(RELAY_KEY);
+            case TUBE_250V -> Optional.of(TUBE_KEY);
+            case AUDIO_12V -> Optional.of(AUDIO_KEY);
+        };
     }
 
     /** « Entrées : A, D[8] ». */

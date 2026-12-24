@@ -101,3 +101,17 @@ Conception et ordre des livraisons : `14-INDUSTRIE.md`.
 - [x] Livraison 5 : composants en série
 - [x] Livraison 6 : semi-conducteurs par lots
 - [x] Sons des machines (D119)
+
+## Phase 9 — Audio analogique
+
+Conception : `15-AUDIO.md`. Branche facultative : rien n'en dépend. Il est proposé de la faire avant l'équilibrage en survie (D128, modifiable).
+
+- [x] Étape 0 : documentation
+- [x] Étape 1 : labo d'écoute (±12 V, condensateur polarisé, AOP TL072, jacks et haut-parleur, bouton « Écouter »). Son enregistré dans le client : 454,2 Hz, contre 451,6 Hz dans LTspice (0,6 % d'écart)
+- [ ] Étape 2 : OTA (type LM13700), JFET, banc audio
+- [ ] Étape 3 : moteur rapide `sim.audio`, à 48 kHz, sans repliement audible
+- [ ] Étape 4 : rack et bloc haut-parleur
+- [ ] Étape 5 : clavier et séquenceur
+- [ ] Étape 6 : survie (fabrication, JEI, tutoriels, quêtes, progrès)
+
+**Étape 1 terminée quand** : un oscillateur alimenté en ±12 V s'entend dans l'éditeur à la fréquence donnée par LTspice, à 1 % près.

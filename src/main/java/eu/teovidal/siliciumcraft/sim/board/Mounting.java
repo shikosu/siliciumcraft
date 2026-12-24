@@ -17,7 +17,8 @@ import java.util.stream.Collectors;
 public final class Mounting {
 
     /** Trop lourds ou trop fragiles pour une placeuse ({@code docs/14-INDUSTRIE.md}). */
-    private static final Set<String> THROUGH_HOLE = Set.of("relay", "transformer", "vacuum_diode", "triode");
+    private static final Set<String> THROUGH_HOLE = Set.of("relay", "transformer", "vacuum_diode", "triode",
+            "capacitor_polarized", "speaker", "jack");
 
     private Mounting() {
         // Classe utilitaire : pas d'instance.

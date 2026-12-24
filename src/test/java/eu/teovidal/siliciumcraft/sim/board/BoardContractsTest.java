@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -66,7 +65,7 @@ class BoardContractsTest {
         circuit.add(new Capacitor(node, Node.GROUND, 1.0e-6));
         circuit.add(new Relay(node, Node.GROUND, node, Node.GROUND, Node.GROUND, 12.0));
         circuit.add(new Triode(node, node, Node.GROUND, 0.0));
-        return new BoardCircuit(circuit, List.of(), List.of(), OptionalInt.empty(), Map.of(), Map.of());
+        return new BoardCircuit(circuit, List.of(), List.of(), List.of(), Map.of(), Map.of());
     }
 
     private static AnalogBoard resume(BoardState.Analog state) {

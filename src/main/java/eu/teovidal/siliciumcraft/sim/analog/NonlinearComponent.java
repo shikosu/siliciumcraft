@@ -15,7 +15,7 @@ package eu.teovidal.siliciumcraft.sim.analog;
  * {@link #linearize} renvoie un nouveau record.
  */
 public sealed interface NonlinearComponent extends Component permits Diode, Mosfet, Bjt, Triode,
-        VacuumDiode, Zener, LinearRegulator, OpAmp {
+        VacuumDiode, Zener, LinearRegulator, OpAmp, RailSource {
 
     /**
      * Calcule le composant linéarisé autour de la solution qui vient d'être trouvée.

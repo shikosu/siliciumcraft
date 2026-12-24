@@ -36,6 +36,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.COPPER_WIRE);
                         output.accept(ModItems.RESISTOR);
                         output.accept(ModItems.CAPACITOR);
+                        output.accept(ModItems.CAPACITOR_POLARIZED);
                         output.accept(ModItems.INDUCTOR);
                         output.accept(ModItems.SWITCH);
                         output.accept(ModItems.DIODE);
@@ -61,8 +62,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.POTENTIOMETER);
                         output.accept(ModItems.CAPACITOR_HV);
                         output.accept(ModItems.BUZZER);
+                        output.accept(ModItems.SPEAKER);
+                        output.accept(ModItems.JACK);
                         output.accept(ModItems.REGULATOR);
                         output.accept(ModItems.OP_AMP);
+                        output.accept(ModItems.OP_AMP_AUDIO);
                         output.accept(ModItems.ELECTRONIC_WORKBENCH);
                         output.accept(ModItems.TEST_BENCH);
                         output.accept(ModItems.SCHEMATIC_PLAN);

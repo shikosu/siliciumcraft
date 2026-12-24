@@ -44,6 +44,8 @@ public record ComponentKind(String id, String refPrefix, Role role, List<Pin> pi
         GROUND,
         /** Broche d'alimentation, à la tension de la famille logique. */
         SUPPLY,
+        /** Rail négatif d'une carte audio : −VCC. */
+        SUPPLY_NEGATIVE,
         /** Broche d'entrée de la porte à inventer. */
         INPUT,
         /** Broche de sortie de la porte à inventer. */
@@ -51,7 +53,12 @@ public record ComponentKind(String id, String refPrefix, Role role, List<Pin> pi
 
         /** @return {@code true} si tous les exemplaires de même nom sont reliés sans fil */
         public boolean isLabel() {
-            return this == GROUND || this == SUPPLY || this == INPUT || this == OUTPUT;
+            return this == INPUT || this == OUTPUT || isPower();
+        }
+
+        /** @return {@code true} pour la masse et les alimentations : tous les exemplaires ne font qu'un nœud */
+        public boolean isPower() {
+            return this == GROUND || this == SUPPLY || this == SUPPLY_NEGATIVE;
         }
     }
 

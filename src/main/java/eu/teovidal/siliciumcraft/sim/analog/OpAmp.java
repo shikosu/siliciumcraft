@@ -3,8 +3,9 @@ package eu.teovidal.siliciumcraft.sim.analog;
 import java.util.Objects;
 
 /**
- * Amplificateur opérationnel de type LM358 (une des deux moitiés), en macromodèle. Les tensions sont
- * prises par rapport à V− : p et n les entrées, s l'alimentation, c le nœud de compensation, o la sortie.
+ * Amplificateur opérationnel, en macromodèle. Les tensions sont prises par rapport à V− : p et n les
+ * entrées, s l'alimentation, c le nœud de compensation, o la sortie. Les valeurs ci-dessous sont celles du
+ * LM358 ; {@link OpAmpModel} porte celles de chaque type.
  *
  * <pre>
  *   étage d'entrée   I = 15 µA · signe((p − n)/66 mV) · échelon(s − min(p, n) − 1,2 V)       V− → c
@@ -23,8 +24,11 @@ import java.util.Objects;
  * <p>Le condensateur de compensation n'est pas compris : c'est un {@link Capacitor} de
  * {@link #COMPENSATION_F} entre {@code comp} et {@code negative}, à placer à côté.
  *
- * <p>Valeurs : TI SLOS068AB, §5.5 (LM358B). Non modélisés : décalage d'entrée, bruit, distorsion de
- * croisement.
+ * <p>Un type prévu pour une alimentation symétrique ({@link OpAmpModel#TL072}) a deux différences : son
+ * étage d'entrée s'éteint aussi quand ses deux entrées sont près de V−, et sa sortie s'arrête avant V− comme avant V+.
+ *
+ * <p>Non modélisés : décalage d'entrée, bruit, distorsion de croisement, inversion de phase d'un vieux
+ * TL072 dont une entrée s'approche trop de V−, diodes des entrées vers V+.
  *
  * @param plus     entrée non inverseuse
  * @param minus    entrée inverseuse
@@ -32,50 +36,34 @@ import java.util.Objects;
  * @param positive alimentation V+
  * @param negative alimentation V−
  * @param comp     nœud interne de compensation
+ * @param model    valeurs de la fiche technique
  * @param at       point de fonctionnement de la linéarisation
  */
-public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negative, Node comp, Point at)
-        implements NonlinearComponent {
+public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negative, Node comp, OpAmpModel model,
+                    Point at) implements NonlinearComponent {
 
     /** Condensateur de compensation interne, en farads. */
     public static final double COMPENSATION_F = 30.0e-12;
 
-    private static final double GAIN_BANDWIDTH_HZ = 1.2e6;
-    private static final double SLEW_V_PER_S = 0.5e6;
-    private static final double OPEN_LOOP_GAIN = 1.4e5;
-    private static final double INPUT_A = SLEW_V_PER_S * COMPENSATION_F;
-    private static final double INPUT_S = 2.0 * Math.PI * GAIN_BANDWIDTH_HZ * COMPENSATION_F;
-    /** Écart d'entrée qui sature le premier étage : 66 mV. */
-    private static final double INPUT_RANGE_V = INPUT_A / INPUT_S;
-    private static final double LEAK_S = INPUT_S / OPEN_LOOP_GAIN;
-    /** Marge du mode commun sous V+ : nulle à 1,2 V, entière à 1,5 V. */
-    private static final double COMMON_MODE_V = 1.2;
+    /** Arrondi des limites du mode commun, en volts. */
     private static final double COMMON_MODE_WIDTH_V = 0.05;
 
-    /** Impédance différentielle de 10 MΩ et polarisation de 10 nA, qui sort des entrées. */
-    private static final double DIFFERENTIAL_S = 1.0e-7;
-    private static final double BIAS_A = 10.0e-9;
     /** Une broche plus basse que V− conduit par la diode du substrat. */
     private static final double SUBSTRATE_V = 0.5;
     private static final double SUBSTRATE_WIDTH_V = 0.026;
     private static final double SUBSTRATE_S = 1.0e-2;
 
-    private static final double TOP_MARGIN_V = 1.34;
     private static final double TOP_WIDTH_V = 0.05;
-    /** Butées de c : 15 µA les repoussent de 10 mV. */
-    private static final double STOP_S = 1.5e-3;
+    /** Dépassement des butées de c quand tout le courant du premier étage pousse dessus, en volts. */
+    private static final double STOP_OVERRUN_V = 1.0e-2;
     private static final double STOP_WIDTH_V = 5.0e-3;
+    /** Alimentation qui établit la moitié de la butée basse : elle s'efface sur un boîtier éteint, en volts. */
+    private static final double BOTTOM_KNEE_V = 3.0;
 
-    private static final double OUTPUT_S = 1.0 / 30.0;
     private static final double OUTPUT_WIDTH_V = 1.0e-3;
-    private static final double SOURCE_A = 30.0e-3;
-    private static final double SINK_A = 20.0e-3;
     private static final double SINK_V = 0.7;
     private static final double SINK_WIDTH_V = 0.03;
-    private static final double WEAK_SINK_A = 100.0e-6;
-    private static final double WEAK_SINK_V = 0.17;
 
-    private static final double QUIESCENT_A = 300.0e-6;
     private static final double QUIESCENT_KNEE_V = 1.0;
 
     /**
@@ -103,14 +91,20 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
         Objects.requireNonNull(positive, "positive");
         Objects.requireNonNull(negative, "negative");
         Objects.requireNonNull(comp, "comp");
+        Objects.requireNonNull(model, "model");
         if (!at.isFinite()) {
             throw new IllegalArgumentException("Point de fonctionnement invalide : " + at);
         }
     }
 
     /** Amplificateur dont le calcul part de 0 V. */
+    public OpAmp(Node plus, Node minus, Node out, Node positive, Node negative, Node comp, OpAmpModel model) {
+        this(plus, minus, out, positive, negative, comp, model, Point.ZERO);
+    }
+
+    /** Amplificateur de type LM358 dont le calcul part de 0 V. */
     public OpAmp(Node plus, Node minus, Node out, Node positive, Node negative, Node comp) {
-        this(plus, minus, out, positive, negative, comp, Point.ZERO);
+        this(plus, minus, out, positive, negative, comp, OpAmpModel.LM358);
     }
 
     /** Un courant et ses cinq pentes, une par tension de {@link Point}. */
@@ -123,56 +117,74 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
     }
 
     /** Étage d'entrée, de V− vers c. */
-    static Slopes input(Point at) {
-        double x = (at.p - at.n) / INPUT_RANGE_V;
-        double roomV = at.s - Math.min(at.p, at.n) - COMMON_MODE_V;
-        double room = Smooth.step(roomV, COMMON_MODE_WIDTH_V);
-        double perError = INPUT_S * Smooth.signSlope(x) * room;
-        double currentA = INPUT_A * Smooth.sign(x) * room;
-        double perRoom = currentA * (1.0 - room) / COMMON_MODE_WIDTH_V;
+    Slopes input(Point at) {
+        double inputA = model.inputA();
+        double inputS = model.inputS();
+        double x = (at.p - at.n) * inputS / inputA;
+        // Une entrée dans la plage suffit : l'autre bloque ou sature son transistor, dans le bon sens. C'est ce
+        // qui fait démarrer un suiveur, dont l'entrée − part de V− avec la sortie.
+        double lowerV = Math.min(at.p, at.n);
+        double higherV = Math.max(at.p, at.n);
+        double top = Smooth.step(at.s - lowerV - model.inputTopV(), COMMON_MODE_WIDTH_V);
+        double bottom = Smooth.step(higherV - model.inputBottomV(), COMMON_MODE_WIDTH_V);
+        double perError = inputS * Smooth.signSlope(x) * top * bottom;
+        double currentA = inputA * Smooth.sign(x) * top * bottom;
+        double perSupply = currentA * (1.0 - top) / COMMON_MODE_WIDTH_V;
+        double perLower = -perSupply;
+        double perHigher = currentA * (1.0 - bottom) / COMMON_MODE_WIDTH_V;
         boolean plusIsLower = at.p < at.n;
-        return new Slopes(currentA, perError - (plusIsLower ? perRoom : 0.0),
-                -perError - (plusIsLower ? 0.0 : perRoom), perRoom, 0.0, 0.0);
+        return new Slopes(currentA, perError + (plusIsLower ? perLower : perHigher),
+                -perError + (plusIsLower ? perHigher : perLower), perSupply, 0.0, 0.0);
     }
 
     /** Résistance de fuite et butées, de c vers V−. */
-    static Slopes stops(Point at) {
-        double topV = Smooth.ramp(at.s - TOP_MARGIN_V, TOP_WIDTH_V);
-        double topPerS = Smooth.step(at.s - TOP_MARGIN_V, TOP_WIDTH_V);
-        double above = STOP_S * Smooth.step(at.c - topV, STOP_WIDTH_V);
-        double below = STOP_S * Smooth.step(-at.c - STOP_WIDTH_V, STOP_WIDTH_V);
-        double currentA = LEAK_S * at.c + STOP_S * (Smooth.ramp(at.c - topV, STOP_WIDTH_V)
-                - Smooth.ramp(-at.c - STOP_WIDTH_V, STOP_WIDTH_V));
-        return new Slopes(currentA, 0.0, 0.0, -above * topPerS, LEAK_S + above + below, 0.0);
+    Slopes stops(Point at) {
+        double leakS = model.inputS() / model.openLoopGain();
+        double topV = Smooth.ramp(at.s - model.outputTopV(), TOP_WIDTH_V);
+        double topPerS = Smooth.step(at.s - model.outputTopV(), TOP_WIDTH_V);
+        double supplyV = Math.max(0.0, at.s);
+        double spread = supplyV * supplyV + BOTTOM_KNEE_V * BOTTOM_KNEE_V;
+        double bottomV = model.outputBottomV() * supplyV * supplyV / spread;
+        double bottomPerS = model.outputBottomV() * 2.0 * supplyV * BOTTOM_KNEE_V * BOTTOM_KNEE_V
+                / (spread * spread);
+        double stopS = model.inputA() / STOP_OVERRUN_V;
+        double above = stopS * Smooth.step(at.c - topV, STOP_WIDTH_V);
+        double below = stopS * Smooth.step(bottomV - at.c - STOP_WIDTH_V, STOP_WIDTH_V);
+        double currentA = leakS * at.c + stopS * (Smooth.ramp(at.c - topV, STOP_WIDTH_V)
+                - Smooth.ramp(bottomV - at.c - STOP_WIDTH_V, STOP_WIDTH_V));
+        return new Slopes(currentA, 0.0, 0.0, -above * topPerS - below * bottomPerS, leakS + above + below, 0.0);
     }
 
     /** Transistor du haut, de V+ vers la sortie. */
-    static Slopes source(Point at) {
+    Slopes source(Point at) {
+        double outputS = 1.0 / model.outputOhm();
         double x = at.c - at.o;
-        double wantedA = OUTPUT_S * Smooth.ramp(x, OUTPUT_WIDTH_V);
-        double slope = OUTPUT_S * Smooth.step(x, OUTPUT_WIDTH_V) * Smooth.minSlope(wantedA, SOURCE_A);
-        return new Slopes(Smooth.min(wantedA, SOURCE_A), 0.0, 0.0, 0.0, slope, -slope);
+        double wantedA = outputS * Smooth.ramp(x, OUTPUT_WIDTH_V);
+        double slope = outputS * Smooth.step(x, OUTPUT_WIDTH_V) * Smooth.minSlope(wantedA, model.sourceA());
+        return new Slopes(Smooth.min(wantedA, model.sourceA()), 0.0, 0.0, 0.0, slope, -slope);
     }
 
     /** Transistor du bas, de la sortie vers V−. */
-    static Slopes sink(Point at) {
+    Slopes sink(Point at) {
+        double outputS = 1.0 / model.outputOhm();
         double x = at.o - at.c;
-        double wantedA = OUTPUT_S * Smooth.ramp(x, OUTPUT_WIDTH_V);
-        double strongA = OUTPUT_S * Smooth.ramp(at.o - SINK_V, SINK_WIDTH_V);
+        double wantedA = outputS * Smooth.ramp(x, OUTPUT_WIDTH_V);
+        double strongA = outputS * Smooth.ramp(at.o - SINK_V, SINK_WIDTH_V);
         double aboveV = Math.max(0.0, at.o); // sous V−, plus rien ne tire vers le bas
-        double maxA = WEAK_SINK_A * Smooth.sign(aboveV / WEAK_SINK_V) + Smooth.min(strongA, SINK_A);
-        double maxPerO = (at.o > 0.0 ? WEAK_SINK_A / WEAK_SINK_V * Smooth.signSlope(aboveV / WEAK_SINK_V) : 0.0)
-                + Smooth.minSlope(strongA, SINK_A) * OUTPUT_S * Smooth.step(at.o - SINK_V, SINK_WIDTH_V);
-        double slope = OUTPUT_S * Smooth.step(x, OUTPUT_WIDTH_V) * Smooth.minSlope(wantedA, maxA);
+        double near = aboveV / model.nearSinkV();
+        double maxA = model.nearSinkA() * Smooth.sign(near) + Smooth.min(strongA, model.sinkA());
+        double maxPerO = (at.o > 0.0 ? model.nearSinkA() / model.nearSinkV() * Smooth.signSlope(near) : 0.0)
+                + Smooth.minSlope(strongA, model.sinkA()) * outputS * Smooth.step(at.o - SINK_V, SINK_WIDTH_V);
+        double slope = outputS * Smooth.step(x, OUTPUT_WIDTH_V) * Smooth.minSlope(wantedA, maxA);
         return new Slopes(Smooth.min(wantedA, maxA), 0.0, 0.0, 0.0, -slope,
                 slope + Smooth.minSlope(maxA, wantedA) * maxPerO);
     }
 
     /** Courant propre du circuit, de V+ vers V−. */
-    static Slopes quiescent(Point at) {
+    Slopes quiescent(Point at) {
         double x = at.s / QUIESCENT_KNEE_V;
-        return new Slopes(QUIESCENT_A * Smooth.sign(x), 0.0, 0.0,
-                QUIESCENT_A / QUIESCENT_KNEE_V * Smooth.signSlope(x), 0.0, 0.0);
+        return new Slopes(model.quiescentA() * Smooth.sign(x), 0.0, 0.0,
+                model.quiescentA() / QUIESCENT_KNEE_V * Smooth.signSlope(x), 0.0, 0.0);
     }
 
     /** Diode du substrat d'une broche à la tension {@code v}, de V− vers la broche. */
@@ -190,12 +202,12 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
         // Pas de G_min sur le nœud de compensation : elle doublerait presque sa fuite, donc réduirait le gain.
         system.stampConductance(comp, negative, 0.0);
         system.stampConductance(out, negative, Junction.GMIN_S);
-        system.stampConductance(plus, minus, DIFFERENTIAL_S);
-        stampSubstrate(system, plus, at.p);
-        stampSubstrate(system, minus, at.n);
-        stampSubstrate(system, positive, at.s); // alimentation branchée à l'envers
-        system.stampCurrentSource(negative, plus, BIAS_A);
-        system.stampCurrentSource(negative, minus, BIAS_A);
+        system.stampConductance(plus, minus, model.differentialS());
+        stampSubstrate(system, plus, at.p, model.pinLeakS());
+        stampSubstrate(system, minus, at.n, model.pinLeakS());
+        stampSubstrate(system, positive, at.s, Junction.GMIN_S); // alimentation branchée à l'envers
+        system.stampCurrentSource(negative, plus, model.biasA());
+        system.stampCurrentSource(negative, minus, model.biasA());
     }
 
     private void stamp(MnaSystem system, Node from, Node to, Slopes slopes) {
@@ -207,9 +219,9 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
         system.stampCurrentSource(from, to, slopes.interceptA(at));
     }
 
-    private void stampSubstrate(MnaSystem system, Node pin, double v) {
+    private void stampSubstrate(MnaSystem system, Node pin, double v, double leakS) {
         double siemens = SUBSTRATE_S * Smooth.step(-SUBSTRATE_V - v, SUBSTRATE_WIDTH_V);
-        system.stampConductance(pin, negative, siemens + Junction.GMIN_S);
+        system.stampConductance(pin, negative, siemens + leakS);
         system.stampCurrentSource(negative, pin, substrateA(v) + siemens * v);
     }
 
@@ -226,7 +238,7 @@ public record OpAmp(Node plus, Node minus, Node out, Node positive, Node negativ
         Point to = pointOf(solution);
         double p = Smooth.limitVoltageV(at.p, to.p);
         double c = Smooth.limitVoltageV(at.c, to.c);
-        return new OpAmp(plus, minus, out, positive, negative, comp, new Point(p,
+        return new OpAmp(plus, minus, out, positive, negative, comp, model, new Point(p,
                 p - Smooth.limitErrorV(at.p - at.n, to.p - to.n), Smooth.limitVoltageV(at.s, to.s), c,
                 c - Smooth.limitErrorV(at.c - at.o, to.c - to.o)));
     }

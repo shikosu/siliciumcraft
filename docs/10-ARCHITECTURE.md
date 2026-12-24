@@ -28,6 +28,8 @@ Le mod se découpe en trois couches. **Règle d'or : les moteurs de simulation n
 
 Le client utilise le même cœur, mais **uniquement pour l'aperçu** dans les éditeurs.
 
+Une exception, limitée au son (D121) : **le client calcule le son** du synthé (`15-AUDIO.md`). Le serveur garde les plans, les boutons, les cordons et les notes. Rien dans le monde ne dépend de ce que le client a calculé.
+
 ## Arborescence des paquetages (proposition)
 
 ```
@@ -48,6 +50,8 @@ eu.teovidal.siliciumcraft
 │   ├── silicon/                  Lithography, DieReport, ChipYield, CleanAir, RoomScanner
 │   ├── cpu/                      Rv32iCore, Decoder, Memory, MmioBus, Assembler
 │   ├── grid/                     GridSolver (réseau d'énergie du monde)
+│   ├── audio/                    son à partir des circuits (phase 9, en cours) : écoute de l'éditeur, puis
+│   │                             moteur rapide à 48 kHz (étape 3)
 │   └── industry/                 Belt (pièces d'un convoyeur), ArmPose (cinématique du bras),
 │                                 ControlPins (connecteur RUN, SEL, READY…), PanelLayout, SolderHeater,
 │                                 ProductionOrder (commande de N cartes), HoistTrip (trajet du chariot),
@@ -127,6 +131,7 @@ FTB Quests lit le livre dans `config/ftbquests/quests`, et le réécrit à sa fa
 | Serveur | Banc d'invention, banc de certification (calcul long) | Pool de fils dédié ; résultat rapatrié sur le fil serveur |
 | Serveur | Assemblage d'un texte source | Fil dédié (`PlayerTaskQueue`), un travail à la fois par joueur |
 | Client | Aperçu de simulation dans l'éditeur | Fil dédié ; l'écran lit le dernier instantané |
+| Client | Écoute d'un schéma (phase 9, en cours) | Fil à part ; le son est joué quand le calcul est fini |
 
 Règle : **on ne touche jamais au monde (`Level`) depuis un autre fil que le fil serveur.**
 

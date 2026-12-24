@@ -1,9 +1,9 @@
 package eu.teovidal.siliciumcraft.sim.schematic;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalInt;
 
 import eu.teovidal.siliciumcraft.sim.analog.Circuit;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
@@ -11,7 +11,6 @@ import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
-import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 
@@ -19,7 +18,7 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  * Circuit d'une carte, avec ce que la carte elle-même y ajoute :
  *
  * <pre>
- *   composants du joueur │ isolement de chaque nœud │ [ R, I ] de chaque entrée │ source VCC
+ *   composants du joueur │ isolement de chaque nœud │ [ R, I ] de chaque entrée │ source de chaque rail
  * </pre>
  *
  * Une entrée est pilotée par une source de Norton, une résistance en parallèle avec une source de
@@ -29,14 +28,24 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  * @param circuit     circuit complet
  * @param origins     composant du schéma à l'origine de chacun des <b>premiers</b> composants du circuit
  * @param ratings     leurs limites, dans le même ordre
- * @param supplyIndex indice de la source VCC ; vide si le schéma n'utilise pas VCC
+ * @param rails       rails utilisés par le schéma : VCC, VEE, les deux ou aucun
  * @param inputs      indice de la résistance de chaque entrée ; sa source de courant est à l'indice suivant
  * @param outputs     nœud de chaque sortie
  * @param supply      alimentation de la carte, choisie par la technologie du schéma
  */
 public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ratings,
-                           OptionalInt supplyIndex, Map<String, Integer> inputs,
+                           List<Rail> rails, Map<String, Integer> inputs,
                            Map<String, Node> outputs, BoardSupply supply) {
+
+    /**
+     * Rail d'alimentation fourni par la carte.
+     *
+     * @param index    indice de sa source dans le circuit
+     * @param node     nœud alimenté
+     * @param negative vrai pour VEE, faux pour VCC
+     */
+    public record Rail(int index, Node node, boolean negative) {
+    }
 
     /**
      * Isolement du circuit imprimé entre un nœud et la masse, en ohms. Il donne une tension définie à
@@ -56,19 +65,26 @@ public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ra
     public BoardCircuit {
         origins = List.copyOf(origins);
         ratings = List.copyOf(ratings);
+        rails = List.copyOf(rails);
         inputs = Map.copyOf(inputs);
         outputs = Map.copyOf(outputs);
     }
 
     /** Circuit d'une carte logique, alimentée en 5 V. */
-    public BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ratings, OptionalInt supplyIndex,
+    public BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ratings, List<Rail> rails,
                         Map<String, Integer> inputs, Map<String, Node> outputs) {
-        this(circuit, origins, ratings, supplyIndex, inputs, outputs, BoardSupply.LOGIC_5V);
+        this(circuit, origins, ratings, rails, inputs, outputs, BoardSupply.LOGIC_5V);
     }
 
-    /** Complète le circuit du joueur avec ce que la carte ajoute. */
-    static BoardCircuit of(Circuit circuit, List<Part> origins, List<Ratings> ratings, Node supply,
-                           Map<String, Node> inputs, Map<String, Node> outputs, BoardSupply boardSupply) {
+    /**
+     * Complète le circuit du joueur avec ce que la carte ajoute.
+     *
+     * @param positive nœud de VCC ; {@code null} si le schéma ne s'en sert pas
+     * @param negative nœud de VEE ; {@code null} si le schéma ne s'en sert pas
+     */
+    static BoardCircuit of(Circuit circuit, List<Part> origins, List<Ratings> ratings, Node positive,
+                           Node negative, Map<String, Node> inputs, Map<String, Node> outputs,
+                           BoardSupply boardSupply) {
         for (int index = 1; index < circuit.nodeCount(); index++) {
             circuit.add(new Resistor(new Node(index), Node.GROUND, INSULATION_OHM));
         }
@@ -82,12 +98,16 @@ public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ra
             outputs.values().stream().distinct().filter(node -> !node.isGround())
                     .forEach(node -> circuit.add(new Resistor(node, Node.GROUND, RELAY_PULL_DOWN_OHM)));
         }
-        OptionalInt supplyIndex = OptionalInt.empty();
-        if (supply != null) {
-            supplyIndex = OptionalInt.of(circuit.components().size());
-            circuit.add(new VoltageSource(supply, Node.GROUND, 0.0));
+        List<Rail> rails = new ArrayList<>();
+        if (positive != null) {
+            rails.add(new Rail(circuit.components().size(), positive, false));
+            circuit.add(boardSupply.railSource(positive, false, 0.0, 0.0, 0.0));
         }
-        return new BoardCircuit(circuit, origins, ratings, supplyIndex, inputIndex, outputs, boardSupply);
+        if (negative != null) {
+            rails.add(new Rail(circuit.components().size(), negative, true));
+            circuit.add(boardSupply.railSource(negative, true, 0.0, 0.0, 0.0));
+        }
+        return new BoardCircuit(circuit, origins, ratings, rails, inputIndex, outputs, boardSupply);
     }
 
     /** @return la résistance d'une entrée que personne ne pilote */
@@ -119,7 +139,10 @@ public record BoardCircuit(Circuit circuit, List<Part> origins, List<Ratings> ra
     /** @return pourquoi ce circuit ne se calcule pas, avec le composant à montrer s'il est connu */
     public ErcIssue explain(RuntimeException failure) {
         if (failure instanceof NonConvergenceException newton) {
-            Part part = origins.get(newton.componentIndex()); // seuls ceux du joueur sont non linéaires
+            if (newton.componentIndex() >= origins.size()) { // un rail ±12 V : aucun composant à montrer
+                return new ErcIssue(ErcIssue.Code.NOT_CONVERGED, new GridPoint(0, 0), "");
+            }
+            Part part = origins.get(newton.componentIndex());
             return new ErcIssue(ErcIssue.Code.NOT_CONVERGED, new GridPoint(part.x(), part.y()), part.ref());
         }
         return new ErcIssue(ErcIssue.Code.NUMERICAL, new GridPoint(0, 0), "");

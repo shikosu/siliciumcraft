@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalInt;
 import java.util.function.LongSupplier;
 
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +33,7 @@ class RelayBoardTest {
                 : new Relay(supply, Node.GROUND, coil, unused, Node.GROUND, 12.0));
         circuit.add(new Resistor(coil, Node.GROUND, 1.0e9));
         circuit.add(new Resistor(unused, Node.GROUND, 1.0e9));
-        BoardCircuit card = new BoardCircuit(circuit, List.of(), List.of(), OptionalInt.empty(), Map.of(),
+        BoardCircuit card = new BoardCircuit(circuit, List.of(), List.of(), List.of(), Map.of(),
                 Map.of());
         return state == null ? new AnalogBoard(card, List.of(), Pinout.EMPTY, clock)
                 : new AnalogBoard(card, List.of(), Pinout.EMPTY, clock, state);
