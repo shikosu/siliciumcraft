@@ -1,0 +1,18 @@
+// Outil de la carte de démonstration (tools/carte/carte.sh). Appliqué seulement avec -Pcarte : rien ici n'entre
+// dans le jar du mod.
+sourceSets.main.java {
+    srcDir 'tools/carte/java'
+    srcDir 'docs/guide-synthe/outils'
+    exclude '**/ExportGuide.java', '**/ExportPatchs.java'
+}
+
+neoForge.runs {
+    carte {
+        server()
+        programArgument '--nogui'
+        gameDirectory = project.file('run/carte')
+        systemProperty 'carte.mode', project.property('carte')
+        systemProperty 'carte.dossier', project.file('tools/carte').absolutePath
+        jvmArgument '-Xmx3G'
+    }
+}

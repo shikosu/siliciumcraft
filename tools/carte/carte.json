@@ -1,0 +1,383 @@
+{
+ "titre": "Carte des usines SiliciumCraft",
+ "rangees": [
+  [
+   {
+    "plan": "bases",
+    "nom": "Banc d'essai",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Le tri part tout seul : condensateurs vers le fond, résistances tout droit.",
+     "Ouvre le bras : chaque appui sur « Cycle » porte jusqu'à 16 objets.",
+     "Attendu : 16 + 16 pièces rangées en 6 s environ."
+    ],
+    "repere": [
+     [
+      [
+       7,
+       1,
+       1
+      ],
+      "Bras : bouton Cycle"
+     ]
+    ]
+   },
+   {
+    "plan": "centrale",
+    "nom": "Centrale 24 V + secours",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Le générateur fait tourner le convoyeur et charge l'accumulateur. Attendu : 16 fils livrés en 3 s environ.",
+     "Le secours : après 10 min de charge, ouvre d'abord le disjoncteur, puis remets 16 fils (tonneau) dans le coffre de départ. L'accumulateur les livre seul."
+    ],
+    "repere": [
+     [
+      [
+       2,
+       1,
+       -2
+      ],
+      "Coffre de départ"
+     ]
+    ]
+   },
+   {
+    "plan": "atelier",
+    "nom": "Atelier automatisé",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Rien d'autre à faire : la carte NON donne RUN au bras.",
+     "Un seul bras sert presse, gravure, perceuse et soudure.",
+     "Attendu : 32 cartes en 12 min environ."
+    ]
+   },
+   {
+    "plan": "ligne-surface",
+    "nom": "Ligne de surface",
+    "texte": [
+     "Ferme les 2 disjoncteurs (clic droit, main vide).",
+     "Au poste, clique ▶ sur la ligne 1 (32 cartes NON, plan INV).",
+     "Le four chauffe 1 min, puis 8 cartes sortent toutes les 4 s.",
+     "Attendu : 32 cartes en 1 min 32 s environ."
+    ]
+   }
+  ],
+  [
+   {
+    "plan": "ligne-traversante",
+    "nom": "Ligne traversante",
+    "texte": [
+     "Ferme les 3 disjoncteurs (clic droit, main vide).",
+     "Au poste, clique ▶ sur la ligne 1 (16 cartes à relais, plan SONNERIE).",
+     "Pour la ligne 2 (8 cartes NON), pose d'abord un panneau percé INV du tonneau dans le sérigraphe.",
+     "Attendu : 16 cartes en 1 min 48 s environ."
+    ],
+    "plus": [
+     "@panel:drilled_panel:inverter*3"
+    ]
+   },
+   {
+    "plan": "ligne-complete",
+    "nom": "Ligne complète",
+    "texte": [
+     "Ferme les 4 disjoncteurs (clic droit, main vide).",
+     "Au poste, clique ▶ sur les lignes 1 et 2 (16 cartes NON, 8 à relais).",
+     "La ligne part du panneau cuivré : gravure, perçage, pose, four, vague.",
+     "Attendu : 24 cartes en 1 min 43 s environ."
+    ]
+   },
+   {
+    "plan": "composants",
+    "nom": "Composants en série",
+    "texte": [
+     "Ferme les 4 disjoncteurs (clic droit, main vide).",
+     "Au poste, clique ▶ sur la ligne 1 (16 clignotants).",
+     "Les deux lignes du sud font les bobines, le bras les porte à la placeuse.",
+     "Attendu : 16 cartes en 1 min 25 s environ."
+    ]
+   }
+  ],
+  [
+   {
+    "plan": "silicium",
+    "nom": "Du quartz au wafer",
+    "texte": [
+     "Ferme les 4 disjoncteurs (clic droit, main vide).",
+     "Fours, tireuse et scie tournent seuls : 16 wafers en 9 min 30 s environ.",
+     "Ensuite, à la main sur l'établi du sud (matières dans le tonneau). Masques : 7 masques vierges + le plan dans l'aligneur.",
+     "Pour chacune des 7 couches : wafer + jeu de masques + 1 résine dans l'aligneur, puis wafer + matière au procédé.",
+     "Matières, dans l'ordre : gaz, poudre d'os, gaz, poudre d'os, argile, gaz, fil de cuivre.",
+     "Test : wafer + plan + 64 boîtiers DIP dans le testeur."
+    ],
+    "plus": [
+     "siliciumcraft:mask_blank*7",
+     "@chipplan",
+     "@chipplan",
+     "siliciumcraft:photoresist*16",
+     "siliciumcraft:process_gas*16",
+     "minecraft:bone_meal*16",
+     "minecraft:clay_ball*16",
+     "siliciumcraft:copper_wire*16",
+     "siliciumcraft:dip_package*64",
+     "siliciumcraft:dip_package*64"
+    ],
+    "repere": [
+     [
+      [
+       0,
+       1,
+       8
+      ],
+      "1. Aligneur"
+     ],
+     [
+      [
+       2,
+       1,
+       8
+      ],
+      "2. Procédé"
+     ],
+     [
+      [
+       4,
+       1,
+       8
+      ],
+      "3. Testeur"
+     ]
+    ]
+   },
+   {
+    "plan": "lots",
+    "nom": "Usine de puces (salle blanche)",
+    "texte": [
+     "Ferme les 6 disjoncteurs (clic droit, main vide) : 5 dehors au nord, 1 sur le toit.",
+     "Mets la combinaison (premier tonneau) et entre par la porte sud.",
+     "Au poste, clique ▶ sur la ligne 1 (25 wafers).",
+     "La boîte de wafers fait 7 fois le tour lithographie / îlot, portée par le chariot.",
+     "Attendu : 25 wafers en 16 min 45 s environ. Vide le coffre de sortie avant de relancer : un lot le remplit presque."
+    ],
+    "plus": [
+     "siliciumcraft:clean_suit_helmet",
+     "siliciumcraft:clean_suit_chestplate",
+     "siliciumcraft:clean_suit_leggings",
+     "siliciumcraft:clean_suit_boots"
+    ],
+    "ajouts": [
+     {
+      "at": [
+       6,
+       0,
+       4
+      ],
+      "id": "minecraft:stone_pressure_plate"
+     },
+     {
+      "at": [
+       6,
+       0,
+       2
+      ],
+      "id": "minecraft:stone_pressure_plate"
+     }
+    ],
+    "repere": [
+     [
+      [
+       11,
+       1,
+       2
+      ],
+      "Sortie"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "plan": "premier-son",
+    "nom": "Synthé : premier son",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Le son part tout de suite (oscillateur à relaxation).",
+     "Ouvre le rack pour régler le volume."
+    ],
+    "rack": {
+     "modules": [
+      "relaxation"
+     ],
+     "cordons": [],
+     "boutons": [],
+     "sortie": 1
+    }
+   },
+   {
+    "plan": "boite-a-rythmes",
+    "nom": "Synthé : boîte à rythmes",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Grosse caisse à la place 1, frappée par l'oscillateur lent de la place 2.",
+     "L'oscillateur de la place 3 change l'accent : des coups forts, puis d'autres très faibles, c'est normal."
+    ],
+    "rack": {
+     "modules": [
+      "grosse_caisse",
+      "lfo-rythme",
+      "vco-lent"
+     ],
+     "cordons": [
+      [
+       "2",
+       "1",
+       "GATE"
+      ],
+      [
+       "3",
+       "1",
+       "CONTROL"
+      ]
+     ],
+     "boutons": [
+      [
+       "3",
+       "PITCH",
+       -1
+      ],
+      [
+       "1",
+       "PITCH",
+       0
+      ]
+     ],
+     "sortie": 1
+    }
+   },
+   {
+    "plan": "voix",
+    "nom": "Synthé : voix complète",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Ouvre le clavier et joue avec la rangée du bas (W, X, C, V… en AZERTY).",
+     "VCO, VCF, VCA et ADSR, comme dans le guide."
+    ],
+    "rack": {
+     "modules": [
+      "vco",
+      "vcf",
+      "vca",
+      "adsr"
+     ],
+     "cordons": [
+      [
+       "KEYBOARD_PITCH",
+       "1",
+       "PITCH"
+      ],
+      [
+       "1",
+       "2",
+       "AUDIO"
+      ],
+      [
+       "2",
+       "3",
+       "AUDIO"
+      ],
+      [
+       "KEYBOARD_GATE",
+       "4",
+       "GATE"
+      ],
+      [
+       "4",
+       "3",
+       "CONTROL"
+      ]
+     ],
+     "boutons": [
+      [
+       "2",
+       "PITCH",
+       2
+      ]
+     ],
+     "sortie": 3
+    }
+   },
+   {
+    "plan": "sequenceur",
+    "nom": "Synthé : séquenceur",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Laisse le levier baissé 3 s : la carte se remet à zéro.",
+     "Lève le levier : 8 notes en boucle.",
+     "Une seule note qui se répète ? Baisse le levier 3 s, puis relève-le."
+    ],
+    "rack": {
+     "modules": [
+      "vco",
+      "vcf",
+      "vca",
+      "adsr",
+      "converter"
+     ],
+     "cordons": [
+      [
+       "5",
+       "1",
+       "PITCH"
+      ],
+      [
+       "1",
+       "2",
+       "AUDIO"
+      ],
+      [
+       "2",
+       "3",
+       "AUDIO"
+      ],
+      [
+       "GATE_A",
+       "4",
+       "GATE"
+      ],
+      [
+       "4",
+       "3",
+       "CONTROL"
+      ]
+     ],
+     "boutons": [
+      [
+       "2",
+       "PITCH",
+       2
+      ]
+     ],
+     "sortie": 3
+    }
+   },
+   {
+    "plan": "echecs",
+    "nom": "Ordinateur : échecs",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Ouvre le terminal et tape un coup : e2e4 puis Entrée.",
+     "q puis Entrée, puis o et Entrée : nouvelle partie.",
+     "L'ordinateur vérifie les déplacements des pièces, il ne joue pas contre toi."
+    ]
+   },
+   {
+    "plan": "cube",
+    "nom": "Ordinateur : cube 3D",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Ouvre le terminal : les flèches et W / S font tourner le cube.",
+     "Espace arrête, R remet à zéro."
+    ]
+   }
+  ]
+ ]
+}

@@ -272,6 +272,11 @@ sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
 
+// Carte de démonstration des usines : outil de développement, jamais dans le jar (tools/carte/carte.sh)
+if (project.hasProperty('carte')) {
+    apply from: 'tools/carte/carte.gradle'
+}
+
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {
     publications {

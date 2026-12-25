@@ -52,6 +52,8 @@ allprojects { afterEvaluate {
 
 ## FTB Quests
 
+`tools/carte/carte.sh generer` bâtit un monde plat de démonstration dans `run/carte/monde` : les usines, les synthés et les ordinateurs, chacun sur un damier d'un mètre, et chaque bloc du mod en galerie. `tools/carte/carte.sh verifier` en fait tourner une copie et compte ce qui sort. Pour y jouer, copier le dossier dans `run/saves/` sous un nouveau nom. L'outil n'entre dans la compilation qu'avec `-Pcarte` : ne pas lancer `build -Pcarte`.
+
 Le livre de quêtes (D116) se lit avec **FTB Quests**, facultatif. `runClient` et `runServer` le chargent tout seuls, avec les mods qu'il exige ; les versions sont dans `gradle.properties`. Notre jar n'en contient aucun : leur licence (« All Rights Reserved ») l'interdit.
 
 Dans une installation normale, poser ces jars dans le dossier `mods` du jeu, et sur le serveur s'il y en a un :

@@ -1,0 +1,16 @@
+{
+  "name": "premier-son",
+  "title": "Premier son",
+  "tension": 12,
+  "blocks": [
+    {"at": [0, 1, 0], "id": "siliciumcraft:combustion_generator", "facing": "south", "volts": 12, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [0, 1, -1], "id": "siliciumcraft:copper_cable"},
+    {"at": [1, 1, -1], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 16},
+    {"at": [2, 1, -1], "id": "siliciumcraft:copper_cable", "to": [3, 1, -1]},
+    {"at": [3, 1, 0], "id": "siliciumcraft:audio_rack", "facing": "south"},
+    {"at": [4, 1, 0], "id": "siliciumcraft:audio_speaker", "facing": "south"}
+  ],
+  "liens": [
+    [[3, 1, 0], [4, 1, 0]]
+  ]
+}
