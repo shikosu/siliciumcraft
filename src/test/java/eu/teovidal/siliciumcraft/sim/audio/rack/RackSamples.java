@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.function.DoubleUnaryOperator;
 import java.util.stream.IntStream;
 
+import eu.teovidal.siliciumcraft.progression.AudioSamples;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.ControlledAmplifier;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Envelope;
@@ -67,6 +68,13 @@ public final class RackSamples {
                 List.of(new Envelope.Point(0.0, 5.0), new Envelope.Point(0.15, 0.0)), 0.1);
     }
 
+    /** Grosse caisse à 60 Hz ; le potentiomètre règle le niveau, l'accent le double. */
+    private static AudioModule.Percussion kick(double position) {
+        return new AudioModule.Percussion(List.of(JackSignal.CONTROL), 0.0, List.of(
+                AudioSamples.hit(0.0, 0.0, 4.0 * position, 60.0), AudioSamples.hit(5.0, 0.0, 8.0 * position, 60.0)),
+                0.1);
+    }
+
     private static AudioModule lowPass(double position, DoubleUnaryOperator stage) {
         double[] commandsV = {-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5};
         return MeasuredFilters.formula(AudioModule.Filter.Kind.LOW_PASS, Optional.of(JackSignal.PITCH), commandsV,
@@ -90,6 +98,7 @@ public final class RackSamples {
                             new ControlledAmplifier.Point(5.0, 2.0 * position, 0.01)), flat, 1.0e-4,
                     MeasuredFilters.harmonics(SATURATION, hz -> MeasuredFilters.lowPass(0.0, 1.0, 1.0), 1.0e3), 0.1);
             case "adsr" -> envelope(position);
+            case "kick" -> kick(position);
             default -> throw new IllegalArgumentException(name);
         };
     }

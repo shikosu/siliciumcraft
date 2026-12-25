@@ -420,7 +420,8 @@ final class PercussionBench {
     }
 
     private static Tail tail(Ringing ringing) {
-        return new Tail(ringing.pulsation() / (2.0 * Math.PI), ringing.dampingPerS());
+        return new Tail(ringing.pulsation() / (2.0 * Math.PI),
+                Math.max(Tail.MIN_DAMPING_PER_S, ringing.dampingPerS()));
     }
 
     /** @return l'amplitude juste avant cet instant, en volts, sans la composante continue */

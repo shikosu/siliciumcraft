@@ -319,13 +319,16 @@ public sealed interface AudioModule {
          * Fin d'un coup : son dernier cycle se répète, de plus en plus faible.
          *
          * @param frequencyHz fréquence de ces cycles, en hertz ; 0 si la fin n'oscille pas
-         * @param dampingPerS amortissement α de e^(−α·t), en 1/s
+         * @param dampingPerS amortissement α de e^(−α·t), en 1/s, d'au moins {@link #MIN_DAMPING_PER_S}
          */
         public record Tail(double frequencyHz, double dampingPerS) {
 
+            /** Une fin plus lente durerait des heures. */
+            public static final double MIN_DAMPING_PER_S = 1.0e-3;
+
             public Tail {
                 require(frequencyHz >= 0.0 && frequencyHz <= HIGHEST_HZ, "fréquence", frequencyHz);
-                require(dampingPerS > 0.0 && dampingPerS < Double.POSITIVE_INFINITY, "amortissement", dampingPerS);
+                require(dampingPerS >= MIN_DAMPING_PER_S && dampingPerS < Double.POSITIVE_INFINITY, "amortissement", dampingPerS);
             }
         }
 

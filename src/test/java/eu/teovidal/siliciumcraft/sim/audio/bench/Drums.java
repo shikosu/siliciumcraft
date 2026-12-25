@@ -66,7 +66,7 @@ public final class Drums {
     public static AudioSheet kick(double tune, double damp, double sweep, double drive) {
         AudioSheet sheet = Modules.in(new AudioSheet(), "J2", JackSignal.GATE, "TRIG");
         Modules.in(Modules.in(sheet, "J3", JackSignal.CONTROL, "ACC"), "J4", JackSignal.PITCH, "CV");
-        // Un front montant de la porte devient une impulsion d'environ 0,3 ms.
+        // Un front montant de la porte devient une impulsion d'environ 0,2 ms.
         sheet.resistor("R22", 1.0e5, "TRIG", "0").capacitor("C3", 1.0e-8, "TRIG", "P2")
                 .resistor("R7", 3.9e4, "P2", "0").add("diode", "D1", Map.of(), "0", "P2")
                 .resistor("R5", 1.0e5, "VCC", "REF").resistor("R6", 3.3e4, "REF", "0");
