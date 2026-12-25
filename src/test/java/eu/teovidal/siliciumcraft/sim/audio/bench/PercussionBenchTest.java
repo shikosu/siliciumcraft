@@ -90,6 +90,155 @@ class PercussionBenchTest {
         assertEquals(1, percussion.hits().size());
     }
 
+    // ---- Sortie décalée porte ouverte ------------------------------------------------------------------------------
+
+    /** Un fil de la porte à la sortie : seul le saut de l'ouverture s'entend, pas la tension continue qui reste. */
+    @Test
+    void aSteadyOutputGivesAShortClick() {
+        AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G").resistor("R1", 1.0e3, "G", "X")
+                .resistor("R2", 1.0e5, "X", "0");
+        Percussion percussion = Drums.measured(Modules.out(sheet, "JO", JackSignal.AUDIO, "X"));
+        assertEquals(1, percussion.hits().size());
+        HitTrace trace = HitTrace.of(percussion.hits().getFirst());
+        assertEquals(0, trace.cycles());
+        // Jusqu'après l'écoute la plus longue : un décalage gardé referait un saut à la fin du coup.
+        for (double timeS = 0.15; timeS < 1.2; timeS += 1.0e-4) {
+            double v = trace.valueAt(trace.segmentAt(timeS, 0), timeS);
+            assertEquals(0.0, v, 0.01 * trace.peakV(), "à " + timeS + " s");
+        }
+    }
+
+    private static final double TOM_HZ = 100.0;
+    private static final double TOM_Q = 20.0;
+    /** Fuite de 200 kΩ de la porte vers le mélangeur : 5 V continus à la sortie. */
+    private static final double LEAK_OHM = 2.0e5;
+    private static final double NO_LEAK_OHM = 1.0e9;
+
+    /** Circuit bouchon à 100 Hz, amplifié 20 fois par U2, qui ajoute aussi la porte à travers {@code leakOhm}. */
+    private static AudioSheet tom(double leakOhm) {
+        double pulsation = 2.0 * Math.PI * TOM_HZ;
+        double farads = 1.0e-6;
+        AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G");
+        Modules.opAmp(sheet, "U0", "G", "B", "B");
+        sheet.resistor("R1", TOM_Q / (pulsation * farads), "B", "X").capacitor("C1", farads, "X", "0")
+                .add("inductor", "L1", Map.of("henrys", 1.0 / (pulsation * pulsation * farads)), "X", "0");
+        Modules.opAmp(sheet, "U1", "X", "Y", "Y");
+        sheet.resistor("R2", 1.0e4, "Y", "S").resistor("RF", 2.0e5, "S", "OUT").resistor("RL", leakOhm, "B", "S");
+        return Modules.out(Modules.opAmp(sheet, "U2", "0", "S", "OUT"), "JO", JackSignal.AUDIO, "OUT");
+    }
+
+    /** @return la crête sur la période qui commence à cet instant, en volts */
+    private static double tomPeakV(HitTrace trace, double fromS) {
+        double peakV = 0.0;
+        for (double timeS = fromS; timeS < fromS + 1.0 / TOM_HZ; timeS += 2.0e-5) {
+            peakV = Math.max(peakV, Math.abs(trace.valueAt(trace.segmentAt(timeS, 0), timeS)));
+        }
+        return peakV;
+    }
+
+    @Test
+    @DisplayName("5 V continus ajoutés à un tom ne changent ni sa note ni son amortissement")
+    void aSteadyOffsetKeepsTheNoteAndTheDamping() {
+        HitTrace plain = HitTrace.of(Drums.measured(tom(NO_LEAK_OHM)).hits().getFirst());
+        HitTrace leaking = HitTrace.of(Drums.measured(tom(LEAK_OHM)).hits().getFirst());
+        Reports.assertClose(TOM_HZ, leaking.finalHz(), 0.01, "note de fin");
+        // Après 0,1 s, soit six constantes de temps du passe-haut, il ne reste que le sinus amorti.
+        double plainRatio = tomPeakV(plain, 0.25) / tomPeakV(plain, 0.1);
+        double leakingRatio = tomPeakV(leaking, 0.25) / tomPeakV(leaking, 0.1);
+        Reports.assertClose(Math.log(plainRatio), Math.log(leakingRatio), 0.02, "amortissement entre 0,1 et 0,25 s");
+        assertEquals(0.0, tomPeakV(leaking, 1.2), 0.01 * leaking.peakV(), "reste à 1,2 s, en volts");
+    }
+
+    /** τ = R·C = 1 s : la sortie monte trop lentement pour s'entendre, une fois sa composante continue retirée. */
+    @Test
+    void refusesASlowRise() {
+        AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G").resistor("R1", 1.0e4, "G", "X")
+                .capacitor("C1", 1.0e-4, "X", "0");
+        Reports.refused(Reason.HIT_TOO_QUIET, Modules.out(sheet, "JO", JackSignal.AUDIO, "X"));
+    }
+
+    /** Sans pertes ou presque, 1 H et 100 nF portent la sortie à près de deux fois le rail du comparateur. */
+    @Test
+    void clampsAnOutputBeyondTheRecordedRange() {
+        AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G").resistor("R1", 1.0e5, "VCC", "REF")
+                .resistor("R2", 2.7e4, "REF", "0");
+        Modules.opAmp(sheet, "U1", "G", "REF", "CMP");
+        sheet.resistor("R3", 1.0e3, "CMP", "A").add("inductor", "L1", Map.of("henrys", 1.0), "A", "X")
+                .capacitor("C1", 1.0e-7, "X", "0");
+        Percussion percussion = Drums.measured(Modules.out(sheet, "JO", JackSignal.AUDIO, "X"));
+        double limitV = Percussion.MAX_VOLT_STEPS * Percussion.VOLT_STEP_V;
+        double highestV = percussion.hits().stream().flatMap(hit -> hit.points().stream())
+                .mapToDouble(point -> Math.abs(point.volts())).max().orElseThrow();
+        // La borne est atteinte : sans elle, le test ne prouverait rien.
+        assertEquals(limitV, highestV, Percussion.VOLT_STEP_V);
+        assertTrue(highestV <= limitV, () -> highestV + " V");
+    }
+
+    // ---- Entrées sans effet et budget de calcul --------------------------------------------------------------------
+
+    /**
+     * Résonateur à 200 Hz, Q = 100, frappé par une impulsion, puis amplifié.
+     *
+     * @param jacks 0 à 2 entrées qui ne sont reliées qu'à 10 kΩ : l'accent, puis la hauteur
+     */
+    private static AudioSheet quietTank(int jacks) {
+        double pulsation = 2.0 * Math.PI * 200.0;
+        double impedanceOhm = 2000.0; // √(L/C)
+        AudioSheet sheet = Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G").capacitor("C0", 1.0e-8, "G", "P")
+                .resistor("R0", 1.0e4, "P", "0");
+        Modules.opAmp(sheet, "U0", "P", "B", "B");
+        sheet.resistor("R1", 100.0 * impedanceOhm, "B", "X")
+                .capacitor("C1", 1.0 / (impedanceOhm * pulsation), "X", "0")
+                .add("inductor", "L1", Map.of("henrys", impedanceOhm / pulsation), "X", "0")
+                .resistor("RA", 1.0e3, "M", "0").resistor("RB", 3.3e4, "M", "OUT");
+        Modules.opAmp(sheet, "U1", "X", "M", "OUT");
+        if (jacks > 0) {
+            Modules.in(sheet, "JC", JackSignal.CONTROL, "ACC").resistor("R90", 1.0e4, "ACC", "0");
+        }
+        if (jacks > 1) {
+            Modules.in(sheet, "JP", JackSignal.PITCH, "CV").resistor("R91", 1.0e4, "CV", "0");
+        }
+        return Modules.out(sheet, "JO", JackSignal.AUDIO, "OUT");
+    }
+
+    @Test
+    @DisplayName("Des jacks sans effet ne changent ni la durée du coup ni leur nombre")
+    void unusedInputsDoNotShortenTheHit() {
+        double aloneS = HitTrace.of(Drums.measured(quietTank(0)).hits().getFirst()).lengthS(HitTrace.HEARD_SHARE);
+        for (int jacks = 1; jacks <= 2; jacks++) {
+            Percussion percussion = Drums.measured(quietTank(jacks));
+            assertEquals(jacks, percussion.commands().size());
+            assertEquals(1, percussion.hits().size(), jacks + " jack(s)");
+            Reports.assertClose(aloneS, HitTrace.of(percussion.hits().getFirst()).lengthS(HitTrace.HEARD_SHARE), 0.01,
+                    "durée avec " + jacks + " jack(s)");
+        }
+    }
+
+    /**
+     * Le coup à hauteur nulle est celui du circuit bouchon, peu cher. Porte ouverte et hauteur à +5 V, M1 et M2
+     * conduisent ensemble et libèrent un oscillateur à plusieurs dizaines de kilohertz : son coup dépasse à lui seul le
+     * plafond de travail. Le test coûte donc un essai entier, environ huit secondes.
+     */
+    @Test
+    void keepsTheMeasuredHitsWhenTheBudgetRunsOut() {
+        AudioSheet sheet = Modules.in(Modules.in(new AudioSheet(), "JG", JackSignal.GATE, "G"), "JP",
+                JackSignal.PITCH, "CV");
+        sheet.resistor("R1", TANK_OHM, "G", "X").capacitor("C1", Drums.TANK_FARADS, "X", "0")
+                .add("inductor", "L1", Map.of("henrys", Drums.TANK_HENRYS), "X", "0");
+        Modules.opAmp(sheet, "U1", "X", "TANK", "TANK");
+        // Tant que EN est haut, D1 tient P au-dessus de la butée de l'AOP : l'oscillateur est arrêté.
+        sheet.resistor("R2", 1.0e3, "VCC", "EN").add("nmos", "M1", Map.of(), "G", "EN", "MID")
+                .add("nmos", "M2", Map.of(), "CV", "MID", "0").add("diode", "D1", Map.of(), "EN", "P")
+                .resistor("R3", 1.0e5, "OSC", "P").resistor("R4", 1.0e5, "P", "0").resistor("R5", 1.0e4, "OSC", "N")
+                .capacitor("C2", 1.0e-9, "N", "0");
+        Modules.opAmp(sheet, "U2", "P", "N", "OSC");
+        sheet.resistor("R6", 1.0e3, "TANK", "OUT").resistor("R7", 1.0e5, "OSC", "OUT");
+        Percussion percussion = Drums.measured(Modules.out(sheet, "JO", JackSignal.AUDIO, "OUT"));
+        assertEquals(List.of(JackSignal.PITCH), percussion.commands());
+        assertEquals(1, percussion.hits().size());
+        assertEquals(List.of(0.0), percussion.pitchesV());
+    }
+
     @Test
     void refusesAHitThatCannotBeHeard() {
         List<String> values = Reports.refused(Reason.HIT_TOO_QUIET, Drums.tank(1.0e6));

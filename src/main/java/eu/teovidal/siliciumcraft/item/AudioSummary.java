@@ -159,15 +159,22 @@ public final class AudioSummary {
         row(rows, "start", pitched ? Component.literal(quantity(reference.startHz(), "Hz")) : none());
         row(rows, "length", quantity(reference.lengthS(HitTrace.HEARD_SHARE), "s"));
         row(rows, "amplitude", "±" + quantity(reference.peakV(), "V"));
-        HitTrace weakest = HitTrace.of(percussion.nearest(percussion.accentsV().getFirst(), 0.0));
-        row(rows, "accent", percussion.accentsV().size() > 1
-                ? Component.literal(quantity(weakest.peakV(), "V") + " … " + quantity(reference.peakV(), "V")) : none());
-        HitTrace lowest = HitTrace.of(percussion.nearest(loudestV, percussion.pitchesV().getFirst()));
-        HitTrace highest = HitTrace.of(percussion.nearest(loudestV, percussion.pitchesV().getLast()));
-        row(rows, "pitch_effect", percussion.pitchesV().size() > 1 && lowest.cycles() > 0 && highest.cycles() > 0
-                ? Component.literal(quantity(lowest.finalHz(), "Hz") + " … " + quantity(highest.finalHz(), "Hz"))
-                : none());
+        row(rows, "accent", percussion.accentsV().size() > 1 ? accentEffect(percussion, reference) : none());
+        row(rows, "pitch_effect", percussion.pitchesV().size() > 1 ? pitchEffect(percussion, loudestV) : none());
         row(rows, "mean", quantity(percussion.restV(), "V"));
+    }
+
+    private Component accentEffect(Percussion percussion, HitTrace loudest) {
+        HitTrace weakest = HitTrace.of(percussion.nearest(percussion.accentsV().getFirst(), 0.0));
+        return Component.literal(quantity(weakest.peakV(), "V") + " … " + quantity(loudest.peakV(), "V"));
+    }
+
+    private Component pitchEffect(Percussion percussion, double accentV) {
+        HitTrace lowest = HitTrace.of(percussion.nearest(accentV, percussion.pitchesV().getFirst()));
+        HitTrace highest = HitTrace.of(percussion.nearest(accentV, percussion.pitchesV().getLast()));
+        return lowest.cycles() > 0 && highest.cycles() > 0
+                ? Component.literal(quantity(lowest.finalHz(), "Hz") + " … " + quantity(highest.finalHz(), "Hz"))
+                : none();
     }
 
     private static Component none() {

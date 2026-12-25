@@ -348,7 +348,7 @@ Les trois fenêtres doivent donner le même amortissement à 1 % près, et le si
 
 **Période.** Des montées régulières ne suffisent pas : deux impulsions de largeurs différentes en donnent aussi, deux fois par période. Le banc compare donc la courbe à elle-même, une période plus tôt. Au-delà de 1/1000 de la hauteur (−60 dB) d'écart moyen, il essaie deux, trois, puis quatre montées par période. Le bruit du calcul est 50 fois plus petit. Deux oscillateurs désaccordés ne se répètent jamais : le son est gardé tel quel après un cinquième de l'attente.
 
-**Percussion.** La carte se pose, porte fermée. La porte passe alors à 5 V **et y reste** : le front descendant n'est pas essayé. Un son qui dure autant que la porte est donc refusé ; un condensateur en série avec l'entrée (un dérivateur) le transforme en coup. L'écoute s'arrête à −40 dB, ou dès qu'il ne reste qu'un sinus amorti, ou au bout de 1 s. La suite est calculée : le dernier cycle, de période P, se répète en s'affaiblissant, ce qui garde le timbre d'un étage qui déforme.
+**Percussion.** La carte se pose, porte fermée. La porte passe alors à 5 V **et y reste** : le front descendant n'est pas essayé. Un son qui dure autant que la porte est donc refusé ; un condensateur en série avec l'entrée (un dérivateur) le transforme en coup. Une **tension continue** qui reste en sortie n'est pas un son : si elle dépasse 2 % de la crête, un passe-haut de 10 Hz la retire de la courbe, comme un condensateur de liaison. Un simple fil donne donc un choc bref, ce qu'on entend en branchant une porte sur un haut-parleur. L'écoute s'arrête à −40 dB, ou dès qu'il ne reste qu'un sinus amorti, ou au bout de 1 s. La suite est calculée : le dernier cycle, de période P, se répète en s'affaiblissant, ce qui garde le timbre d'un étage qui déforme.
 
 ```
 v(t + n·P) = ρⁿ · v(t)          ρ = e^(−α·P)          α mesuré sur la fin de l'écoute
@@ -404,7 +404,7 @@ composants : 20 pour une résistance, 130 pour un transistor, 250 pour un régul
 
 L'unité est la nanoseconde de la machine de développement (Core i5-14400F). Ce n'est pas une horloge : le même schéma donne le même verdict partout. Sur cette machine, un essai seul dure **9,5 s au pire**, mesuré sur 8 000 circuits tirés au hasard et sur des schémas faits pour être lents. Le pire du relecteur, un siffleur complété à 256 composants, passe de 88 s à 3 s. Une machine chargée ou plus lente met plus longtemps, pour le même résultat. L'essai s'arrête aussi en moins d'une milliseconde quand son fil est interrompu.
 
-La tolérance du solveur suit le nombre d'entrées d'une percussion : 1, 3 ou 6 fois la normale. À 6, une note se décale de 2 à 9 cents.
+Le premier coup d'une percussion à une entrée réglable se mesure à 3 fois la tolérance normale du solveur, à 6 fois avec deux. Son prix donne celui des autres. Si 8 coups (une entrée) ou 12 (deux) tiennent dans la moitié du budget à une tolérance plus fine, le banc le refait et la garde. À 6 fois la normale, une note se décale de 2 à 9 cents.
 
 **Limites connues.** Un oscillateur suivi de six étages de filtre (43 nœuds), ou un VCF de 42 nœuds réglé à la limite de l'oscillation, atteint le plafond. Deux résonances très pointues de même durée sont prolongées comme une seule. Deux oscillateurs désaccordés derrière un gros condensateur de liaison gardent une moyenne qui dérive.
 
@@ -549,7 +549,7 @@ Le retard décide : un son filtré se mélange souvent au son d'origine, et 0,81
 | Hauteur de 2 V, entre deux mesures | 0,1 dB et 2 Hz |
 | Hauteur de 1 V, là où la note saute d'un coup | 0,6 dB ; 91 Hz au lieu de 104 |
 
-Une voix de percussion coûte 0,13 % d'un cœur et se construit en 1 ms.
+Une voix de percussion coûte 0,3 % d'un cœur au plus et se construit en 0,3 ms.
 
 **Ampli, mesuré** (paire différentielle et VCA à OTA, mêmes résultats sauf mention) :
 
@@ -589,8 +589,11 @@ Pour une percussion :
 - **Chaque coup part du repos**, même si le précédent sonne encore. Dans le circuit, les deux s'ajoutent.
 - **Un front dans les 5 ms** qui suivent un coup est perdu.
 - **Une note qui saute** entre deux réglages mesurés est rejouée trop lentement (tableau plus haut). Sur la grosse caisse, le temps manque pour mesurer une hauteur négative : elle est jouée comme 0 V.
+- **Un résonateur très peu amorti qui travaille à quelques millivolts** s'éteint trop vite, car le solveur ajoute son propre amortissement. Vérifié jusqu'à Q = 100 pour une crête interne de 6 mV : 1 % d'écart sur la durée. Une cloche de Q = 1 500 sonne 0,24 s au lieu de 0,73 s. Remède : donner plus de tension au résonateur.
+- **Un long son métallique** (plusieurs notes aiguës sans rapport simple) ne tient pas dans 1 024 points : il est arrondi sans avertissement. Six carrés de 205 à 800 Hz qui durent 0,1 s gardent un écart à 9 dB seulement sous le son.
+- **Un coup recentré** (sortie décalée porte ouverte) perd jusqu'à 1,2 dB sur son attaque.
 
-**Mémoire** : 431 ko par oscillateur (tables d'onde et de hauteur), 38 ko par filtre, 14 ko par ampli, 2 ko par enveloppe, soit environ 1 Mo pour un rack de 8 modules. Une percussion en prend davantage : 1,7 Mo pour les 12 coups de la grosse caisse.
+**Mémoire** : 431 ko par oscillateur (tables d'onde et de hauteur), 38 ko par filtre, 14 ko par ampli, 2 ko par enveloppe, soit environ 1 Mo pour un rack de 8 modules. Une percussion prend 413 ko pour les 12 coups de la grosse caisse.
 
 L'écoute de l'éditeur (§5) reste le calcul exact.
 

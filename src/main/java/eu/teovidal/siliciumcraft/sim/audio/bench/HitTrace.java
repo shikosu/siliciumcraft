@@ -25,99 +25,118 @@ public final class HitTrace {
     private static final double KINK_RATIO = 4.0;
     /** Points par constante de temps d'une fin sans oscillation. */
     private static final double TAIL_POINTS_PER_DECAY = 4.0;
+    /** Une fin qui perd plus de 60 dB par période (logarithme, sans unité) n'est pas une oscillation. */
+    private static final double MAX_CYCLE_DECAY = Math.log(1.0e3);
     /** La fin s'arrête à cette tension, en volts : 80 dB sous 5 V. */
     private static final double SILENCE_V = 5.0e-4;
-    /** Au plus : une fin plus longue est amortie davantage. */
-    private static final int MAX_TAIL_POINTS = 4096;
+    /** Copies du dernier cycle écrites après lui : la boucle est la troisième, dont les voisines sont pareilles. */
+    private static final int COPIES = 4;
+    private static final int LOOP_COPY = 2;
     /** Un passage montant compte si la courbe va de part et d'autre d'au moins cette part de ce qu'il reste à entendre. */
     private static final double HYSTERESIS = 0.1;
     /** Le coup est fini, pour l'oreille, sous cette part de son sommet : −20 dB. */
     public static final double HEARD_SHARE = 0.1;
     private static final int FINAL_CYCLES = 4;
+    /** Deux passages plus proches que cette part de la période n'en font qu'un, vu à l'arrondi près. */
+    private static final double SAME_INSTANT = 1.0e-6;
     /** Cycle le plus court, en secondes : un ultrason n'est pas une note. */
     private static final double MIN_CYCLE_S = 1.0 / AudioModule.HIGHEST_HZ;
 
+    /** Points mesurés, puis {@link #COPIES} copies du dernier cycle. */
     private final double[] timesS;
     private final double[] volts;
     private final Slopes slopes;
-    /** Début de chaque cycle ; le premier est à t = 0, qu'il soit complet ou non. */
-    private final double[] marksS;
     /** Pour chaque point, la plus grande tension, sans signe, à partir de lui. */
     private final double[] remainingV;
 
-    private HitTrace(double[] timesS, double[] volts) {
+    /** Premier point de la boucle, et période de celle-ci, en secondes. Elle se répète jusqu'à la fin. */
+    private final int loopStart;
+    private final double loopS;
+    /** Logarithme de la baisse d'un tour de boucle au suivant (sans unité). */
+    private final double loopDecay;
+    private final double loopPeakV;
+    private final int loops;
+
+    /** Début de chaque cycle, premier tour de boucle compris ; le premier est à t = 0, qu'il soit complet ou non. */
+    private final double[] marksS;
+    /** Cycles dans un tour de boucle : les derniers de {@link #marksS}. */
+    private final int marksPerLoop;
+
+    private HitTrace(double[] timesS, double[] volts, int measured, double loopS, double dampingPerS) {
         this.timesS = timesS;
         this.volts = volts;
         this.slopes = Slopes.of(timesS, volts);
-        this.remainingV = remaining(volts);
-        this.marksS = marks(timesS, volts, remainingV);
-    }
-
-    public static HitTrace of(Hit hit) {
-        List<Point> points = hit.points();
-        int measured = points.size();
-        double[] timesS = new double[measured + MAX_TAIL_POINTS];
-        double[] volts = new double[timesS.length];
-        for (int i = 0; i < measured; i++) {
-            timesS[i] = points.get(i).timeS();
-            volts[i] = points.get(i).volts();
+        this.loopS = loopS;
+        this.loopDecay = dampingPerS * loopS;
+        int length = (timesS.length - measured) / COPIES;
+        this.loopStart = measured - 1 + LOOP_COPY * length;
+        this.loopPeakV = highest(volts, loopStart, loopStart + length);
+        this.loops = Math.max(1, (int) Math.ceil(Math.log(loopPeakV / SILENCE_V) / loopDecay));
+        this.remainingV = remaining(volts, Math.exp(-loopDecay) * highest(volts, volts.length - length, volts.length));
+        double[] marks = marks(timesS, volts, remainingV);
+        int first = 0;
+        while (first < marks.length && marks[first] < timesS[loopStart]) {
+            first++;
         }
-        int size = addTail(hit.tail(), timesS, volts, measured);
-        return new HitTrace(Arrays.copyOf(timesS, size), Arrays.copyOf(volts, size));
+        int after = first;
+        while (after < marks.length && marks[after] < marks[first] + (1.0 - SAME_INSTANT) * loopS) {
+            after++;
+        }
+        this.marksPerLoop = after - first;
+        this.marksS = Arrays.copyOf(marks, after);
     }
 
     /**
-     * Prolonge la courbe : son dernier cycle, de période P, se répète. Un circuit qui déforme garde ainsi son timbre.
+     * La courbe mesurée, puis son dernier cycle, de période P, qui se répète. Un circuit qui déforme garde ainsi son
+     * timbre.
      *
      * <pre>
      *   v(t + n·P) = ρⁿ · v(t)          ρ = e^(−α·P)          t dans le dernier cycle mesuré
      * </pre>
      *
      * Sans oscillation, la dernière tension s'efface en e^(−α·t).
-     *
-     * @return le nombre de points ; le dernier est à 0 V
      */
-    private static int addTail(Tail tail, double[] timesS, double[] volts, int measured) {
-        double endS = timesS[measured - 1];
-        double endV = volts[measured - 1];
+    public static HitTrace of(Hit hit) {
+        List<Point> points = hit.points();
+        Tail tail = hit.tail();
+        int measured = points.size();
+        double endS = points.getLast().timeS();
+        double endV = points.getLast().volts();
         double periodS = tail.frequencyHz() > 0.0 ? 1.0 / tail.frequencyHz() : Double.POSITIVE_INFINITY;
-        boolean oscillates = periodS <= endS;
+        boolean oscillates = periodS <= endS && tail.dampingPerS() * periodS <= MAX_CYCLE_DECAY;
         if (!oscillates) {
             periodS = 1.0 / (TAIL_POINTS_PER_DECAY * tail.dampingPerS()); // un seul point par « cycle »
         }
         int first = measured - 1;
-        while (oscillates && timesS[first - 1] > endS - periodS) {
+        while (oscillates && points.get(first - 1).timeS() > endS - periodS) {
             first--;
         }
         double ratio = Math.exp(-tail.dampingPerS() * periodS);
         // La courbe un cycle plus tôt devrait valoir endV/ρ : ce qui manque est ajouté en pente douce sur le cycle.
         double missingV = 0.0;
         if (oscillates) {
-            double share = (endS - periodS - timesS[first - 1]) / (timesS[first] - timesS[first - 1]);
-            missingV = endV / ratio - (volts[first - 1] + share * (volts[first] - volts[first - 1]));
+            Point before = points.get(first - 1);
+            Point after = points.get(first);
+            double share = (endS - periodS - before.timeS()) / (after.timeS() - before.timeS());
+            missingV = endV / ratio - (before.volts() + share * (after.volts() - before.volts()));
         }
         int length = measured - first;
-        double[] cycle = new double[length];
-        double highestV = 0.0;
-        for (int i = 0; i < length; i++) {
-            cycle[i] = volts[first + i] + missingV * (endS - timesS[first + i]) / periodS;
-            highestV = Math.max(highestV, Math.abs(cycle[i]));
+        double[] timesS = new double[measured + COPIES * length];
+        double[] volts = new double[timesS.length];
+        for (int i = 0; i < measured; i++) {
+            timesS[i] = points.get(i).timeS();
+            volts[i] = points.get(i).volts();
         }
-        int room = Math.max(1, (MAX_TAIL_POINTS - 1) / length); // cycles
-        if (highestV * Math.pow(ratio, room) > SILENCE_V) {
-            ratio = Math.pow(SILENCE_V / highestV, 1.0 / room);
-        }
-        int size = measured;
-        double level = ratio;
-        for (int n = 1; n <= room && level * highestV > SILENCE_V; n++) {
-            for (int i = 0; i < length; i++) {
-                timesS[size] = timesS[first + i] + n * periodS;
-                volts[size++] = level * cycle[i];
-            }
+        double level = 1.0;
+        for (int copy = 1; copy <= COPIES; copy++) {
             level *= ratio;
+            for (int i = 0; i < length; i++) {
+                int from = first + i;
+                timesS[from + copy * length] = timesS[from] + copy * periodS;
+                volts[from + copy * length] = level * (volts[from] + missingV * (endS - timesS[from]) / periodS);
+            }
         }
-        timesS[size] = timesS[size - 1] + MIN_CYCLE_S;
-        return size + 1;
+        return new HitTrace(timesS, volts, measured, periodS, tail.dampingPerS());
     }
 
     /**
@@ -173,15 +192,26 @@ public final class HitTrace {
                 + u * u * (volts[i + 1] * (3.0 - 2.0 * u) - slopes.before[i + 1] * lengthS * left);
     }
 
-    /** @return pour chaque point, la plus grande tension, sans signe, à partir de lui */
-    static double[] remaining(double[] volts) {
+    /**
+     * @param afterV la plus grande tension, sans signe, après le dernier point
+     * @return pour chaque point, la plus grande tension, sans signe, à partir de lui
+     */
+    static double[] remaining(double[] volts, double afterV) {
         double[] remainingV = new double[volts.length];
-        double highestV = 0.0;
+        double highestV = afterV;
         for (int i = volts.length - 1; i >= 0; i--) {
             highestV = Math.max(highestV, Math.abs(volts[i]));
             remainingV[i] = highestV;
         }
         return remainingV;
+    }
+
+    private static double highest(double[] volts, int from, int to) {
+        double highestV = 0.0;
+        for (int i = from; i < to; i++) {
+            highestV = Math.max(highestV, Math.abs(volts[i]));
+        }
+        return highestV;
     }
 
     private static double[] marks(double[] timesS, double[] volts, double[] remainingV) {
@@ -213,16 +243,22 @@ public final class HitTrace {
 
     /** @return l'instant où il ne reste plus rien, en secondes */
     public double endS() {
-        return timesS[timesS.length - 1];
+        return timesS[loopStart] + loops * loopS;
+    }
+
+    /** @return le nombre de tours de boucle déjà faits à cet instant */
+    private double turns(double timeS) {
+        return Math.max(0.0, Math.floor((timeS - timesS[loopStart]) / loopS));
     }
 
     /**
-     * @param from un segment déjà passé, d'où chercher
+     * @param from le segment lu juste avant, d'où chercher
      * @return le segment de cet instant, à donner à {@link #valueAt}
      */
     public int segmentAt(double timeS, int from) {
-        int segment = from;
-        while (segment < timesS.length - 2 && timeS >= timesS[segment + 1]) {
+        double localS = timeS - turns(timeS) * loopS;
+        int segment = localS >= timesS[from] ? from : localS >= timesS[loopStart] ? loopStart : 0;
+        while (segment < timesS.length - 2 && localS >= timesS[segment + 1]) {
             segment++;
         }
         return segment;
@@ -230,21 +266,30 @@ public final class HitTrace {
 
     /** @return la tension à cet instant, repos retiré, en volts ; 0 après la fin */
     public double valueAt(int segment, double timeS) {
-        return timeS >= endS() ? 0.0 : cubic(timesS, volts, slopes, segment, timeS);
+        if (timeS >= endS()) {
+            return 0.0;
+        }
+        double turns = turns(timeS);
+        double v = cubic(timesS, volts, slopes, segment, timeS - turns * loopS);
+        return turns > 0.0 ? v * Math.exp(-turns * loopDecay) : v;
     }
 
     /** @return la plus grande tension, sans signe, à partir de ce segment, en volts : le niveau du moment */
-    double remainingV(int segment) {
-        return remainingV[segment];
+    double levelV(int segment, double timeS) {
+        return remainingV[segment] * Math.exp(-turns(timeS) * loopDecay);
     }
 
     // ---- Cycles ------------------------------------------------------------------------------------------------
 
-    /** @return le début d'un cycle, en secondes ; après le dernier, tous durent autant que lui */
+    /** @return le début d'un cycle, en secondes ; sans oscillation, les derniers cycles durent tous autant */
     public double markS(int cycle) {
         int last = marksS.length - 1;
         if (cycle <= last) {
             return marksS[cycle];
+        }
+        if (marksPerLoop > 0) {
+            int turns = (cycle - last + marksPerLoop - 1) / marksPerLoop;
+            return marksS[cycle - turns * marksPerLoop] + turns * loopS;
         }
         double lengthS = last > 0 ? marksS[last] - marksS[last - 1] : endS();
         return marksS[last] + (cycle - last) * lengthS;
@@ -252,7 +297,7 @@ public final class HitTrace {
 
     /** @return le nombre de cycles qui commencent et finissent par un passage montant */
     public int cycles() {
-        return marksS.length - 1 - firstCycle();
+        return marksS.length - 1 + (loops - 1) * marksPerLoop - firstCycle();
     }
 
     /** Un coup qui part vers le bas commence par une moitié de cycle : elle ne donne pas de note. */
@@ -268,25 +313,22 @@ public final class HitTrace {
 
     /** @return le début d'un cycle complet, en secondes, à partir de 0 */
     public double cycleStartS(int cycle) {
-        return marksS[firstCycle() + cycle];
+        return markS(firstCycle() + cycle);
     }
 
     /** @return la fréquence d'un cycle complet, en hertz */
     public double frequencyHz(int cycle) {
         int mark = firstCycle() + cycle;
-        return 1.0 / (marksS[mark + 1] - marksS[mark]);
+        return 1.0 / (markS(mark + 1) - markS(mark));
     }
 
-    /**
-     * @param from un cycle complet déjà commencé, d'où chercher
-     * @return le cycle complet de cet instant, ou le plus proche
-     */
-    int cycleAt(double timeS, int from) {
-        int cycle = from;
-        while (cycle < cycles() - 1 && timeS >= cycleStartS(cycle + 1)) {
-            cycle++;
-        }
-        return cycle;
+    /** @return le cycle complet de cet instant, ou le plus proche ; il en faut un ({@link #cycles}) */
+    public int cycleAt(double timeS) {
+        double loopMarkS = marksS[marksS.length - Math.max(1, marksPerLoop)];
+        double turns = marksPerLoop > 0 ? Math.max(0.0, Math.floor((timeS - loopMarkS) / loopS)) : 0.0;
+        int found = Arrays.binarySearch(marksS, timeS - turns * loopS);
+        int mark = (found >= 0 ? found : -found - 2) + (int) turns * marksPerLoop;
+        return Math.clamp(mark - firstCycle(), 0, cycles() - 1);
     }
 
     /** @return la note du premier cycle complet, en hertz ; il en faut un ({@link #cycles}) */
@@ -296,20 +338,24 @@ public final class HitTrace {
 
     /** @return la note de la fin, en hertz : la moyenne des derniers cycles qui s'entendent ; il en faut un */
     public double finalHz() {
-        double heardS = lengthS(HEARD_SHARE);
-        int last = 1;
-        while (last < cycles() && cycleStartS(last) < heardS) {
-            last++;
-        }
+        int last = cycleAt(lengthS(HEARD_SHARE)) + 1;
         int first = Math.max(0, last - FINAL_CYCLES);
-        return (last - first) / (markS(firstCycle() + last) - cycleStartS(first));
+        return (last - first) / (cycleStartS(last) - cycleStartS(first));
     }
 
     /** @return l'instant après lequel la tension reste sous cette part du sommet, en secondes */
     public double lengthS(double share) {
-        for (int i = volts.length - 1; i >= 0; i--) {
-            if (Math.abs(volts[i]) > share * peakV()) {
-                return timesS[i];
+        double limitV = share * peakV();
+        int last = timesS.length - 1;
+        int turns = 0;
+        if (loopPeakV > limitV) {
+            turns = (int) Math.min(loops - 1.0, Math.floor(Math.log(loopPeakV / limitV) / loopDecay));
+            limitV *= Math.exp(turns * loopDecay);
+            last = loopStart + (timesS.length - loopStart) / (COPIES - LOOP_COPY);
+        }
+        for (int i = last; i >= 0; i--) {
+            if (Math.abs(volts[i]) > limitV) {
+                return timesS[i] + turns * loopS;
             }
         }
         return 0.0;

@@ -50,10 +50,16 @@ final class PercussionBench {
     private static final double HIGHEST_PITCH_V = 5.0;
 
     /**
-     * Tolérance du solveur selon le nombre d'entrées réglables, en multiple de la normale : une grille de douze coups
-     * doit tenir dans le même budget qu'un coup seul. À 6, une note se décale de 2 à 9 cents, ce qui ne s'entend pas.
+     * Tolérance du solveur, en multiple de la normale, et coups voulus, selon le nombre d'entrées réglables. Le premier
+     * coup se mesure à cette tolérance large et donne le prix des autres. S'ils tiennent dans une part du budget à une
+     * tolérance plus fine, on le refait et on la garde : à 6 fois la normale, une note se décale de 2 à 9 cents, mais un
+     * résonateur de quelques millivolts s'éteint bien trop vite.
      */
-    private static final double[] TOLERANCE_SCALES = {1.0, 3.0, 6.0};
+    private static final double[] MAX_TOLERANCE_SCALES = {1.0, 3.0, 6.0};
+    private static final int[] WANTED_HITS = {1, 8, 12};
+    private static final double PRECISE_SHARE = 0.5;
+    /** Le nombre de pas varie comme la tolérance à la puissance −1/3 : l'erreur d'un pas croît comme son cube. */
+    private static final double STEP_ORDER = 3.0;
     private static final double REST_TOLERANCE_V = 1.0e-3;
     private static final double MAX_REST_S = 1.0e6;
     /** Pas le plus long pendant un coup, en secondes : un son retardé ne doit pas passer entre deux pas. */
@@ -76,6 +82,15 @@ final class PercussionBench {
     private static final int TRANSFORMS_PER_LOOK = 10;
     /** Fin d'un coup déjà presque muet : ce qu'il en reste s'efface en 10 ms, sans claquer. */
     private static final Tail SILENT = new Tail(0.0, 300.0);
+
+    /**
+     * Quand la sortie reste décalée porte ouverte, sa composante continue n'est pas un son : un passe-haut la retire du
+     * coup, comme le ferait un condensateur de liaison. Sa constante de temps, en secondes, vaut une coupure de 10 Hz,
+     * sous les notes.
+     */
+    private static final double CENTERING_S = 1.0 / (2.0 * Math.PI * 10.0);
+    /** Décalage laissé dans le coup, en fraction de sa crête : il s'efface avec sa fin. */
+    private static final double MAX_OFFSET_SHARE = 2.0e-2;
 
     /** Deux coups qui diffèrent de moins que cela (0,4 dB, ou 3° de phase) sont le même : l'entrée n'a pas d'effet. */
     private static final double SAME_HIT = 0.05;
@@ -119,6 +134,9 @@ final class PercussionBench {
     /** Travail de la mise sous tension, en nanosecondes : il ne compte pas dans le prix d'un coup. */
     private long firstRestNs;
     private double powerW;
+    private double toleranceScale;
+    /** Vrai quand le plafond de travail a coupé un essai : les coups déjà mesurés suffisent à jouer. */
+    private boolean exhausted;
 
     PercussionBench(TestBoard board) {
         this.board = board;
@@ -133,7 +151,13 @@ final class PercussionBench {
         }
         double restV = state.outputV();
         firstRestNs = board.budget().spentNs();
+        toleranceScale = MAX_TOLERANCE_SCALES[board.inputs().size() - 1];
         strike(new Setting(accentV, 0.0));
+        double affordable = affordableTolerance();
+        if (affordable < toleranceScale) {
+            toleranceScale = affordable;
+            strike(new Setting(accentV, 0.0));
+        }
         accentsV.add(accentV);
         pitchesV.add(0.0);
         if (accented) {
@@ -209,7 +233,7 @@ final class PercussionBench {
     /** Ajoute une ligne là où le son change le plus, tant qu'il reste de la place et du temps. */
     private void refine(List<Candidate> ends) {
         Set<Candidate> tried = new HashSet<>();
-        while (true) {
+        while (!exhausted) {
             Optional<Candidate> best = Stream.of(ends.stream(), middles(true).stream(), middles(false).stream())
                     .flatMap(all -> all)
                     .filter(one -> tried.stream().noneMatch(old -> old.accent() == one.accent()
@@ -219,15 +243,19 @@ final class PercussionBench {
                 return;
             }
             tried.add(best.get());
-            try {
-                addLine(best.get().accent(), best.get().volts());
-            } catch (RejectedException rejected) {
-                if (rejected.report().reason() == Reason.TRIAL_TOO_LONG) {
-                    return; // les coups déjà mesurés suffisent à jouer
-                }
-                throw rejected;
-            }
+            addLine(best.get().accent(), best.get().volts());
         }
+    }
+
+    /**
+     * @return la plus fine tolérance à laquelle les coups voulus tiennent dans leur part du budget, d'après le prix du
+     *         premier ; au plus la tolérance large
+     */
+    private double affordableTolerance() {
+        int settings = board.inputs().size() - 1;
+        double priceNs = (board.budget().spentNs() - firstRestNs) * Math.pow(toleranceScale, 1.0 / STEP_ORDER);
+        double overrun = priceNs * WANTED_HITS[settings] / (PRECISE_SHARE * WorkBudget.MAX_WORK_NS);
+        return Math.clamp(Math.pow(overrun, STEP_ORDER), 1.0, toleranceScale);
     }
 
     /** @return le milieu de chaque intervalle où le son change assez pour mériter une mesure de plus */
@@ -308,22 +336,19 @@ final class PercussionBench {
         double weights = 0.0;
         int segmentA = 0;
         int segmentB = 0;
-        int cycleA = 0;
-        int cycleB = 0;
         for (double t = 0.0; t < COMPARED_S; t += CONTRAST_STEP_S) {
             segmentA = a.segmentAt(t, segmentA);
             segmentB = b.segmentAt(t, segmentB);
-            double levelA = a.remainingV(segmentA);
-            double levelB = b.remainingV(segmentB);
+            double levelA = a.levelV(segmentA, t);
+            double levelB = b.levelV(segmentB, t);
             double loudest = Math.max(levelA, levelB);
             if (loudest <= 0.0) {
                 break;
             }
             double octaves = LEVEL_WEIGHT_OCTAVES * Math.abs(levelA - levelB) / loudest;
             if (notes) {
-                cycleA = a.cycleAt(t, cycleA);
-                cycleB = b.cycleAt(t, cycleB);
-                octaves += Math.abs(Math.log(a.frequencyHz(cycleA) / b.frequencyHz(cycleB))) / Math.log(2.0);
+                octaves += Math.abs(Math.log(a.frequencyHz(a.cycleAt(t)) / b.frequencyHz(b.cycleAt(t))))
+                        / Math.log(2.0);
             }
             sum += loudest * loudest * octaves;
             weights += loudest * loudest;
@@ -333,7 +358,11 @@ final class PercussionBench {
 
     // ---- Un coup --------------------------------------------------------------------------------------------------
 
-    /** Mesure un coup, sauf s'il l'est déjà. @return faux si le module siffle ou ne s'éteint pas à ce réglage */
+    /**
+     * Mesure un coup, sauf s'il l'est déjà.
+     *
+     * @return faux si le module siffle ou ne s'éteint pas à ce réglage, ou si le plafond de travail est atteint
+     */
     private boolean tryStrike(Setting setting) {
         if (strikes.containsKey(setting)) {
             return true;
@@ -345,7 +374,8 @@ final class PercussionBench {
             strike(setting);
             return true;
         } catch (RejectedException rejected) {
-            if (rejected.report().reason() == Reason.NEVER_FADES) {
+            exhausted |= rejected.report().reason() == Reason.TRIAL_TOO_LONG;
+            if (exhausted || rejected.report().reason() == Reason.NEVER_FADES) {
                 return false;
             }
             throw rejected;
@@ -371,45 +401,66 @@ final class PercussionBench {
     private void strike(Setting setting) {
         List<Component> components = new ArrayList<>(state.components());
         board.setInput(components, JackSignal.GATE, new Waveform.Constant(GATE_V));
-        Trial trial = new Trial(board, components, state.outputV(),
-                TOLERANCE_SCALES[board.inputs().size() - 1]);
-        Tail tail = follow(trial);
+        Trial trial = new Trial(board, components, state.outputV(), toleranceScale);
+        Hit hit = follow(setting, trial);
         trial.requireEndurance();
         powerW = Math.max(powerW, trial.powerW(0.0, trial.timeS()));
-        Hit hit = new Hit(setting.accentV(), setting.pitchV(),
-                HitOutline.of(trial.output(), state.outputV()), tail);
         strikes.put(setting, new Strike(hit, HitTrace.of(hit)));
     }
 
     /** Suit le coup jusqu'à ce qu'il se taise, ou qu'il n'en reste qu'un sinus amorti. */
-    private Tail follow(Trial trial) {
+    private Hit follow(Setting setting, Trial trial) {
         Curve output = trial.output();
-        double restV = state.outputV();
+        Curve heard = new Curve(); // la sortie sans sa composante continue
+        heard.add(0.0, 0.0);
         double peakV = 0.0;
         int nextLook = FIRST_LOOK_STEPS;
         for (int steps = 1; trial.timeS() < MAX_HIT_S; steps++) {
+            double beforeV = output.last();
             trial.step(Math.min(MAX_STEP_S, MAX_HIT_S - trial.timeS()));
-            peakV = Math.max(peakV, Math.abs(output.last() - restV));
+            heard.addHighPassed(trial.timeS(), output.last() - beforeV, CENTERING_S);
+            peakV = Math.max(peakV, Math.abs(heard.last()));
             loudestV = Math.max(loudestV, peakV);
             if (steps < nextLook || trial.timeS() < MIN_HIT_S) {
                 continue;
             }
             nextLook = (int) (nextLook * LOOK_GROWTH);
-            if (amplitudeV(output, trial.timeS()) < QUIET_SHARE * loudestV) {
-                return SILENT;
+            if (amplitudeV(heard, windowStartS(trial.timeS()), trial.timeS()) < QUIET_SHARE * loudestV) {
+                return hit(setting, output, heard, Optional.empty());
             }
             Optional<Ringing> ringing = ringing(output);
             if (ringing.isPresent() && ringing.get().disagreement() <= SAME_DAMPING_REL * ringing.get().decay()
                     && ringing.get().residueV() <= RESIDUE_SHARE * peakV) {
-                return tail(ringing.get());
+                return hit(setting, output, heard, ringing);
             }
         }
-        double keptV = amplitudeV(output, trial.timeS());
-        if (keptV > QUIET_SHARE * loudestV && keptV > MAX_KEPT_SHARE * amplitudeV(output, trial.timeS() / 2.0)) {
+        double endS = trial.timeS();
+        double middleS = endS / 2.0;
+        double windowS = middleS - windowStartS(middleS); // la même aux deux instants : une dérive y varie d'autant
+        double keptV = amplitudeV(heard, endS - windowS, endS);
+        if (keptV > QUIET_SHARE * loudestV
+                && keptV > MAX_KEPT_SHARE * amplitudeV(heard, middleS - windowS, middleS)) {
             throw new RejectedException(Reason.NEVER_FADES, RejectedException.number(keptV),
                     RejectedException.number(peakV));
         }
-        return ringing(output).map(PercussionBench::tail).orElse(SILENT);
+        return hit(setting, output, heard, ringing(output));
+    }
+
+    /**
+     * @param heard   la sortie sans sa composante continue
+     * @param ringing le sinus qui termine le coup ; vide s'il est déjà presque muet
+     */
+    private Hit hit(Setting setting, Curve output, Curve heard, Optional<Ringing> ringing) {
+        double restV = state.outputV();
+        double endS = output.endS();
+        double endV = ringing.map(Ringing::centerV)
+                .orElseGet(() -> (output.highest(windowStartS(endS), endS)
+                        + output.lowest(windowStartS(endS), endS)) / 2.0);
+        double peakV = Math.max(heard.highest(0.0, endS), -heard.lowest(0.0, endS));
+        boolean shifted = Math.abs(endV - restV) > MAX_OFFSET_SHARE * peakV;
+        return new Hit(setting.accentV(), setting.pitchV(),
+                shifted ? HitOutline.of(heard, 0.0) : HitOutline.of(output, restV),
+                ringing.map(PercussionBench::tail).orElse(SILENT));
     }
 
     /** @return le sinus qui termine la courbe, s'il faiblit et s'entend */
@@ -421,12 +472,16 @@ final class PercussionBench {
 
     private static Tail tail(Ringing ringing) {
         return new Tail(ringing.pulsation() / (2.0 * Math.PI),
-                Math.max(Tail.MIN_DAMPING_PER_S, ringing.dampingPerS()));
+                Math.clamp(ringing.dampingPerS(), Tail.MIN_DAMPING_PER_S, Tail.MAX_DAMPING_PER_S));
     }
 
-    /** @return l'amplitude juste avant cet instant, en volts, sans la composante continue */
-    private static double amplitudeV(Curve output, double toS) {
-        double fromS = Math.max(0.0, Math.min(toS - MIN_WINDOW_S, 0.8 * toS));
-        return (output.highest(fromS, toS) - output.lowest(fromS, toS)) / 2.0;
+    /** @return l'amplitude entre ces deux instants, en volts, sans la composante continue */
+    private static double amplitudeV(Curve curve, double fromS, double toS) {
+        return (curve.highest(fromS, toS) - curve.lowest(fromS, toS)) / 2.0;
+    }
+
+    /** @return le début de la fenêtre où se lit l'amplitude de cet instant, en secondes */
+    private static double windowStartS(double toS) {
+        return Math.max(0.0, Math.min(toS - MIN_WINDOW_S, 0.8 * toS));
     }
 }

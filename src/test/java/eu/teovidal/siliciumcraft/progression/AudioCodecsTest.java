@@ -24,6 +24,7 @@ import eu.teovidal.siliciumcraft.network.AudioReportPayload;
 import eu.teovidal.siliciumcraft.sim.audio.AudioSheet;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport;
+import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
@@ -166,18 +167,25 @@ class AudioCodecsTest {
         return percussion.getAsJsonArray("hits").get(0).getAsJsonObject();
     }
 
-    /** Un item voyage avec chaque inventaire : une percussion pleine doit rester sous 40 ko. */
+    /**
+     * Un item voyage avec chaque inventaire. La fiche la plus lourde a {@link AudioModule#MAX_PERCUSSION_POINTS} points
+     * de 4 octets, soit 49 152 octets, plus les en-têtes de ses {@link AudioModule#MAX_HITS} coups.
+     */
     @Test
     void theLargestPercussionStaysSmall() {
+        int pointsPerHit = AudioModule.MAX_PERCUSSION_POINTS / AudioModule.MAX_HITS;
         List<AudioModule.Percussion.Hit> hits = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            hits.add(new AudioModule.Percussion.Hit(i, 0.0, IntStream.range(0, AudioModule.MAX_HIT_POINTS)
+        for (int i = 0; i < AudioModule.MAX_HITS; i++) { // grille de 4 accents et 4 hauteurs
+            hits.add(new AudioModule.Percussion.Hit(i / 4, i % 4, IntStream.range(0, pointsPerHit)
                     .mapToObj(n -> new AudioModule.Percussion.Point(n * 1.0e-3, Math.sin(n))).toList(),
                     new AudioModule.Percussion.Tail(50.0, 5.0)));
         }
+        assertEquals(AudioModule.MAX_PERCUSSION_POINTS, hits.stream().mapToInt(hit -> hit.points().size()).sum());
         ByteBuf buffer = Unpooled.buffer();
-        AudioCodecs.MODULE_STREAM.encode(buffer, new AudioModule.Percussion(List.of(), 0.0, hits, 0.1));
-        assertTrue(buffer.readableBytes() < 40_000, () -> buffer.readableBytes() + " octets");
+        AudioCodecs.MODULE_STREAM.encode(buffer, new AudioModule.Percussion(
+                List.of(JackSignal.PITCH, JackSignal.CONTROL), 0.0, hits, 0.1));
+        int maxBytes = 50_000;
+        assertTrue(buffer.readableBytes() < maxBytes, () -> buffer.readableBytes() + " octets");
     }
 
     @Test

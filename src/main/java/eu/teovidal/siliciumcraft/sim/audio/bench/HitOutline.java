@@ -31,6 +31,12 @@ final class HitOutline {
     /** Au plus : 1,3⁴⁰ rend acceptable n'importe quelle courbe entre les rails. */
     private static final int MAX_RELAXATIONS = 40;
 
+    /**
+     * Plus grande tension enregistrée, en volts. Une bobine peut porter la sortie au-delà des rails ; la voix, elle, est
+     * bornée à ±12 V.
+     */
+    private static final double MAX_V = Percussion.MAX_VOLT_STEPS * Percussion.VOLT_STEP_V;
+
     private final double[] timesS;
     private final double[] volts;
     private final double[] toleranceV;
@@ -38,7 +44,7 @@ final class HitOutline {
     private HitOutline(double[] timesS, double[] volts) {
         this.timesS = timesS;
         this.volts = volts;
-        this.toleranceV = HitTrace.remaining(volts);
+        this.toleranceV = HitTrace.remaining(volts, 0.0);
         for (int i = 0; i < toleranceV.length; i++) {
             double slopeVPerS = i == 0 ? 0.0 : Math.abs(volts[i] - volts[i - 1]) / (timesS[i] - timesS[i - 1]);
             toleranceV[i] = Math.max(Percussion.VOLT_STEP_V, TOLERANCE_REL * toleranceV[i])
@@ -61,7 +67,7 @@ final class HitOutline {
     private static HitOutline rounded(Curve curve, double restV) {
         List<Point> points = new ArrayList<>(curve.size());
         for (int i = 0; i < curve.size(); i++) {
-            Point point = new Point(curve.timeS(i), curve.value(i) - restV);
+            Point point = new Point(curve.timeS(i), Math.clamp(curve.value(i) - restV, -MAX_V, MAX_V));
             if (points.size() > 1 && !(point.timeS() > points.getLast().timeS())) {
                 points.set(points.size() - 1, point);
             } else if (points.isEmpty() || point.timeS() > 0.0) {
