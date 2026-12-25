@@ -29,7 +29,7 @@ public final class ModuleWorkshop implements AutoCloseable {
     /** Fil des voix sans mesure, prêtes en quelques millisecondes : elles n'attendent pas derrière les mesures. */
     private static final int BUILD_THREADS = 1;
     private static final long IDLE_S = 5;
-    /** Mesures gardées, les plus récemment utilisées ; une pèse de 5 à 20 ko. */
+    /** Mesures gardées, les plus récemment utilisées ; une pèse de 5 à 20 ko, une percussion 0,4 Mo au plus. */
     private static final int MAX_REPORTS = 128;
     private static final float LOAD_FACTOR = 0.75F;
 

@@ -2,10 +2,10 @@
 
 Des montages complets pour le synthé de `15-AUDIO.md` : schémas, valeurs, équations et mesures du banc.
 
-Tous les montages sont vérifiés sur le banc audio (carte ±12 V) : §1 à §6 par `OtaModulesTest.java`, §7 par `ModuleExampleTest.java`, §8 par `ConverterBenchTest.java`.
+Tous les montages sont vérifiés sur le banc audio (carte ±12 V) : §1 à §6 par `OtaModulesTest.java`, §7 par `ModuleExampleTest.java`, §8 par `ConverterBenchTest.java`, §9 par `PercussionBenchTest.java`.
 Notations : `[11k]` résistance, `||C` condensateur, V_T = 25,85 mV.
 
-**Dans le jeu**, ces montages sont déjà dessinés : dans l'éditeur électronique, sur une feuille vide en technologie Audio, le bouton « Montages d'exemple… » les propose (D155). `ModuleExampleTest.java` vérifie que chaque dessin est bien le circuit décrit ici.
+**Dans le jeu**, ces montages sont déjà dessinés, sauf la grosse caisse (§9) : dans l'éditeur électronique, sur une feuille vide en technologie Audio, le bouton « Montages d'exemple… » les propose (D155). `ModuleExampleTest.java` vérifie que chaque dessin est bien le circuit décrit ici.
 
 | Montage d'exemple | Où | Repères à régler |
 | --- | --- | --- |
@@ -307,3 +307,71 @@ V = N · (5 V / 256) · (1 + 1/15) = N / 48 V
 ```
 
 Un demi-ton vaut 1/12 V, donc 4 pas (D149) : on envoie 4 fois le numéro de la note.
+
+## 9. Grosse caisse
+
+Une grosse caisse analogique : une impulsion frappe un filtre très résonant, dont la note descend pendant le coup. C'est le montage de référence du module percussion (D157).
+
+```
+ porte ─► C3, R7 ─► U2 ─► Q4, Q1 ─┬─► R3, R4 ─► résonateur U1 ─► R23, C6 ─► U4 à diodes ─► audio
+        dérivateur  comp.  accent │                 ▲    ▲
+                                  │                 │    └── U3 : rend une part des pertes (RV2)
+                                  └─► C4 ─► Q2, Q5 ─┘
+                                      chute de la note ; Q3 et la hauteur règlent sa durée
+```
+
+**Jacks** : J2 porte, J3 commande (l'accent), J4 hauteur, J1 audio en sortie. J3 et J4 peuvent rester débranchés : ils valent alors 0 V.
+
+**Déclenchement.** C3 et R7 font du front une pointe de 0,4 ms. U2 la compare à V_ref = 12 · 33/(100 + 33) = 3,0 V et donne une impulsion d'environ 0,2 ms. Tenir la porte ne prolonge donc rien.
+
+```
+   porte ──[jack 1k]──||C3 10n──┬──► (+) U2          (−) U2 ◄── V_ref ──[R5 100k]── +12 V
+                               [R7 39k]                         [R6 33k]
+                                0 V                              0 V
+```
+
+**Accent.** Q4 (PNP) limite la hauteur de l'impulsion à la tension de J3, plus une jonction ; Q1 la donne avec du courant.
+
+**Résonateur** en T ponté : C1 = C2 = 15 nF, R1 = 1 MΩ de la sortie à l'entrée −, et R_bas du milieu à la masse.
+
+```
+f = 1 / (2π · C · √(R_bas · R1))          R_bas = (RV1 + R2) ∥ R10
+```
+
+| RV1 | R_bas | f calculée | f mesurée |
+| --- | --- | --- | --- |
+| 0 | 10 kΩ ∥ 470 kΩ = 9,8 kΩ | 107,2 Hz | 107,1 Hz |
+| 50 kΩ | 60 kΩ ∥ 470 kΩ = 53,2 kΩ | 46,0 Hz | 46,1 Hz |
+| 100 kΩ | 110 kΩ ∥ 470 kΩ = 89,1 kΩ | 35,5 Hz | 35,7 Hz |
+
+**Chute de la note.** L'impulsion charge C4. Tant qu'il reste chargé, Q5 conduit et met R11 + R24 (11 kΩ) en parallèle de R_bas, qui tombe à 9,1 kΩ : la note monte à 111 Hz. C4 se vide dans R13, R25 et Q3. Une hauteur positive bloque Q3 : la note reste en haut.
+
+**Durée.** U3 renvoie une part de la sortie vers le milieu du T et compense les pertes. Avec RV2 à 1 MΩ, il en rend trop : le résonateur oscille seul, et le banc répond `OSCILLATES`.
+
+**Protections.** D4, D7 et D8, de la masse vers les bases de Q3, Q4 et Q5, empêchent ces bases de descendre sous −0,7 V. Sans elles, une tension négative sur J3 ou J4 peut dépasser la limite d'une jonction base-émetteur.
+
+| Composant | Valeur | Composant | Valeur |
+| --- | --- | --- | --- |
+| R22 | 100 kΩ, porte à la masse | R13, R25 | 10 kΩ, 100 kΩ, décharge de C4 |
+| C3, R7 | 10 nF, 39 kΩ | C4 | 220 nF |
+| R5, R6 | 100 kΩ, 33 kΩ | R16, R11, R24 | 100 kΩ, 1 kΩ, 10 kΩ |
+| R15, R18, R17 | 100 kΩ, 22 kΩ, 100 kΩ | C5, R14 | 5,6 nF, 1 MΩ, impulsion de C4 vers le T |
+| R12, R20 | 1 kΩ, en série avec J3 et J4 | R8, R9, R10 | 47 kΩ, 47 kΩ, 470 kΩ, autour de U3 |
+| R3, R4 | 100 kΩ, 14 kΩ | R23, C6 | 50 kΩ, 15 nF : passe-bas à 212 Hz |
+| R2, R1 | 10 kΩ, 1 MΩ | R21, C7 | 33 kΩ, 3,3 nF, autour de U4 |
+| C1, C2 | 15 nF | R19 | 1 kΩ, en série avec la sortie |
+
+Potentiomètres : RV1 100 kΩ (accord), RV2 1 MΩ (durée), RV5 100 kΩ (effet de la hauteur), RV7 100 kΩ (saturation). Un module n'en montre que quatre sur le rack. Le plan complet, fil par fil, est `Drums.kick` dans les tests.
+
+**Mesuré**, tous les potentiomètres à mi-course sauf RV7 au maximum :
+
+| Accent | Crête | Note de départ | Note finale | Durée (−20 dB) |
+| --- | --- | --- | --- | --- |
+| 0 V | 0,20 V | 86 Hz | 46 Hz | 1,3 s |
+| 1,25 V | 1,03 V | 170 Hz | 46 Hz | 1,7 s |
+| 2,5 V | 1,76 V | 182 Hz | 46 Hz | 1,8 s |
+| 5 V | 2,41 V | 187 Hz | 46 Hz | 1,7 s |
+
+RV5 au bout où la hauteur agit en entier, accent de 5 V : 46 Hz à 0 V, 107 Hz à 1,25 V, 114 Hz à 5 V. Ce n'est pas du 1 V/octave : l'entrée retient la note en haut, elle ne l'accorde pas.
+
+Ces mesures viennent du banc. Le montage n'a pas été comparé à LTspice.

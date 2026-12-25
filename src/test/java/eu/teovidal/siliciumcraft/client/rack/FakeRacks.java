@@ -26,6 +26,7 @@ public final class FakeRacks implements AudioRackView {
     public static final int VCA = 2;
     public static final int ADSR = 3;
     public static final int DAC = 4;
+    public static final int KICK = 5;
 
     private RackState state;
 

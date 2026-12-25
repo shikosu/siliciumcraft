@@ -23,8 +23,8 @@ public record RackSettings(List<Cable> cables, List<Level> levels, List<Pot> pot
 
     /** Emplacements d'un rack. */
     public static final int SLOTS = 8;
-    /** Un module a deux entrées au plus. */
-    public static final int MAX_INPUTS = 2 * SLOTS;
+    /** Un module a trois entrées au plus : la porte, l'accent et la hauteur d'une percussion. */
+    public static final int MAX_INPUTS = 3 * SLOTS;
     public static final int MAX_POTS = RackModule.MAX_POTS * SLOTS;
     public static final int NO_OUTPUT = -1;
 

@@ -119,7 +119,7 @@ final class SynthQuests {
 
                         Jacks name the module. Oscillator: at most a pitch input, audio out. Filter: audio in, pitch or
                         control optional, audio out. Amplifier: audio and control in, audio out. Envelope: gate in,
-                        control out.
+                        control out. Percussion: gate in, control (accent) and pitch optional, audio out.
 
                         + Have the components on you: the bench does not use them up. It gives a sheet with the
                         measurements, or says what to fix.
@@ -133,7 +133,8 @@ final class SynthQuests {
 
                         Les jacks disent le module. Oscillateur : au plus une entrée hauteur, sortie audio. Filtre :
                         entrée audio, hauteur ou commande au choix, sortie audio. Ampli : audio et commande, sortie
-                        audio. Enveloppe : porte en entrée, commande en sortie.
+                        audio. Enveloppe : porte en entrée, commande en sortie. Percussion : porte en entrée, commande
+                        (accent) et hauteur au choix, sortie audio.
 
                         + Ayez les composants sur vous : le banc ne les consomme pas. Il donne une fiche avec les
                         mesures, ou dit quoi corriger.

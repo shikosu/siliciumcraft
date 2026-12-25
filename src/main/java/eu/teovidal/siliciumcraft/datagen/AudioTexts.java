@@ -124,6 +124,14 @@ final class AudioTexts {
             case NEVER_RETURNS -> new ScreenTexts.Text(key,
                     "After the gate closes the output stays at %1$s instead of %2$s: add a discharge path",
                     "Porte fermée, la sortie reste à %1$s au lieu de %2$s : ajoutez un chemin de décharge");
+            case HIT_TOO_QUIET -> new ScreenTexts.Text(key,
+                    "The loudest hit only peaks at %1$s: at least %2$s is needed. Amplify the output",
+                    "Le coup le plus fort n'atteint que %1$s crête : il en faut %2$s. Amplifiez la sortie");
+            case NEVER_FADES -> new ScreenTexts.Text(key,
+                    "The sound does not fade while the gate is open: %1$s remain out of %2$s. Trigger it through a"
+                            + " capacitor, or damp the resonance",
+                    "Le son ne s'éteint pas tant que la porte est ouverte : il en reste %1$s sur %2$s. Déclenchez-le à"
+                            + " travers un condensateur, ou amortissez la résonance");
             case BIT_WITHOUT_EFFECT -> new ScreenTexts.Text(key,
                     "Bit %1$s does not raise the output (it adds %2$s): check its wiring",
                     "Le bit %1$s ne fait pas monter la sortie (il ajoute %2$s) : vérifiez son câblage");
@@ -145,6 +153,7 @@ final class AudioTexts {
                     new ScreenTexts.Text(key, "voltage-controlled amplifier", "ampli commandé");
             case ENVELOPE -> new ScreenTexts.Text(key, "envelope generator", "générateur d'enveloppe");
             case CONVERTER -> new ScreenTexts.Text(key, "digital-to-analog converter", "convertisseur N/A");
+            case PERCUSSION -> new ScreenTexts.Text(key, "percussion", "percussion");
         };
     }
 
@@ -246,6 +255,10 @@ final class AudioTexts {
             screen("release", "Release", "Relâchement"),
             screen("rest", "At rest", "Repos"),
             screen("peak", "Peak", "Sommet"),
+            screen("start", "Starting note", "Note de départ"),
+            screen("length", "Length", "Durée"),
+            screen("accent", "Accent", "Accent"),
+            screen("pitch_effect", "Pitch input", "Entrée hauteur"),
             screen("bits", "Bits", "Bits"),
             screen("step", "Step", "Pas"),
             screen("inl", "INL error", "Erreur INL"),
@@ -261,5 +274,7 @@ final class AudioTexts {
             screen("plot.gain", "Gain (dB) / control", "Gain (dB) / commande"),
             screen("plot.opened", "Gate open (V)", "Porte ouverte (V)"),
             screen("plot.closed", "Gate closed (V)", "Porte fermée (V)"),
+            screen("plot.hit", "Start of the hit (V)", "Début du coup (V)"),
+            screen("plot.fall", "Note (Hz)", "Note (Hz)"),
             screen("plot.bits", "Bit weight: error vs ideal (%)", "Poids des bits : écart à l'idéal (%)"));
 }

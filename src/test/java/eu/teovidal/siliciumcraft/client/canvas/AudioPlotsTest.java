@@ -5,11 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
 import eu.teovidal.siliciumcraft.progression.AudioSamples;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion.Hit;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion.Point;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion.Tail;
 
 class AudioPlotsTest {
 
@@ -76,5 +81,29 @@ class AudioPlotsTest {
         AudioPlots.Plot closed = plots(same).getLast();
         assertEquals(1, closed.series().size());
         assertTrue(closed.lowLabel().isEmpty());
+    }
+
+    /** Le début du coup, puis la note au fil du temps, une courbe par hauteur. */
+    @Test
+    void aPercussionShowsItsHitAndItsNote() {
+        List<AudioPlots.Plot> plots = plots(AudioSamples.modules().get(5));
+        assertEquals(2, plots.size());
+        assertEquals(8.0 / 60.0, plots.getFirst().x().max(), 1.0e-3); // huit cycles à 60 Hz
+        AudioPlots.Plot notes = plots.getLast();
+        assertEquals(List.of("0V", "5V"), List.of(notes.lowLabel(), notes.highLabel()));
+        assertEquals(60.0, notes.series().getFirst().xy().getFirst()[1], 0.5);
+        assertEquals(120.0, notes.series().getLast().xy().getFirst()[1], 1.0);
+    }
+
+    /** Une fiche falsifiée peut sonner des heures à 20 kHz : le tracé reste court. */
+    @Test
+    void anEndlessPercussionStaysCheapToDraw() {
+        List<Point> points = IntStream.rangeClosed(0, 40)
+                .mapToObj(i -> new Point(i * 1.0e-5, Math.sin(2.0 * Math.PI * i / 5.0))).toList();
+        Hit hit = new Hit(0.0, 0.0, points, new Tail(AudioModule.HIGHEST_HZ, Tail.MIN_DAMPING_PER_S));
+        for (AudioPlots.Plot plot : plots(new Percussion(List.of(), 0.0, List.of(hit), 0.0))) {
+            int drawn = plot.series().stream().mapToInt(series -> series.xy().size()).sum();
+            assertTrue(drawn < 2000, plot.titleKey() + " : " + drawn + " points");
+        }
     }
 }

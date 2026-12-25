@@ -30,6 +30,22 @@ final class Curve {
         values[size++] = value;
     }
 
+    /**
+     * Ajoute le point suivant d'une courbe filtrée par un passe-haut du premier ordre, quand la tension d'entrée varie
+     * en ligne droite :
+     *
+     * <pre>
+     *   dy/dt = dv/dt − y/τ          y₁ = y₀·e^(−h/τ) + Δv·(τ/h)·(1 − e^(−h/τ))
+     * </pre>
+     *
+     * @param rise    variation de l'entrée depuis le dernier point
+     * @param tauS    constante de temps τ, en secondes
+     */
+    void addHighPassed(double timeS, double rise, double tauS) {
+        double steps = (timeS - endS()) / tauS;
+        add(timeS, last() * Math.exp(-steps) - rise * Math.expm1(-steps) / steps);
+    }
+
     int size() {
         return size;
     }

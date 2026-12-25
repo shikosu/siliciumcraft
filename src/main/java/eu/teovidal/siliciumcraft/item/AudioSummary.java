@@ -12,6 +12,8 @@ import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Converter;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Envelope;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Filter;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Oscillator;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion;
+import eu.teovidal.siliciumcraft.sim.audio.bench.HitTrace;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import net.minecraft.network.chat.Component;
 
@@ -76,6 +78,7 @@ public final class AudioSummary {
             case ControlledAmplifier amplifier -> amplifier(rows, amplifier);
             case Envelope envelope -> envelope(rows, envelope);
             case Converter converter -> converter(rows, converter);
+            case Percussion percussion -> percussion(rows, percussion);
         }
         row(rows, "power", quantity(module.powerW(), "W"));
         return rows;
@@ -145,6 +148,37 @@ public final class AudioSummary {
         row(rows, "zero", quantity(converter.zeroV(), "V"));
         row(rows, "full", quantity(converter.fullV(), "V"));
         row(rows, "output", Component.translatable(signalKey(converter.output())));
+    }
+
+    /** Le coup de référence : accent le plus fort, hauteur la plus proche de 0 V. */
+    private void percussion(List<Row> rows, Percussion percussion) {
+        double loudestV = percussion.accentsV().getLast();
+        HitTrace reference = HitTrace.of(percussion.nearest(loudestV, 0.0));
+        boolean pitched = reference.cycles() > 0; // un simple choc n'a pas de note
+        row(rows, "note", pitched ? Component.literal(quantity(reference.finalHz(), "Hz")) : none());
+        row(rows, "start", pitched ? Component.literal(quantity(reference.startHz(), "Hz")) : none());
+        row(rows, "length", quantity(reference.lengthS(HitTrace.HEARD_SHARE), "s"));
+        row(rows, "amplitude", "±" + quantity(reference.peakV(), "V"));
+        row(rows, "accent", percussion.accentsV().size() > 1 ? accentEffect(percussion, reference) : none());
+        row(rows, "pitch_effect", percussion.pitchesV().size() > 1 ? pitchEffect(percussion, loudestV) : none());
+        row(rows, "mean", quantity(percussion.restV(), "V"));
+    }
+
+    private Component accentEffect(Percussion percussion, HitTrace loudest) {
+        HitTrace weakest = HitTrace.of(percussion.nearest(percussion.accentsV().getFirst(), 0.0));
+        return Component.literal(quantity(weakest.peakV(), "V") + " … " + quantity(loudest.peakV(), "V"));
+    }
+
+    private Component pitchEffect(Percussion percussion, double accentV) {
+        HitTrace lowest = HitTrace.of(percussion.nearest(accentV, percussion.pitchesV().getFirst()));
+        HitTrace highest = HitTrace.of(percussion.nearest(accentV, percussion.pitchesV().getLast()));
+        return lowest.cycles() > 0 && highest.cycles() > 0
+                ? Component.literal(quantity(lowest.finalHz(), "Hz") + " … " + quantity(highest.finalHz(), "Hz"))
+                : none();
+    }
+
+    private static Component none() {
+        return Component.translatable(PREFIX + "value.none");
     }
 
     /** @return la coupure ; au bord de la plage cherchée, « &lt; 5 Hz » ou « &gt; 80 kHz » */

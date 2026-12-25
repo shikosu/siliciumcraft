@@ -11,6 +11,8 @@ import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Converter;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Envelope;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Filter;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Oscillator;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion;
+import eu.teovidal.siliciumcraft.sim.audio.bench.HitTrace;
 
 /** Courbes d'une fiche audio : données, plages et graduations. Le dessin est dans l'écran. Sans import Minecraft. */
 public final class AudioPlots {
@@ -23,6 +25,11 @@ public final class AudioPlots {
     /** Étendue minimale de l'écart de justesse, en cents, et du poids des bits, en pour cent. */
     private static final double MIN_CENTS = 5.0;
     private static final double MIN_PERCENT = 1.0;
+    /** Cycles et points montrés du début d'un coup : au-delà, les cycles se touchent à l'écran. */
+    private static final int HIT_CYCLES = 8;
+    private static final int HIT_POINTS = 256;
+    /** Paliers de la courbe d'une note, au plus : un long son aigu compte des milliers de cycles. */
+    private static final int MAX_FALL_STEPS = 512;
     /** Une enveloppe est montrée jusqu'à ce multiple de ses durées, pour que l'attaque reste visible. */
     private static final double ENVELOPE_MARGIN = 1.6;
 
@@ -71,6 +78,7 @@ public final class AudioPlots {
             case ControlledAmplifier amplifier -> List.of(amplifier(amplifier, quantity));
             case Envelope envelope -> envelope(envelope, quantity);
             case Converter converter -> List.of(converter(converter, quantity));
+            case Percussion percussion -> percussion(percussion, quantity);
         };
     }
 
@@ -148,6 +156,54 @@ public final class AudioPlots {
             break;
         }
         return new Series(line);
+    }
+
+    /** Le début du coup de référence, puis la chute de la note, une courbe par hauteur ou, sans elle, par accent. */
+    private static List<Plot> percussion(Percussion percussion, BiFunction<Double, String, String> quantity) {
+        double loudestV = percussion.accentsV().getLast();
+        HitTrace reference = HitTrace.of(percussion.nearest(loudestV, 0.0));
+        double heardS = reference.lengthS(HitTrace.HEARD_SHARE);
+        double shownS = reference.cycles() > 0 ? Math.min(heardS, reference.markS(HIT_CYCLES)) : heardS;
+        shownS = shownS > 0.0 ? shownS : reference.endS();
+        List<double[]> wave = new ArrayList<>();
+        int segment = 0;
+        for (int i = 0; i <= HIT_POINTS; i++) {
+            double timeS = shownS * i / HIT_POINTS;
+            segment = reference.segmentAt(timeS, segment);
+            wave.add(new double[] {timeS, reference.valueAt(segment, timeS)});
+        }
+        List<Plot> plots = new ArrayList<>();
+        plots.add(line("hit", timeAxis(shownS, quantity), axis(wave.stream().map(point -> point[1]).toList(), 0.0,
+                quantity), wave));
+        boolean byPitch = percussion.pitchesV().size() > 1;
+        List<Double> settingsV = byPitch ? percussion.pitchesV() : percussion.accentsV();
+        List<Series> falls = new ArrayList<>();
+        for (double volts : settingsV) {
+            HitTrace trace = HitTrace.of(byPitch ? percussion.nearest(loudestV, volts)
+                    : percussion.nearest(volts, 0.0));
+            falls.add(fall(trace, heardS));
+        }
+        if (falls.stream().allMatch(fall -> !fall.xy().isEmpty())) {
+            boolean several = falls.size() > 1;
+            plots.add(new Plot(PREFIX + "fall", timeAxis(heardS, quantity), axis(falls.stream()
+                    .flatMap(fall -> fall.xy().stream()).map(point -> point[1]).toList(), 0.0, quantity), false, falls,
+                    several ? quantity.apply(settingsV.getFirst(), "V") : "",
+                    several ? quantity.apply(settingsV.getLast(), "V") : ""));
+        }
+        return plots;
+    }
+
+    /** @return la note de chaque cycle, en palier, jusqu'à {@code shownS} secondes ; vide pour un simple choc */
+    private static Series fall(HitTrace trace, double shownS) {
+        List<double[]> steps = new ArrayList<>();
+        int shown = trace.cycles() > 0 ? trace.cycleAt(shownS) + 1 : 0;
+        int stride = 1 + shown / MAX_FALL_STEPS;
+        for (int cycle = 0; cycle < shown && trace.cycleStartS(cycle) < shownS; cycle += stride) {
+            double hz = trace.frequencyHz(cycle);
+            steps.add(new double[] {trace.cycleStartS(cycle), hz});
+            steps.add(new double[] {Math.min(shownS, trace.cycleStartS(cycle + stride)), hz});
+        }
+        return new Series(steps);
     }
 
     private static Plot converter(Converter converter, BiFunction<Double, String, String> quantity) {

@@ -39,7 +39,7 @@ class RackStateTest {
         SchematicDesign design = SchematicDesign.EMPTY.withParts(List.of(pot("RV10", 0.9), pot("RV2", 0.2),
                 pot("RV1", 0.1), pot("RV3", 0.3), pot("RV4", 0.4)));
         RackState state = RackState.empty();
-        List<AudioModule> modules = AudioSamples.modules();
+        List<AudioModule> modules = AudioSamples.modules().subList(0, 5); // le sixième emplacement reste libre
         for (int slot = 0; slot < modules.size(); slot++) {
             state = state.withModule(slot, Optional.of(new RackModule(modules.get(slot), design)));
         }

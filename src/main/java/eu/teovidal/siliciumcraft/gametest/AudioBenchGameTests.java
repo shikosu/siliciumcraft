@@ -17,7 +17,10 @@ import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -123,14 +126,53 @@ public final class AudioBenchGameTests {
                 .thenSucceed();
     }
 
+    /** Une porte qui passe par un condensateur donne un claquement : c'est une percussion, qu'un rack accepte. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 2400)
+    public static void aGateToAudioPlanGivesAPercussion(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.join(helper);
+        player.setGameMode(GameType.CREATIVE);
+        ItemStack plan = ModItems.SCHEMATIC_PLAN.toStack();
+        plan.set(ModDataComponents.SCHEMATIC, click());
+        player.setItemInHand(InteractionHand.MAIN_HAND, plan);
+        BenchService.start(player, InteractionHand.MAIN_HAND);
+
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!BenchService.QUEUE.isBusy(player), "essai en cours"))
+                .thenExecute(() -> {
+                    AudioInvention invention = player.getInventory().items.stream()
+                            .filter(stack -> stack.has(ModDataComponents.AUDIO_INVENTION)).findFirst()
+                            .orElseThrow(() -> new GameTestAssertException("pas de fiche audio"))
+                            .get(ModDataComponents.AUDIO_INVENTION);
+                    helper.assertTrue(invention.module() instanceof AudioModule.Percussion percussion
+                            && percussion.hits().size() == 1, "module : " + invention.module());
+                    // La fiche survit à une sauvegarde : ses points tiennent dans un tableau d'entiers.
+                    Tag saved = AudioInvention.CODEC.encodeStart(NbtOps.INSTANCE, invention).getOrThrow();
+                    helper.assertTrue(AudioInvention.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().equals(invention),
+                            "fiche changée par la sauvegarde");
+                    helper.getLevel().getServer().getPlayerList().remove(player);
+                })
+                .thenSucceed();
+    }
+
     /** Passe-bas RC entre deux jacks audio : 1 kΩ et 100 nF. */
     private static SchematicDesign lowPass() {
-        Map<String, Double> input = Map.of("jack_input", 1.0, "jack_signal", (double) JackSignal.AUDIO.ordinal());
+        return twoParts(JackSignal.AUDIO, part("resistor", 6, -1, "R1", Map.of("ohms", 1.0e3)),
+                part("capacitor", 12, -1, "C1", Map.of("farads", 1.0e-7)));
+    }
+
+    /** Dérivateur CR, de la porte à l'audio : 100 nF et 10 kΩ, soit 1,1 ms avec le jack. */
+    private static SchematicDesign click() {
+        return twoParts(JackSignal.GATE, part("capacitor", 6, -1, "C1", Map.of("farads", 1.0e-7)),
+                part("resistor", 12, -1, "R1", Map.of("ohms", 1.0e4)));
+    }
+
+    /** Un composant de l'entrée vers la sortie audio, un autre de la sortie à la masse. */
+    private static SchematicDesign twoParts(JackSignal signal, Part series, Part shunt) {
+        Map<String, Double> input = Map.of("jack_input", 1.0, "jack_signal", (double) signal.ordinal());
         Map<String, Double> output = Map.of("jack_signal", (double) JackSignal.AUDIO.ordinal());
         return new SchematicDesign("RC", "AUDIO", List.of(
                 new Part("jack", 0, 0, Orientation.R0, "J1", input), part("ground", -2, 1, "GND1", Map.of()),
-                part("resistor", 6, -1, "R1", Map.of("ohms", 1.0e3)),
-                part("capacitor", 12, -1, "C1", Map.of("farads", 1.0e-7)), part("ground", 14, -1, "GND2", Map.of()),
+                series, shunt, part("ground", 14, -1, "GND2", Map.of()),
                 part("jack", 12, 4, "J2", output), part("ground", 10, 5, "GND3", Map.of())),
                 List.of(new WireSegment(-2, -1, 4, -1), new WireSegment(8, -1, 10, -1),
                         new WireSegment(10, -1, 10, 3)), List.of());

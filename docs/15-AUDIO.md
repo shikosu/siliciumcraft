@@ -278,6 +278,7 @@ Il faut un seul jack de sortie, et au plus un jack d'entrée par sorte de signal
 | Ampli commandé | audio et commande | audio | la commande change le gain d'au moins 20 dB, à toutes les fréquences |
 | Enveloppe | porte | commande | la sortie monte d'au moins 1 V quand la porte s'ouvre, puis revient au repos : il reste moins de 10 % de la montée, 60 s au plus après la fermeture |
 | Convertisseur | bus de 8 ou 16 bits | hauteur ou commande | chaque bit fait monter la sortie d'au moins 1 µV, et chacun plus que le précédent |
+| Percussion (D157) | porte ; une commande (l'**accent**) et une hauteur au choix | audio | elle se tait porte fermée ; quand la porte s'ouvre, le coup dépasse 100 mV crête, puis s'éteint **pendant que la porte reste ouverte** |
 
 **Filtre ou ampli ?** Ils ont les mêmes jacks, donc la mesure tranche. Le banc cherche deux réglages de même gain dans leur bande passante (à 6 dB près) dont les coupures sont éloignées d'une octave : s'il en trouve, c'est un filtre. Sinon, si le gain change de 20 dB à toutes les fréquences, c'est un ampli commandé. La règle des 20 dB ne suffit pas seule : un filtre qu'on ferme jusque sous 20 Hz perd lui aussi 20 dB partout. Reste le filtre dont le gain suit la coupure, par exemple un MOSFET en parallèle du condensateur : aucun réglage n'y a le même gain qu'un autre. En dernier, donc, si la coupure des réglages audibles se déplace d'une octave, c'est un filtre.
 
@@ -292,6 +293,7 @@ Un défaut est mesuré, jamais refusé (D127). Le banc ne refuse que dans ces ca
 | Filtre, ampli | `SILENT` (jamais plus de −60 dB), `NOT_A_FILTER`, `COMMAND_WITHOUT_EFFECT`, `COMMAND_TOO_WEAK` |
 | Enveloppe | `NO_RISE`, `NEVER_RETURNS` |
 | Convertisseur | `BIT_WITHOUT_EFFECT` (moins de 1 µV), `BIT_FALLS` (il fait descendre la sortie), `BIT_ORDER` |
+| Percussion | `HIT_TOO_QUIET`, `NEVER_FADES` (après 1 s, le son baisse de moins de 3 dB par seconde) |
 
 `FLOATING_PART` est prévu mais n'arrive pas : sur une carte, 1 GΩ d'isolement relie chaque nœud à la masse. Un oscillateur muet à 0 V est essayé à d'autres hauteurs (+2, −2, +4, −4 V) avant d'être refusé.
 
@@ -306,6 +308,7 @@ Chaque refus porte les valeurs utiles au joueur : la mesure et le seuil, ou le r
 | Ampli commandé | gain à 1 kHz et tension de repos pour chaque commande, loi linéaire ou exponentielle, réponse en fréquence, fuite quand il est fermé, 8 harmoniques, niveau et phase |
 | Enveloppe | repos, sommet, maintien ; attaque, déclin, relâchement ; trois courbes en 32 points au plus : porte ouverte, porte fermée au maintien, porte fermée au sommet |
 | Convertisseur | tension à 0, poids de chaque bit, pleine échelle, erreurs INL et DNL, temps d'établissement |
+| Percussion | repos ; jusqu'à 16 coups, chacun à un accent et une hauteur, en 1 024 points au plus, avec la fréquence et l'amortissement de sa fin. La fiche en tire la note de départ, la note finale, la durée (−20 dB), l'amplitude et l'effet des deux entrées |
 
 Tous donnent aussi la puissance prise aux rails. Quelques définitions :
 
@@ -345,6 +348,14 @@ Les trois fenêtres doivent donner le même amortissement à 1 % près, et le si
 
 **Période.** Des montées régulières ne suffisent pas : deux impulsions de largeurs différentes en donnent aussi, deux fois par période. Le banc compare donc la courbe à elle-même, une période plus tôt. Au-delà de 1/1000 de la hauteur (−60 dB) d'écart moyen, il essaie deux, trois, puis quatre montées par période. Le bruit du calcul est 50 fois plus petit. Deux oscillateurs désaccordés ne se répètent jamais : le son est gardé tel quel après un cinquième de l'attente.
 
+**Percussion.** La carte se pose, porte fermée. La porte passe alors à 5 V **et y reste** : le front descendant n'est pas essayé. Un son qui dure autant que la porte est donc refusé ; un condensateur en série avec l'entrée (un dérivateur) le transforme en coup. Une **tension continue** qui reste en sortie n'est pas un son : si elle dépasse 2 % de la crête, un passe-haut de 10 Hz la retire de la courbe, comme un condensateur de liaison. Un simple fil donne donc un choc bref, ce qu'on entend en branchant une porte sur un haut-parleur. L'écoute s'arrête à −40 dB, ou dès qu'il ne reste qu'un sinus amorti, ou au bout de 1 s. La suite est calculée : le dernier cycle, de période P, se répète en s'affaiblissant, ce qui garde le timbre d'un étage qui déforme.
+
+```
+v(t + n·P) = ρⁿ · v(t)          ρ = e^(−α·P)          α mesuré sur la fin de l'écoute
+```
+
+Le banc commence par l'accent de 5 V, celui de 0 V, puis les hauteurs +5 et −5 V. Il ajoute ensuite des réglages un par un, là où l'écart entre deux coups voisins est le plus grand (en octaves), jusqu'à 16 coups, 12 288 points ou le plafond de travail. Une entrée sans effet est acceptée : elle ne garde qu'une valeur. Un réglage où le module siffle ou ne s'éteint pas est laissé de côté. La fiche garde un point sur cinq environ, à 0,2 % près si la place suffit ; une courbe du troisième degré relie les points.
+
 **Condensateur de liaison.** Avec 10 µF vers les 100 kΩ du jack, la moyenne met plusieurs secondes à s'annuler, des milliers de périodes. Le banc retire cette dérive exponentielle de la courbe avant de lire la note, la crête et la forme. Il amène ensuite le condensateur à sa tension finale par quelques sauts (méthode de la sécante), et c'est le circuit qui vérifie : la moyenne ne doit plus bouger. Si les sauts échouent, le son est pris tel quel, sans la dérive déjà mesurée.
 
 ### Précision et coût mesurés
@@ -361,6 +372,8 @@ Les trois fenêtres doivent donner le même amortissement à 1 % près, et le si
 | Fréquence d'un oscillateur | même calcul, 10 à 100 fois plus fin | 0,03 cent au plus |
 | Oscillateur 1 V/octave, de −5 à +3 V | LTspice (`ab1-exponential-oscillator.asc`) | 0,5 % au plus |
 | Le même à +5 V, 7,8 kHz | LTspice | 1,2 % |
+| Percussion, circuit bouchon R-L-C à 159 Hz | formule | 1 % de la crête, fin calculée comprise |
+| Note finale de la grosse caisse (`16` §9), trois accords | formule | 0,6 % au plus |
 
 L'écart à +5 V vient du comparateur : dans LTspice, l'AOP met environ 2 µs de plus à sortir de saturation, sur une période de 128 µs. En dessous, c'est la tension de butée qui diffère. Dans ce circuit, le G_min de 1 nS du MOSFET, en parallèle du condensateur, fait baisser de 70 cents la note la plus grave ; LTspice donne la même chose avec 1 GΩ à cet endroit.
 
@@ -378,6 +391,9 @@ L'écart à +5 V vient du comparateur : dans LTspice, l'AOP met environ 2 µs de
 | Enveloppe sans déclin | 10 | 1 600 | 0,02 s |
 | Enveloppe avec déclin, dont la note coupée au sommet | 13 | 4 800 | 0,07 s |
 | Convertisseur 16 bits | 38 | 5 000 | 0,13 s |
+| Percussion à un AOP, sans accent ni hauteur : 1 coup | 9 | 1 100 | 0,02 s |
+| Grosse caisse, l'accent agit seul : 8 coups | 45 | 34 000 | 4,2 s |
+| La même, l'accent et la hauteur agissent : 12 coups | 45 | 62 000 | 7,9 s |
 
 **Plafond de travail.** Compter les pas ne suffit pas : un pas coûte de 10 à 400 µs selon le circuit. Le banc compte donc chaque itération de Newton à son prix, et s'arrête à **8,5·10⁹** (`TRIAL_TOO_LONG`) :
 
@@ -387,6 +403,8 @@ composants : 20 pour une résistance, 130 pour un transistor, 250 pour un régul
 ```
 
 L'unité est la nanoseconde de la machine de développement (Core i5-14400F). Ce n'est pas une horloge : le même schéma donne le même verdict partout. Sur cette machine, un essai seul dure **9,5 s au pire**, mesuré sur 8 000 circuits tirés au hasard et sur des schémas faits pour être lents. Le pire du relecteur, un siffleur complété à 256 composants, passe de 88 s à 3 s. Une machine chargée ou plus lente met plus longtemps, pour le même résultat. L'essai s'arrête aussi en moins d'une milliseconde quand son fil est interrompu.
+
+Le premier coup d'une percussion à une entrée réglable se mesure à 3 fois la tolérance normale du solveur, à 6 fois avec deux. Son prix donne celui des autres. Si 8 coups (une entrée) ou 12 (deux) tiennent dans la moitié du budget à une tolérance plus fine, le banc le refait et la garde. À 6 fois la normale, une note se décale de 2 à 9 cents.
 
 **Limites connues.** Un oscillateur suivi de six étages de filtre (43 nœuds), ou un VCF de 42 nœuds réglé à la limite de l'oscillation, atteint le plafond. Deux résonances très pointues de même durée sont prolongées comme une seule. Deux oscillateurs désaccordés derrière un gros condensateur de liaison gardent une moyenne qui dérive.
 
@@ -500,6 +518,13 @@ Le retard décide : un son filtré se mélange souvent au son d'origine, et 0,81
 
   g_o est le gain à 1 kHz de la commande la plus ouverte, celle où le banc a relevé la réponse et la distorsion. La commande monte à 96 kHz par les mêmes filtres que le son (§ changer de cadence) : elle arrive au multiplieur à la même heure que lui, sans marches ni images. La loi et le repos sont lus ensuite. Lue à 48 kHz, une loi exponentielle modulée à 5 kHz se repliait à −32 dB ; elle est maintenant à −112 dB ou mieux.
 - **Enveloppe** : elle suit les trois courbes mesurées. Si la porte s'ouvre pendant un relâchement, elle reprend la courbe d'attaque là où elle a la même tension. Si la porte se ferme au maintien (à 3 % près de l'écart entre sommet et maintien), elle suit la fermeture d'une longue note ; ailleurs, dans la montée ou le déclin, celle de la note coupée au sommet, là où elle a la même tension. C'est exact si toute la mémoire du circuit tient dans un condensateur, même derrière des diodes.
+- **Percussion** : un front montant de la porte lit l'accent et la hauteur, puis joue le coup mesuré à ce réglage. Entre deux réglages mesurés, on mélange les coups voisins (quatre au plus) **cycle par cycle** : à la même date, deux notes différentes battraient. Le cycle n dure la moyenne géométrique des deux, et chaque coup y est lu à la même place.
+
+  ```
+  D = D_A^(1−w) · D_B^w          v = (1 − w)·v_A(x) + w·v_B(x)          x : place dans le cycle, de 0 à 1
+  ```
+
+  Un nouveau coup efface le précédent en 5 ms. Hors des réglages mesurés, le plus proche compte seul.
 - **Convertisseur** : V = V_0 + Σ bits, puis un premier ordre qui respecte le temps d'établissement t_s : après un saut de pleine échelle sur n bits, il reste moins d'un demi-pas avec τ = t_s / ln(2·(2ⁿ − 1)).
 
 **Mesuré** : les courbes d'enveloppe sont suivies à 10⁻¹² V près et les notes courtes à 0,14 % de la formule RC ; 2 enveloppes et 1 convertisseur coûtent moins de 0,1 % d'un cœur.
@@ -512,6 +537,19 @@ Le retard décide : un son filtré se mélange souvent au son d'origine, et 0,81
 | ADSR, maintien moyen, de 6 %, de 3 % ou nul | 10 mV |
 | Attaque-déclin, le déclin ne dépend pas de la porte | 8 mV |
 | Attaque-déclin, le déclin dépend de la porte | 31 mV |
+
+**Grosse caisse de `16` §9, comparée au solveur** (niveau et note) :
+
+| Réglage | Écart |
+| --- | --- |
+| Mesuré par le banc, première seconde | 0,1 dB et 1 Hz |
+| Le même, fin calculée | trop forte de 2 dB au plus à 1,4 s et de 5 dB à 1,9 s si l'accent agit seul, de 3,3 et 7,7 dB si la hauteur agit aussi |
+| Entre deux accents mesurés, l'accent agit seul | 0,1 dB et 4 Hz |
+| Le même quand la hauteur agit aussi : 3 accents mesurés seulement | 1,5 dB ; jusqu'à 16 Hz pendant les 50 premières ms |
+| Hauteur de 2 V, entre deux mesures | 0,1 dB et 2 Hz |
+| Hauteur de 1 V, là où la note saute d'un coup | 0,6 dB ; 91 Hz au lieu de 104 |
+
+Une voix de percussion coûte 0,3 % d'un cœur au plus et se construit en 0,3 ms.
 
 **Ampli, mesuré** (paire différentielle et VCA à OTA, mêmes résultats sauf mention) :
 
@@ -544,7 +582,19 @@ Pour un oscillateur ou une enveloppe :
 - **Une dent de scie à front lent** : la forme est mesurée à une seule hauteur, et son front s'étire avec la période. Quand la remise à zéro dure un temps fixe, les rangs 5 à 8 sont trop forts de 5,9 dB à 3,6 kHz.
 - **Une enveloppe à deux condensateurs** a deux mémoires, la voix une seule. Pour des notes répétées, l'ADSR de `16-MODULES-AUDIO.md` monte jusqu'à 1,85 V trop haut 10 ms après la fermeture, et encore 0,75 V après 1 s : le condensateur du déclin ne s'est pas encore vidé, et la voix l'ignore. Une porte reliée par un condensateur seul, dont la sortie saute sous 0 V à la fermeture, reste fausse de 0,2 à 5 V pour une note de moins de 0,5 s.
 
-**Mémoire** : 431 ko par oscillateur (tables d'onde et de hauteur), 38 ko par filtre, 14 ko par ampli, 2 ko par enveloppe, soit environ 1 Mo pour un rack de 8 modules.
+Pour une percussion :
+
+- **La porte ne sert qu'à déclencher** : la refermer ne coupe pas le son, et un circuit qui sonne aussi au front descendant n'y répond pas dans le rack.
+- **L'accent et la hauteur sont lus au front** : les faire bouger pendant le coup ne change rien.
+- **Chaque coup part du repos**, même si le précédent sonne encore. Dans le circuit, les deux s'ajoutent.
+- **Un front dans les 5 ms** qui suivent un coup est perdu.
+- **Une note qui saute** entre deux réglages mesurés est rejouée trop lentement (tableau plus haut). Sur la grosse caisse, le temps manque pour mesurer une hauteur négative : elle est jouée comme 0 V.
+- **Un résonateur très peu amorti qui travaille à quelques millivolts** s'éteint trop vite, car le solveur ajoute son propre amortissement. Vérifié jusqu'à Q = 100 pour une crête interne de 6 mV : 1 % d'écart sur la durée. Une cloche de Q = 1 500 sonne 0,24 s au lieu de 0,73 s. Remède : donner plus de tension au résonateur.
+- **Un long son métallique** (plusieurs notes aiguës sans rapport simple) ne tient pas dans 1 024 points : il est arrondi sans avertissement. Six carrés de 205 à 800 Hz qui durent 0,1 s gardent un écart à 9 dB seulement sous le son.
+- **Un coup recentré** (sortie décalée porte ouverte) perd un peu d'attaque, surtout dans le grave : 1,2 dB à 100 Hz, 2,3 dB à 45 Hz, 3 dB à 30 Hz. Si le décalage est plus grand que l'oscillation, la fiche peut n'y voir qu'un choc, sans note. Remède : un condensateur de liaison avant la sortie.
+- **Le repos dépend parfois du réglage précédent.** Dans la grosse caisse, C4 garde longtemps une part de sa charge derrière des jonctions bloquées, et le banc n'attend que l'immobilité de la sortie. Le coup le plus faible (accent 0 V, hauteur 1,25 V) est mesuré à 0,23 V de crête, contre 0,39 V en partant de la mise sous tension.
+
+**Mémoire** : 431 ko par oscillateur (tables d'onde et de hauteur), 38 ko par filtre, 14 ko par ampli, 2 ko par enveloppe, soit environ 1 Mo pour un rack de 8 modules. Une percussion prend 413 ko pour les 12 coups de la grosse caisse.
 
 L'écoute de l'éditeur (§5) reste le calcul exact.
 
@@ -560,6 +610,7 @@ L'écoute de l'éditeur (§5) reste le calcul exact.
 | Harmoniques d'un ampli à ±5 V, comparés à la mesure | 0,5 dB |
 | Fondamental derrière un filtre, à ±1, ±2,5 et ±10 V, comparé au solveur | 1 dB, et le bon sens |
 | Note courte d'une enveloppe, comparée au solveur | 50 mV |
+| Niveau d'une percussion entre deux accents, comparé au solveur | 1,5 dB |
 | Coût d'une voix (2 oscillateurs, filtre, ampli, 2 enveloppes) | 1,1 % d'un cœur, mesuré |
 
 **Filtre, mesuré** (écart le plus grand, jusqu'à 40 dB sous le maximum ; coût sur un cœur de i5-14400F) :
@@ -622,7 +673,7 @@ Bloc de 8 emplacements, une charge du réseau d'énergie.
 - **Alimentation** : un seul convertisseur ±12 V pour tout le rack (§3). Les modules se partagent 500 mA par rail, soit 12 W : au-delà, le rack se tait et ne prend pas plus que ses 12 W.
 - Sans courant, ou sous 9 V d'entrée, le rack se tait. Les réglages sont gardés.
 
-**La charge vue du réseau.** Entre 9 et 36 V, le convertisseur est à puissance constante : `P_entrée = 0,96 W + Σ P_modules / 0,9`. Sous 9 V, ses rails baissent, et la puissance des modules avec le carré de leur tension :
+**La charge vue du réseau.** Entre 9 et 26 V, le convertisseur est à puissance constante : `P_entrée = 0,96 W + Σ P_modules / 0,9`. Au-delà de 26 V, il se coupe et le rack se tait (§3). Sous 9 V, ses rails baissent, et la puissance des modules avec le carré de leur tension :
 
 ```
 P_modules(V) = (V_rail(V) / 12 V)² · min(Σ P_modules, 12 W)
@@ -643,10 +694,11 @@ Sans ce carré, une source trop faible donnait un cercle vicieux : moins de tens
 ```
 
 - **Cordon** : tiré à la souris d'une prise à l'autre, dans les deux sens. Clic droit pour le retirer. Une sortie alimente autant d'entrées qu'on veut, une entrée n'a qu'un cordon. Tous les signaux sont des tensions : on peut brancher de l'audio sur une hauteur, comme sur un vrai modulaire. Un convertisseur n'a pas d'entrée à cordon : il lit le bus (§9).
-- **Entrée sans cordon** : un bouton y règle la tension, de −5 à +5 V pour une hauteur, de 0 à 5 V pour une commande. Un poussoir ouvre une porte tant qu'il est tenu, et au moins 2 ticks : le son lit le rack une fois par tick, un clic plus bref ne s'entendrait pas.
+- **Entrée sans cordon** : un bouton y règle la tension, de −5 à +5 V pour une hauteur, de 0 à 5 V pour une commande. Un poussoir ouvre une porte tant qu'il est tenu, et au moins 3 ticks, de quoi garantir deux lectures : le son lit le rack une fois par tick, un clic plus bref ne s'entendrait pas.
 - **Bouton** : glissé ou molette, plus fin avec Maj ; double-clic pour la valeur de départ. Une hauteur s'aimante au demi-ton et montre sa note (0 V = do du milieu, Do3 en français, C4 en anglais).
 - **Potentiomètres du circuit** : ceux que le joueur a dessinés deviennent des boutons, 4 au plus par module. En tourner un change le circuit : le client **remesure** le module au banc, à cette position.
 - **Clic sur le nom d'un module** : ouvre ses mesures et leurs courbes.
+- **Trois entrées** au plus, celles d'une percussion : porte, hauteur et commande. Le nom de celle du milieu descend d'une ligne.
 - Les 8 modules sont visibles à toutes les tailles d'écran, et tout se fait aussi au clavier. Les cordons et les boutons se voient sur le bloc lui-même jusqu'à 24 blocs.
 
 ### Le haut-parleur
@@ -841,4 +893,4 @@ Le chapitre « Le synthé modulaire » compte douze quêtes, du premier haut-par
 
 ## 11. La suite
 
-Une question reste ouverte, les modules en plus : Q13 dans `13-DECISIONS.md`. Restent aussi l'équilibrage des coûts, avec tout le reste du mod, et un essai sur une vraie carte son.
+Une question reste ouverte, les modules en plus : Q13 dans `13-DECISIONS.md`. La percussion en est sortie (D157). Restent aussi l'équilibrage des coûts, avec tout le reste du mod, et un essai sur une vraie carte son.

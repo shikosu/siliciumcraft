@@ -23,9 +23,10 @@ import java.util.Optional;
  * @param decay        logarithme de la baisse d'amplitude d'une fenêtre à la suivante (sans unité)
  * @param disagreement écart entre les deux mesures de ce logarithme (sans unité)
  * @param residueV     ce que ce sinus n'explique pas, crête à crête dans la dernière fenêtre, en volts
+ * @param centerV      tension autour de laquelle il oscille, en volts
  */
 record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, double decay, double disagreement,
-               double residueV) {
+               double residueV, double centerV) {
 
     /**
      * Périodes dans une fenêtre, au moins. Sur deux périodes entières ou plus, la fenêtre de Hann annule une dérive
@@ -86,8 +87,9 @@ record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, 
 
         Phasor atWindow = amplitude(third, -damping, pulsation, guess, windowS);
         Phasor atEnd = atWindow.times(Phasor.exp(-decay, pulsation * windowS));
+        Residue residue = residue(curve, new Phasor(-damping, pulsation), atEnd, endS, windowS);
         return Optional.of(new Ringing(endS, damping, pulsation, atEnd, decay, Math.abs(late - early),
-                residueV(curve, new Phasor(-damping, pulsation), atEnd, endS, windowS)));
+                residue.highestV() - residue.lowestV(), (residue.highestV() + residue.lowestV()) / 2.0));
     }
 
     /**
@@ -121,7 +123,11 @@ record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, 
         return Phasor.exp(q.re() * windowS, q.im() * windowS).plus(new Phasor(-1.0, 0.0)).dividedBy(q);
     }
 
-    private static double residueV(Curve curve, Phasor p, Phasor atEnd, double endS, double windowS) {
+    /** Ce que le sinus laisse de la courbe dans la dernière fenêtre, en volts. */
+    private record Residue(double lowestV, double highestV) {
+    }
+
+    private static Residue residue(Curve curve, Phasor p, Phasor atEnd, double endS, double windowS) {
         Phasor swing = atEnd.dividedBy(p); // volts
         double highest = Double.NEGATIVE_INFINITY;
         double lowest = Double.POSITIVE_INFINITY;
@@ -131,7 +137,7 @@ record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, 
             highest = Math.max(highest, residue);
             lowest = Math.min(lowest, residue);
         }
-        return highest - lowest;
+        return new Residue(lowest, highest);
     }
 
     /** @return vrai si l'oscillation ne faiblit pas du tout : le module siffle */

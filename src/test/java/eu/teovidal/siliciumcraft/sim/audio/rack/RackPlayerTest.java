@@ -282,6 +282,27 @@ class RackPlayerTest {
         }
     }
 
+    /** Une porte, un coup : la touche tenue ne le répète pas, la suivante le rejoue. */
+    @Test
+    void aGateStrikesAPercussion() {
+        RackState closed = after(RackState.empty().withModule(0, Optional.of(RackSamples.rackModule("kick"))),
+                new RackEdit.PlugOutput(0), new RackEdit.SetVolume(1.0));
+        RackState open = after(closed, new RackEdit.SetLevel(0, JackSignal.GATE, GATE_V));
+        RackState louder = after(closed, new RackEdit.SetLevel(0, JackSignal.CONTROL, GATE_V));
+        try (PlayedRack rack = new PlayedRack(closed)) {
+            int first = rack.play(0.2).show(open).size();
+            int second = rack.play(1.5).show(louder).play(0.1)
+                    .show(after(louder, new RackEdit.SetLevel(0, JackSignal.GATE, GATE_V))).size();
+            double[] volts = rack.play(0.3).volts();
+            assertEquals(0.0, PlayedRack.peak(volts, 0, first), 1.0e-9, "porte fermée");
+            double strong = PlayedRack.peak(volts, second, volts.length);
+            double weak = PlayedRack.peak(volts, first, first + 9_600);
+            assertTrue(weak > 0.5, () -> weak + " V");
+            assertEquals(2.0, strong / weak, 0.1, "l'accent double le niveau");
+            assertTrue(PlayedRack.peak(volts, first + 48_000, second) < 1.0e-3 * weak, "un seul coup par porte");
+        }
+    }
+
     // ---- Fiches forgées --------------------------------------------------------------------------------------
 
     private static List<AudioModule> absurdModules() {
@@ -308,7 +329,11 @@ class RackPlayerTest {
                         List.of(new AudioModule.ControlledAmplifier.Point(-huge, huge, nan),
                                 new AudioModule.ControlledAmplifier.Point(huge, nan, huge)), bad, nan, harmonics, 0.0),
                 new AudioModule.Envelope(nan, huge, -huge, nan, huge, -1.0, curve, curve, curve, 0.0),
-                new AudioModule.Converter(JackSignal.PITCH, 0.0, List.of(nan, huge), huge, nan, nan, nan, 0.0));
+                new AudioModule.Converter(JackSignal.PITCH, 0.0, List.of(nan, huge), huge, nan, nan, nan, 0.0),
+                new AudioModule.Percussion(List.of(JackSignal.CONTROL, JackSignal.PITCH), huge, List.of(
+                        new AudioModule.Percussion.Hit(-huge, huge, List.of(new AudioModule.Percussion.Point(0.0, 26.0),
+                                new AudioModule.Percussion.Point(1.0e-6, -26.0)),
+                                new AudioModule.Percussion.Tail(2.0e4, 1.0e-3))), nan));
     }
 
     @Test

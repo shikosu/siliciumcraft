@@ -38,6 +38,7 @@ final class RackTexts {
             case CONTROLLED_AMPLIFIER -> text(key, "VCA", "VCA");
             case ENVELOPE -> text(key, "ADSR", "ADSR");
             case CONVERTER -> text(key, "DAC", "CNA");
+            case PERCUSSION -> text(key, "DRUM", "PERC");
         };
     }
 

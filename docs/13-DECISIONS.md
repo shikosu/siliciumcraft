@@ -162,6 +162,7 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | D154 | 2026-12-24 | **Le rack accepte un AOP ordinaire ou un AOP audio.** **Modifiable** | Exiger l'ordinaire imposait un troisième jeu de masques et un troisième wafer pour une seule puce |
 | D155 | 2026-12-24 | **Montages d'exemple dans l'éditeur** : neuf modules déjà dessinés, proposés sur une feuille vide en technologie Audio. Le joueur doit toujours réunir les composants, passer le banc et fabriquer la carte. Les dessins sont du code (`sim.audio.example`), vérifiés par des tests. Le bouton n'apparaît que sur une feuille vide : **modifiable** | Les schémas n'étaient que dans `16`, que le joueur n'a pas en jeu. L'invention garde son prix : on épargne le dessin, pas la fabrication |
 | D156 | 2026-12-24 | **Q12 tranchée** : une note à la fois | Les montages sont à une voix ; pour un accord, on construit plusieurs voix, comme sur un vrai modulaire |
+| D157 | 2026-12-25 | **Module percussion**, sixième sorte de module : une porte en entrée, une commande (accent) et une hauteur au choix, une sortie audio. Le banc tient la porte ouverte, mesure jusqu'à 16 coups et 12 288 points ; le rack rejoue le coup à chaque front montant, et mélange les coups voisins cycle par cycle. Fiche de 48 ko au plus, au lieu de 5 à 20. Seuils et limites dans `15` §6 et §7, **modifiables** | Une grosse caisse n'entre dans aucun des cinq modules de D130 : le banc la refusait (`UNKNOWN_JACKS`). Tenir la porte ouverte apprend le dérivateur RC. Le mélange cycle par cycle évite le battement de deux notes. Le banc choisit ses mesures d'après l'écart de note, car le moteur retrouve seul le niveau |
 
 ## Questions ouvertes
 
@@ -170,7 +171,7 @@ Chaque décision importante est notée ici, datée, avec sa raison. Une décisio
 | Q05 | **CPU à jeu d'instructions libre** en plus de RV32I ? | Oui (lent) · Non | `09-CPU-RV32I.md` |
 | Q08 | **Licence** et plateformes de publication | MIT · LGPL · GPL ; Modrinth, CurseForge | `README.md` |
 | Q09 | **Graphismes** : seul ou avec un collaborateur ? | — | — |
-| Q13 | **Modules en plus** : bruit, LFO, mélangeur, échantillonneur-bloqueur, écho | Lesquels, et à quelle étape | `15-AUDIO.md` |
+| Q13 | **Modules en plus** : bruit, LFO, mélangeur, échantillonneur-bloqueur, écho (la percussion est décidée, D157) | Lesquels, et à quelle étape | `15-AUDIO.md` |
 
 ## Modèle d'entrée
 

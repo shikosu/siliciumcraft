@@ -18,6 +18,7 @@ import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Converter;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Envelope;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Filter;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Oscillator;
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import io.netty.buffer.ByteBuf;
@@ -43,7 +44,7 @@ public final class AudioCodecs {
 
     /** Sorte de module, et son identifiant enregistré : il ne change jamais. */
     public enum ModuleType {
-        OSCILLATOR, FILTER, CONTROLLED_AMPLIFIER, ENVELOPE, CONVERTER;
+        OSCILLATOR, FILTER, CONTROLLED_AMPLIFIER, ENVELOPE, CONVERTER, PERCUSSION;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -56,6 +57,7 @@ public final class AudioCodecs {
                 case ControlledAmplifier amplifier -> CONTROLLED_AMPLIFIER;
                 case Envelope envelope -> ENVELOPE;
                 case Converter converter -> CONVERTER;
+                case Percussion percussion -> PERCUSSION;
             };
         }
 
@@ -66,7 +68,7 @@ public final class AudioCodecs {
 
     // ---- Disque -----------------------------------------------------------------------------------------
 
-    private static final Codec<Double> MEASURE = Codec.DOUBLE.validate(value -> plausible(value)
+    static final Codec<Double> MEASURE = Codec.DOUBLE.validate(value -> plausible(value)
             ? DataResult.success(value) : DataResult.error(() -> "mesure impossible : " + value));
 
     /** Faux aussi pour NaN : aucune comparaison n'est vraie avec lui. */
@@ -74,7 +76,7 @@ public final class AudioCodecs {
         return Math.abs(value) <= MAX_MEASURE;
     }
 
-    private static <T> Codec<List<T>> list(Codec<T> element, int max) {
+    static <T> Codec<List<T>> list(Codec<T> element, int max) {
         return element.listOf(0, max); // le minimum est vérifié par le record
     }
 
@@ -174,11 +176,12 @@ public final class AudioCodecs {
                 case CONTROLLED_AMPLIFIER -> AMPLIFIER;
                 case ENVELOPE -> ENVELOPE;
                 case CONVERTER -> CONVERTER;
+                case PERCUSSION -> PercussionCodecs.PERCUSSION;
             }));
 
     // ---- Réseau -----------------------------------------------------------------------------------------
 
-    private static final StreamCodec<ByteBuf, Double> MEASURE_STREAM = ByteBufCodecs.DOUBLE.map(value -> {
+    static final StreamCodec<ByteBuf, Double> MEASURE_STREAM = ByteBufCodecs.DOUBLE.map(value -> {
         if (!plausible(value)) {
             throw new DecoderException("mesure impossible : " + value);
         }
@@ -186,7 +189,7 @@ public final class AudioCodecs {
     }, value -> value);
 
     /** La taille est refusée avant toute allocation. */
-    private static <T> StreamCodec<ByteBuf, List<T>> list(StreamCodec<ByteBuf, T> element, int max) {
+    static <T> StreamCodec<ByteBuf, List<T>> list(StreamCodec<ByteBuf, T> element, int max) {
         return element.apply(ByteBufCodecs.list(max));
     }
 
@@ -301,6 +304,7 @@ public final class AudioCodecs {
                     case ControlledAmplifier amplifier -> AMPLIFIER_STREAM.encode(buffer, amplifier);
                     case Envelope envelope -> ENVELOPE_STREAM.encode(buffer, envelope);
                     case Converter converter -> CONVERTER_STREAM.encode(buffer, converter);
+                    case Percussion percussion -> PercussionCodecs.PERCUSSION_STREAM.encode(buffer, percussion);
                 }
             }, buffer -> {
                 String id = ByteBufCodecs.stringUtf8(MAX_TYPE_LENGTH).decode(buffer);
@@ -311,6 +315,7 @@ public final class AudioCodecs {
                     case CONTROLLED_AMPLIFIER -> AMPLIFIER_STREAM.decode(buffer);
                     case ENVELOPE -> ENVELOPE_STREAM.decode(buffer);
                     case CONVERTER -> CONVERTER_STREAM.decode(buffer);
+                    case PERCUSSION -> PercussionCodecs.PERCUSSION_STREAM.decode(buffer);
                 };
             }));
 

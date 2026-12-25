@@ -37,6 +37,24 @@ public final class AudioSamples {
                         List.of(new AudioModule.Envelope.Point(0.0, 4.5), new AudioModule.Envelope.Point(2.5, 0.0)),
                         0.001),
                 new AudioModule.Converter(JackSignal.PITCH, 0.0, Collections.nCopies(AudioModule.MAX_BITS, 0.001),
-                        0.016, 3.0, 0.5, 1.0e-6, 0.01));
+                        0.016, 3.0, 0.5, 1.0e-6, 0.01),
+                new AudioModule.Percussion(List.of(JackSignal.PITCH, JackSignal.CONTROL), -0.02,
+                        List.of(hit(0.0, 0.0, 0.5, 60.0), hit(0.0, 5.0, 0.5, 120.0), hit(5.0, 0.0, 4.0, 60.0),
+                                hit(5.0, 5.0, 4.0, 120.0)), 0.13));
+    }
+
+    /**
+     * Coup d'une note fixe, dix points par période : v = crête · sin(2π·f·t) · e^(−8·t).
+     *
+     * @param accentV commande, en volts
+     * @param pitchV  hauteur, en volts
+     * @param peakV   amplitude au départ, en volts
+     */
+    public static AudioModule.Percussion.Hit hit(double accentV, double pitchV, double peakV, double hz) {
+        double dampingPerS = 8.0;
+        return new AudioModule.Percussion.Hit(accentV, pitchV, IntStream.rangeClosed(0, 100)
+                .mapToObj(i -> i / (10.0 * hz)).map(timeS -> new AudioModule.Percussion.Point(timeS,
+                        peakV * Math.sin(2.0 * Math.PI * hz * timeS) * Math.exp(-dampingPerS * timeS))).toList(),
+                new AudioModule.Percussion.Tail(hz, dampingPerS));
     }
 }

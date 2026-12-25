@@ -286,7 +286,7 @@
     quest.29265251107D005D.quest_desc: [
         "Draw an Audio schematic with a ground and jacks. Set each jack: input or output, and its Signal. One output, and one input per signal at most. Then click the test bench with the plan.",
         "",
-        "Jacks name the module. Oscillator: at most a pitch input, audio out. Filter: audio in, pitch or control optional, audio out. Amplifier: audio and control in, audio out. Envelope: gate in, control out.",
+        "Jacks name the module. Oscillator: at most a pitch input, audio out. Filter: audio in, pitch or control optional, audio out. Amplifier: audio and control in, audio out. Envelope: gate in, control out. Percussion: gate in, control (accent) and pitch optional, audio out.",
         "",
         "&aHave the components on you: the bench does not use them up. It gives a sheet with the measurements, or says what to fix.",
         "",
