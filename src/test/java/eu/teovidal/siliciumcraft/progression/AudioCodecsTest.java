@@ -4,11 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,7 +48,7 @@ class AudioCodecsTest {
     }
 
     @Test
-    @DisplayName("Les cinq modules font l'aller-retour, sur le disque et sur le réseau, sans arrondi")
+    @DisplayName("Les six modules font l'aller-retour, sur le disque et sur le réseau, sans arrondi")
     void everyModuleRoundTrips() {
         for (AudioModule module : AudioSamples.modules()) {
             AudioInvention invention = invention(module);
@@ -84,7 +86,8 @@ class AudioCodecsTest {
         List<String> ids = AudioSamples.modules().stream().map(module -> AudioCodecs.MODULE
                 .encodeStart(JsonOps.INSTANCE, module).getOrThrow().getAsJsonObject().get("type").getAsString())
                 .toList();
-        assertEquals(List.of("oscillator", "filter", "controlled_amplifier", "envelope", "converter"), ids);
+        assertEquals(List.of("oscillator", "filter", "controlled_amplifier", "envelope", "converter", "percussion"),
+                ids);
     }
 
     @Test
@@ -133,6 +136,48 @@ class AudioCodecsTest {
         for (String signal : List.of("AUDIO", "GATE", "LIGHT")) {
             assertRefused(filter, json -> json.addProperty("command", signal));
         }
+    }
+
+    /** Un coup abîmé bloquerait la voix ou le tracé ; une grille incomplète ferait lire un coup qui n'existe pas. */
+    @Test
+    void refusesADamagedPercussion() {
+        AudioModule percussion = AudioSamples.modules().get(5);
+        assertRefused(percussion, json -> json.getAsJsonArray("hits").remove(1));
+        assertRefused(percussion, json -> firstHit(json).addProperty("accent_v", 3.0));
+        assertRefused(percussion, json -> json.getAsJsonArray("commands").set(0, new JsonPrimitive("CONTROL")));
+        assertRefused(percussion, json -> json.getAsJsonArray("commands").set(0, new JsonPrimitive("GATE")));
+        assertRefused(percussion, json -> firstHit(json).getAsJsonArray("points").set(0, new JsonPrimitive(1 << 16)));
+        assertRefused(percussion, json -> firstHit(json).getAsJsonArray("points").set(1, new JsonPrimitive(5)));
+        assertRefused(percussion, json -> firstHit(json).getAsJsonArray("points")
+                .set(1, new JsonPrimitive(1 << 16 | 0x8000))); // −32768, hors du format
+        assertRefused(percussion, json -> {
+            for (int i = 0; i < AudioModule.MAX_HIT_POINTS; i++) {
+                firstHit(json).getAsJsonArray("points").add(new JsonPrimitive(1 << 16));
+            }
+        });
+        for (double impossible : new double[] {0.0, -1.0, Double.NaN}) {
+            assertRefused(percussion, json -> firstHit(json).getAsJsonObject("tail")
+                    .addProperty("damping_per_s", impossible));
+        }
+        assertRefused(percussion, json -> firstHit(json).getAsJsonObject("tail").addProperty("frequency_hz", 1.0e6));
+    }
+
+    private static JsonObject firstHit(JsonObject percussion) {
+        return percussion.getAsJsonArray("hits").get(0).getAsJsonObject();
+    }
+
+    /** Un item voyage avec chaque inventaire : une percussion pleine doit rester sous 40 ko. */
+    @Test
+    void theLargestPercussionStaysSmall() {
+        List<AudioModule.Percussion.Hit> hits = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            hits.add(new AudioModule.Percussion.Hit(i, 0.0, IntStream.range(0, AudioModule.MAX_HIT_POINTS)
+                    .mapToObj(n -> new AudioModule.Percussion.Point(n * 1.0e-3, Math.sin(n))).toList(),
+                    new AudioModule.Percussion.Tail(50.0, 5.0)));
+        }
+        ByteBuf buffer = Unpooled.buffer();
+        AudioCodecs.MODULE_STREAM.encode(buffer, new AudioModule.Percussion(List.of(), 0.0, hits, 0.1));
+        assertTrue(buffer.readableBytes() < 40_000, () -> buffer.readableBytes() + " octets");
     }
 
     @Test

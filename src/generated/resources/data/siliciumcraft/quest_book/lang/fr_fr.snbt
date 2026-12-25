@@ -286,7 +286,7 @@
     quest.29265251107D005D.quest_desc: [
         "Dessinez un schéma Audio avec une masse et des jacks. Réglez chaque jack : entrée ou sortie, et son Signal. Une sortie, et au plus une entrée par signal. Puis cliquez le banc de test avec le plan.",
         "",
-        "Les jacks disent le module. Oscillateur : au plus une entrée hauteur, sortie audio. Filtre : entrée audio, hauteur ou commande au choix, sortie audio. Ampli : audio et commande, sortie audio. Enveloppe : porte en entrée, commande en sortie.",
+        "Les jacks disent le module. Oscillateur : au plus une entrée hauteur, sortie audio. Filtre : entrée audio, hauteur ou commande au choix, sortie audio. Ampli : audio et commande, sortie audio. Enveloppe : porte en entrée, commande en sortie. Percussion : porte en entrée, commande (accent) et hauteur au choix, sortie audio.",
         "",
         "&aAyez les composants sur vous : le banc ne les consomme pas. Il donne une fiche avec les mesures, ou dit quoi corriger.",
         "",

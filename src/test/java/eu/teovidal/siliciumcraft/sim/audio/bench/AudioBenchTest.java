@@ -54,9 +54,16 @@ class AudioBenchTest {
 
     @Test
     void refusesJacksThatNoModuleHas() {
-        AudioSheet sheet = Modules.in(Modules.relaxation(), "JG", JackSignal.GATE, "GATE")
+        AudioSheet sheet = Modules.in(Modules.sallenKey(), "JG", JackSignal.GATE, "GATE")
                 .resistor("R9", 1.0e4, "GATE", "0");
-        assertEquals(List.of("GATE", "AUDIO"), Reports.refused(Reason.UNKNOWN_JACKS, sheet));
+        assertEquals(List.of("AUDIO, GATE", "AUDIO"), Reports.refused(Reason.UNKNOWN_JACKS, sheet));
+    }
+
+    /** Une entrée porte et une sortie audio annoncent une percussion : elle doit se taire porte fermée. */
+    @Test
+    void anOscillatorWithAGateIsNotAPercussion() {
+        Reports.refused(Reason.OSCILLATES, Modules.in(Modules.relaxation(), "JG", JackSignal.GATE, "GATE")
+                .resistor("R9", 1.0e4, "GATE", "0"));
     }
 
     // ---- Calcul ----------------------------------------------------------------------------------------------

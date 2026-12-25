@@ -115,7 +115,7 @@ public class AudioReportScreen extends PaperReportScreen {
             case UNKNOWN_JACKS -> new Object[] {signals(values.get(0)), signals(values.get(1))};
             case COMPONENT_BURNT -> new Object[] {measure(values.get(0), values.get(2)),
                     measure(values.get(1), values.get(2)), values.get(3)};
-            case NO_OSCILLATION, TOO_QUIET, NO_RISE, NEVER_RETURNS ->
+            case NO_OSCILLATION, TOO_QUIET, NO_RISE, NEVER_RETURNS, HIT_TOO_QUIET, NEVER_FADES ->
                     values.stream().map(value -> measure(value, "V")).toArray();
             case TOO_SLOW -> new Object[] {measure(values.getFirst(), "s")};
             case PITCH_RANGE, PITCH_FALLS, SILENT, NOT_A_FILTER, COMMAND_WITHOUT_EFFECT, COMMAND_TOO_WEAK ->

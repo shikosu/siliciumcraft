@@ -15,6 +15,7 @@ public final class VoiceFactory {
             case AudioModule.Filter filter -> new FilterVoice(filter);
             case AudioModule.ControlledAmplifier amplifier -> new AmplifierVoice(amplifier);
             case AudioModule.Envelope envelope -> new EnvelopeVoice(envelope);
+            case AudioModule.Percussion percussion -> new PercussionVoice(percussion);
             case AudioModule.Converter converter -> new ConverterVoice(converter);
         };
     }

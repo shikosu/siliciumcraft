@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.audio.rack;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
@@ -34,6 +35,8 @@ public record RackModule(AudioModule module, SchematicDesign design) {
                     .orElse(List.of(JackSignal.AUDIO));
             case AudioModule.ControlledAmplifier amplifier -> List.of(JackSignal.AUDIO, JackSignal.CONTROL);
             case AudioModule.Envelope envelope -> List.of(JackSignal.GATE);
+            case AudioModule.Percussion percussion -> Stream.concat(Stream.of(JackSignal.GATE),
+                    percussion.commands().stream()).toList();
             case AudioModule.Converter converter -> List.of();
         };
     }
@@ -45,6 +48,7 @@ public record RackModule(AudioModule module, SchematicDesign design) {
             case AudioModule.Filter filter -> JackSignal.AUDIO;
             case AudioModule.ControlledAmplifier amplifier -> JackSignal.AUDIO;
             case AudioModule.Envelope envelope -> JackSignal.CONTROL;
+            case AudioModule.Percussion percussion -> JackSignal.AUDIO;
             case AudioModule.Converter converter -> converter.output();
         };
     }

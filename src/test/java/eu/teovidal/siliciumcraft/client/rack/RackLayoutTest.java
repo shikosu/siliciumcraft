@@ -21,7 +21,8 @@ class RackLayoutTest {
 
     private static final int[][] SIZES = {{320, 240}, {427, 240}, {480, 270}, {640, 360}, {960, 540}};
     private static final List<List<JackSignal>> INPUTS = List.of(List.of(), List.of(JackSignal.PITCH),
-            List.of(JackSignal.GATE), List.of(JackSignal.AUDIO, JackSignal.CONTROL));
+            List.of(JackSignal.GATE), List.of(JackSignal.AUDIO, JackSignal.CONTROL),
+            List.of(JackSignal.GATE, JackSignal.PITCH, JackSignal.CONTROL));
 
     private static final int SMALLEST_JACK = 10;
     /** « porte » dans la police du jeu, en pixels. */
@@ -109,7 +110,7 @@ class RackLayoutTest {
     void eachControlIsUnderItsCenter() {
         RackState state = FakeRacks.rack(FakeRacks.module(FakeRacks.VCF, "F", 4),
                 FakeRacks.module(FakeRacks.VCA, "A", 0), FakeRacks.module(FakeRacks.ADSR, "E", 2),
-                FakeRacks.module(FakeRacks.DAC, "D", 0))
+                FakeRacks.module(FakeRacks.DAC, "D", 0), FakeRacks.module(FakeRacks.KICK, "K", 4))
                 .edit(new RackEdit.Plug(0, 1, JackSignal.AUDIO)).orElseThrow()
                 .edit(new RackEdit.Plug(2, 1, JackSignal.CONTROL)).orElseThrow();
         for (int[] size : SIZES) {

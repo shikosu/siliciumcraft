@@ -88,6 +88,11 @@ public sealed interface AudioReport {
         NO_RISE,
         /** Elle ne revient pas au repos : tension atteinte, tension de repos. */
         NEVER_RETURNS,
+        // ---- Percussion ----
+        /** Le coup le plus fort est trop faible : crête, minimum, en volts. */
+        HIT_TOO_QUIET,
+        /** Le son dure tant que la porte est ouverte : amplitude à la fin de l'écoute, crête, en volts. */
+        NEVER_FADES,
         // ---- Convertisseur ----
         /** Un bit ne change pas la sortie : son nom, ce qu'il ajoute, en volts. */
         BIT_WITHOUT_EFFECT,

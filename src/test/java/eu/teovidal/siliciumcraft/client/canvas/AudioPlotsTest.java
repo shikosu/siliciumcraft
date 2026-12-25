@@ -77,4 +77,16 @@ class AudioPlotsTest {
         assertEquals(1, closed.series().size());
         assertTrue(closed.lowLabel().isEmpty());
     }
+
+    /** Le début du coup, puis la note au fil du temps, une courbe par hauteur. */
+    @Test
+    void aPercussionShowsItsHitAndItsNote() {
+        List<AudioPlots.Plot> plots = plots(AudioSamples.modules().get(5));
+        assertEquals(2, plots.size());
+        assertEquals(8.0 / 60.0, plots.getFirst().x().max(), 1.0e-3); // huit cycles à 60 Hz
+        AudioPlots.Plot notes = plots.getLast();
+        assertEquals(List.of("0V", "5V"), List.of(notes.lowLabel(), notes.highLabel()));
+        assertEquals(60.0, notes.series().getFirst().xy().getFirst()[1], 0.5);
+        assertEquals(120.0, notes.series().getLast().xy().getFirst()[1], 1.0);
+    }
 }

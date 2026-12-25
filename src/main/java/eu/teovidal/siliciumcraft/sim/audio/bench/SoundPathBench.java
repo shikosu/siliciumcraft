@@ -63,11 +63,6 @@ final class SoundPathBench {
      */
     private static final double RESIDUE_V = 1.0e-5;
     /**
-     * Précision du calcul qui saute au repos quand une oscillation s'éteint (sans unité). À très grands pas, la méthode
-     * L-stable efface l'oscillation et garde le point de repos.
-     */
-    private static final double SKIP_TOLERANCE_SCALE = 1.0e3;
-    /**
      * Après ce nombre de sifflements de suite sans un seul réglage qui s'entende, on essaie tout de suite l'autre bout
      * de la commande et le milieu du reste. Un filtre qui ne siffle qu'à une partie de ses réglages marche à l'un des
      * deux, et la mesure continue ; sinon, le module siffle partout, et l'essai s'arrête.
@@ -208,17 +203,10 @@ final class SoundPathBench {
     private void listenAt(int rank, Map<Integer, Setting> settings) {
         List<Component> components = new ArrayList<>(state.components());
         command.ifPresent(signal -> board.setInput(components, signal, new Waveform.Constant(commandV(rank))));
-        Trial rest = new Trial(board, components, state.outputV(), 1.0);
-        Trial.Motion motion = rest.follow(REST_TOLERANCE_V, Double.POSITIVE_INFINITY, MAX_REST_S).motion();
-        rest.requireEndurance();
-        if (motion == Trial.Motion.FADING) {
-            rest = new Trial(board, rest.components(), rest.output().last(), SKIP_TOLERANCE_SCALE);
-            motion = rest.settle(REST_TOLERANCE_V, MAX_REST_S) ? Trial.Motion.RESTING : Trial.Motion.WHISTLING;
-            rest.requireEndurance();
-        }
-        state = rest.state();
-        if (motion == Trial.Motion.RESTING) {
-            double restW = rest.finalPowerW();
+        Trial.Settled rest = Trial.rest(board, components, state.outputV(), REST_TOLERANCE_V, MAX_REST_S);
+        state = rest.trial().state();
+        if (rest.resting()) {
+            double restW = rest.trial().finalPowerW();
             stepResponse(commandV(rank), state).ifPresent(setting -> {
                 settings.put(rank, setting);
                 powerW = Math.max(powerW, restW);

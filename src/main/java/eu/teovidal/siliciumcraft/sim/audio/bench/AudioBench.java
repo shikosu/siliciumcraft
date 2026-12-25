@@ -86,6 +86,9 @@ public final class AudioBench {
         if (output == JackSignal.CONTROL && inputs.equals(List.of(JackSignal.GATE))) {
             return new EnvelopeBench(board).measure();
         }
+        if (output == JackSignal.AUDIO && inputs.contains(JackSignal.GATE) && !inputs.contains(JackSignal.AUDIO)) {
+            return new PercussionBench(board).measure();
+        }
         throw unknownJacks(board);
     }
 

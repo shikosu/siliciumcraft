@@ -36,6 +36,7 @@ public final class RackPalette {
             case CONTROLLED_AMPLIFIER -> 0xFF7C56B0;
             case ENVELOPE -> 0xFF4F8A3C;
             case CONVERTER -> 0xFF5A6B85;
+            case PERCUSSION -> 0xFFA0485C;
         };
     }
 }

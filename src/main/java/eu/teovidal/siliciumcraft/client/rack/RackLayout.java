@@ -32,7 +32,7 @@ public record RackLayout(boolean large, Box title, Box status, PanelBoxes panel,
     /**
      * Ce qui compte d'un module pour le placer.
      *
-     * @param inputs ses entrées, deux au plus
+     * @param inputs ses entrées, trois au plus
      * @param pots   nombre de potentiomètres en façade
      * @param bus    vrai pour un convertisseur, qui a un sélecteur de conducteurs
      */
@@ -81,6 +81,8 @@ public record RackLayout(boolean large, Box title, Box status, PanelBoxes panel,
     private static final int BAR = 12;
     private static final int TEXT_HEIGHT = 8;
     private static final int NAME_HEIGHT = 10;
+    /** Entrées d'un module, au plus : celles d'une percussion. */
+    private static final int MAX_INPUTS = 3;
     private static final int MAX_CELL_WIDTH = 132;
     private static final int MAX_CELL_HEIGHT = 168;
     /** En dessous, la façade est dessinée serrée. */
@@ -156,18 +158,24 @@ public record RackLayout(boolean large, Box title, Box status, PanelBoxes panel,
         // Le bas se place en remontant : sortie, puis libellés, prises et boutons des entrées.
         int outTop = frame.bottom() - jack - 3;
         int labelTop = outTop - TEXT_HEIGHT - 4;
-        int jackTop = labelTop - jack;
         List<InputBoxes> inputs = new ArrayList<>();
         int columns = shape.get().inputs().size();
+        // Trois noms ne tiennent pas côte à côte : celui du milieu descend d'une ligne.
+        boolean staggered = columns == MAX_INPUTS;
+        int upperLabelTop = staggered ? labelTop - TEXT_HEIGHT - 1 : labelTop;
+        int jackTop = upperLabelTop - jack;
         for (int i = 0; i < columns; i++) {
             JackSignal signal = shape.get().inputs().get(i);
             int column = frame.width() / columns;
             int middle = frame.x() + i * column + column / 2;
+            int half = (frame.width() - 2) / 2;
+            Box label = !staggered ? Box.centered(middle, labelTop, column - 2, TEXT_HEIGHT)
+                    : i == 1 ? Box.centered(middle, labelTop, frame.width() - 2, TEXT_HEIGHT)
+                    : new Box(i == 0 ? frame.x() + 1 : frame.right() - 1 - half, upperLabelTop, half, TEXT_HEIGHT);
             inputs.add(new InputBoxes(signal,
                     RackState.hasKnob(signal) ? Optional.of(Box.centered(middle, jackTop - knob - 2, knob, knob))
                             : Optional.empty(),
-                    Box.centered(middle, jackTop, jack, jack),
-                    Box.centered(middle, labelTop, column - 2, TEXT_HEIGHT)));
+                    Box.centered(middle, jackTop, jack, jack), label));
         }
         Box outJack = new Box(frame.right() - jack - 4, outTop, jack, jack);
         Box outLabel = new Box(frame.x() + 3, outTop + (jack - TEXT_HEIGHT) / 2,

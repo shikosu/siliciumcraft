@@ -26,6 +26,10 @@ public sealed interface AudioModule {
     /** Points d'une courbe d'enveloppe. */
     int MAX_CURVE_POINTS = 32;
     int MAX_BITS = 16;
+    /** Coups mesurés d'une percussion, points de l'un d'eux, et points de tous : 48 ko au plus sur l'item. */
+    int MAX_HITS = 16;
+    int MAX_HIT_POINTS = 1024;
+    int MAX_PERCUSSION_POINTS = 12288;
 
     /** Bande audible, en hertz. */
     double LOWEST_HZ = 20.0;
@@ -247,6 +251,131 @@ public sealed interface AudioModule {
                 require(curve.getFirst().timeS() == 0.0, "premier instant", curve.getFirst().timeS());
                 requireRising(curve, Point::timeS);
             }
+        }
+    }
+
+    // ---- Percussion --------------------------------------------------------------------------------------
+
+    /**
+     * Percussion : un front montant de la porte donne un coup, qui s'éteint seul.
+     *
+     * @param commands entrées en plus de la porte : hauteur, commande (l'accent), les deux ou aucune
+     * @param restV    sortie au repos, en volts
+     * @param hits     un coup pour chaque accent et chaque hauteur mesurés, rangés par accent puis par hauteur. Une
+     *                 entrée sans effet n'a qu'une valeur
+     * @param powerW   puissance prise aux rails, en watts
+     */
+    record Percussion(List<JackSignal> commands, double restV, List<Hit> hits, double powerW) implements AudioModule {
+
+        /** Précision enregistrée : un point tient sur 32 bits, 16 pour la durée qui le précède et 16 pour sa tension. */
+        public static final double TIME_STEP_S = 1.0e-6;
+        public static final double VOLT_STEP_V = 8.0e-4;
+        /** Plus grand nombre de {@link #TIME_STEP_S} entre deux points, et de {@link #VOLT_STEP_V} d'une tension. */
+        public static final int MAX_TIME_STEPS = 0xFFFF;
+        public static final int MAX_VOLT_STEPS = Short.MAX_VALUE;
+        /** Entrées en plus de la porte. */
+        public static final int MAX_INPUTS = 2;
+
+        /**
+         * Un coup, porte tenue ouverte. Entre ses points, la courbe est lisse ({@link HitTrace}).
+         *
+         * @param accentV tension de commande, en volts ; 0 sans cette entrée
+         * @param pitchV  tension de hauteur, en volts ; 0 sans cette entrée
+         * @param points  sortie depuis l'ouverture de la porte, repos retiré
+         * @param tail    ce qui suit le dernier point
+         */
+        public record Hit(double accentV, double pitchV, List<Point> points, Tail tail) {
+
+            public Hit {
+                require(Double.isFinite(accentV), "accent", accentV);
+                require(Double.isFinite(pitchV), "hauteur", pitchV);
+                points = bounded(points, 2, MAX_HIT_POINTS);
+                require(points.getFirst().timeS() == 0.0, "premier instant", points.getFirst().timeS());
+                requireRising(points, Point::timeS);
+                for (int i = 1; i < points.size(); i++) {
+                    double gapS = points.get(i).timeS() - points.get(i - 1).timeS();
+                    require(gapS < (MAX_TIME_STEPS + 0.5) * TIME_STEP_S, "écart entre deux points", gapS);
+                }
+            }
+        }
+
+        /**
+         * Les deux valeurs sont arrondies à la précision enregistrée : relire un item redonne le même coup.
+         *
+         * @param timeS instant depuis l'ouverture de la porte, en secondes
+         * @param volts tension de sortie moins celle de repos, en volts
+         */
+        public record Point(double timeS, double volts) {
+
+            public Point {
+                require(Double.isFinite(timeS), "instant", timeS);
+                require(Math.abs(volts) <= MAX_VOLT_STEPS * VOLT_STEP_V, "tension", volts);
+                timeS = Math.rint(timeS / TIME_STEP_S) * TIME_STEP_S;
+                volts = Math.rint(volts / VOLT_STEP_V) * VOLT_STEP_V + 0.0; // jamais −0, que equals distingue de 0
+            }
+        }
+
+        /**
+         * Fin d'un coup : son dernier cycle se répète, de plus en plus faible.
+         *
+         * @param frequencyHz fréquence de ces cycles, en hertz ; 0 si la fin n'oscille pas
+         * @param dampingPerS amortissement α de e^(−α·t), en 1/s
+         */
+        public record Tail(double frequencyHz, double dampingPerS) {
+
+            public Tail {
+                require(frequencyHz >= 0.0 && frequencyHz <= HIGHEST_HZ, "fréquence", frequencyHz);
+                require(dampingPerS > 0.0 && dampingPerS < Double.POSITIVE_INFINITY, "amortissement", dampingPerS);
+            }
+        }
+
+        public Percussion {
+            commands = bounded(commands, 0, MAX_INPUTS);
+            if (!COMMANDS.containsAll(commands) || commands.stream().distinct().count() < commands.size()) {
+                throw new IllegalArgumentException("Une percussion ne se commande pas par " + commands);
+            }
+            require(Double.isFinite(restV), "repos", restV);
+            hits = bounded(hits, 1, MAX_HITS);
+            int points = hits.stream().mapToInt(hit -> hit.points().size()).sum();
+            require(points <= MAX_PERCUSSION_POINTS, "nombre de points", points);
+            List<Double> accentsV = distinct(hits, Hit::accentV);
+            List<Double> pitchesV = distinct(hits, Hit::pitchV);
+            require(hits.size() == accentsV.size() * pitchesV.size(), "nombre de coups", hits.size());
+            for (int i = 0; i < hits.size(); i++) {
+                require(hits.get(i).accentV() == accentsV.get(i / pitchesV.size()), "accent", hits.get(i).accentV());
+                require(hits.get(i).pitchV() == pitchesV.get(i % pitchesV.size()), "hauteur", hits.get(i).pitchV());
+            }
+        }
+
+        private static final List<JackSignal> COMMANDS = List.of(JackSignal.PITCH, JackSignal.CONTROL);
+
+        private static List<Double> distinct(List<Hit> hits, ToDoubleFunction<Hit> axis) {
+            return hits.stream().mapToDouble(axis).sorted().distinct().boxed().toList();
+        }
+
+        /** @return les accents mesurés, en volts, du plus faible au plus fort */
+        public List<Double> accentsV() {
+            return distinct(hits, Hit::accentV);
+        }
+
+        /** @return les hauteurs mesurées, en volts, de la plus basse à la plus haute */
+        public List<Double> pitchesV() {
+            return distinct(hits, Hit::pitchV);
+        }
+
+        /** @return le coup mesuré le plus proche de ces tensions */
+        public Hit nearest(double accentV, double pitchV) {
+            Hit nearest = hits.getFirst();
+            for (Hit hit : hits) {
+                if (distanceV(hit, accentV, pitchV) < distanceV(nearest, accentV, pitchV)) {
+                    nearest = hit;
+                }
+            }
+            return nearest;
+        }
+
+        private static double distanceV(Hit hit, double accentV, double pitchV) {
+            return Math.abs(hit.accentV() - accentV) + Math.abs(hit.pitchV() - pitchV);
         }
     }
 

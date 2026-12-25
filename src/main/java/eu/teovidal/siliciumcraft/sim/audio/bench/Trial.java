@@ -34,6 +34,11 @@ final class Trial {
     private static final double ENDURANCE_S = 100.0;
     /** Pas demandés à un seul essai avant de renoncer à le voir au repos. */
     private static final int MAX_SETTLING_STEPS = 20_000;
+    /**
+     * Précision du calcul qui saute au repos quand une oscillation s'éteint (sans unité). À très grands pas, la méthode
+     * L-stable efface l'oscillation et garde le point de repos.
+     */
+    private static final double SKIP_TOLERANCE_SCALE = 1.0e3;
     /** On cherche une résonance après ce nombre de pas, puis à chaque fois qu'il augmente de cette fraction. */
     private static final int FIRST_LOOK_STEPS = 500;
     private static final double LOOK_GROWTH = 1.2;
@@ -71,6 +76,15 @@ final class Trial {
     record Ending(Motion motion, Optional<Ringing> ringing) {
     }
 
+    /**
+     * Attente d'un repos.
+     *
+     * @param trial   le dernier essai fait, où la carte s'est arrêtée
+     * @param resting faux si le module siffle
+     */
+    record Settled(Trial trial, boolean resting) {
+    }
+
     private final TestBoard board;
     private final AdaptiveSolver solver;
     private final StressMonitor stress;
@@ -92,6 +106,26 @@ final class Trial {
         this.stress = new StressMonitor(board.circuit().ratings(), FIRST_HEAT_WINDOW_S);
         output.add(0.0, startV);
         energy.add(0.0, 0.0);
+    }
+
+    /**
+     * Attend le repos d'une carte dont les entrées viennent de changer. Une résonance qui s'éteint est sautée.
+     *
+     * @param startV     tension de sortie juste avant, en volts
+     * @param toleranceV variation admise au repos, en volts
+     * @param maxS       durée maximale, en secondes simulées
+     */
+    static Settled rest(TestBoard board, List<Component> components, double startV, double toleranceV,
+                                double maxS) {
+        Trial rest = new Trial(board, components, startV, 1.0);
+        Motion motion = rest.follow(toleranceV, Double.POSITIVE_INFINITY, maxS).motion();
+        rest.requireEndurance();
+        if (motion == Motion.FADING) {
+            rest = new Trial(board, rest.components(), rest.output().last(), SKIP_TOLERANCE_SCALE);
+            motion = rest.settle(toleranceV, maxS) ? Motion.RESTING : Motion.WHISTLING;
+            rest.requireEndurance();
+        }
+        return new Settled(rest, motion == Motion.RESTING);
     }
 
     /** Avance d'un pas, sans dépasser {@code maxStepS} secondes. */
