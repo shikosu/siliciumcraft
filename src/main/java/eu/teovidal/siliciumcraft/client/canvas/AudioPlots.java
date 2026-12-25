@@ -28,6 +28,8 @@ public final class AudioPlots {
     /** Cycles et points montrés du début d'un coup : au-delà, les cycles se touchent à l'écran. */
     private static final int HIT_CYCLES = 8;
     private static final int HIT_POINTS = 256;
+    /** Paliers de la courbe d'une note, au plus : un long son aigu compte des milliers de cycles. */
+    private static final int MAX_FALL_STEPS = 512;
     /** Une enveloppe est montrée jusqu'à ce multiple de ses durées, pour que l'attaque reste visible. */
     private static final double ENVELOPE_MARGIN = 1.6;
 
@@ -194,11 +196,12 @@ public final class AudioPlots {
     /** @return la note de chaque cycle, en palier, jusqu'à {@code shownS} secondes ; vide pour un simple choc */
     private static Series fall(HitTrace trace, double shownS) {
         List<double[]> steps = new ArrayList<>();
-        for (int cycle = 0; cycle < trace.cycles() && trace.cycleStartS(cycle) < shownS; cycle++) {
-            double startS = trace.cycleStartS(cycle);
+        int shown = trace.cycles() > 0 ? trace.cycleAt(shownS) + 1 : 0;
+        int stride = 1 + shown / MAX_FALL_STEPS;
+        for (int cycle = 0; cycle < shown && trace.cycleStartS(cycle) < shownS; cycle += stride) {
             double hz = trace.frequencyHz(cycle);
-            steps.add(new double[] {startS, hz});
-            steps.add(new double[] {Math.min(shownS, startS + 1.0 / hz), hz});
+            steps.add(new double[] {trace.cycleStartS(cycle), hz});
+            steps.add(new double[] {Math.min(shownS, trace.cycleStartS(cycle + stride)), hz});
         }
         return new Series(steps);
     }

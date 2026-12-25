@@ -156,6 +156,7 @@ final class PercussionBench {
         double affordable = affordableTolerance();
         if (affordable < toleranceScale) {
             toleranceScale = affordable;
+            // S'il dépasse ici le plafond, le module est refusé : la tolérance large cachait un mouvement trop rapide.
             strike(new Setting(accentV, 0.0));
         }
         accentsV.add(accentV);

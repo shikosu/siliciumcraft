@@ -543,7 +543,7 @@ Le retard décide : un son filtré se mélange souvent au son d'origine, et 0,81
 | Réglage | Écart |
 | --- | --- |
 | Mesuré par le banc, première seconde | 0,1 dB et 1 Hz |
-| Le même, fin calculée | trop forte de 2 dB au plus à 1,4 s et de 5 dB au plus à 1,9 s, à plus de 15 dB sous la crête |
+| Le même, fin calculée | trop forte de 2 dB au plus à 1,4 s et de 5 dB à 1,9 s si l'accent agit seul, de 3,3 et 7,7 dB si la hauteur agit aussi |
 | Entre deux accents mesurés, l'accent agit seul | 0,1 dB et 4 Hz |
 | Le même quand la hauteur agit aussi : 3 accents mesurés seulement | 1,5 dB ; jusqu'à 16 Hz pendant les 50 premières ms |
 | Hauteur de 2 V, entre deux mesures | 0,1 dB et 2 Hz |
@@ -591,7 +591,8 @@ Pour une percussion :
 - **Une note qui saute** entre deux réglages mesurés est rejouée trop lentement (tableau plus haut). Sur la grosse caisse, le temps manque pour mesurer une hauteur négative : elle est jouée comme 0 V.
 - **Un résonateur très peu amorti qui travaille à quelques millivolts** s'éteint trop vite, car le solveur ajoute son propre amortissement. Vérifié jusqu'à Q = 100 pour une crête interne de 6 mV : 1 % d'écart sur la durée. Une cloche de Q = 1 500 sonne 0,24 s au lieu de 0,73 s. Remède : donner plus de tension au résonateur.
 - **Un long son métallique** (plusieurs notes aiguës sans rapport simple) ne tient pas dans 1 024 points : il est arrondi sans avertissement. Six carrés de 205 à 800 Hz qui durent 0,1 s gardent un écart à 9 dB seulement sous le son.
-- **Un coup recentré** (sortie décalée porte ouverte) perd jusqu'à 1,2 dB sur son attaque.
+- **Un coup recentré** (sortie décalée porte ouverte) perd un peu d'attaque, surtout dans le grave : 1,2 dB à 100 Hz, 2,3 dB à 45 Hz, 3 dB à 30 Hz. Si le décalage est plus grand que l'oscillation, la fiche peut n'y voir qu'un choc, sans note. Remède : un condensateur de liaison avant la sortie.
+- **Le repos dépend parfois du réglage précédent.** Dans la grosse caisse, C4 garde longtemps une part de sa charge derrière des jonctions bloquées, et le banc n'attend que l'immobilité de la sortie. Le coup le plus faible (accent 0 V, hauteur 1,25 V) est mesuré à 0,23 V de crête, contre 0,39 V en partant de la mise sous tension.
 
 **Mémoire** : 431 ko par oscillateur (tables d'onde et de hauteur), 38 ko par filtre, 14 ko par ampli, 2 ko par enveloppe, soit environ 1 Mo pour un rack de 8 modules. Une percussion prend 413 ko pour les 12 coups de la grosse caisse.
 

@@ -369,7 +369,7 @@ Potentiomètres : RV1 100 kΩ (accord), RV2 1 MΩ (durée), RV5 100 kΩ (effet d
 | --- | --- | --- | --- | --- |
 | 0 V | 0,20 V | 86 Hz | 46 Hz | 1,3 s |
 | 1,25 V | 1,03 V | 170 Hz | 46 Hz | 1,7 s |
-| 2,5 V | 1,76 V | 182 Hz | 46 Hz | 1,7 s |
+| 2,5 V | 1,76 V | 182 Hz | 46 Hz | 1,8 s |
 | 5 V | 2,41 V | 187 Hz | 46 Hz | 1,7 s |
 
 RV5 au bout où la hauteur agit en entier, accent de 5 V : 46 Hz à 0 V, 107 Hz à 1,25 V, 114 Hz à 5 V. Ce n'est pas du 1 V/octave : l'entrée retient la note en haut, elle ne l'accorde pas.

@@ -154,6 +154,23 @@ class HitTraceTest {
         assertEquals(0.0, trace.valueAt(trace.segmentAt(trace.endS(), 0), trace.endS()));
     }
 
+    /** Un point posé pile une période avant la fin ne doit pas se confondre avec elle, à l'arrondi près. */
+    @Test
+    void aPointOnePeriodBeforeTheEndIsNotRepeated() {
+        for (int periodUs = 2000; periodUs <= 40000; periodUs += 1000) {
+            List<Point> points = new ArrayList<>();
+            for (int i = 0; i <= 20; i++) { // deux périodes, dix points par période
+                points.add(new Point(i * periodUs / 10 * 1.0e-6, Math.sin(2.0 * Math.PI * i / 10.0 + 0.3)));
+            }
+            HitTrace trace = HitTrace.of(new Hit(0.0, 0.0, points, new Tail(1.0e6 / periodUs, 20.0)));
+            int segment = 0;
+            for (double timeS = 0.0; timeS < 5.0e-6 * periodUs; timeS += 1.0e-6 * periodUs / 10.0) {
+                segment = trace.segmentAt(timeS, segment);
+                assertTrue(Double.isFinite(trace.valueAt(segment, timeS)), periodUs + " µs, à " + timeS + " s");
+            }
+        }
+    }
+
     /** Un saut au raccord ou d'un tour de boucle au suivant dépasserait ce qu'un sinus peut parcourir en 1 µs. */
     @Test
     void theReplayedEndHasNoStep() {

@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.sim.audio.bench;
 import java.util.Arrays;
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion.Hit;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion.Point;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Percussion.Tail;
@@ -108,7 +109,8 @@ public final class HitTrace {
             periodS = 1.0 / (TAIL_POINTS_PER_DECAY * tail.dampingPerS()); // un seul point par « cycle »
         }
         int first = measured - 1;
-        while (oscillates && points.get(first - 1).timeS() > endS - periodS) {
+        // Un point à une période pile de la fin est le même que celui de la fin : il reste hors du cycle répété.
+        while (oscillates && points.get(first - 1).timeS() > endS - periodS + Percussion.TIME_STEP_S / 2.0) {
             first--;
         }
         double ratio = Math.exp(-tail.dampingPerS() * periodS);

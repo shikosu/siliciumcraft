@@ -63,7 +63,8 @@ class PercussionBenchTest {
     @DisplayName("L'entrée de hauteur du kick retient la note en haut")
     void measuresThePitchInput() {
         Percussion kick = Drums.measured(Drums.kick(0.5, 0.5, 0.0, 1.0));
-        assertTrue(kick.pitchesV().size() >= 3, () -> "hauteurs : " + kick.pitchesV());
+        // Trois accents, quatre hauteurs : une tolérance trop fine viderait le budget avant la quatrième.
+        assertEquals(12, kick.hits().size(), () -> "accents " + kick.accentsV() + ", hauteurs " + kick.pitchesV());
         double low = HitTrace.of(kick.nearest(5.0, 0.0)).finalHz();
         double high = HitTrace.of(kick.nearest(5.0, 5.0)).finalHz();
         assertTrue(high > 1.5 * low, () -> low + " Hz, puis " + high + " Hz");
@@ -101,6 +102,9 @@ class PercussionBenchTest {
         assertEquals(1, percussion.hits().size());
         HitTrace trace = HitTrace.of(percussion.hits().getFirst());
         assertEquals(0, trace.cycles());
+        // Le passe-haut de 10 Hz efface l'échelon en e^(−t/τ), τ = 15,9 ms : −20 dB après 2,3 τ.
+        Reports.assertClose(Math.log(10.0) / (2.0 * Math.PI * 10.0), trace.lengthS(HitTrace.HEARD_SHARE), 0.1,
+                "durée du choc");
         // Jusqu'après l'écoute la plus longue : un décalage gardé referait un saut à la fin du coup.
         for (double timeS = 0.15; timeS < 1.2; timeS += 1.0e-4) {
             double v = trace.valueAt(trace.segmentAt(timeS, 0), timeS);
