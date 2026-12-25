@@ -25,6 +25,7 @@ import eu.teovidal.siliciumcraft.block.industry.SupervisionStationBlockEntity;
 import eu.teovidal.siliciumcraft.cleanroom.CleanRooms;
 import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
+import eu.teovidal.siliciumcraft.design.PodContent;
 import eu.teovidal.siliciumcraft.design.WaferState;
 import eu.teovidal.siliciumcraft.progression.AudioInvention;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
@@ -43,6 +44,7 @@ import eu.teovidal.siliciumcraft.sim.cpu.asm.Assembler;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.silicon.CleanAir;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroSpec;
 import java.io.IOException;
@@ -154,6 +156,8 @@ public final class CarteUsines {
     /** Mots différents reçus par le rack du séquenceur depuis que RUN est à 1, sans aucun fil inconnu. */
     private static final Set<BusWord> MOTS = new HashSet<>();
     private static final int NOTES_DU_SEQUENCEUR = 8;
+    /** Défauts du dernier lot arrivé au testeur de l'usine de puces : la salle blanche doit les faire baisser. */
+    private static int defauts = -1;
 
     private CarteUsines() {
     }
@@ -982,20 +986,26 @@ public final class CarteUsines {
                 });
             }
         }
-        if (ticks == 80) {
+        if (ticks >= 80 && ticks < SPRINT_TICKS) {
             for (Site site : SITES) {
-                eachBlock(site, "siliciumcraft:supervision_station", (at, block) ->
-                        block.getAsJsonArray("orders").forEach(order -> {
-                            if (order.getAsJsonObject().get("start").getAsBoolean()) {
-                                ((SupervisionStationBlockEntity) level.getBlockEntity(at))
-                                        .toggle(order.getAsJsonObject().get("slot").getAsInt());
-                            }
-                        }));
+                // L'usine de puces attend que ses filtres aient gagné une classe : environ 100 s.
+                boolean ready = site.id().equals("lots") ? !DEBUTS.containsKey("lots")
+                        && CleanRooms.isoClass(level, site.origine().offset(3, 2, 0)) < CleanAir.OPEN_AIR_ISO
+                        : ticks == 80;
+                if (ready) {
+                    lancer(level, site);
+                }
             }
         }
         if (ticks > 80) {
             SITES.stream().filter(site -> site.id().equals("sequenceur")).forEach(site -> ecouter(level, site));
         }
+        SITES.stream().filter(site -> site.id().equals("lots")).forEach(site ->
+                eachBlock(site, "siliciumcraft:wafer_prober", (at, block) -> {
+                    PodContent lot = ((AssemblyMachineBlockEntity) level.getBlockEntity(at)).inside()
+                            .get(ModDataComponents.POD);
+                    defauts = lot == null ? defauts : lot.wafer().defects();
+                }));
         if (ticks > 80 && ticks % 10 == 0) {
             for (Site site : SITES) {
                 if (site.plan().has("auto_cycle") && level.getBlockEntity(site.at(site.plan().get("auto_cycle")))
@@ -1015,12 +1025,25 @@ public final class CarteUsines {
                         DEBUTS.put(site.id(), ticks + wait);
                     }
                 }
-                if (DEBUTS.getOrDefault(site.id(), -1) == ticks) {
+                if (ETAPES.containsKey(site.id()) && DEBUTS.getOrDefault(site.id(), -1) == ticks) {
                     etape(level, site, site.plan().getAsJsonArray("phases").get(ETAPES.get(site.id())).getAsJsonObject());
                 }
             }
         }
         return FINIS.size() == SITES.size();
+    }
+
+    /** Lance au poste les commandes prévues par le plan. */
+    private static void lancer(ServerLevel level, Site site) {
+        eachBlock(site, "siliciumcraft:supervision_station", (at, block) -> {
+            DEBUTS.put(site.id(), ticks);
+            block.getAsJsonArray("orders").forEach(order -> {
+                if (order.getAsJsonObject().get("start").getAsBoolean()) {
+                    ((SupervisionStationBlockEntity) level.getBlockEntity(at))
+                            .toggle(order.getAsJsonObject().get("slot").getAsInt());
+                }
+            });
+        });
     }
 
     /** Lève RUN quand les bascules sont sorties de l'état inconnu, puis note chaque mot que reçoit le rack. */
@@ -1111,9 +1134,9 @@ public final class CarteUsines {
     private static String etat(ServerLevel level, Site site) {
         StringBuilder text = new StringBuilder();
         if (site.id().equals("lots")) {
-            text.append("air ISO ").append(CleanRooms.isoClass(level, site.origine().offset(3, 2, 0)))
-                    .append(", lithographie ISO ")
-                    .append(CleanRooms.isoClass(level, site.origine().offset(3, 1, 0)));
+            text.append("commande lancée au tick ").append(DEBUTS.get(site.id())).append(", air ISO ")
+                    .append(CleanRooms.isoClass(level, site.origine().offset(3, 2, 0)))
+                    .append(", défauts d'un wafer fini : ").append(defauts).append(" centièmes par cm²");
         }
         for (JsonElement element : site.plan().getAsJsonArray("blocks")) {
             JsonObject block = element.getAsJsonObject();
