@@ -3,8 +3,7 @@ package eu.teovidal.siliciumcraft.cleanroom;
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
-import eu.teovidal.siliciumcraft.block.BusCableBlock;
-import eu.teovidal.siliciumcraft.block.CableBlock;
+import eu.teovidal.siliciumcraft.block.ArmedCableBlock;
 import eu.teovidal.siliciumcraft.sim.silicon.RoomScanner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -107,7 +106,7 @@ public record WorldProbe(ServerLevel level) implements RoomScanner.Probe {
     }
 
     private static boolean isCable(BlockState state) {
-        return state.getBlock() instanceof CableBlock || state.getBlock() instanceof BusCableBlock;
+        return state.getBlock() instanceof ArmedCableBlock;
     }
 
     private static boolean isWall(LevelChunk chunk, BlockPos pos, BlockState state) {

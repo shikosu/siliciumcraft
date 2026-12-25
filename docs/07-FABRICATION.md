@@ -103,7 +103,7 @@ V · dC/dt = S − Q · C          régime permanent : C = S / Q          consta
 | S, une personne en tenue de ville | 3,5·10⁵ /s | 10 × la mesure de Whyte et Hejab sur 55 personnes (2,13·10⁶ /min, ≥ 0,5 µm) |
 | S, avec la combinaison complète | 11 % de ce qui précède | Même étude, particules ≥ 5 µm |
 | S, parois et matériel | 100 /s par m³ | Valeur de jeu |
-| Câble qui traverse une paroi | 0,002 m³/s d'air extérieur | Valeur de jeu |
+| Câble qui traverse une paroi (énergie, signaux ou réseau) | 0,002 m³/s d'air extérieur | Valeur de jeu |
 | Case de porte ouverte | 0,5 m³/s échangés avec l'autre côté | Valeur de jeu |
 
 La classe ISO se lit sur C : 35 200 000 particules ≥ 0,5 µm par m³ pour ISO 9, dix fois moins par classe (ISO 14644-1). Un **sas** n'a pas de règle spéciale : c'est une petite pièce filtrée entre deux portes. Un clic droit sur un filtre donne l'état de sa pièce.

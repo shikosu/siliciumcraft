@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 
 /**
- * Base des câbles d'énergie et de bus : un cœur, et un bras vers chaque voisin raccordé.
+ * Base de tous les câbles (énergie, signaux, réseau) : un cœur, et un bras vers chaque voisin raccordé.
  *
  * <p>{@link PipeBlock} (la base de la plante de chorus) fournit les six propriétés
  * {@code north … down} et la forme « cœur + bras ».

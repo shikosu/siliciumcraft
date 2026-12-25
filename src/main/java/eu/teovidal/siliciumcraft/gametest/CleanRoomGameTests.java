@@ -23,6 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -193,6 +194,24 @@ public final class CleanRoomGameTests {
                 .thenSucceed();
     }
 
+    /** Des câbles côte à côte dans la paroi fuient, chacun pour soi, sans ouvrir la salle : {@code docs/07-FABRICATION.md}. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400, skyAccess = true)
+    public static void cablesThroughTheWallOnlyLeak(GameTestHelper helper) {
+        buildRoom(helper);
+        CleanRoomFilterBlockEntity filter = placeFilter(helper, FILTER, Direction.EAST);
+        helper.setBlock(HOLE, ModBlocks.NETWORK_CABLE.get());
+        helper.setBlock(HOLE.north(), ModBlocks.COPPER_CABLE.get());
+        CleanRoomManager rooms = CleanRoomManager.get(helper.getLevel());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(rooms.status(filter).result(),
+                        RoomScanner.Result.ENCLOSED, "salle"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(rooms.status(filter).volumeM3(), 27, "volume");
+                    helper.assertValueEqual(rooms.status(filter).leaks(), 2, "fuites");
+                })
+                .thenSucceed();
+    }
+
     /** Ce que le balayage lit dans le monde : verre, porte, câble posé ou traversant. */
     @GameTest(template = GridTestKit.EMPTY)
     public static void worldCellsAreClassified(GameTestHelper helper) {
@@ -202,15 +221,18 @@ public final class CleanRoomGameTests {
             }
         }
         BlockPos crossing = new BlockPos(2, 2, 2);
-        helper.setBlock(crossing, ModBlocks.COPPER_CABLE.get());
         BlockPos floor = new BlockPos(6, 1, 2);
-        helper.setBlock(floor, ModBlocks.COPPER_CABLE.get());
+        for (Block cable : List.of(ModBlocks.COPPER_CABLE.get(), ModBlocks.POWER_CABLE.get(),
+                ModBlocks.SIGNAL_CABLE.get(), ModBlocks.NETWORK_CABLE.get())) {
+            helper.setBlock(crossing, cable);
+            helper.setBlock(floor, cable);
+            assertCell(helper, crossing, RoomScanner.Cell.POROUS);
+            assertCell(helper, floor, RoomScanner.Cell.AIR);
+        }
         BlockPos glass = new BlockPos(8, 1, 2);
         helper.setBlock(glass, Blocks.GLASS);
         BlockPos door = new BlockPos(10, 1, 2);
         helper.setBlock(door, Blocks.OAK_DOOR);
-        assertCell(helper, crossing, RoomScanner.Cell.POROUS);
-        assertCell(helper, floor, RoomScanner.Cell.AIR);
         assertCell(helper, glass, RoomScanner.Cell.WALL);
         assertCell(helper, door, RoomScanner.Cell.DOOR);
         helper.setBlock(door, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true));
@@ -222,6 +244,6 @@ public final class CleanRoomGameTests {
         BlockPos at = helper.absolutePos(pos);
         RoomScanner.Cell cell = new WorldProbe(helper.getLevel())
                 .cell(new RoomScanner.Pos(at.getX(), at.getY(), at.getZ()));
-        helper.assertValueEqual(cell, expected, "case " + pos.toShortString());
+        helper.assertValueEqual(cell, expected, helper.getBlockState(pos).getBlock() + " en " + pos.toShortString());
     }
 }
