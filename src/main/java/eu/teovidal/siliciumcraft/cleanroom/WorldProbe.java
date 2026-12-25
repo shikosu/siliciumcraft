@@ -26,7 +26,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * qui est déjà en mémoire.
  *
  * <p>Est une paroi : tout bloc plein, et tout bloc du tag {@link #WALLS}. Un bloc non plein (machine,
- * câble) compte comme de l'air, sauf un câble qui traverse une paroi, qui fuit.
+ * câble) compte comme de l'air, sauf un câble qui traverse une paroi, qui fuit. Les machines des lignes sont
+ * des blocs pleins, donc des parois : celles qui craignent la poussière lisent l'air de leurs ports.
  */
 public record WorldProbe(ServerLevel level) implements RoomScanner.Probe {
 

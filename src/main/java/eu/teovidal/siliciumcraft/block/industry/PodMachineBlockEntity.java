@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -78,7 +79,24 @@ abstract class PodMachineBlockEntity extends AssemblyMachineBlockEntity {
 
     /** @return défauts qu'ajoute une étape, dans l'air de cette pièce */
     final int addedDefects(Lithography tier) {
-        return LotProcesses.addedDefects(tier, CleanRooms.isoClass((ServerLevel) level, worldPosition));
+        return LotProcesses.addedDefects(tier, isoClass());
+    }
+
+    /**
+     * L'air que traversent les boîtes : celui du plus sale des deux ports. Les cases de la machine, elles, sont des
+     * blocs pleins : elles comptent comme des parois et n'appartiennent à aucune salle. On peut donc encastrer la
+     * machine dans un mur, façade vers la salle.
+     */
+    private int isoClass() {
+        return Math.max(portIsoClass(kind().podInput()), portIsoClass(kind().podOutput()));
+    }
+
+    /** Une boîte arrive par la façade (à la main, par un bras) ou par le dessus (par le chariot) : le plus propre. */
+    private int portIsoClass(int cell) {
+        ServerLevel server = (ServerLevel) level;
+        BlockPos port = worldPosition.relative(AssemblyMachineBlock.flow(getBlockState()), cell);
+        Direction front = getBlockState().getValue(AssemblyMachineBlock.FACING);
+        return Math.min(CleanRooms.isoClass(server, port.relative(front)), CleanRooms.isoClass(server, port.above()));
     }
 
     /** @return la même boîte, dont les wafers en sont à cet état */
