@@ -622,7 +622,7 @@ Bloc de 8 emplacements, une charge du réseau d'énergie.
 - **Alimentation** : un seul convertisseur ±12 V pour tout le rack (§3). Les modules se partagent 500 mA par rail, soit 12 W : au-delà, le rack se tait et ne prend pas plus que ses 12 W.
 - Sans courant, ou sous 9 V d'entrée, le rack se tait. Les réglages sont gardés.
 
-**La charge vue du réseau.** Entre 9 et 36 V, le convertisseur est à puissance constante : `P_entrée = 0,96 W + Σ P_modules / 0,9`. Sous 9 V, ses rails baissent, et la puissance des modules avec le carré de leur tension :
+**La charge vue du réseau.** Entre 9 et 26 V, le convertisseur est à puissance constante : `P_entrée = 0,96 W + Σ P_modules / 0,9`. Au-delà de 26 V, il se coupe et le rack se tait (§3). Sous 9 V, ses rails baissent, et la puissance des modules avec le carré de leur tension :
 
 ```
 P_modules(V) = (V_rail(V) / 12 V)² · min(Σ P_modules, 12 W)
@@ -643,7 +643,7 @@ Sans ce carré, une source trop faible donnait un cercle vicieux : moins de tens
 ```
 
 - **Cordon** : tiré à la souris d'une prise à l'autre, dans les deux sens. Clic droit pour le retirer. Une sortie alimente autant d'entrées qu'on veut, une entrée n'a qu'un cordon. Tous les signaux sont des tensions : on peut brancher de l'audio sur une hauteur, comme sur un vrai modulaire. Un convertisseur n'a pas d'entrée à cordon : il lit le bus (§9).
-- **Entrée sans cordon** : un bouton y règle la tension, de −5 à +5 V pour une hauteur, de 0 à 5 V pour une commande. Un poussoir ouvre une porte tant qu'il est tenu, et au moins 2 ticks : le son lit le rack une fois par tick, un clic plus bref ne s'entendrait pas.
+- **Entrée sans cordon** : un bouton y règle la tension, de −5 à +5 V pour une hauteur, de 0 à 5 V pour une commande. Un poussoir ouvre une porte tant qu'il est tenu, et au moins 3 ticks, de quoi garantir deux lectures : le son lit le rack une fois par tick, un clic plus bref ne s'entendrait pas.
 - **Bouton** : glissé ou molette, plus fin avec Maj ; double-clic pour la valeur de départ. Une hauteur s'aimante au demi-ton et montre sa note (0 V = do du milieu, Do3 en français, C4 en anglais).
 - **Potentiomètres du circuit** : ceux que le joueur a dessinés deviennent des boutons, 4 au plus par module. En tourner un change le circuit : le client **remesure** le module au banc, à cette position.
 - **Clic sur le nom d'un module** : ouvre ses mesures et leurs courbes.
