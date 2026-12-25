@@ -7,7 +7,8 @@ from schemas import MONTAGES, NOMS, total
 
 VOIX_COMPLETE = ['vco', 'vcf', 'vca', 'adsr']
 COLONNES = [('relaxation', 'Osc.'), ('vco', 'VCO'), ('vcf', 'VCF'), ('vcf_resonant', 'VCF rés.'),
-            ('vcf_jfet', 'VCF JFET'), ('vca', 'VCA'), ('attack_release', 'AR'), ('adsr', 'ADSR'), ('converter', 'CNA')]
+            ('vcf_jfet', 'VCF JFET'), ('vca', 'VCA'), ('attack_release', 'AR'), ('adsr', 'ADSR'), ('converter', 'CNA'),
+            ('tambour', 'Tamb.'), ('grosse_caisse', 'Gr. c.')]
 
 # Surfaces et rendement d'une puce analogique (DieReport, ChipYield) : tier 1, air libre.
 PAR_WAFER = 64
@@ -54,6 +55,7 @@ def chapitre():
             ('<b>Fil de cuivre</b>', 'établi : 1 lingot de cuivre (ou à la <b>Tréfileuse</b>)', '6 à l’établi', '0'),
             ('<b>Résistance</b>', 'établi, en ligne : fil, charbon, fil', '2', '0'),
             ('<b>Condensateur</b>', 'établi, en ligne : lingot de cuivre, papier, lingot de cuivre', '4', '1'),
+            ('<b>Potentiomètre</b>', 'établi : pépite de fer en haut ; fil, charbon, fil ; fil en bas', '1', '3'),
             ('<b>Jack</b>', 'établi : fil de cuivre + pépite de fer + papier', '2', '1'),
             ('<b>Condensateur polarisé</b>', 'établi : lingot d’aluminium + papier + fil', '4', '3'),
             ('<b>Lingot d’aluminium</b>', '<b>Four à arc</b> : 2 boules d’argile + 3 charbons', '1', '3'),
@@ -150,8 +152,8 @@ def chapitre():
                  f'{attendu_ota:.0f} OTA bons sur 64.'),
 
         h2('Les pièces de chaque module'),
-        p('Comptes tirés des neuf montages d’exemple. Un point signifie zéro. « Osc. » est l’oscillateur simple du '
-          'chapitre 3, « CNA » le convertisseur.'),
+        p('Comptes tirés des neuf montages d’exemple et des deux percussions du chapitre 11. Un point signifie zéro. « Osc. » '
+          'est l’oscillateur simple du chapitre 3, « CNA » le convertisseur, « Tamb. » le tambour, « Gr. c. » la grosse caisse.'),
         croise(),
         h2('La voix complète'),
         p('La voix du chapitre 8 réunit un VCO, un VCF passe-bas, un VCA et une enveloppe ADSR.'),
@@ -168,7 +170,7 @@ def chapitre():
         ]),
         attention(f'La voix demande {v["op_amp_audio"]} AOP audio et {v["ota"]} OTA. Un seul wafer ne suffit pas : un wafer '
                   'ne porte qu’<b>un dessin</b>. Il en faut <b>deux</b>, avec deux plans de puce et deux jeux de masques. '
-                  f'Ces deux wafers couvrent aussi les neuf montages du tableau ({tout["op_amp_audio"]} AOP et '
+                  f'Ces deux wafers couvrent aussi les onze montages du tableau ({tout["op_amp_audio"]} AOP et '
                   f'{tout["ota"]} OTA).'),
 
         h2('Ce qui s’ajoute pour chaque module'),
@@ -188,5 +190,6 @@ def chapitre():
                 'Les pièces de l’oscillateur simple (chapitre 3) et les quatre machines à cartes.',
                 'La bobineuse (transformateur du rack, bobine du haut-parleur), puis le rack, le haut-parleur et le câble.',
                 'Le wafer d’<b>OTA</b>, les diodes et les transistors pour la voix.',
-                'Le clavier, puis le convertisseur et le séquenceur.'),
+                'Le clavier, puis le convertisseur et le séquenceur. Le tambour du chapitre 11 (dix pièces, un seul AOP audio) '
+                'peut se faire dès que le rack est posé.'),
     ]

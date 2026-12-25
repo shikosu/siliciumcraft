@@ -12,6 +12,7 @@ TITRES = {
     'attack_release': ('AR', 'enveloppe AR'), 'ar-nappe': ('AR', 'R1 = 100 kΩ'),
     'ar-court': ('AR', '1 kΩ et 100 kΩ'), 'converter': ('CNA', 'convertisseur'),
     'lfo': ('LFO', '4,6 Hz'), 'lfo-doux': ('LFO', 'doux, 4,6 Hz'), 'vco-lent': ('VCO', 'lent, C1 = 1 µF'),
+    'tambour': ('PERC', 'tambour'), 'grosse_caisse': ('PERC', 'grosse caisse'), 'lfo-rythme': ('LFO', '2,1 Hz'),
 }
 CORDONS = ['#d1495b', '#257de0', '#e0a100', '#1f8a5b', '#8e5bd0', '#e76f24', '#0097a7', '#666666']
 SOURCES = {'KEYBOARD_PITCH': 0, 'KEYBOARD_GATE': 1, 'GATE_A': 2, 'GATE_B': 3}

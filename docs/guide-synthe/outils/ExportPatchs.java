@@ -47,6 +47,9 @@ final class ExportPatchs {
                 case "ar-court" -> ExportGuide.with(ModuleExample.ATTACK_RELEASE.design(),
                         Map.of("R1", 1.0e3, "R2", 1.0e5));
                 case "vco-lent" -> ExportGuide.with(ModuleExample.VCO.design(), Map.of("C1", 1.0e-6));
+                case "lfo-rythme" -> ExportGuide.with(ModuleExample.RELAXATION.design(),
+                        Map.of("R3", 1.0e5, "C1", 2.2e-6));
+                case "tambour", "grosse_caisse" -> ExportGuide.DRUMS.get(key);
                 default -> ModuleExample.valueOf(key.toUpperCase(java.util.Locale.ROOT)).design();
             };
             if (!(AudioBench.test(design) instanceof AudioReport.Accepted accepted)) {
@@ -117,6 +120,12 @@ final class ExportPatchs {
                 cord(5, 1, pitch), new RackEdit.TapConverter(4, 0), new RackEdit.TapGate(0, 8), cord(1, 2, audio),
                 knob(2, pitch, 2.0), cord(2, 3, audio), cord(RackSource.GATE_A, 4, gate), cord(4, 3, control), out(3)),
                 none, steps, 2.3));
+        all.add(new Patch("tambour", Map.of(1, "tambour"), List.of(cord(held, 1, gate), out(1)),
+                new double[][] {{0.1, 0.2, 0}, {0.6, 1.1, 0}, {1.35, 1.4, 0}}, none, 2.0));
+        all.add(new Patch("boite-a-rythmes", Map.of(1, "grosse_caisse", 2, "lfo-rythme", 3, "vco-lent"), List.of(
+                cord(2, 1, gate), cord(3, 1, control), knob(3, pitch, -1.0), knob(1, pitch, 0.0), out(1)), none, none, 4.0));
+        all.add(new Patch("caisse-sequencee", Map.of(1, "grosse_caisse"), List.of(new RackEdit.TapGate(0, 8),
+                cord(RackSource.GATE_A, 1, gate), knob(1, control, 5.0), out(1)), none, steps, 2.3));
         return all;
     }
 

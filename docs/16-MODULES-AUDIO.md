@@ -348,7 +348,7 @@ f = 1 / (2π · C · √(R_bas · R1))          R_bas = (RV1 + R2) ∥ R10
 
 **Durée.** U3 renvoie une part de la sortie vers le milieu du T et compense les pertes. Avec RV2 à 1 MΩ, il en rend trop : le résonateur oscille seul, et le banc répond `OSCILLATES`.
 
-**Protections.** D4, D7 et D8, de la masse vers les bases de Q3, Q4 et Q5, empêchent ces bases de descendre sous −0,7 V. Sans elles, une tension négative sur J3 ou J4 peut dépasser la limite d'une jonction base-émetteur.
+**Protections.** D4, D7 et D8 vont de la masse vers les bases de Q3, Q4 et Q5. D8 est indispensable : à la mise sous tension, le point commun du T plonge vers −10 V et entraîne la base de Q5. Sans D8, la jonction base-émetteur de Q5 dépasse les 6 V admis à l'envers, et le banc répond `COMPONENT_BURNT` (6,6 V sur Q5). D4 et D7 sont une précaution : Q3 et Q4 sont des PNP, donc une tension négative sur J3 ou J4 les met en direct, pas à l'envers. Les diodes prennent une part de ce courant. Le banc accepte le module sans elles, avec les mêmes mesures.
 
 | Composant | Valeur | Composant | Valeur |
 | --- | --- | --- | --- |

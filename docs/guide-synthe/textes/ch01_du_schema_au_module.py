@@ -24,7 +24,8 @@ def chapitre():
                ('exemples', 'La liste des neuf montages. Ici, le VCO est choisi.')),
 
         h2('Partir d’un montage d’exemple'),
-        p('Les neuf modules de ce guide sont déjà dessinés dans le jeu. Le bouton <b>Montages d’exemple…</b> apparaît '
+        p('Les neuf modules des chapitres 3 à 9 sont déjà dessinés dans le jeu ; les deux percussions du chapitre 11 se '
+          'dessinent à la main. Le bouton <b>Montages d’exemple…</b> apparaît '
           'au milieu de la feuille, en technologie Audio, tant qu’elle est vide et que l’outil de sélection est actif.'),
         *etapes('Cliquez <b>Montages d’exemple…</b>',
                 'Choisissez un montage dans la liste de gauche. Son schéma, son explication et ses composants s’affichent.',
@@ -100,12 +101,13 @@ def chapitre():
             ('audio, plus hauteur ou commande au choix', 'audio', 'filtre', '12 dB d’atténuation quelque part entre 20 Hz et 20 kHz ; avec une commande, coupure qui bouge de 1 octave'),
             ('audio et commande', 'audio', 'ampli commandé', '20 dB de variation de gain à toutes les fréquences'),
             ('porte', 'commande', 'enveloppe', 'montée de 1 V, puis retour au repos (à 10 % près) en 60 s au plus'),
+            ('porte, plus commande, hauteur ou les deux', 'audio', 'percussion', '100 mV crête, puis un son qui s’éteint alors que la porte reste ouverte'),
             ('8 ou 16 entrées logiques (bus)', 'hauteur ou commande', 'convertisseur', 'chaque bit monte la sortie de 1 µV au moins, plus que le précédent'),
         ]),
         h3('La fiche d’invention'),
         p('La fiche porte toutes les mesures et le schéma. En main, son infobulle résume le module ; un <b>clic droit</b> '
           'rouvre les mesures et leurs courbes. Elle ne s’use pas et peut se donner à un autre joueur. Les chapitres 3 '
-          'à 9 expliquent chaque fiche.'),
+          'à 11 expliquent chaque fiche.'),
 
         h2('Fabriquer la carte'),
         p('Quatre machines, toutes en <b>24 V</b>, prise à l’arrière. Un clic droit ouvre leur écran. Le plan n’est '

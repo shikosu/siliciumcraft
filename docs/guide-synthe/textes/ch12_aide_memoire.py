@@ -1,4 +1,4 @@
-"""Chapitre 11 : en cas de panne, et aide-mémoire."""
+"""Chapitre 12 : en cas de panne, et aide-mémoire."""
 from blocs import astuce, calc, etapes, h1, h2, h3, p, pannes, symptomes, table, ul
 from schemas import MESURES, MONTAGES, si, virgule
 
@@ -21,6 +21,8 @@ def resume():
         ('Enveloppe AR', 'porte', 'commande', 'attaque 29 ms, relâchement 1,4 s', n('attack_release'), w('attack_release'), '7'),
         ('Enveloppe ADSR', 'porte', 'commande', 'attaque 12 ms, déclin 1,7 s, maintien 2,46 V, relâchement 0,30 s', n('adsr'), w('adsr'), '7'),
         ('Convertisseur', 'bus, 8 bits', 'hauteur', '1/48 V par pas, 0 à 5,31 V', n('converter'), w('converter'), '9'),
+        ('Tambour', 'porte', 'audio', '154 Hz, −20 dB en 0,23 s, ±4,1 V', n('tambour'), w('tambour'), '11'),
+        ('Grosse caisse', 'porte, commande, hauteur', 'audio', 'de 112 à 46 Hz, −20 dB en 1,65 s, ±2,4 V', n('grosse_caisse'), w('grosse_caisse'), '11'),
     ]
 
 
@@ -28,7 +30,7 @@ def chapitre():
     gamme = [(f'{NOTES[n % 12]}{3 + n // 12}', str(n), f'{virgule(n / 12, 4)} V', str(4 * n), f'{virgule(F0 * 2 ** (n / 12), 4)} Hz')
              for n in range(13)]
     return [
-        h1(11, 'En cas de panne et aide-mémoire'),
+        h1(12, 'En cas de panne et aide-mémoire'),
         h2('Rien ne s’entend : cherchez dans cet ordre'),
         p('Suivez le courant, puis le signal. Ouvrez la façade du rack : la ligne du bas donne le problème le plus grave. '
           'Passez la souris dessus pour les voir tous.'),
@@ -60,14 +62,15 @@ def chapitre():
             ('Un son écrasé, qui grésille', 'plus de ±9 V à la sortie', 'baissez le volume du rack'),
             ('Toutes les notes sont identiques', 'pas de cordon de hauteur vers le VCO', 'clavier, hauteur vers le VCO'),
             ('Les notes sont fausses de plus en plus', 'pont d’entrée ou R3 du VCO modifié', 'comparez au schéma du chapitre 4, repassez au banc'),
+            ('La percussion ne s’entend pas', 'accent à 0 V, ou porte qui reste ouverte', 'chapitre 11 : bouton de commande vers 5 V'),
             ('Le son coupe un instant', 'module remesuré, ou jeu très chargé', 'attendez la fin de la mesure')),
 
         h2('Les signaux'),
         table(['Signal', 'Plage', 'Vient de', 'Va vers'], [
-            ('Audio', '±5 V', 'VCO, VCF, VCA', 'VCF, VCA, SORTIE'),
-            ('Hauteur', '−5 à +5 V, 1 V/octave, 0 V = do3 = 261,63 Hz', 'clavier, convertisseur', 'VCO, VCF'),
-            ('Commande', '0 à 5 V', 'enveloppe', 'VCA'),
-            ('Porte', '0 ou 5 V, seuil 2,5 V', 'clavier, bus, poussoir', 'enveloppe'),
+            ('Audio', '±5 V', 'VCO, VCF, VCA, percussion', 'VCF, VCA, SORTIE'),
+            ('Hauteur', '−5 à +5 V, 1 V/octave, 0 V = do3 = 261,63 Hz', 'clavier, convertisseur', 'VCO, VCF, chute de note d’une percussion'),
+            ('Commande', '0 à 5 V', 'enveloppe', 'VCA, accent d’une percussion'),
+            ('Porte', '0 ou 5 V, seuil 2,5 V', 'clavier, bus, poussoir', 'enveloppe, percussion'),
         ]),
         h2('Les modules'),
         table(['Module', 'Entrées', 'Sortie', 'Mesures du banc', 'Pièces', 'Puissance', 'Chap.'], resume()),
@@ -80,6 +83,7 @@ def chapitre():
              'Un pôle gm-C            fc = gm·k / (2π·C)             k : rapport du pont d’entrée',
              'Deux pôles identiques   fc = 0,644 × celle d’un seul',
              'Charge d’un RC          t(à 5 % près) = 3·R·C          c’est le temps lu par le banc',
+             'T ponté                 f = 1 / (2π·C·√(R1·R2))        durée à −20 dB = 2,3·R1·C, avec C1 = C2 = C',
              'Convertisseur           V = N / 48                     N = 4 × demi-tons',
              'Décibels                G(dB) = 20·log10(sortie / entrée)'),
         h2('Une octave, en tension, en code et en fréquence'),
@@ -103,6 +107,9 @@ def chapitre():
             ('ADSR', '<i>attack, decay, sustain, release</i> : attaque, déclin, maintien, relâchement'),
             ('LFO', '<i>low frequency oscillator</i> : oscillateur trop lent pour s’entendre, qui fait bouger un réglage'),
             ('OTA', 'ampli dont la sortie est un courant, réglé par un autre courant (IABC)'),
+            ('Percussion', 'module qui sonne seul quand une porte le frappe'),
+            ('Accent', 'force d’un coup de percussion, réglée par la commande'),
+            ('T ponté', 'deux condensateurs et une résistance en T, une autre par-dessus : autour d’un AOP, il sonne comme une peau'),
             ('Porte', 'signal « touche enfoncée » ; à ne pas confondre avec une porte logique'),
             ('Coupure', 'fréquence où le filtre a perdu 3 dB, soit 29 % de l’amplitude'),
             ('Résonance (Q)', 'bosse du filtre juste avant la coupure'),

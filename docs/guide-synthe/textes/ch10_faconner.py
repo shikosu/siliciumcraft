@@ -61,16 +61,17 @@ def chapitre():
                 courbe([('', suivi('nappe', 1))], 'temps (s)', 'crête (V)', 'Nappe : une note de 1 s', y=(0, 5)),
                 legende='La basse démarre d’un coup ; la nappe monte, tient, puis retombe lentement.'),
 
-        h2('Percussion : l’enveloppe tire la hauteur'),
+        h2('Tambour électronique : l’enveloppe tire la hauteur'),
         p('Débranchez le clavier de la hauteur du VCO et mettez l’enveloppe à la place. Avec une enveloppe '
           'courte (AR, R1 = 1 kΩ, R2 = 100 kΩ), la note plonge de cinq octaves en une fraction de seconde : c’est un « piou » '
-          'de tambour électronique. Appuyez très brièvement sur une touche ; toutes donnent le même son.'),
-        *branchement('percussion', 'Percussion : la même enveloppe pilote la hauteur et le volume.'),
+          'de tambour électronique. Appuyez très brièvement sur une touche ; toutes donnent le même son. Pour une peau qui résonne, '
+          'construisez plutôt le module <b>percussion</b> du chapitre 11.'),
+        *branchement('percussion', 'Tambour électronique : la même enveloppe pilote la hauteur et le volume.'),
         calc(f'à 5 V : {virgule(f0, 4)} Hz × 2^5 = {virgule(f0 * 32 / 1000, 3)} kHz (banc : {virgule(aigu / 1000, 3)} kHz)      '
              f'à 0 V : {virgule(f0, 4)} Hz'),
-        figures(courbe([('', suivi('percussion', 2, 0, .75))], 'temps (s)', 'hauteur (Hz)', 'Percussion : la hauteur', log_y=True,
+        figures(courbe([('', suivi('percussion', 2, 0, .75))], 'temps (s)', 'hauteur (Hz)', 'Tambour électronique : la hauteur', log_y=True,
                        y=(200, 10000)),
-                courbe([('', suivi('percussion', 1, 0, .75))], 'temps (s)', 'crête (V)', 'Percussion : le volume', y=(0, 2.5)),
+                courbe([('', suivi('percussion', 1, 0, .75))], 'temps (s)', 'crête (V)', 'Tambour électronique : le volume', y=(0, 2.5)),
                 legende='La hauteur et le volume tombent ensemble. Le VCF, réglé à +3 V, adoucit le tout début, trop aigu.'),
 
         h2('Fabriquer un oscillateur lent (LFO)'),
@@ -154,7 +155,7 @@ def chapitre():
         table(['Vous voulez', 'Pourquoi ce n’est pas possible', 'Ce que vous pouvez faire'], [
             ('Un vibrato au clavier', 'l’entrée de hauteur du VCO n’a qu’un cordon : clavier <b>ou</b> LFO', 'mettre le LFO sur le VCF ou sur le VCA'),
             ('Un accord', 'une note à la fois au clavier, un VCO par voix', 'plusieurs racks, chacun avec sa voix et son clavier, ou un séquenceur commun'),
-            ('Mélanger deux VCO', 'pas de module mélangeur ; un module n’a qu’une entrée audio', 'deux racks et deux haut-parleurs côte à côte'),
+            ('Mélanger deux VCO, ou une voix et une percussion', 'pas de module mélangeur ; un module n’a qu’une entrée audio', 'deux racks et deux haut-parleurs côte à côte'),
             ('Du bruit, de l’écho', 'ces modules n’existent pas ; leur ajout est une question ouverte du projet (Q13)', '—'),
         ]),
         h2('En cas de panne'),

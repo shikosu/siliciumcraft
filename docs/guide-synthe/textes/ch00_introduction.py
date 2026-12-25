@@ -32,7 +32,7 @@ def symboles():
            ('vca', 'ota', 'OTA'), ('vca', 'diode', 'Diode'), ('vca', 'npn', 'Transistor NPN'),
            ('vca', 'pnp', 'Transistor PNP'), ('vcf_jfet', 'jfet_n', 'JFET canal N'), ('relaxation', 'jack', 'Jack'),
            ('relaxation', 'supply', 'VCC = +12 V'), ('relaxation', 'supply_negative', 'VEE = −12 V'),
-           ('relaxation', 'ground', 'Masse (0 V)')]
+           ('relaxation', 'ground', 'Masse (0 V)'), ('grosse_caisse', 'potentiometer', 'Potentiomètre')]
     cellules = [f'<td style="width:14.28%;text-align:center;background:#fff;vertical-align:bottom">{symbole(i, k)}<br>{nom}</td>'
                 for i, k, nom in cas]
     cellules += ['<td style="background:#fff"></td>'] * (-len(cellules) % 7)
@@ -76,6 +76,7 @@ def chapitre():
             ('VCA', 'amplificateur commandé en tension', 'le <b>volume</b>'),
             ('Enveloppe (AR, ADSR)', 'attaque, déclin, maintien, relâchement', 'le <b>contour</b> de la note dans le temps'),
             ('Convertisseur (CNA)', 'convertisseur numérique-analogique', 'rien seul : il change un nombre en hauteur, pour le séquenceur'),
+            ('Percussion', 'résonateur frappé par la porte', 'tout à la fois : un <b>coup</b> de tambour, sans VCO ni enveloppe'),
         ]),
         h2('L’ordre des chapitres'),
         p('Lisez-les dans l’ordre. Chaque module utilise des AOP audio, qui sont des puces : il faut l’<b>ère 4</b> '
@@ -91,10 +92,12 @@ def chapitre():
             ('8', 'La voix complète', '4', 'jouer au clavier'),
             ('9', 'Convertisseur et séquenceur', '4', 'faire jouer la machine seule'),
             ('10', 'Façonner le son', '4', 'obtenir d’autres sons avec les mêmes modules'),
-            ('11', 'En cas de panne et aide-mémoire', '—', 'retrouver une cause et une valeur'),
+            ('11', 'La percussion', '4', 'fabriquer un tambour et une grosse caisse, et les faire jouer en rythme'),
+            ('12', 'En cas de panne et aide-mémoire', '—', 'retrouver une cause et une valeur'),
         ]),
         h2('Ce qui a été vérifié'),
-        ul('Les schémas, les valeurs et les mesures sont <b>exportés du code du mod</b>, pas recopiés à la main.',
+        ul('Les schémas, les valeurs et les mesures sont <b>exportés du code du mod</b>, pas recopiés à la main. Les deux percussions du '
+           'chapitre 11 ne sont pas dans le jeu : dessinées pour ce guide, elles sont mesurées par le banc du mod.',
            'Les mesures de chaque module viennent du <b>vrai banc de test</b>. Les fréquences au rack sont calculées par '
            'le <b>moteur de son du jeu</b> ; aucun son n’a été écouté à l’oreille.',
            'Les trois plans du monde ont été <b>construits en jeu</b> à partir des mêmes fichiers que leurs dessins, blocs '
@@ -115,7 +118,7 @@ def chapitre():
         table(['Signal', 'Plage', 'Sens', 'Exemple'], [
             ('<b>Audio</b>', '±5 V (10 V crête à crête)', 'le son lui-même', 'sortie d’un VCO vers l’entrée d’un VCF'),
             ('<b>Hauteur</b>', '1 V par octave, 0 V = do 261,63 Hz', 'quelle note jouer', 'clavier vers VCO'),
-            ('<b>Commande</b>', '0 à 5 V', 'combien : volume, coupure', 'enveloppe vers VCA'),
+            ('<b>Commande</b>', '0 à 5 V', 'combien : volume, coupure, force d’un coup', 'enveloppe vers VCA'),
             ('<b>Porte</b>', '0 V ou 5 V ; vraie au-dessus de 2,5 V', 'la touche est enfoncée', 'clavier vers enveloppe'),
         ]),
         p('Une <b>octave</b> double la fréquence. La loi de hauteur est donc une exponentielle, avec f<sub>0</sub> = '

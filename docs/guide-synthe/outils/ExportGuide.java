@@ -13,9 +13,11 @@ import java.util.stream.Collectors;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioBench;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport;
+import eu.teovidal.siliciumcraft.sim.audio.bench.HitTrace;
 import eu.teovidal.siliciumcraft.sim.audio.engine.AudioPatch;
 import eu.teovidal.siliciumcraft.sim.audio.engine.ModuleVoice;
 import eu.teovidal.siliciumcraft.sim.audio.engine.VoiceFactory;
+import eu.teovidal.siliciumcraft.sim.audio.example.DrumDrawings;
 import eu.teovidal.siliciumcraft.sim.audio.example.ModuleExample;
 import eu.teovidal.siliciumcraft.sim.schematic.Bom;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
@@ -36,6 +38,9 @@ import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
 public final class ExportGuide {
 
     private static final int RATE = ModuleVoice.RATE_HZ;
+    /** Les percussions du guide, absentes des montages d'exemple du jeu. */
+    static final Map<String, SchematicDesign> DRUMS = Map.of("tambour", DrumDrawings.tom(),
+            "grosse_caisse", DrumDrawings.kick(0.5, 0.5, 0.5, 1.0));
 
     public static void main(String[] args) throws IOException {
         Path out = Path.of(args[0]);
@@ -45,6 +50,10 @@ public final class ExportGuide {
         for (ModuleExample example : ModuleExample.values()) {
             drawings.put(example.id(), drawing(example.design()));
             measures.put(example.id(), report(AudioBench.test(example.design())));
+        }
+        for (String id : List.of("tambour", "grosse_caisse")) {
+            drawings.put(id, drawing(DRUMS.get(id)));
+            measures.put(id, report(AudioBench.test(DRUMS.get(id))));
         }
         write(out.resolve("montages.json"), drawings);
         write(out.resolve("mesures.json"), measures);
@@ -157,9 +166,46 @@ public final class ExportGuide {
                         m.put("dnl", c.differentialErrorLsb());
                         m.put("etablissement", c.settlingS());
                     }
+                    case AudioModule.Percussion p -> {
+                        m.put("sorte", "percussion");
+                        m.put("repos", p.restV());
+                        m.put("coups", p.hits().stream().map(ExportGuide::hit).toList());
+                    }
                 }
             }
         }
+        return m;
+    }
+
+    /** Un coup, tel que la fiche le résume, puis sa courbe et la note de chacun de ses cycles. */
+    private static Map<String, Object> hit(AudioModule.Percussion.Hit hit) {
+        HitTrace trace = HitTrace.of(hit);
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("accent", hit.accentV());
+        m.put("hauteur", hit.pitchV());
+        m.put("crete", trace.peakV());
+        m.put("depart", trace.startHz());
+        m.put("finale", trace.finalHz());
+        m.put("duree", trace.lengthS(HitTrace.HEARD_SHARE));
+        m.put("amortissement", hit.tail().dampingPerS());
+        if (hit.pitchV() != 0.0) { // les courbes du guide sont toutes à 0 V de hauteur
+            return m;
+        }
+        List<Object> wave = new ArrayList<>();
+        int segment = 0;
+        int points = 3000;
+        double endS = Math.min(2.0, trace.endS());
+        for (int i = 0; i < points; i++) {
+            double t = endS * i / points;
+            segment = trace.segmentAt(t, segment);
+            wave.add(List.of(t, trace.valueAt(segment, t)));
+        }
+        m.put("courbe", wave);
+        List<Object> notes = new ArrayList<>();
+        for (int cycle = 0; cycle < trace.cycles() && trace.cycleStartS(cycle) < 1.0; cycle++) {
+            notes.add(List.of(trace.cycleStartS(cycle), trace.frequencyHz(cycle)));
+        }
+        m.put("notes", notes);
         return m;
     }
 
@@ -272,6 +318,30 @@ public final class ExportGuide {
         for (double c2 : new double[] {2.2e-6, 4.7e-6, 1.0e-5, 2.2e-5}) {
             add(all, "adsr", Map.of("C2", c2), with(adsr, Map.of("C2", c2)));
         }
+        SchematicDesign tom = DRUMS.get("tambour");
+        for (double r2 : new double[] {47.0, 100.0, 220.0, 470.0, 1.0e3, 2.2e3}) {
+            add(all, "tambour", Map.of("R2", r2), with(tom, Map.of("R2", r2)));
+        }
+        for (double r1 : new double[] {4.7e5, 1.0e6, 2.2e6, 4.7e6}) {
+            add(all, "tambour", Map.of("R1", r1), with(tom, Map.of("R1", r1)));
+        }
+        for (double c3 : new double[] {1.0e-8, 2.2e-8, 4.7e-8}) {
+            add(all, "tambour", Map.of("C3", c3), with(tom, Map.of("C3", c3)));
+        }
+        add(all, "claves", Map.of("C1", 4.7e-9, "C2", 4.7e-9, "C3", 4.7e-9, "R2", 82.0),
+                with(tom, Map.of("C1", 4.7e-9, "C2", 4.7e-9, "C3", 4.7e-9, "R2", 82.0)));
+        for (double x : new double[] {0.0, 0.25, 0.75, 1.0}) {
+            add(all, "grosse_caisse-RV1", Map.of("position", x), DrumDrawings.kick(x, 0.5, 0.5, 1.0));
+        }
+        for (double x : new double[] {0.0, 0.3, 0.4, 0.45, 0.6, 0.75, 1.0}) {
+            add(all, "grosse_caisse-RV2", Map.of("position", x), DrumDrawings.kick(0.5, x, 0.5, 1.0));
+        }
+        for (double x : new double[] {0.0, 1.0}) {
+            add(all, "grosse_caisse-RV5", Map.of("position", x), DrumDrawings.kick(0.5, 0.5, x, 1.0));
+        }
+        for (double x : new double[] {0.0, 0.5}) {
+            add(all, "grosse_caisse-RV7", Map.of("position", x), DrumDrawings.kick(0.5, 0.5, 0.5, x));
+        }
         return all;
     }
 
@@ -289,6 +359,13 @@ public final class ExportGuide {
                         light.put((String) k, v);
                     }
                 });
+                return light;
+            }).toList());
+        }
+        if (measured.get("coups") instanceof List<?> hits) {
+            measured.put("coups", hits.stream().map(h -> {
+                Map<Object, Object> light = new java.util.LinkedHashMap<>((Map<?, ?>) h);
+                light.keySet().removeAll(List.of("courbe", "notes"));
                 return light;
             }).toList());
         }

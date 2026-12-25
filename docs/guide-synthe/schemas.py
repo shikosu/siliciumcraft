@@ -66,11 +66,15 @@ def valeur(part):
 
 # ---- Schéma -------------------------------------------------------------------------------------------------------
 
-def schema(ident, largeur_mm=180.0, hauteur_max_mm=120.0, fenetre=None, texte_mm=None, surligne=()):
+def schema(ident, largeur_mm=180.0, hauteur_max_mm=120.0, fenetre=None, texte_mm=None, surligne=(),
+           zones=(), caches=(), noeuds=()):
     """Le montage d'exemple tel que le mod le dessine.
 
     fenetre  : (x0, y0, x1, y1) en pas de grille pour ne montrer qu'une partie
     surligne : repères à mettre en évidence (« R3 »)
+    zones    : [(nom, couleur, x, y du nom, [(x0, y0, x1, y1)…])…], les blocs du montage sur fond coloré
+    caches   : [(x0, y0, x1, y1)…], parties de la fenêtre laissées blanches, car elles appartiennent à un autre bloc
+    noeuds   : [(x, y, nom)…], points du circuit que le texte nomme
     """
     plan = MONTAGES[ident]
     x0, y0, x1, y1 = fenetre or plan['box']
@@ -83,6 +87,11 @@ def schema(ident, largeur_mm=180.0, hauteur_max_mm=120.0, fenetre=None, texte_mm
     Y = lambda y: (y - y0) * pas
     e = max(0.16, pas * 0.06)
     o = [f'<svg class="schema" width="{w:.1f}mm" height="{h:.1f}mm" viewBox="0 0 {w:.2f} {h:.2f}">']
+    for nom, couleur, x, y, rects in zones:
+        o.extend(f'<rect x="{X(a):.2f}" y="{Y(b):.2f}" width="{(c - a) * pas:.2f}" height="{(d - b) * pas:.2f}" '
+                 f'fill="{couleur}" shape-rendering="crispEdges"/>' for a, b, c, d in rects)
+        o.append(f'<text x="{X(x):.2f}" y="{Y(y):.2f}" font-size="{t * 1.35:.2f}" font-weight="bold" fill="#333">'
+                 f'{html.escape(nom)}</text>')
     dedans = lambda b: b[2] >= x0 and b[0] <= x1 and b[3] >= y0 and b[1] <= y1
     for part in plan['parts']:
         if part['ref'] in surligne and dedans(part['box']):
@@ -123,7 +132,7 @@ def schema(ident, largeur_mm=180.0, hauteur_max_mm=120.0, fenetre=None, texte_mm
         a, b, c, d = part['box']
         x, y = part['at']
         v = valeur(part)
-        debout = part['orientation'] in ('R90', 'R270')
+        debout = part['orientation'] in ('R90', 'R270', 'M90', 'M270')
         if kind in ('op_amp_audio', 'ota'):
             texte(X(x) - t * .3, Y(y - 1.75), part['ref'], ancre='end')
         elif kind == 'jack':
@@ -143,6 +152,10 @@ def schema(ident, largeur_mm=180.0, hauteur_max_mm=120.0, fenetre=None, texte_mm
             texte(X(x), Y(b) - t * .35, part['ref'])
             if v:
                 texte(X(x), Y(d) + t * 1.0, v, couleur=VALEUR, gras=False)
+    o.extend(f'<rect x="{X(a):.2f}" y="{Y(b):.2f}" width="{(c - a) * pas:.2f}" height="{(d - b) * pas:.2f}" fill="#fff"/>'
+             for a, b, c, d in caches)
+    for x, y, nom in noeuds:
+        texte(X(x), Y(y), nom, couleur='#1d5fbf', taille=t * 1.25)
     o.append('</svg>')
     return ''.join(o)
 
