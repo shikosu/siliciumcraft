@@ -41,6 +41,7 @@ import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.cpu.TerminalBuffer;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.AsmResult;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.Assembler;
+import eu.teovidal.siliciumcraft.sim.cpu.asm.ExampleProgram;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
@@ -871,8 +872,18 @@ public final class CarteUsines {
         return craft(level, blank, chip.copy(), chip.copy(), chip.copy(), chip.copy());
     }
 
+    /** Le texte d'un programme livré avec le mod : la carte montre ce que le joueur peut ouvrir dans l'éditeur. */
+    private static String programme(String file) {
+        for (ExampleProgram example : ExampleProgram.values()) {
+            if (example.fileName().equals(file)) {
+                return example.source();
+            }
+        }
+        throw new IllegalArgumentException("programme absent du mod : " + file);
+    }
+
     private static void chassis(ServerLevel level, ChassisBlockEntity chassis, String program) throws IOException {
-        AsmResult built = Assembler.assemble(Files.readString(DOSSIER.resolve("programmes/" + program + ".s")));
+        AsmResult built = Assembler.assemble(programme(program + ".s"));
         if (!built.errors().isEmpty()) {
             throw new IllegalStateException(program + " : " + built.errors());
         }
