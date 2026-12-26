@@ -99,7 +99,7 @@ public final class Assembler {
         if (!errors.isEmpty()) {
             return failure(errors);
         }
-        return new AsmResult(image, List.of(), symbols.values());
+        return new AsmResult(image, List.of(), symbols.values(), symbols.labels());
     }
 
     private static AsmResult failure(List<AsmError> errors) {
@@ -107,7 +107,7 @@ public final class Assembler {
                 .sorted(Comparator.comparingInt(AsmError::line).thenComparingInt(AsmError::column))
                 .limit(MAX_ERRORS)
                 .toList();
-        return new AsmResult(new byte[0], sorted, Map.of());
+        return new AsmResult(new byte[0], sorted, Map.of(), Map.of());
     }
 
     // ---- Placement ----

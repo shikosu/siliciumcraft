@@ -87,7 +87,8 @@ final class ComputerQuests {
                         .after("chassis").own(ModItems.TERMINAL).own(ModItems.PROGRAM_TAPE)
                         .text("""
                         Put the terminal against the chassis, by any side except its screen. Hold a program tape and
-                        click it: write in assembly, or import a compiled file.
+                        click it: write in assembly, or import a compiled file. The editor's Examples button opens
+                        ready-made programs, and the import screen writes a C kit for your own compiler.
 
                         Your first program can be three instructions long: load 0xF0000010 into a register, load the
                         letter A into another, store it. That address is the screen.
@@ -95,7 +96,9 @@ final class ComputerQuests {
                         + End with a jump to itself: a processor never stops on its own.
                         """, """
                         Collez le terminal au châssis, par n'importe quelle face sauf l'écran. Tenez une bande
-                        programme et cliquez dessus : écrivez en assembleur, ou importez un fichier compilé.
+                        programme et cliquez dessus : écrivez en assembleur, ou importez un fichier compilé. Le
+                        bouton « Exemples » de l'éditeur ouvre des programmes tout faits, et l'écran d'import
+                        écrit un kit C pour votre propre compilateur.
 
                         Votre premier programme peut tenir en trois instructions : mettre 0xF0000010 dans un
                         registre, la lettre A dans un autre, puis écrire. Cette adresse est l'écran.
@@ -119,16 +122,16 @@ final class ComputerQuests {
                         Five cards in, power on: the processor reads its first instruction at address 0, and your
                         letter appears.
 
-                        If nothing happens, the terminal can pause the program, run it step by step and show the
-                        registers.
+                        If nothing happens, open the terminal's Debugger: it shows the instructions, the registers
+                        and the memory, sets breakpoints and runs step by step.
 
                         > This processor is a gift. The next one will be yours.
                         """, """
                         Les cinq cartes en place, le courant mis : le processeur lit sa première instruction à
                         l'adresse 0, et votre lettre s'affiche.
 
-                        S'il ne se passe rien, le terminal sait mettre le programme en pause, l'avancer pas à pas et
-                        montrer les registres.
+                        S'il ne se passe rien, ouvrez le « Débogueur » du terminal : il montre les instructions,
+                        les registres et la mémoire, pose des points d'arrêt et avance pas à pas.
 
                         > Ce processeur était un cadeau. Le prochain sera le vôtre.
                         """),

@@ -44,6 +44,7 @@ public final class RomProcesses {
         }
         ItemStack result = card.copyWithCount(1);
         result.set(ModDataComponents.PROGRAM, program);
+        result.set(ModDataComponents.SYMBOLS, tape.get(ModDataComponents.SYMBOLS)); // null : retiré
         return Attempt.run("burn " + program.sha256(), machine.kind().durationTicks(), Map.of(BOARD_SLOT, 1), result);
     }
 }

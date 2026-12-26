@@ -220,4 +220,55 @@ class ComputerTest {
         assertEquals(Optional.of(Cause.ECALL), computer.stop());
         assertEquals(0, computer.register(A0), "numéro du cas en échec");
     }
+
+    @Test
+    @DisplayName("EBREAK : Marche et Pas à pas reprennent après lui, registres et mémoire intacts")
+    void ebreakResumesAtTheNextInstruction() {
+        ComputerSpec spec = computer(lui(T1, MemoryMap.RAM), addi(S0, 0, 7), sw(S0, 0, T1),
+                Rv32Encoding.EBREAK_WORD, addi(S0, S0, 1), Rv32Encoding.EBREAK_WORD, addi(S0, S0, 1),
+                beq(0, 0, 0));
+        Computer computer = new Computer(spec);
+        computer.run(TICK_PS, PLENTY);
+        assertEquals(Optional.of(Cause.EBREAK), computer.stop());
+        assertEquals(12, computer.pc());
+
+        computer.control(Control.STEP);
+        assertEquals(Optional.empty(), computer.stop());
+        assertEquals(16, computer.pc());
+        assertEquals(7, computer.register(S0));
+        computer.run(TICK_PS, PLENTY);
+        assertEquals(16, computer.pc(), "sortir d'un EBREAK ne fait rien d'autre");
+
+        computer.control(Control.RUN);
+        computer.run(TICK_PS, PLENTY);
+        assertEquals(Optional.of(Cause.EBREAK), computer.stop());
+        assertEquals(20, computer.pc());
+        assertEquals(8, computer.register(S0));
+
+        // Après rechargement aussi.
+        Computer reloaded = new Computer(spec, computer.save());
+        reloaded.control(Control.RUN);
+        reloaded.run(TICK_PS, PLENTY);
+        assertEquals(Optional.empty(), reloaded.stop());
+        assertEquals(9, reloaded.register(S0));
+        assertEquals(7, reloaded.save().ram().get(0)[0]);
+    }
+
+    @Test
+    @DisplayName("ECALL et les fautes restent bloquants jusqu'au RESET")
+    void faultsStayBlockedUntilReset() {
+        for (int word : new int[] {ecall(), 0, lw(T0, 0, 0) | 0x7FF << 20}) {
+            Computer computer = new Computer(computer(word, addi(S0, 0, 1)));
+            computer.run(TICK_PS, PLENTY);
+            Optional<Cause> cause = computer.stop();
+            assertTrue(cause.isPresent());
+            computer.control(Control.RUN);
+            computer.control(Control.STEP);
+            computer.run(TICK_PS, PLENTY);
+            assertEquals(cause, computer.stop());
+            assertEquals(0, computer.pc());
+            computer.control(Control.RESET);
+            assertEquals(Optional.empty(), computer.stop());
+        }
+    }
 }

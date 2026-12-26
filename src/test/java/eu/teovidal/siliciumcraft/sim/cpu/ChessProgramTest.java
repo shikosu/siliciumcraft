@@ -15,7 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Le jeu d'échecs {@code programs/chess_rv32.s} sur un châssis de tier 1 : le vrai assembleur, le vrai
+ * Le jeu d'échecs {@code assets/siliciumcraft/programs/chess_rv32.s} sur un châssis de tier 1 : le vrai assembleur, le vrai
  * ordinateur, et un écran de terminal qui reçoit ce que le programme envoie.
  */
 class ChessProgramTest {
@@ -50,7 +50,7 @@ class ChessProgramTest {
     private int sentBytes;
 
     private static byte[] image() throws IOException {
-        try (InputStream stream = ChessProgramTest.class.getResourceAsStream("/programs/chess_rv32.s")) {
+        try (InputStream stream = ChessProgramTest.class.getResourceAsStream("/assets/siliciumcraft/programs/chess_rv32.s")) {
             AsmResult result = Assembler.assemble(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
             assertEquals(List.of(), result.errors());
             return result.image();

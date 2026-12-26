@@ -24,6 +24,9 @@ import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.network.ComputerControlPayload;
 import eu.teovidal.siliciumcraft.network.ComputerStatusPayload;
+import eu.teovidal.siliciumcraft.network.DebugNoticePayload;
+import eu.teovidal.siliciumcraft.network.DebugStatePayload;
+import eu.teovidal.siliciumcraft.network.DebuggerPayload;
 import eu.teovidal.siliciumcraft.network.RequestSourcePayload;
 import eu.teovidal.siliciumcraft.network.SourceTextPayload;
 import eu.teovidal.siliciumcraft.network.TerminalInputPayload;
@@ -38,15 +41,19 @@ import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.cpu.Computer;
+import eu.teovidal.siliciumcraft.sim.cpu.CpuTrap;
 import eu.teovidal.siliciumcraft.sim.cpu.Monitor;
 import eu.teovidal.siliciumcraft.sim.cpu.TerminalBuffer;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.Assembler;
+import eu.teovidal.siliciumcraft.sim.cpu.asm.SymbolTable;
+import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -617,5 +624,165 @@ public final class TerminalGameTests {
             remove(helper, player, other);
             helper.succeed();
         });
+    }
+
+    // ---- Débogueur -----------------------------------------------------------------
+
+    /** Compte jusqu'à 3, s'arrête sur un EBREAK, puis met 5 dans s1. */
+    private static final String COUNT_AND_BREAK = """
+                li   s0, 0
+            boucle:
+                addi s0, s0, 1
+                li   t0, 3
+                beq  s0, t0, pause
+                j    boucle
+            pause:
+                ebreak
+                li   s1, 5
+            fin:
+                j    fin
+            """;
+
+    private static boolean debug(ServerPlayer player, BlockPos pos, DebuggerPayload.Action action, int address,
+                                 String target) {
+        return TerminalPayloadHandlers.debug(player, new DebuggerPayload(pos, action, address, target));
+    }
+
+    private static int register(ChassisBlockEntity chassis, int index) {
+        return chassis.monitor().map(monitor -> monitor.registers().get(index)).orElse(-1);
+    }
+
+    private static boolean stoppedOn(ChassisBlockEntity chassis, CpuTrap.Cause cause) {
+        return chassis.monitor().flatMap(Monitor::stop).equals(Optional.of(cause));
+    }
+
+    /**
+     * Du texte au point d'arrêt : le serveur range les étiquettes sur la bande, le graveur les copie, le
+     * débogueur pose un point d'arrêt par son nom, et il survit à un rechargement.
+     */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 600)
+    public static void debuggerStopsResumesAndIsSaved(GameTestHelper helper) {
+        BlockPos chassisPos = new BlockPos(3, 2, 4);
+        BlockPos terminalPos = chassisPos.above();
+        helper.setBlock(terminalPos, ModBlocks.TERMINAL.get());
+        BlockPos pos = helper.absolutePos(terminalPos);
+        ServerPlayer player = player(helper, pos);
+        ItemStack tape = holdTape(player);
+        helper.assertTrue(!debug(player, pos, DebuggerPayload.Action.OPEN, 0, ""), "débogué sans regarder");
+        watch(player, pos);
+        BlobStore store = BlobStore.get(helper.getLevel().getServer());
+        send(player, pos, store, true, COUNT_AND_BREAK.getBytes(StandardCharsets.UTF_8));
+        MachineBlockEntity burner = MachineGameTests.place(helper, ModBlocks.ROM_BURNER.get(), 24);
+        ChassisBlockEntity[] chassis = new ChassisBlockEntity[1];
+        int loop = 4;
+        List<CustomPacketPayload> received = new ArrayList<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(tape.has(ModDataComponents.SYMBOLS), "sans étiquettes"))
+                .thenExecute(() -> SiliconGameTests.fill(burner, ComputerTestKit.memoryCard(helper,
+                        ModItems.ROM_CARD.toStack(), MacroKind.ROM), tape.copy()))
+                .thenWaitUntil(() -> helper.assertValueEqual(burner.status(), MachineStatus.WORKING, "graveur"))
+                .thenExecute(() -> SiliconGameTests.setProgress(helper, burner, 1.0e9))
+                .thenWaitUntil(() -> MachineGameTests.assertOutput(helper, burner, ModItems.ROM_CARD.get()))
+                .thenExecute(() -> {
+                    chassis[0] = ComputerTestKit.place(helper, chassisPos);
+                    BoardTestKit.power(helper, chassisPos);
+                    ComputerTestKit.fill(helper, chassis[0]);
+                    chassis[0].items().setStackInSlot(3, MachineGameTests.output(burner).copy());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(stoppedOn(chassis[0], CpuTrap.Cause.EBREAK), "EBREAK"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(register(chassis[0], 8), 3, "s0");
+                    helper.assertTrue(TerminalPayloadHandlers.control(player,
+                            new ComputerControlPayload(pos, Computer.Control.RUN)), "Marche refusée");
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(register(chassis[0], 9), 5, "reprise après EBREAK"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(register(chassis[0], 8), 3, "registres intacts");
+                    helper.assertTrue(debug(player, pos, DebuggerPayload.Action.BREAKPOINT, 0, "boucle"),
+                            "étiquette inconnue");
+                    helper.assertTrue(!debug(player, pos, DebuggerPayload.Action.BREAKPOINT, 0, "nulle_part"),
+                            "étiquette inventée acceptée");
+                    TerminalPayloadHandlers.control(player, new ComputerControlPayload(pos, Computer.Control.RESET));
+                    drain(player);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(stoppedOn(chassis[0], CpuTrap.Cause.BREAKPOINT),
+                        "point d'arrêt non atteint"))
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(chassis[0].monitor().orElseThrow().pc(), loop, "pc");
+                    helper.assertValueEqual(register(chassis[0], 8), 0, "s0 avant l'instruction");
+                    received.addAll(drain(player));
+                    DebugStatePayload state = of(received, DebugStatePayload.class).getLast();
+                    helper.assertValueEqual(state.state().view().breakpoints(), List.of(loop), "points d'arrêt");
+                    helper.assertTrue(state.state().labels().contains(new SymbolTable.Entry(loop, "boucle")),
+                            "étiquettes : " + state.state().labels());
+                    FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+                    DebugStatePayload.STREAM_CODEC.encode(buffer, state);
+                    DebugStatePayload copy = DebugStatePayload.STREAM_CODEC.decode(buffer);
+                    helper.assertTrue(copy.state().view().code().equals(state.state().view().code())
+                            && copy.state().labels().equals(state.state().labels())
+                            && Arrays.equals(copy.state().view().memory(), state.state().view().memory())
+                            && !buffer.isReadable(), "paquet relu différemment");
+                    CompoundTag tag = chassis[0].saveWithFullMetadata(helper.getLevel().registryAccess());
+                    GridTestKit.load(helper, chassis[0], tag);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(stoppedOn(chassis[0], CpuTrap.Cause.BREAKPOINT),
+                        "arrêt perdu au rechargement"))
+                .thenExecute(() -> TerminalPayloadHandlers.control(player,
+                        new ComputerControlPayload(pos, Computer.Control.RUN)))
+                .thenWaitUntil(() -> helper.assertTrue(register(chassis[0], 8) == 1
+                        && stoppedOn(chassis[0], CpuTrap.Cause.BREAKPOINT), "point d'arrêt perdu : "
+                        + register(chassis[0], 8)))
+                .thenExecute(() -> {
+                    drain(player);
+                    // Trois de plus tiennent, pas un cinquième, même avant le calcul suivant.
+                    for (int address = 0x100; address < 0x10C; address += 4) {
+                        helper.assertTrue(debug(player, pos, DebuggerPayload.Action.BREAKPOINT, address, ""),
+                                "point refusé");
+                    }
+                    helper.assertTrue(!debug(player, pos, DebuggerPayload.Action.BREAKPOINT, 0x10C, ""),
+                            "cinquième accepté");
+                    helper.assertTrue(debug(player, pos, DebuggerPayload.Action.CODE, 0x40, ""), "vue refusée");
+                    received.clear();
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    received.addAll(drain(player));
+                    helper.assertTrue(of(received, DebugNoticePayload.class).stream().anyMatch(
+                            refused -> refused.notice() == DebugNoticePayload.Notice.TOO_MANY_BREAKPOINTS),
+                            "refus muet");
+                    helper.assertTrue(!of(received, DebugStatePayload.class).getLast().state().followsPc(),
+                            "vue non déplacée");
+                    // Rouvert seul : la vue suit de nouveau pc.
+                    debug(player, pos, DebuggerPayload.Action.CLOSE, 0, "");
+                    debug(player, pos, DebuggerPayload.Action.OPEN, 0, "");
+                    received.clear();
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    received.addAll(drain(player));
+                    helper.assertTrue(of(received, DebugStatePayload.class).getLast().state().followsPc(),
+                            "vue restée ailleurs");
+                })
+                .thenExecute(() -> {
+                    // Trop loin : ni pose, ni réception.
+                    player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 30.5);
+                    helper.assertTrue(!debug(player, pos, DebuggerPayload.Action.BREAKPOINT, loop, ""),
+                            "débogué de trop loin");
+                    player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+                    watch(player, pos);
+                })
+                // Ce qui était déjà en route arrive ; ensuite, le débogueur n'ayant pas été rouvert, le
+                // terminal n'envoie plus que l'état.
+                .thenIdle(2)
+                .thenExecute(() -> drain(player))
+                .thenIdle(12)
+                .thenExecute(() -> {
+                    List<CustomPacketPayload> later = drain(player);
+                    helper.assertTrue(of(later, DebugStatePayload.class).isEmpty(), "envoi non demandé");
+                    helper.assertTrue(!of(later, ComputerStatusPayload.class).isEmpty(), "pas d'état");
+                    remove(helper, player);
+                })
+                .thenSucceed();
     }
 }

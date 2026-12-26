@@ -97,7 +97,7 @@
     ],
     quest.062F202C70E953C8.title: "Era 2: Vacuum Tubes",
     quest.064EEA515CBCA957.quest_desc: [
-        "Put the terminal against the chassis, by any side except its screen. Hold a program tape and click it: write in assembly, or import a compiled file.",
+        "Put the terminal against the chassis, by any side except its screen. Hold a program tape and click it: write in assembly, or import a compiled file. The editor's Examples button opens ready-made programs, and the import screen writes a C kit for your own compiler.",
         "",
         "Your first program can be three instructions long: load 0xF0000010 into a register, load the letter A into another, store it. That address is the screen.",
         "",
@@ -356,7 +356,7 @@
     quest.2CFEC4EC55CE516B.quest_desc: [
         "Five cards in, power on: the processor reads its first instruction at address 0, and your letter appears.",
         "",
-        "If nothing happens, the terminal can pause the program, run it step by step and show the registers.",
+        "If nothing happens, open the terminal's Debugger: it shows the instructions, the registers and the memory, sets breakpoints and runs step by step.",
         "",
         "&6This processor is a gift. The next one will be yours."
     ],

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Le cube en fil de fer {@code programs/cube_rv32.s} sur un châssis de tier 1. L'écran est comparé à un
+ * Le cube en fil de fer {@code assets/siliciumcraft/programs/cube_rv32.s} sur un châssis de tier 1. L'écran est comparé à un
  * calcul de référence en {@code double}, qui reprend les formules du programme x86 d'origine.
  */
 class CubeProgramTest {
@@ -108,7 +108,7 @@ class CubeProgramTest {
     private int frames;
 
     private static AsmResult assemble() throws IOException {
-        try (InputStream stream = CubeProgramTest.class.getResourceAsStream("/programs/cube_rv32.s")) {
+        try (InputStream stream = CubeProgramTest.class.getResourceAsStream("/assets/siliciumcraft/programs/cube_rv32.s")) {
             AsmResult result = Assembler.assemble(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
             assertEquals(java.util.List.of(), result.errors());
             return result;

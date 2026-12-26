@@ -31,6 +31,10 @@ public final class TerminalSession {
     final TokenBucket sources = new TokenBucket(4, 0.05);
     final TokenBucket uploads = new TokenBucket(4, 0.05);
     final TokenBucket uploadBytes = ChunkAssembler.uploadBucket();
+    /** Débogueur : un cran de molette fait une demande. */
+    final TokenBucket debugs = new TokenBucket(20, 1);
+    /** Le débogueur du terminal regardé est ouvert : lui seul reçoit ce qu'il montre. */
+    boolean debugging;
     private LongSupplier uploadClockMs = Util::getMillis;
 
     @Nullable
@@ -52,6 +56,7 @@ public final class TerminalSession {
         if (watched != terminal) {
             upload = null;
         }
+        debugging = false; // un écran qui s'ouvre n'a pas encore son débogueur
         watched = terminal;
     }
 
@@ -59,7 +64,12 @@ public final class TerminalSession {
         if (watched == terminal) {
             watched = null;
             upload = null;
+            debugging = false;
         }
+    }
+
+    public boolean isDebugging() {
+        return debugging;
     }
 
     public boolean isWatching(TerminalBlockEntity terminal) {
