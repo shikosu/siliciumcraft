@@ -62,7 +62,7 @@ public final class AdaptiveSolver {
     private static final int MAX_TRIALS = 1_000;
 
     private final int nodeCount;
-    private final double maxStepS;
+    private double maxStepS;
     private final double toleranceScale;
     private final Runnable beforeIteration;
     /** Composants dans leur état courant ; la liste est remplacée en bloc à chaque pas. */
@@ -125,6 +125,12 @@ public final class AdaptiveSolver {
         List<Component> changed = new ArrayList<>(components);
         changed.set(index, component);
         setComponents(changed);
+    }
+
+    /** Change le pas le plus long, en secondes, à partir du prochain pas ; l'état est conservé. */
+    public void setMaxStepS(double newMaxStepS) {
+        maxStepS = newMaxStepS;
+        stepS = Math.min(stepS, newMaxStepS);
     }
 
     /** Change la tension des filaments, en volts (sans effet sur les relais). */

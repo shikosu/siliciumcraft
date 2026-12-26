@@ -10,9 +10,13 @@ import java.util.OptionalInt;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicReference;
 
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver.StepResult;
+import eu.teovidal.siliciumcraft.sim.analog.Component;
+import eu.teovidal.siliciumcraft.sim.analog.EvolvingComponent;
+import eu.teovidal.siliciumcraft.sim.analog.ReactiveComponent;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.Relay;
@@ -22,6 +26,10 @@ import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
 import eu.teovidal.siliciumcraft.sim.analog.Triode;
 import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
+import eu.teovidal.siliciumcraft.sim.scope.Acquisition;
+import eu.teovidal.siliciumcraft.sim.scope.SampleBuffer;
+import eu.teovidal.siliciumcraft.sim.scope.ScopeCapture;
+import eu.teovidal.siliciumcraft.sim.scope.TriggerSettings;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 
 /**
@@ -32,8 +40,8 @@ import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
  * simulation ralentit encore, sans jamais bloquer le jeu.
  *
  * <p>Le solveur est celui des cartes posées ({@link AdaptiveSolver}) : ce que montre l'aperçu est ce que
- * fera la carte. L'oscilloscope garde un point par pas de la base de temps ; entre deux points, le solveur
- * fait autant de pas qu'il lui en faut.
+ * fera la carte. L'oscilloscope garde au moins un point par pas de la base de temps, et ceux que le solveur
+ * ajoute sur les fronts. Un réglage changé ({@link #adjust}) agit sur la simulation en cours.
  */
 public final class PreviewSession implements AutoCloseable {
 
@@ -46,6 +54,10 @@ public final class PreviewSession implements AutoCloseable {
     private static final int HEAT_WINDOW_DIVISIONS = TimeBase.DIVISIONS / 2;
     /** Écart admis sur la date d'un point, en fraction de l'intervalle entre deux points : les arrondis. */
     private static final double SAMPLE_MARGIN = 1.0e-6;
+    /** Points gardés par voie : au moins quatre écrans. */
+    private static final int MEMORY_POINTS = 4 * TimeBase.SAMPLES * 4;
+    /** Écart le plus serré entre deux points gardés, en fraction de l'intervalle régulier (sans unité). */
+    private static final double MIN_SPACING = 0.25;
     /** Échauffement à partir duquel un composant est signalé, en fraction de sa limite. */
     private static final double WARM = 0.5;
 
@@ -55,9 +67,12 @@ public final class PreviewSession implements AutoCloseable {
         return thread;
     });
     private Future<?> running;
+    /** La simulation lancée en dernier. */
+    private Run active;
+    private volatile TriggerSettings trigger = TriggerSettings.DEFAULT;
     /** {@code volatile} : le fil de l'écran voit toujours la dernière photo publiée. */
     private volatile PreviewSnapshot latest =
-            new PreviewSnapshot(0, 0.0, 0.0, new double[0], List.of(), Map.of(),
+            new PreviewSnapshot(0, 0.0, 0.0, new double[0], ScopeCapture.EMPTY, Map.of(),
                     Optional.empty(), Optional.empty(), Map.of());
 
     /**
@@ -71,7 +86,33 @@ public final class PreviewSession implements AutoCloseable {
     public void start(int revision, ExtractedCircuit circuit, List<GridPoint> probes,
                       TimeBase timeBase) {
         stop();
-        running = executor.submit(() -> new Run(revision, circuit, probes, timeBase).loop());
+        Run run = new Run(new Setup(revision, circuit, List.copyOf(probes), timeBase));
+        active = run;
+        running = executor.submit(run::loop);
+    }
+
+    /**
+     * Change la simulation <b>en cours</b> sans la relancer : les valeurs des composants, les sondes ou la
+     * base de temps. Les tensions des condensateurs, les courants des bobines, la position des relais et la
+     * chaleur sont conservés.
+     *
+     * <p>L'appelant garantit que le dessin n'a changé que par ces réglages : mêmes composants aux mêmes
+     * places, mêmes fils, même technologie.
+     *
+     * @return {@code false} si rien ne tourne, ou si le circuit n'a plus la même forme : il faut alors
+     *         {@link #start relancer}
+     */
+    public boolean adjust(int revision, ExtractedCircuit circuit, List<GridPoint> probes, TimeBase timeBase) {
+        if (running == null || running.isDone() || !active.accepts(circuit)) {
+            return false;
+        }
+        active.pending.set(new Setup(revision, circuit, List.copyOf(probes), timeBase));
+        return true;
+    }
+
+    /** Change le réglage du déclenchement ; pris en compte à la photo suivante. */
+    public void setTrigger(TriggerSettings settings) {
+        trigger = settings;
     }
 
     /** Arrête la simulation en cours ; la dernière photo reste lisible. */
@@ -91,92 +132,204 @@ public final class PreviewSession implements AutoCloseable {
         executor.shutdownNow();
     }
 
-    /** Une simulation, du début à son interruption. N'existe que sur le fil de calcul. */
+    /** Ce que demande l'éditeur à la simulation. */
+    private record Setup(int revision, ExtractedCircuit circuit, List<GridPoint> probes, TimeBase timeBase) {
+    }
+
+    /** Une simulation, du début à son interruption. Sauf mention contraire, n'existe que sur le fil de calcul. */
     private final class Run {
-        private final int revision;
-        private final ExtractedCircuit circuit;
-        private final List<Channel> channels = new ArrayList<>();
-        private final TimeBase timeBase;
-        private final StressMonitor stress;
-        private final AdaptiveSolver solver;
+        /** Forme du circuit, fixée au départ : lue par le fil de l'écran. */
+        private final ExtractedCircuit original;
+        /** Changement demandé par l'écran, pas encore appliqué. */
+        private final AtomicReference<Setup> pending = new AtomicReference<>();
         private final StepResult result = new StepResult();
-        /** Points d'oscilloscope déjà enregistrés. */
+        private final Acquisition acquisition = new Acquisition();
+        private Setup setup;
+        private StressMonitor stress;
+        private AdaptiveSolver solver;
+        private List<Channel> channels;
+        private boolean[] currents;
+        private SampleBuffer memory;
+        /** Point en cours d'écriture, une valeur par voie. */
+        private double[] point;
+        /** Origine des dates des points réguliers, et nombre de ceux qui sont passés. */
+        private double sampleOriginS;
         private long samples;
 
-        Run(int revision, ExtractedCircuit circuit, List<GridPoint> probes, TimeBase timeBase) {
-            this.revision = revision;
-            this.circuit = circuit;
-            this.timeBase = timeBase;
-            this.stress = new StressMonitor(circuit.ratings(),
-                    HEAT_WINDOW_DIVISIONS * TimeBase.STEPS_PER_DIVISION * timeBase.timeStepS());
-            this.solver = new AdaptiveSolver(circuit.circuit().nodeCount(), circuit.circuit().components(),
-                    timeBase.timeStepS());
-            for (GridPoint probe : probes) {
-                channels.add(new Channel(circuit.ammeterAt(probe).orElse(null),
-                        circuit.nodeAt(probe).orElse(null)));
+        Run(Setup setup) {
+            this.setup = setup;
+            this.original = setup.circuit();
+        }
+
+        /** @return vrai si ce circuit a la même forme que celui de départ (appelée par le fil de l'écran) */
+        boolean accepts(ExtractedCircuit changed) {
+            List<Component> before = original.circuit().components();
+            List<Component> after = changed.circuit().components();
+            if (before.size() != after.size() || original.circuit().nodeCount() != changed.circuit().nodeCount()
+                    || !original.nodeOfNet().equals(changed.nodeOfNet())) {
+                return false;
             }
+            for (int i = 0; i < before.size(); i++) {
+                if (before.get(i).getClass() != after.get(i).getClass()) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         void loop() {
+            ExtractedCircuit circuit = setup.circuit();
+            this.stress = new StressMonitor(circuit.ratings(), heatWindowS(setup.timeBase()));
+            this.solver = new AdaptiveSolver(circuit.circuit().nodeCount(), circuit.circuit().components(),
+                    setup.timeBase().timeStepS());
+            resetMemory();
             if (circuit.circuit().components().isEmpty()) {
                 publish(0.0, 0.0, null, Optional.empty());
                 return;
             }
-            double targetSpeed = Math.min(1.0, timeBase.divisionS() / MIN_DIVISION_REAL_S);
-            long publishedNs = System.nanoTime();
-            double publishedS = 0.0;
-            try {
-                while (!Thread.currentThread().isInterrupted()) {
-                    // Avance jusqu'à la date visée, ou jusqu'à la fin du temps de calcul permis.
-                    double goalS = publishedS + targetSpeed * PUBLISH_PERIOD_MS / 1.0e3;
-                    long deadlineNs = publishedNs + PUBLISH_PERIOD_MS * 1_000_000;
-                    do {
-                        step();
-                    } while (solver.timeS() < goalS && System.nanoTime() < deadlineNs
-                            && stress.destroyed().isEmpty()
-                            && !Thread.currentThread().isInterrupted());
-
-                    long waitMs = (deadlineNs - System.nanoTime()) / 1_000_000;
-                    if (waitMs > 0) {
-                        Thread.sleep(waitMs);
+            // Une panne avec un changement en attente n'arrête rien : le changement est essayé. Chaque
+            // tour en consomme un, la boucle ne tourne donc pas seule.
+            while (true) {
+                try {
+                    run();
+                    return;
+                } catch (InterruptedException stopped) {
+                    Thread.currentThread().interrupt(); // arrêt demandé : rien à signaler
+                    return;
+                } catch (SingularMatrixException failure) {
+                    if (pending.get() == null) {
+                        publish(solver.timeS(), 0.0, result.solution(),
+                                Optional.of(setup.circuit().explain(failure)));
+                        return;
                     }
-                    long nowNs = System.nanoTime();
-                    double elapsedS = (nowNs - publishedNs) / NS_PER_S;
-                    double simulatedS = solver.timeS() - publishedS;
-                    // La simulation est au ralenti, pas la chaleur.
-                    stress.hold(Math.max(0.0, elapsedS - simulatedS));
-                    publish(solver.timeS(), simulatedS / elapsedS, result.solution(), Optional.empty());
-                    if (stress.destroyed().isPresent()) {
-                        return; // l'éditeur retire le composant et relance la simulation
+                } catch (NonConvergenceException failure) {
+                    if (pending.get() == null) {
+                        publish(solver.timeS(), 0.0, result.solution(),
+                                Optional.of(setup.circuit().explain(failure)));
+                        return;
                     }
-                    publishedNs = nowNs;
-                    publishedS = solver.timeS();
                 }
-            } catch (InterruptedException stopped) {
-                Thread.currentThread().interrupt(); // arrêt demandé : rien à signaler
-            } catch (SingularMatrixException failure) {
-                publish(solver.timeS(), 0.0, result.solution(), Optional.of(circuit.explain(failure)));
-            } catch (NonConvergenceException failure) {
-                publish(solver.timeS(), 0.0, result.solution(), Optional.of(circuit.explain(failure)));
             }
         }
 
-        /** Un pas du solveur, sans dépasser la date du prochain point d'oscilloscope. */
+        private void run() throws InterruptedException {
+            long publishedNs = System.nanoTime();
+            double publishedS = solver.timeS();
+            while (!Thread.currentThread().isInterrupted()) {
+                Setup changed = pending.getAndSet(null);
+                if (changed != null) {
+                    apply(changed);
+                }
+                double targetSpeed = Math.min(1.0, setup.timeBase().divisionS() / MIN_DIVISION_REAL_S);
+                // Avance jusqu'à la date visée, ou jusqu'à la fin du temps de calcul permis.
+                double goalS = publishedS + targetSpeed * PUBLISH_PERIOD_MS / 1.0e3;
+                long deadlineNs = publishedNs + PUBLISH_PERIOD_MS * 1_000_000;
+                do {
+                    step();
+                } while (solver.timeS() < goalS && System.nanoTime() < deadlineNs
+                        && stress.destroyed().isEmpty()
+                        && !Thread.currentThread().isInterrupted());
+
+                long waitMs = (deadlineNs - System.nanoTime()) / 1_000_000;
+                if (waitMs > 0) {
+                    Thread.sleep(waitMs);
+                }
+                long nowNs = System.nanoTime();
+                double elapsedS = (nowNs - publishedNs) / NS_PER_S;
+                double simulatedS = solver.timeS() - publishedS;
+                // La simulation est au ralenti, pas la chaleur.
+                stress.hold(Math.max(0.0, elapsedS - simulatedS));
+                publish(solver.timeS(), simulatedS / elapsedS, result.solution(), Optional.empty());
+                if (stress.destroyed().isPresent()) {
+                    return; // l'éditeur retire le composant et relance la simulation
+                }
+                publishedNs = nowNs;
+                publishedS = solver.timeS();
+            }
+        }
+
+        /** Applique un changement en gardant l'état du circuit. */
+        private void apply(Setup changed) {
+            ExtractedCircuit old = setup.circuit();
+            ExtractedCircuit circuit = changed.circuit();
+            boolean parts = !old.origins().equals(circuit.origins());
+            for (int i = 0; i < circuit.origins().size(); i++) {
+                // Un composant inchangé garde tout son état, point de fonctionnement compris.
+                if (!old.origins().get(i).equals(circuit.origins().get(i))) {
+                    solver.replace(i, carried(solver.components().get(i), circuit.circuit().components().get(i)));
+                }
+            }
+            boolean base = !setup.timeBase().equals(changed.timeBase());
+            boolean probes = !setup.probes().equals(changed.probes());
+            if (parts) {
+                stress.rerate(circuit.ratings(), heatWindowS(changed.timeBase()));
+            }
+            setup = changed;
+            if (base) {
+                solver.setMaxStepS(changed.timeBase().timeStepS());
+            }
+            if (base || probes) {
+                resetMemory();
+            } else {
+                resetChannels(); // un ampèremètre a pu être reconstruit
+            }
+        }
+
+        private static Component carried(Component old, Component fresh) {
+            Component next = fresh;
+            if (next instanceof EvolvingComponent evolving && old instanceof EvolvingComponent before) {
+                next = evolving.withMemory(before.memory());
+            }
+            if (next instanceof ReactiveComponent reactive && old instanceof ReactiveComponent before) {
+                next = reactive.withState(before.state());
+            }
+            return next;
+        }
+
+        private void resetChannels() {
+            ExtractedCircuit circuit = setup.circuit();
+            channels = new ArrayList<>();
+            currents = new boolean[setup.probes().size()];
+            for (GridPoint probe : setup.probes()) {
+                Optional<VoltageSource> ammeter = circuit.ammeterAt(probe).map(source -> (VoltageSource) solver
+                        .components().get(circuit.circuit().components().indexOf(source)));
+                currents[channels.size()] = ammeter.isPresent();
+                channels.add(new Channel(ammeter.orElse(null), circuit.nodeAt(probe).orElse(null)));
+            }
+        }
+
+        private void resetMemory() {
+            resetChannels();
+            memory = new SampleBuffer(channels.size(), MEMORY_POINTS);
+            point = new double[channels.size()];
+            sampleOriginS = solver.timeS();
+            samples = 0;
+            acquisition.reset(solver.timeS());
+        }
+
+        /** Un pas du solveur, sans dépasser la date du prochain point régulier. */
         private void step() {
+            double intervalS = setup.timeBase().timeStepS();
             // Date calculée par un produit : les arrondis des pas ne s'accumulent pas.
-            double sampleS = (samples + 1) * timeBase.timeStepS();
+            double sampleS = sampleOriginS + (samples + 1) * intervalS;
             double stepS = solver.step(sampleS - solver.timeS(), result);
             stress.record(solver.components(), result.middle(), stepS * StepResult.MIDDLE_WEIGHT);
             stress.record(solver.components(), result.solution(), stepS * StepResult.END_WEIGHT);
-            if (sampleS - solver.timeS() <= SAMPLE_MARGIN * timeBase.timeStepS()) {
+            boolean regular = sampleS - solver.timeS() <= SAMPLE_MARGIN * intervalS;
+            if (regular) {
                 samples++;
-                for (Channel channel : channels) {
-                    channel.record(result.solution());
+            }
+            // Les points des fronts sont gardés aussi, sans laisser les pas minuscules remplir la mémoire.
+            if (regular || solver.timeS() - memory.newestS() >= MIN_SPACING * intervalS) {
+                for (int i = 0; i < point.length; i++) {
+                    point[i] = channels.get(i).read(result.solution());
                 }
+                memory.add(solver.timeS(), point);
             }
         }
 
         private void publish(double timeS, double speed, Solution solution, Optional<ErcIssue> issue) {
+            ExtractedCircuit circuit = setup.circuit();
             double[] netVolts = new double[circuit.nets().netCount()];
             Arrays.fill(netVolts, Double.NaN);
             if (solution != null) {
@@ -184,17 +337,21 @@ public final class PreviewSession implements AutoCloseable {
                     netVolts[entry.getKey()] = solution.voltage(entry.getValue());
                 }
             }
+            acquisition.configure(trigger, timeS);
+            ScopeCapture scope = acquisition.capture(memory, currents,
+                    TimeBase.DIVISIONS * setup.timeBase().divisionS());
             if (!Thread.currentThread().isInterrupted()) {
-                latest = new PreviewSnapshot(revision, timeS, speed, netVolts,
-                        channels.stream().map(Channel::trace).toList(), warmParts(), burn(), issue, motion());
+                latest = new PreviewSnapshot(setup.revision(), timeS, speed, netVolts, scope, warmParts(),
+                        burn(), issue, motion());
             }
         }
 
         private Map<Part, Double> warmParts() {
             Map<Part, Double> warm = new HashMap<>();
-            for (int i = 0; i < circuit.origins().size(); i++) {
+            List<Part> origins = setup.circuit().origins();
+            for (int i = 0; i < origins.size(); i++) {
                 if (stress.heat(i) >= WARM) {
-                    warm.merge(circuit.origins().get(i), stress.heat(i), Math::max);
+                    warm.merge(origins.get(i), stress.heat(i), Math::max);
                 }
             }
             return Map.copyOf(warm);
@@ -202,8 +359,9 @@ public final class PreviewSession implements AutoCloseable {
 
         private Map<Part, Double> motion() {
             Map<Part, Double> moving = new HashMap<>();
-            for (int i = 0; i < circuit.origins().size(); i++) {
-                Part part = circuit.origins().get(i);
+            List<Part> origins = setup.circuit().origins();
+            for (int i = 0; i < origins.size(); i++) {
+                Part part = origins.get(i);
                 switch (solver.components().get(i)) {
                     case Relay relay -> moving.put(part, relay.position());
                     case Triode triode -> moving.put(part, Math.min(1.0, triode.heat()));
@@ -217,37 +375,25 @@ public final class PreviewSession implements AutoCloseable {
         private Optional<PreviewSnapshot.Burn> burn() {
             OptionalInt destroyed = stress.destroyed();
             return destroyed.isEmpty() ? Optional.empty() : Optional.of(new PreviewSnapshot.Burn(
-                    circuit.origins().get(destroyed.getAsInt()), stress.worst(destroyed.getAsInt())));
+                    setup.circuit().origins().get(destroyed.getAsInt()), stress.worst(destroyed.getAsInt())));
         }
     }
 
-    /** Mémoire d'une voie : un tableau circulaire des derniers échantillons. */
-    private static final class Channel {
-        private final VoltageSource ammeter; // null : la sonde mesure une tension
-        private final Node node;             // null : la sonde ne touche rien
-        private final double[] ring = new double[TimeBase.SAMPLES];
-        private long count;
+    private static double heatWindowS(TimeBase timeBase) {
+        return HEAT_WINDOW_DIVISIONS * TimeBase.STEPS_PER_DIVISION * timeBase.timeStepS();
+    }
 
-        Channel(VoltageSource ammeter, Node node) {
-            this.ammeter = ammeter;
-            this.node = node;
-        }
+    /**
+     * Ce que lit une voie de l'oscilloscope.
+     *
+     * @param ammeter {@code null} si la sonde mesure une tension
+     * @param node    {@code null} si la sonde ne touche rien
+     */
+    private record Channel(VoltageSource ammeter, Node node) {
 
-        void record(Solution solution) {
-            double value = ammeter != null ? solution.current(ammeter)
+        double read(Solution solution) {
+            return ammeter != null ? solution.current(ammeter)
                     : node != null ? solution.voltage(node) : Double.NaN;
-            ring[(int) (count % ring.length)] = value;
-            count++;
-        }
-
-        /** Recopie les échantillons dans l'ordre du temps. */
-        PreviewSnapshot.Trace trace() {
-            int size = (int) Math.min(count, ring.length);
-            double[] samples = new double[size];
-            for (int i = 0; i < size; i++) {
-                samples[i] = ring[(int) ((count - size + i) % ring.length)];
-            }
-            return new PreviewSnapshot.Trace(ammeter != null, samples);
         }
     }
 }

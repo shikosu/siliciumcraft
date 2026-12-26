@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -19,6 +18,8 @@ import eu.teovidal.siliciumcraft.sim.invention.InventionReport;
 import eu.teovidal.siliciumcraft.sim.invention.LogicFamily;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
+import eu.teovidal.siliciumcraft.sim.scope.Measurements;
+import eu.teovidal.siliciumcraft.sim.scope.ScopeCapture;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
@@ -102,10 +103,10 @@ class SchematicTest {
         ExtractedCircuit circuit = CircuitExtractor.forPreview(divider);
         try (PreviewSession session = new PreviewSession()) {
             session.start(7, circuit, divider.probes(), TimeBase.DEFAULT);
-            PreviewSnapshot snapshot = await(session, s -> s.revision() == 7);
+            PreviewSnapshot snapshot = await(session, s -> s.revision() == 7 && s.scope().timesS().length > 0);
 
             assertTrue(snapshot.issue().isEmpty(), snapshot.toString());
-            double[] samples = snapshot.traces().getFirst().samples();
+            double[] samples = snapshot.scope().values()[0];
             assertEquals(5.0 * 2.0 / 3.0, samples[samples.length - 1], 1.0e-3);
             int net = circuit.nets().netAt(new GridPoint(6, 0)).orElseThrow();
             assertEquals(5.0 * 2.0 / 3.0, snapshot.netVolts()[net], 1.0e-3);
@@ -124,11 +125,70 @@ class SchematicTest {
         SchematicDesign measured = design(parts, divider.wires(), center);
         try (PreviewSession session = new PreviewSession()) {
             session.start(1, CircuitExtractor.forPreview(measured), measured.probes(), TimeBase.DEFAULT);
-            PreviewSnapshot.Trace trace = await(session, s -> s.revision() == 1).traces().getFirst();
+            ScopeCapture scope = await(session, s -> s.revision() == 1 && s.scope().timesS().length > 0).scope();
 
-            assertTrue(trace.isCurrent());
-            assertEquals(5.0 / 3_000.0, trace.samples()[0], 1.0e-6);
+            assertTrue(scope.current()[0]);
+            assertEquals(5.0 / 3_000.0, scope.values()[0][0], 1.0e-6);
         }
+    }
+
+    /* V1 (5 V), R1, puis C1 vers la masse : la sonde est sur le condensateur. */
+    private static SchematicDesign charge(double ohms, double volts) {
+        return design(List.of(
+                part("dc_source", "V1", 0, 2, Map.of("volts", volts)),
+                part("ground", "GND", 0, 4),
+                part("resistor", "R1", 3, 0, Map.of("ohms", ohms)),
+                part("capacitor", "C1", 9, 0),            // broches (7,0) et (11,0), 1 µF
+                part("ground", "GND", 11, 0)),
+                List.of(new WireSegment(0, 0, 1, 0), new WireSegment(5, 0, 7, 0)), new GridPoint(6, 0));
+    }
+
+    private static boolean adjust(PreviewSession session, int revision, SchematicDesign design,
+                                  TimeBase timeBase) {
+        return session.adjust(revision, CircuitExtractor.forPreview(design), design.probes(), timeBase);
+    }
+
+    @Test
+    @DisplayName("Réglage en direct : le condensateur garde sa charge quand R, puis la source, changent")
+    void adjustingKeepsTheCapacitorCharge() throws InterruptedException {
+        SchematicDesign fast = charge(1.0e3, 5.0); // τ = 1 ms
+        try (PreviewSession session = new PreviewSession()) {
+            assertTrue(!adjust(session, 1, fast, TimeBase.DEFAULT), "rien ne tourne encore");
+            session.start(1, CircuitExtractor.forPreview(fast), fast.probes(), TimeBase.DEFAULT);
+            double chargedS = await(session, s -> s.scope().last(0) > 4.99).timeS();
+
+            // τ = 1 s : relancé à zéro, le condensateur resterait près de 0 V.
+            assertTrue(adjust(session, 2, charge(1.0e6, 5.0), TimeBase.DEFAULT));
+            PreviewSnapshot slow = await(session, s -> s.revision() == 2);
+            assertTrue(slow.timeS() > chargedS, "le temps continue");
+            assertEquals(5.0, slow.scope().last(0), 0.01);
+
+            // Source à 0 V : décharge lente, à partir de 5 V.
+            assertTrue(adjust(session, 3, charge(1.0e6, 0.0), TimeBase.DEFAULT));
+            PreviewSnapshot off = await(session, s -> s.revision() == 3 && s.timeS() > slow.timeS() + 2.0e-3);
+            double expectedV = slow.scope().last(0) * Math.exp(-(off.timeS() - slow.timeS()) / 1.0);
+            assertEquals(expectedV, off.scope().last(0), 0.05);
+
+            // La base de temps se change aussi sans relancer.
+            assertTrue(adjust(session, 4, charge(1.0e6, 0.0), TimeBase.DEFAULT.faster()));
+            PreviewSnapshot zoomed = await(session, s -> s.revision() == 4 && s.scope().timesS().length > 0);
+            assertTrue(zoomed.timeS() > off.timeS());
+            assertEquals(off.scope().last(0), zoomed.scope().last(0), 0.1);
+
+            // Un composant de plus change la forme du circuit : il faut relancer.
+            assertTrue(!adjust(session, 5, divider(new GridPoint(6, 0)), TimeBase.DEFAULT));
+        }
+    }
+
+    @Test
+    @DisplayName("Même disposition : une valeur ne relance pas, un composant déplacé ou un fil si")
+    void sameLayoutIgnoresValues() {
+        SchematicDesign base = charge(1.0e3, 5.0);
+        assertTrue(SchematicEditor.sameLayout(base, charge(2.0e3, 0.0).withProbes(List.of())));
+        List<Part> moved = new ArrayList<>(base.parts());
+        moved.set(2, moved.get(2).movedBy(1, 0));
+        assertTrue(!SchematicEditor.sameLayout(base, base.withParts(moved)));
+        assertTrue(!SchematicEditor.sameLayout(base, divider()));
     }
 
     @Test
@@ -190,11 +250,10 @@ class SchematicTest {
         TimeBase timeBase = new TimeBase(16); // 200 µs/div
         try (PreviewSession session = new PreviewSession()) {
             session.start(1, CircuitExtractor.forPreview(design), design.probes(), timeBase);
-            double[] samples = await(session, s -> s.timeS() >= 10 * timeBase.divisionS())
-                    .traces().getFirst().samples();
+            ScopeCapture scope = await(session, s -> s.timeS() >= 10 * timeBase.divisionS()).scope();
 
-            double peak = Arrays.stream(samples, samples.length - 2 * TimeBase.STEPS_PER_DIVISION,
-                    samples.length).max().orElseThrow();
+            double peak = Measurements.of(scope.timesS(), scope.values()[0], scope.endS() - 2 * timeBase.divisionS(),
+                    scope.endS()).max();
             assertEquals(9.9, peak, 0.1);
         }
     }
