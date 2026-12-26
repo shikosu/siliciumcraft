@@ -1,0 +1,207 @@
+package eu.teovidal.siliciumcraft.sim.curves;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
+import eu.teovidal.siliciumcraft.sim.schematic.AudioParts;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind.Role;
+import eu.teovidal.siliciumcraft.sim.schematic.ParamSpec;
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.schematic.Technology;
+import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+
+/**
+ * Ce que le joueur peut faire varier dans son schéma : une source, une résistance, un potentiomètre. Un ampèremètre
+ * compte aussi, pour le Bode : placé dans une contre-réaction, il sert de point d'injection pour mesurer la boucle
+ * sans l'ouvrir ({@code docs/04} §10).
+ *
+ * @param name repère du composant ; « VCC » pour l'alimentation
+ * @param kind nature de la grandeur
+ * @param part composant du schéma
+ */
+public record Stimulus(String name, Kind kind, Part part) {
+
+    /** Nature d'une grandeur, avec son unité. L'ordre est celui où on les propose. */
+    public enum Kind {
+        VOLTAGE("V"),
+        CURRENT("A"),
+        RESISTANCE("Ω"),
+        /** Position d'un curseur, de 0 à 1. */
+        POSITION(""),
+        /** Boucle de contre-réaction, coupée par un ampèremètre. */
+        LOOP("");
+
+        private final String unit;
+
+        Kind(String unit) {
+            this.unit = unit;
+        }
+
+        /** @return l'unité SI, vide pour une grandeur qui n'en a pas */
+        public String unit() {
+            return unit;
+        }
+    }
+
+    /** Un « rien » pour proposer une plage à une source réglée à zéro, en ampères. */
+    private static final double DEFAULT_CURRENT_A = 1.0e-3;
+    /** Une résistance varie d'une décade de part et d'autre de sa valeur (sans unité). */
+    private static final double RESISTANCE_SPAN = 10.0;
+    /** Bornes de saisie d'une tension et d'un courant : celles des générateurs du catalogue. */
+    private static final double MAX_VOLTS = 1.0e3;
+    private static final double MAX_AMPS = 100.0;
+
+    /** @return les entrées possibles d'un Bode : le signal d'abord, puis l'alimentation, puis les boucles */
+    public static List<Stimulus> inputs(SchematicDesign design) {
+        return all(design).stream()
+                .filter(each -> each.kind != Kind.RESISTANCE && each.kind != Kind.POSITION)
+                .sorted(Comparator.comparingInt(Stimulus::inputRank)).toList();
+    }
+
+    /** @return les grandeurs qu'un balayage peut faire varier : les générateurs d'abord */
+    public static List<Stimulus> variables(SchematicDesign design) {
+        return all(design).stream().filter(each -> each.kind != Kind.LOOP)
+                .sorted(Comparator.comparingInt(Stimulus::variableRank)).toList();
+    }
+
+    /** Un sinus ou un jack est presque toujours l'entrée ; une source continue, presque toujours une alimentation. */
+    private int inputRank() {
+        return kind == Kind.LOOP ? 4 : role() == Role.SUPPLY ? 3
+                : part.kind().equals("sine_source") || part.kind().equals("jack") ? 0 : role() == Role.INPUT ? 1 : 2;
+    }
+
+    private int variableRank() {
+        return kind.ordinal() * 2 + (role() == Role.SUPPLY ? 1 : 0);
+    }
+
+    private static List<Stimulus> all(SchematicDesign design) {
+        List<Stimulus> found = new ArrayList<>();
+        for (Part part : design.parts()) {
+            of(part, Technology.of(design).supply())
+                    .filter(each -> found.stream().noneMatch(other -> other.name.equals(each.name)))
+                    .ifPresent(found::add);
+        }
+        return found;
+    }
+
+    /** @return ce que ce composant permet de faire varier */
+    static Optional<Stimulus> of(Part part, BoardSupply supply) {
+        ComponentKind kind = ComponentCatalog.find(part.kind()).orElse(null);
+        if (kind == null) {
+            return Optional.empty();
+        }
+        return switch (kind.role()) {
+            // Les rails d'une carte audio sont des convertisseurs, pas des sources réglables.
+            case SUPPLY -> supply.hasNegativeRail() ? Optional.empty()
+                    : Optional.of(new Stimulus(Reading.SUPPLY, Kind.VOLTAGE, part));
+            case INPUT -> Optional.of(new Stimulus(part.ref(), Kind.VOLTAGE, part));
+            case GENERATOR -> Optional.of(new Stimulus(part.ref(),
+                    part.kind().equals("current_source") ? Kind.CURRENT : Kind.VOLTAGE, part));
+            case AMMETER -> Optional.of(new Stimulus(part.ref(), Kind.LOOP, part));
+            case CIRCUIT -> switch (part.kind()) {
+                case "resistor" -> Optional.of(new Stimulus(part.ref(), Kind.RESISTANCE, part));
+                case "potentiometer" -> Optional.of(new Stimulus(part.ref(), Kind.POSITION, part));
+                case "jack" -> AudioParts.isInput(part)
+                        ? Optional.of(new Stimulus(part.ref(), Kind.VOLTAGE, part)) : Optional.empty();
+                default -> Optional.empty();
+            };
+            case GROUND, SUPPLY_NEGATIVE, OUTPUT -> Optional.empty();
+        };
+    }
+
+    private Role role() {
+        return ComponentCatalog.find(part.kind()).orElseThrow().role();
+    }
+
+    /** @return la broche par où le signal entre dans le circuit */
+    GridPoint outlet() {
+        return part.positionOf(ComponentCatalog.find(part.kind()).orElseThrow().pins().getFirst());
+    }
+
+    /** @return vrai si ses valeurs se répartissent mieux en rapports égaux qu'en écarts égaux */
+    public boolean logarithmic() {
+        return kind == Kind.RESISTANCE;
+    }
+
+    /** @return vrai si la grandeur peut parcourir cette plage */
+    public boolean accepts(Range range) {
+        return accepts(range.from()) && accepts(range.to()) && range.from() != range.to();
+    }
+
+    private boolean accepts(double value) {
+        return switch (kind) {
+            case VOLTAGE -> Math.abs(value) <= MAX_VOLTS;
+            case CURRENT -> Math.abs(value) <= MAX_AMPS;
+            case RESISTANCE -> param("ohms").accepts(value);
+            case POSITION -> ComponentCatalog.POSITION.accepts(value);
+            case LOOP -> false;
+        };
+    }
+
+    /**
+     * Plage proposée : celle que le composant couvre déjà. Une source continue va de 0 à sa valeur, un sinus d'une
+     * crête à l'autre.
+     *
+     * @param supply alimentation de la carte, pour une source réglée à zéro
+     */
+    public Range defaultRange(BoardSupply supply) {
+        double nominalV = supply.nominalV();
+        return switch (kind) {
+            case VOLTAGE -> switch (role()) {
+                case SUPPLY -> new Range(0.0, nominalV);
+                case INPUT -> new Range(0.0, supply.signalV(nominalV));
+                default -> generatorRange(nominalV);
+            };
+            case CURRENT -> fromZero(value("amps"), DEFAULT_CURRENT_A);
+            case RESISTANCE -> {
+                ParamSpec ohms = param("ohms");
+                yield new Range(Math.max(ohms.min(), part.value(ohms) / RESISTANCE_SPAN),
+                        Math.min(ohms.max(), part.value(ohms) * RESISTANCE_SPAN));
+            }
+            case POSITION, LOOP -> new Range(0.0, 1.0);
+        };
+    }
+
+    private Range generatorRange(double nominalV) {
+        return switch (part.kind()) {
+            case "dc_source" -> fromZero(value("volts"), nominalV);
+            case "pulse_source" -> value("low") != value("high") ? new Range(value("low"), value("high"))
+                    : fromZero(value("high"), nominalV);
+            default -> { // sinus et jack
+                double offsetV = value("offset");
+                double amplitudeV = value("amplitude");
+                yield amplitudeV > 0.0 ? new Range(offsetV - amplitudeV, offsetV + amplitudeV)
+                        : fromZero(offsetV, nominalV);
+            }
+        };
+    }
+
+    private static Range fromZero(double value, double otherwise) {
+        return new Range(0.0, value != 0.0 ? value : otherwise);
+    }
+
+    /**
+     * Plage proposée pour une famille de courbes. Une source qui part de zéro saute cette valeur : pour un transistor,
+     * I_B = 0 ne donne qu'une courbe couchée sur l'axe.
+     */
+    public Range defaultFamily(BoardSupply supply, int count) {
+        Range range = defaultRange(supply);
+        return range.from() == 0.0 && (kind == Kind.VOLTAGE || kind == Kind.CURRENT)
+                ? new Range(range.to() / count, range.to()) : range;
+    }
+
+    private ParamSpec param(String key) {
+        return ComponentCatalog.find(part.kind()).orElseThrow().params().stream()
+                .filter(each -> each.key().equals(key)).findFirst().orElseThrow();
+    }
+
+    private double value(String key) {
+        return part.value(param(key));
+    }
+}

@@ -77,6 +77,49 @@ public final class PreviewSession implements AutoCloseable {
                     Optional.empty(), Optional.empty(), Map.of());
 
     /**
+     * Les composants du circuit au moment de la dernière photo : l'état que montre l'écran.
+     *
+     * @param setup      schéma simulé
+     * @param components composants, dans l'ordre du circuit extrait
+     */
+    private record Present(Setup setup, List<Component> components, double timeS) {
+    }
+
+    private volatile Present present;
+
+    /**
+     * Donne à un circuit l'état que montre la simulation : c'est lui qui décide, par exemple, de quel côté est une
+     * bascule.
+     *
+     * @param circuit      circuit extrait du même dessin que celui qui est simulé, aux réglages près ; il peut avoir
+     *                     des composants de plus, à la fin
+     * @param fromRevision première révision de la simulation en cours : l'état d'une simulation plus ancienne ne
+     *                     compte pas
+     * @return ses composants dans cet état, ou tels quels si rien n'est encore simulé
+     */
+    public List<Component> inPresentState(ExtractedCircuit circuit, int fromRevision) {
+        List<Component> fresh = circuit.circuit().components();
+        Present shown = present;
+        if (shown == null || shown.setup.revision() < fromRevision || shown.components.size() > fresh.size()) {
+            return fresh;
+        }
+        ExtractedCircuit simulated = shown.setup.circuit();
+        // Mêmes nœuds : un composant inchangé garde jusqu'à son point de fonctionnement.
+        boolean sameNodes = simulated.circuit().nodeCount() == circuit.circuit().nodeCount()
+                && simulated.nodeOfNet().equals(circuit.nodeOfNet());
+        List<Component> result = new ArrayList<>(fresh);
+        for (int i = 0; i < shown.components.size(); i++) {
+            Component old = shown.components.get(i);
+            if (old.getClass() != fresh.get(i).getClass()) {
+                return fresh;
+            }
+            result.set(i, sameNodes && simulated.origins().get(i).equals(circuit.origins().get(i)) ? old
+                    : carried(old, fresh.get(i), shown.timeS));
+        }
+        return result;
+    }
+
+    /**
      * Remplace la simulation en cours par une nouvelle, qui repart de t = 0.
      *
      * @param revision numéro du schéma, recopié dans les photos
@@ -362,6 +405,7 @@ public final class PreviewSession implements AutoCloseable {
             ScopeCapture scope = acquisition.capture(memory, currents,
                     TimeBase.DIVISIONS * setup.timeBase().divisionS());
             if (!Thread.currentThread().isInterrupted()) {
+                present = new Present(setup, solver.components(), timeS);
                 latest = new PreviewSnapshot(setup.revision(), timeS, speed, netVolts, scope, warmParts(),
                         burn(), issue, motion());
             }

@@ -62,6 +62,10 @@ public final class CircuitExtractor {
     private boolean startNoise;
     /** Aperçu : les tubes sont déjà chauds, on n'attend pas 10 s à chaque retouche. */
     private boolean hotTubes;
+    /** Composant dont on mesure le courant, sa broche, et la source de 0 V qui le mesure ; {@code null} sinon. */
+    private Part metered;
+    private int meteredPin;
+    private VoltageSource meter;
     private final Map<Part, ComponentKind> kindOf = new LinkedHashMap<>();
     private final NetMap nets;
     private final Circuit circuit = new Circuit();
@@ -94,12 +98,28 @@ public final class CircuitExtractor {
      * temps nul. Les tubes y sont chauds.
      */
     public static ExtractedCircuit forPreview(SchematicDesign design) {
+        return forPreview(design, null, 0);
+    }
+
+    /**
+     * Le même circuit, avec un ampèremètre en série dans une broche. Sa source de 0 V est le dernier composant ; le
+     * courant compté positif <b>entre</b> dans le composant mesuré.
+     *
+     * @param metered composant mesuré, ou {@code null} pour n'en mesurer aucun
+     * @param pin     rang de sa broche
+     */
+    public static ExtractedCircuit forPreview(SchematicDesign design, Part metered, int pin) {
         CircuitExtractor extractor = new CircuitExtractor(design, false);
+        extractor.metered = metered;
+        extractor.meteredPin = pin;
         extractor.startNoise = true;
         extractor.hotTubes = true;
         extractor.addParts();
         extractor.addPortSources();
         extractor.addInputCapacitances();
+        if (extractor.meter != null) {
+            extractor.add(extractor.meter, metered, Ratings.NONE);
+        }
         return new ExtractedCircuit(extractor.circuit, extractor.nets, extractor.nodeOfNet,
                 extractor.origins, extractor.ratings);
     }
@@ -196,6 +216,10 @@ public final class CircuitExtractor {
             if (present) {
                 List<Node> nodes = new ArrayList<>(
                         kind.pins().stream().map(pin -> nodeOf(part, pin)).toList());
+                if (part.equals(metered)) {
+                    Node inside = circuit.addNode();
+                    meter = new VoltageSource(nodes.set(meteredPin, inside), inside, 0.0);
+                }
                 for (int i = 0; i < kind.model().internalNodes(); i++) {
                     nodes.add(circuit.addNode());
                 }

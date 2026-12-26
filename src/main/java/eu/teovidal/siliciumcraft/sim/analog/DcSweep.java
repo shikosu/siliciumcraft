@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleConsumer;
 
 /**
  * Balayage en régime continu, le « .dc » de SPICE, ou un traceur de caractéristiques : une grandeur varie, on relève
@@ -99,12 +100,15 @@ public final class DcSweep {
     private final Request request;
     private final SteadyCircuit circuit;
     private final Runnable beforeIteration;
+    private final DoubleConsumer progress;
     private int iterations;
     private int missing;
     private boolean truncated;
 
-    private DcSweep(int nodeCount, List<Component> components, Request request, Runnable beforeIteration) {
+    private DcSweep(int nodeCount, List<Component> components, Request request, Runnable beforeIteration,
+                    DoubleConsumer progress) {
         this.request = request;
+        this.progress = progress;
         this.circuit = new SteadyCircuit(nodeCount, components);
         this.beforeIteration = () -> {
             beforeIteration.run();
@@ -128,6 +132,16 @@ public final class DcSweep {
      * @throws IllegalArgumentException si une grandeur ou une sonde ne correspond pas au circuit
      */
     public static Result run(int nodeCount, List<Component> components, Request request, Runnable beforeIteration) {
+        return run(nodeCount, components, request, beforeIteration, share -> { });
+    }
+
+    /**
+     * Comme {@link #run(int, List, Request, Runnable)}, en suivant l'avancement.
+     *
+     * @param progress reçoit après chaque point la part du travail faite, de 0 à 1
+     */
+    public static Result run(int nodeCount, List<Component> components, Request request, Runnable beforeIteration,
+                             DoubleConsumer progress) {
         // Sur les composants d'origine : un condensateur, devenu résistance, passerait pour une résistance.
         request.variable.set(new ArrayList<>(components), request.axis.from());
         if (request.family != null) {
@@ -138,7 +152,7 @@ public final class DcSweep {
                 current.source(components);
             }
         }
-        return new DcSweep(nodeCount, components, request, beforeIteration).run();
+        return new DcSweep(nodeCount, components, request, beforeIteration, progress).run();
     }
 
     private Result run() {
@@ -146,6 +160,8 @@ public final class DcSweep {
         List<Double> families = request.family == null ? List.of(Double.NaN) : request.familyValues;
         double[] x = request.axis.values();
         Trail start = new Trail(null, 0.0);
+        double total = (double) families.size() * x.length * (request.roundTrip ? 2 : 1);
+        int done = 0;
         for (double familyValue : families) {
             if (request.family != null) {
                 request.family.set(circuit.components(), familyValue);
@@ -153,14 +169,17 @@ public final class DcSweep {
             double[][] forward = blank(x.length);
             double[][] back = request.roundTrip ? blank(x.length) : new double[0][];
             Trail trail = advance(start, x, 0, forward);
+            progress.accept(++done / total);
             start = trail;
             SteadyCircuit atStart = circuit.copy();
             for (int i = 1; i < x.length; i++) {
                 trail = advance(trail, x, i, forward);
+                progress.accept(++done / total);
             }
             if (request.roundTrip) {
                 for (int i = x.length - 1; i >= 0; i--) {
                     trail = advance(trail, x, i, back);
+                    progress.accept(++done / total);
                 }
             }
             circuit.restore(atStart); // la courbe suivante repart du même bout, dans le même état
