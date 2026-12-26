@@ -22,6 +22,7 @@ python3 make_item_textures_phase10.py
 python3 make_item_textures_phase11.py
 python3 make_item_textures_phase15.py
 python3 make_item_textures_phase16.py
+python3 make_item_textures_sensors.py
 python3 make_advancement_background.py
 python3 make_block_textures.py
 python3 make_block_textures_phase5.py

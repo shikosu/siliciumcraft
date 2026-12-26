@@ -347,6 +347,14 @@
         "The processor has more than 40 pins: it goes in a QFP package."
     ],
     quest.2DD3BF338E01F8AE.title: "Nine Chips",
+    quest.2E59DC695C0F441F.quest_desc: [
+        "A photoresistor conducts better in the light: 1 MΩ in the dark, about 160 Ω in full daylight. An NTC thermistor conducts better when warm: 10 kΩ at 25 °C.",
+        "",
+        "Neither gives a voltage. Put a 10 kΩ resistor in series between VCC and ground, and take the output in the middle: that is a voltage divider.",
+        "",
+        "&aIn the editor, set the light or the temperature of the part to try your circuit. On a placed board, the part measures the world around it."
+    ],
+    quest.2E59DC695C0F441F.title: "Sensing the World",
     quest.2F212D66D4C8A702.quest_desc: [
         "A big relay for cables: a redstone signal closes the line, no signal opens it.",
         "",
@@ -772,6 +780,12 @@
         "Gas grows the oxides, bone meal and clay dope, copper makes the tracks."
     ],
     quest.666ECFCC9D01C515.title: "Shopping for a Wafer",
+    quest.668143CEB6A12477.quest_desc: [
+        'Select an output in the editor and choose "8-bit ADC": it becomes an analog to digital converter on 8 wires.',
+        "",
+        "code = 256 × V / 5 V, rounded down, from 0 to 255, twenty times per second. An 8-bit bus cable carries it to a logic board or to a processor."
+    ],
+    quest.668143CEB6A12477.title: "From Volts to Numbers",
     quest.6807FE9FF794575B.quest_desc: [
         "A placing machine cannot pick from a heap. The reel winder puts loose components on a tape, 256 per reel, one kind at a time.",
         "",
@@ -982,6 +996,7 @@
     task.541D5D954C7B6D00.title: "Got it: click here",
     task.567BFBE3F7D8D232.title: "Got it: click here",
     task.57AAB80022D1B89C.title: "Wait for the tubes of a board to get hot",
+    task.5A3C565D0D5984C5.title: "Got it: click here",
     task.5C3DFBBCAF852B8A.title: "Hear a relay click on one of your boards",
     task.5EBB27FDB532B695.title: "Light a lamp through copper cables",
     task.621E65B2BE5B1C48.title: "Invent a latch or a flip-flop",

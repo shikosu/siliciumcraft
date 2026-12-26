@@ -33,6 +33,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.PreviewSnapshot;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicEditor;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits;
+import eu.teovidal.siliciumcraft.sim.schematic.SensorParts;
 import eu.teovidal.siliciumcraft.sim.schematic.Technology;
 import eu.teovidal.siliciumcraft.sim.schematic.TimeBase;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -505,22 +506,30 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         int y = FIELDS_TOP;
         for (ParamSpec param : kind.params()) {
             if (ComponentCatalog.positionsOf(param) > 0) {
-                propertyWidgets.add(addRenderableWidget(Button.builder(
+                Button state = addRenderableWidget(Button.builder(
                         Component.translatable("screen.siliciumcraft.editor." + stateName(param, part)), b -> {
                             // Relu au clic : un composant grillé entre-temps a décalé les rangs.
                             editor.singlePart().ifPresent(selected -> editor.cycle(selected, param));
                             setFocused(null);
                             refresh();
-                        }).bounds(x, y + 10, PROPERTIES_WIDTH - 8, 14).build()));
+                        }).bounds(x, y + 10, PROPERTIES_WIDTH - 8, 14).build());
+                if (param == ComponentCatalog.ADC) {
+                    state.setTooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.editor.tip.adc")));
+                }
+                propertyWidgets.add(state);
             } else {
                 EditBox box = new EditBox(font, x, y + 10, PROPERTIES_WIDTH - 8, 12,
                         Component.translatable("param.siliciumcraft." + param.key()));
                 String initial = InventionReportScreen.quantity(part.value(param), "").strip();
-                if (param.unit().isEmpty()) { // une proportion s'écrit « 0.5 », pas « 500m »
+                // Une proportion s'écrit « 0.5 », pas « 500m » ; une température ne prend pas non plus de préfixe.
+                if (param.unit().isEmpty() || param == SensorParts.CELSIUS) {
                     initial = BigDecimal.valueOf(part.value(param)).stripTrailingZeros().toPlainString();
                 }
                 box.setValue(initial);
                 box.moveCursorToStart(false);
+                if (param == SensorParts.LUX || param == SensorParts.CELSIUS) {
+                    box.setTooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.editor.tip.ambient")));
+                }
                 fields.add(new ValueField(param, box, initial));
                 propertyWidgets.add(addRenderableWidget(box));
             }
@@ -532,6 +541,9 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     /** @return la fin de la clé de traduction de l'état d'un réglage à positions */
     private static String stateName(ParamSpec param, Part part) {
         boolean on = part.value(param) >= 0.5;
+        if (param == ComponentCatalog.ADC) {
+            return on ? "bits_eight" : "bits_one";
+        }
         if (param == ComponentCatalog.LEVEL) {
             return on ? "high" : "low";
         }

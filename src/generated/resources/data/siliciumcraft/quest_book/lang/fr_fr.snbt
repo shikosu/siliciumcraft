@@ -347,6 +347,14 @@
         "Le processeur a plus de 40 broches : il lui faut un boîtier QFP."
     ],
     quest.2DD3BF338E01F8AE.title: "Neuf puces",
+    quest.2E59DC695C0F441F.quest_desc: [
+        "Une photorésistance conduit mieux à la lumière : 1 MΩ dans le noir, environ 160 Ω en plein jour. Une thermistance CTN conduit mieux au chaud : 10 kΩ à 25 °C.",
+        "",
+        "Aucune ne donne une tension. Mettez-la en série avec 10 kΩ entre VCC et la masse, et prenez la sortie au milieu : c'est un pont diviseur.",
+        "",
+        "&aDans l'éditeur, réglez la lumière ou la température du composant pour essayer le montage. Sur une carte posée, il mesure ce qui l'entoure."
+    ],
+    quest.2E59DC695C0F441F.title: "Sentir le monde",
     quest.2F212D66D4C8A702.quest_desc: [
         "Un gros relais pour les câbles : un signal de redstone ferme la ligne, son absence l'ouvre.",
         "",
@@ -772,6 +780,12 @@
         "Le gaz fait pousser les oxydes, la poudre d'os et l'argile dopent, le cuivre fait les pistes."
     ],
     quest.666ECFCC9D01C515.title: "Les courses d'un wafer",
+    quest.668143CEB6A12477.quest_desc: [
+        "Choisissez une sortie dans l'éditeur et mettez-la sur « CAN 8 bits » : elle devient un convertisseur analogique-numérique sur 8 fils.",
+        "",
+        "code = 256 × V / 5 V, arrondi par défaut, de 0 à 255, vingt fois par seconde. Un câble bus 8 bits le porte à une carte logique ou à un processeur."
+    ],
+    quest.668143CEB6A12477.title: "Des volts aux nombres",
     quest.6807FE9FF794575B.quest_desc: [
         "Une placeuse ne sait pas piocher dans un tas. L'embobineuse range les composants en vrac sur une bande, 256 par bobine, une seule sorte à la fois.",
         "",
@@ -982,6 +996,7 @@
     task.541D5D954C7B6D00.title: "Compris : cliquez ici",
     task.567BFBE3F7D8D232.title: "Compris : cliquez ici",
     task.57AAB80022D1B89C.title: "Attendez que les tubes d'une carte soient chauds",
+    task.5A3C565D0D5984C5.title: "Compris : cliquez ici",
     task.5C3DFBBCAF852B8A.title: "Entendez un relais claquer sur l'une de vos cartes",
     task.5EBB27FDB532B695.title: "Allumez une lampe au bout de vos câbles de cuivre",
     task.621E65B2BE5B1C48.title: "Inventez un verrou ou une bascule",

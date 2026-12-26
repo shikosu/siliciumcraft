@@ -25,9 +25,12 @@ import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
 import eu.teovidal.siliciumcraft.sim.analog.Triode;
 import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
 import eu.teovidal.siliciumcraft.sim.logic.Signal;
+import eu.teovidal.siliciumcraft.sim.schematic.Ambient;
 import eu.teovidal.siliciumcraft.sim.schematic.BoardCircuit;
+import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
+import eu.teovidal.siliciumcraft.sim.schematic.SensorParts;
 
 /**
  * Carte analogique : le circuit du joueur, résolu avec un pas adaptatif.
@@ -39,6 +42,10 @@ import eu.teovidal.siliciumcraft.sim.schematic.Part;
  *   <li>Sur une carte à tubes ou audio, ce « VCC » des broches est remplacé par 5 V
  *       ({@link BoardSupply#signalV}) : aucune haute tension n'en sort. Une carte à tubes chauffe les
  *       filaments, dont la puissance s'ajoute à la sienne.</li>
+ *   <li>Une broche de sortie de 8 bits est un convertisseur : code = ⌊256 · V / VCC⌋, de 0 à 255, une
+ *       conversion par tick (20 échantillons par seconde). La redstone, au rang 0, lit la tension.</li>
+ *   <li>Un capteur est une résistance, remplacée quand l'{@link Ambient ambiance} la fait varier de plus de
+ *       {@value #SENSOR_STEP_PERCENT} %.</li>
  *   <li>Un composant hors de ses limites grille : il disparaît, et le circuit continue sans lui.</li>
  *   <li>Un circuit stable s'endort : il ne coûte presque plus rien.</li>
  * </ul>
@@ -81,10 +88,16 @@ public final class AnalogBoard implements Board {
     /** Sans front depuis ce temps, la tension est considérée continue, en secondes simulées. */
     private static final double PERIOD_HOLD_S = 0.1;
 
+    /** Variation de la résistance d'un capteur qui mérite un nouveau calcul, en pourcent : moins d'un code. */
+    private static final int SENSOR_STEP_PERCENT = 1;
+    private static final double SENSOR_STEP = SENSOR_STEP_PERCENT / 100.0;
+    /** Nombre de codes d'un convertisseur 8 bits. */
+    private static final int ADC_CODES = 1 << ComponentCatalog.ADC_BITS;
+
     private record InputPin(int index, Node node, BoardFace face, int rank) {
     }
 
-    private record OutputPin(Node node, BoardFace face, int rank) {
+    private record OutputPin(Node node, BoardFace face, int rank, int width) {
     }
 
     /** Ce qu'il faut retenir d'un buzzer pour mesurer la fréquence de son signal. */
@@ -123,6 +136,12 @@ public final class AnalogBoard implements Board {
     private final boolean[] pulled;
     private final List<Buzzer> buzzers = new ArrayList<>();
     private final Set<BoardSound> sounds = new LinkedHashSet<>();
+
+    /** Indices des capteurs dans le circuit. */
+    private final int[] sensors;
+    /** Ambiance à appliquer au prochain calcul ; {@code null} : les réglages d'aperçu des composants. */
+    private Ambient ambient;
+    private boolean ambientPending;
 
     /** Changé par le joueur pendant qu'un autre fil calcule. */
     private volatile long slowdown = 1;
@@ -170,7 +189,8 @@ public final class AnalogBoard implements Board {
                 Node node = ((Resistor) components.get(index)).a();
                 inputPins.add(new InputPin(index, node, slot.face(), slot.firstRank()));
             } else {
-                outputPins.add(new OutputPin(circuit.outputs().get(port.name()), slot.face(), slot.firstRank()));
+                outputPins.add(new OutputPin(circuit.outputs().get(port.name()), slot.face(), slot.firstRank(),
+                        port.width()));
             }
         }
         this.appliedV = new double[inputPins.size()];
@@ -181,6 +201,9 @@ public final class AnalogBoard implements Board {
 
         this.relays = java.util.stream.IntStream.range(0, components.size())
                 .filter(i -> i < circuit.origins().size() && components.get(i) instanceof Relay).toArray();
+        this.sensors = java.util.stream.IntStream.range(0, circuit.origins().size())
+                .filter(i -> SensorParts.isSensor(circuit.origins().get(i).kind())
+                        && components.get(i) instanceof Resistor).toArray();
         this.pulled = new boolean[relays.length];
         for (int k = 0; k < relays.length; k++) {
             pulled[k] = ((Relay) components.get(relays[k])).pulled();
@@ -235,6 +258,52 @@ public final class AnalogBoard implements Board {
     }
 
     @Override
+    public boolean sensesLight() {
+        return senses(SensorParts.LDR);
+    }
+
+    @Override
+    public boolean sensesTemperature() {
+        return senses(SensorParts.THERMISTOR);
+    }
+
+    private boolean senses(String kindId) {
+        for (int index : sensors) {
+            if (circuit.origins().get(index).kind().equals(kindId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void setAmbient(Ambient newAmbient) {
+        ambientPending |= sensors.length > 0 && !newAmbient.equals(ambient);
+        ambient = newAmbient;
+    }
+
+    /**
+     * Remplace les capteurs dont la résistance a assez changé ; une carte endormie ne se réveille que pour
+     * cela. La comparaison porte sur la résistance en place : une dérive lente finit par compter.
+     */
+    private void applySensors() {
+        if (!ambientPending) {
+            return;
+        }
+        ambientPending = false;
+        for (int index : sensors) {
+            // Un capteur grillé n'est plus une résistance.
+            if (solver.components().get(index) instanceof Resistor resistor) {
+                double ohm = SensorParts.ohm(circuit.origins().get(index), ambient).orElseThrow();
+                if (Math.abs(ohm - resistor.ohms()) > SENSOR_STEP * resistor.ohms()) {
+                    solver.replace(index, new Resistor(resistor.a(), resistor.b(), ohm));
+                    asleep = false;
+                }
+            }
+        }
+    }
+
+    @Override
     public void setBus(BoardFace face, BusWord word) {
         received[face.ordinal()] = word;
     }
@@ -269,6 +338,7 @@ public final class AnalogBoard implements Board {
     }
 
     private void applyInputs() {
+        applySensors();
         if (vccV != suppliedV) {
             double fromV = charged ? vccV : suppliedV;
             suppliedV = vccV;
@@ -469,8 +539,16 @@ public final class AnalogBoard implements Board {
                 continue;
             }
             double ratio = result.solution().voltage(pin.node()) / highV;
-            driven[face] = driven[face].drive(pin.rank(), ratio <= BUS_LOW ? Signal.LOW
-                    : ratio >= BUS_HIGH ? Signal.HIGH : Signal.X);
+            if (pin.width() == 1) {
+                driven[face] = driven[face].drive(pin.rank(), ratio <= BUS_LOW ? Signal.LOW
+                        : ratio >= BUS_HIGH ? Signal.HIGH : Signal.X);
+            } else {
+                int code = adcCode(ratio);
+                for (int bit = 0; bit < pin.width(); bit++) {
+                    driven[face] = driven[face].drive(pin.rank() + bit,
+                            (code >>> bit & 1) != 0 ? Signal.HIGH : Signal.LOW);
+                }
+            }
             if (pin.rank() == 0) {
                 double level = Math.clamp(ratio * MAX_REDSTONE, 0.0, MAX_REDSTONE);
                 levels[face] = Math.abs(level - redstoneOut[face]) <= REDSTONE_HYSTERESIS
@@ -478,6 +556,14 @@ public final class AnalogBoard implements Board {
             }
         }
         System.arraycopy(levels, 0, redstoneOut, 0, levels.length);
+    }
+
+    /**
+     * @param ratio tension mesurée divisée par la référence (la tension logique de la carte)
+     * @return ⌊256 · ratio⌋, borné de 0 à 255
+     */
+    private static int adcCode(double ratio) {
+        return (int) Math.clamp(Math.floor(ADC_CODES * ratio), 0.0, ADC_CODES - 1.0);
     }
 
     @Override

@@ -18,10 +18,11 @@ public final class Mounting {
 
     /**
      * Trop lourds ou trop fragiles pour une placeuse ({@code docs/14-INDUSTRIE.md}), ou vendus seulement en boîtier
-     * à pattes : les deux JFET sont en TO-92.
+     * à pattes : les deux JFET sont en TO-92,
+     * et les capteurs (GL5528, MF52) des pièces à fils qui dépassent de la carte.
      */
     private static final Set<String> THROUGH_HOLE = Set.of("relay", "transformer", "vacuum_diode", "triode",
-            "capacitor_polarized", "speaker", "jack", "jfet_n", "jfet_p");
+            "capacitor_polarized", "speaker", "jack", "jfet_n", "jfet_p", "ldr", "thermistor");
 
     private Mounting() {
         // Classe utilitaire : pas d'instance.
