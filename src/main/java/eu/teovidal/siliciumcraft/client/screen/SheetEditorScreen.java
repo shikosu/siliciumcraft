@@ -392,6 +392,11 @@ public abstract class SheetEditorScreen<D> extends Screen {
         return 0;
     }
 
+    /** @return hauteur des boutons posés sur le bas de la feuille : le cadrage la laisse libre */
+    protected int footerHeight() {
+        return 0;
+    }
+
     /** Cadre le dessin ; une feuille vide est cadrée autour de l'origine. */
     protected void frame(List<SheetGeometry.Box> boxes) {
         double minX = -10;
@@ -411,7 +416,7 @@ public abstract class SheetEditorScreen<D> extends Screen {
         double s = guiScale();
         int top = TOP + legendHeight();
         view.fit(minX, minY, maxX, maxY, paletteWidth() * s, top * s,
-                (canvasRight() - paletteWidth()) * s, (canvasBottom() - top) * s, (int) (8 * s));
+                (canvasRight() - paletteWidth()) * s, (canvasBottom() - footerHeight() - top) * s, (int) (8 * s));
     }
 
     protected double gridX(double mouseX) {

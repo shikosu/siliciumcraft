@@ -129,19 +129,22 @@ public record Stimulus(String name, Kind kind, Part part) {
         return kind == Kind.RESISTANCE;
     }
 
-    /** @return vrai si la grandeur peut parcourir cette plage */
-    public boolean accepts(Range range) {
-        return accepts(range.from()) && accepts(range.to()) && range.from() != range.to();
+    /** @return la plus petite et la plus grande valeur que la grandeur peut prendre */
+    public Range limits() {
+        return switch (kind) {
+            case VOLTAGE -> new Range(-MAX_VOLTS, MAX_VOLTS);
+            case CURRENT -> new Range(-MAX_AMPS, MAX_AMPS);
+            case RESISTANCE -> new Range(param("ohms").min(), param("ohms").max());
+            case POSITION, LOOP -> new Range(ComponentCatalog.POSITION.min(), ComponentCatalog.POSITION.max());
+        };
     }
 
-    private boolean accepts(double value) {
-        return switch (kind) {
-            case VOLTAGE -> Math.abs(value) <= MAX_VOLTS;
-            case CURRENT -> Math.abs(value) <= MAX_AMPS;
-            case RESISTANCE -> param("ohms").accepts(value);
-            case POSITION -> ComponentCatalog.POSITION.accepts(value);
-            case LOOP -> false;
-        };
+    /** @return vrai si la grandeur peut parcourir cette plage */
+    public boolean accepts(Range range) {
+        Range limits = limits();
+        double low = Math.min(range.from(), range.to());
+        double high = Math.max(range.from(), range.to());
+        return low >= limits.from() && high <= limits.to() && low < high;
     }
 
     /**
