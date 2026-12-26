@@ -93,7 +93,7 @@
     ],
     quest.062F202C70E953C8.title: "Ère 2 : les tubes à vide",
     quest.064EEA515CBCA957.quest_desc: [
-        "Collez le terminal au châssis, par n'importe quelle face sauf l'écran. Tenez une bande programme et cliquez dessus : écrivez en assembleur, ou importez un fichier compilé.",
+        "Collez le terminal au châssis, par n'importe quelle face sauf l'écran. Tenez une bande programme et cliquez dessus : écrivez en assembleur, ou importez un fichier compilé. Le bouton « Exemples » de l'éditeur ouvre des programmes tout faits, et l'écran d'import écrit un kit C pour votre propre compilateur.",
         "",
         "Votre premier programme peut tenir en trois instructions : mettre 0xF0000010 dans un registre, la lettre A dans un autre, puis écrire. Cette adresse est l'écran.",
         "",
@@ -334,7 +334,7 @@
     quest.2CFEC4EC55CE516B.quest_desc: [
         "Les cinq cartes en place, le courant mis : le processeur lit sa première instruction à l'adresse 0, et votre lettre s'affiche.",
         "",
-        "S'il ne se passe rien, le terminal sait mettre le programme en pause, l'avancer pas à pas et montrer les registres.",
+        "S'il ne se passe rien, ouvrez le « Débogueur » du terminal : il montre les instructions, les registres et la mémoire, pose des points d'arrêt et avance pas à pas.",
         "",
         "&6Ce processeur était un cadeau. Le prochain sera le vôtre."
     ],

@@ -295,5 +295,14 @@ final class TerminalTexts {
                     "Cube 3D"),
             new Text("programs.cube.help",
                     "A wireframe cube turned with the arrow keys.",
-                    "Un cube en fil de fer que les flèches font tourner."));
+                    "Un cube en fil de fer que les flèches font tourner."),
+            new Text("import.kit",
+                    "C kit",
+                    "Kit C"),
+            new Text("import.kit_written",
+                    "%1$s written, %2$s of yours kept: folder %3$s",
+                    "%1$s écrits, %2$s des vôtres gardés : dossier %3$s"),
+            new Text("import.kit_failed",
+                    "The C kit could not be written to your disk!",
+                    "Le kit C n'a pas pu être écrit sur votre disque !"));
 }
