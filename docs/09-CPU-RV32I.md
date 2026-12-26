@@ -128,7 +128,7 @@ Les étiquettes voyagent à part du programme : un fichier facultatif (1024 éti
 
 L'éditeur de programme a un bouton « Exemples » : Bonjour, Clignotant, Chenillard, Entrée, Échecs et Cube 3D (`src/main/resources/assets/siliciumcraft/programs/`). Chacun est assemblé et exécuté par un test.
 
-**Origine des portages** : `cube_mv.asm` est de l'auteur du mod. `chess.asm` est de g4m3boy666 ([Assembly-Chess](https://github.com/g4m3boy666/Assembly-Chess)) ; son dépôt n'a pas de licence. **À régler avant une publication** : obtenir son accord, au mieux par une licence dans son dépôt.
+**Origine des portages** : `cube_mv.asm` est de l'auteur du mod. `chess.asm` est de g4m3boy666 ([Assembly-Chess](https://github.com/g4m3boy666/Assembly-Chess)) ; il a donné son accord le 2026-12-26 et mis son dépôt sous licence MIT. Le portage `chess_rv32.s` reste sous MIT : l'avis de copyright et le texte de la licence sont à la fin du fichier, et doivent y rester.
 
 ### Kit C
 

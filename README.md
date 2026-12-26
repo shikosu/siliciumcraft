@@ -60,4 +60,15 @@ Prérequis : JDK 21. Détails dans [docs/11-SETUP.md](docs/11-SETUP.md).
 
 ## Licence
 
-À définir (voir [docs/13-DECISIONS.md](docs/13-DECISIONS.md)).
+Copyright (C) 2026 shikosu
+
+SiliciumCraft est un logiciel libre, sous licence **GNU LGPL version 3** ([COPYING.LESSER](COPYING.LESSER), qui complète la GPL version 3, [COPYING](COPYING)). Il est fourni sans aucune garantie. En bref : chacun peut l'utiliser, le modifier et le redistribuer, addons et modpacks compris ; une version modifiée du mod doit rester sous cette licence, avec son code source.
+
+Ce qui vient d'ailleurs garde sa propre licence :
+
+| Élément | Origine | Licence |
+| --- | --- | --- |
+| Tests du processeur, `data/siliciumcraft/rv32ui/` | [riscv-tests](https://github.com/riscv-software-src/riscv-tests) | BSD à 3 clauses |
+| Ponder et Flywheel, embarqués dans le jar | [Ponder](https://github.com/Creators-of-Create/Ponder), [Flywheel](https://github.com/Engine-Room/Flywheel) | MIT |
+| Gabarit de départ du projet | [NeoForge MDK](https://github.com/NeoForged/MDK) | MIT, voir [TEMPLATE_LICENSE.txt](TEMPLATE_LICENSE.txt) |
+| Programme d'échecs, `programs/chess_rv32.s` | portage d'[Assembly-Chess](https://github.com/g4m3boy666/Assembly-Chess), de g4m3boy666 | MIT, avec l'accord de son auteur ; texte à la fin du fichier |

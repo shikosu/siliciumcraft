@@ -135,7 +135,7 @@ Choix et idées laissées de côté : D159.
 
 ## Avant une publication
 
-- [ ] Licence du mod (Q08) : pas de fichier `LICENSE`, et `gradle.properties` dit « All Rights Reserved »
-- [ ] Licence des échecs : le portage vient de `chess.asm`, de g4m3boy666 ([Assembly-Chess](https://github.com/g4m3boy666/Assembly-Chess)), dont le dépôt n'a pas de licence. Le cube, lui, est de l'auteur du mod
+- [x] Licence du mod : LGPL-3.0 (D183)
+- [x] Licence des échecs : le portage vient de `chess.asm`, de g4m3boy666 ([Assembly-Chess](https://github.com/g4m3boy666/Assembly-Chess)), sous licence MIT depuis le 2026-12-26 ; le texte est à la fin de `chess_rv32.s`. Le cube, lui, est de l'auteur du mod
 - [ ] `neoforge.mods.toml` : auteurs, logo, adresse de suivi des défauts
 - [ ] Équilibrage en survie

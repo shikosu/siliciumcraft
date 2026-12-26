@@ -70,7 +70,7 @@ Avant de déclarer une tâche terminée : `./gradlew test` doit passer, et `./gr
 3. **Unités SI partout dans `sim`** : volts, ampères, ohms, farads, henrys, secondes, en `double`. Pas de conversion implicite. Les constantes portent leur unité dans le nom : `R_INT_OHM`, `DT_S`.
 4. **Les designs sont des données**, sérialisées par `Codec` / `StreamCodec`. Ils sont stockés en data components sur les items (pas de NBT brut sur les items depuis la 1.20.5).
 5. **Budget de performance** : aucune simulation ne doit dépasser son budget par tick. Toute boucle de simulation a un plafond d'itérations et une sortie propre (état « non convergé » remonté, jamais de boucle infinie).
-6. **Pas de dépendance ajoutée** sans le noter dans `docs/13-DECISIONS.md`. Pas de code copié depuis un projet GPL (par ex. Falstad CircuitJS) tant que la licence du mod n'est pas choisie : s'en inspirer seulement.
+6. **Pas de dépendance ajoutée** sans le noter dans `docs/13-DECISIONS.md`. Pas de code copié depuis un projet GPL (par ex. Falstad CircuitJS) : le mod est sous LGPL-3.0 (D183), moins stricte que la GPL. S'en inspirer seulement. Toute reprise d'un autre projet se note dans le tableau des licences du `README.md`.
 
 ## Pièges NeoForge 1.21.1
 
