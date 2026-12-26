@@ -1,0 +1,7 @@
+{
+  "title": "Laboratoire d'électronique",
+  "blocks": [
+    {"at": [0, 0, 0], "id": "minecraft:chest", "facing": "south", "fill": [[0, "@banc_rc"], [1, "@banc_zener"], [2, "@banc_astable"], [3, "siliciumcraft:schematic_plan"]]},
+    {"at": [2, 0, 0], "id": "siliciumcraft:electronic_workbench", "facing": "south"}
+  ]
+}

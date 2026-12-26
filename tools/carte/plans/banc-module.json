@@ -1,0 +1,7 @@
+{
+  "title": "Module de synthé au banc",
+  "blocks": [
+    {"at": [0, 0, 0], "id": "minecraft:chest", "facing": "south", "fill": [[0, "@banc_module"]], "nomenclature": ["banc_module"]},
+    {"at": [2, 0, 0], "id": "siliciumcraft:test_bench", "facing": "south"}
+  ]
+}
