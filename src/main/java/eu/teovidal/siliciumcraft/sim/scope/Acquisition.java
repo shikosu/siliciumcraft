@@ -19,8 +19,10 @@ public final class Acquisition {
     private static final double AUTO_HOLD_WINDOWS = 2.0;
     /** Durée qui fixe le niveau automatique, en écrans. */
     private static final double LEVEL_WINDOWS = 2.0;
-    /** En dessous de cette tension crête à crête (V ou A), le signal est plat : rien ne déclenche. */
-    private static final double MIN_SWING = 1.0e-3;
+    /** En dessous de cette tension crête à crête, le signal est plat : rien ne déclenche. */
+    private static final double MIN_SWING_V = 1.0e-3;
+    /** De même pour un courant : les montages du jeu travaillent en microampères et en milliampères. */
+    private static final double MIN_SWING_A = 1.0e-6;
 
     private TriggerSettings settings = TriggerSettings.DEFAULT;
     private double armedSinceS;
@@ -70,9 +72,10 @@ public final class Acquisition {
         boolean fixed = !Double.isNaN(settings.level());
         double level = fixed ? settings.level() : max >= min ? (min + max) / 2.0 : Double.NaN;
         double edgeS = Double.NaN;
-        if (fixed || swing >= MIN_SWING) {
+        double minSwing = current[channel] ? MIN_SWING_A : MIN_SWING_V;
+        if (fixed || swing >= minSwing) {
             edgeS = findEdge(memory, channel, level,
-                    Math.max(settings.hysteresisShare() * swing, MIN_SWING / 10.0), windowS);
+                    Math.max(settings.hysteresisShare() * swing, minSwing / 10.0), windowS);
         }
 
         State waiting = State.WAITING;

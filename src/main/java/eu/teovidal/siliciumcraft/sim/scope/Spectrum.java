@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.scope;
 
 import eu.teovidal.siliciumcraft.sim.dsp.Fft;
+import eu.teovidal.siliciumcraft.sim.schematic.TimeBase;
 
 /**
  * Spectre d'une voie : rééchantillonnage régulier, fenêtre de Hann, puis FFT.
@@ -9,13 +10,18 @@ import eu.teovidal.siliciumcraft.sim.dsp.Fft;
  * une raie s'y lit A (entre deux raies, jusqu'à 1,4 dB de moins). La moyenne est retirée avant la
  * fenêtre et rendue seule dans la raie 0.
  *
+ * <p>Seules les raies 0 à {@link #MAX_BIN} sont rendues. La mémoire ne garantit que 2000 points par écran :
+ * au-delà de 1000 périodes par écran, il n'y aurait que des repliements.
+ *
  * @param binHz      écart entre deux raies, Δf = 1/durée
  * @param amplitudes amplitude de chaque raie, en volts ou en ampères crête
  */
 public record Spectrum(double binHz, double[] amplitudes) {
 
-    /** Points de la FFT : Δf·2048 est la fréquence la plus haute. */
+    /** Points de la FFT. */
     public static final int POINTS = 4096;
+    /** Dernière raie rendue : la moitié des points réguliers d'un écran, soit Δf·1000. */
+    public static final int MAX_BIN = TimeBase.SAMPLES / 2;
     public static final Spectrum NONE = new Spectrum(0.0, new double[0]);
 
     /**
@@ -59,7 +65,7 @@ public record Spectrum(double binHz, double[] amplitudes) {
         }
         double[] imaginary = new double[POINTS];
         Fft.forward(real, imaginary);
-        double[] amplitudes = new double[POINTS / 2];
+        double[] amplitudes = new double[MAX_BIN + 1];
         amplitudes[0] = Math.abs(mean);
         for (int k = 1; k < amplitudes.length; k++) {
             amplitudes[k] = 2.0 * Math.hypot(real[k], imaginary[k]) / windowSum;

@@ -161,6 +161,42 @@ class ScopeTest {
     }
 
     @Test
+    @DisplayName("Voie en ampères : 0,8 mA et 80 µA crête à crête déclenchent")
+    void triggersOnSmallCurrents() {
+        for (double peakToPeakA : new double[] {0.8e-3, 80.0e-6}) {
+            double[][] points = sample(sine(peakToPeakA / 2.0, 0.0, F_HZ), 20.0e-3, 5.0e-6);
+            ScopeCapture scope = acquisition(TriggerSettings.DEFAULT)
+                    .capture(buffer(points, 20.0e-3), new boolean[] {true}, WINDOW_S);
+            assertEquals(State.TRIGGERED, scope.state(), peakToPeakA + " A");
+            double phase = scope.triggerS() * F_HZ;
+            assertEquals(0.0, phase - Math.rint(phase), 0.01);
+        }
+    }
+
+    @Test
+    @DisplayName("Spectre : pas de fausse raie en haut avec 200 ou 400 périodes à l'écran")
+    void spectrumStopsBeforeImages() {
+        for (int periods : new int[] {200, 400}) {
+            // 2000 points réguliers par écran : ce que la mémoire garantit.
+            double[] times = new double[2001];
+            double[] values = new double[2001];
+            for (int i = 0; i < times.length; i++) {
+                times[i] = i * 5.0e-6;
+                values[i] = Math.sin(2.0 * Math.PI * periods * i / 2000.0);
+            }
+            Spectrum spectrum = Spectrum.of(times, values, 0.0, 10.0e-3);
+            assertEquals(Spectrum.MAX_BIN + 1, spectrum.amplitudes().length);
+            assertEquals(periods, spectrum.peakBin());
+            // L'interpolation linéaire abaisse un peu le haut de la bande.
+            assertEquals(1.0, spectrum.amplitudes()[periods], 0.15);
+            for (int k = 1; k < spectrum.amplitudes().length; k++) {
+                assertTrue(Math.abs(k - periods) <= 2 || spectrum.amplitudes()[k] < 0.02,
+                        "fausse raie " + k + " : " + spectrum.amplitudes()[k]);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("Mémoire circulaire : les plus vieux points sont oubliés, l'ordre est gardé")
     void memoryWraps() {
         SampleBuffer memory = new SampleBuffer(1, 4);
