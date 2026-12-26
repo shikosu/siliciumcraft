@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.block.display;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,25 +30,17 @@ public final class DisplayWalls {
 
         /** Parcours en largeur dans les quatre directions de la façade. */
         private Wall(DisplayBlockEntity start, Map<BlockPos, DisplayBlockEntity> members) {
-            Direction facing = facing(start);
             Set<BlockPos> seen = new HashSet<>();
             nodes.add(start);
             seen.add(start.getBlockPos());
             for (int i = 0; i < nodes.size(); i++) { // la liste grandit pendant le parcours
                 for (Direction side : Direction.values()) {
-                    if (side.getAxis() == facing.getAxis()) {
-                        continue;
-                    }
                     DisplayBlockEntity next = members.get(nodes.get(i).getBlockPos().relative(side));
-                    if (next != null && facing(next) == facing && seen.add(next.getBlockPos())) {
+                    if (next != null && nodes.get(i).samePanel(side, next) && seen.add(next.getBlockPos())) {
                         nodes.add(next);
                     }
                 }
             }
-        }
-
-        private static Direction facing(DisplayBlockEntity display) {
-            return display.getBlockState().getValue(DisplayBlock.FACING);
         }
 
         @Override
@@ -66,16 +59,26 @@ public final class DisplayWalls {
     }
 
     private final NetworkIndex<DisplayBlockEntity, Wall> index = new NetworkIndex<>();
+    /** Afficheurs chargés. */
+    private final Set<DisplayBlockEntity> displays = new LinkedHashSet<>();
 
     public static DisplayWalls get(ServerLevel level) {
         return level.getData(ModAttachments.DISPLAY_WALLS);
     }
 
+    /** Fait avancer les afficheurs ; appelé à chaque tick, juste après la mise à jour des bus. */
+    public void tick(ServerLevel level) {
+        // Copie : envoyer une image au client ne retire rien, mais un abonné pourrait casser un bloc.
+        List.copyOf(displays).forEach(display -> display.sample(level));
+    }
+
     void add(DisplayBlockEntity display) {
+        displays.add(display);
         index.add(display);
     }
 
     void remove(DisplayBlockEntity display) {
+        displays.remove(display);
         index.remove(display);
     }
 

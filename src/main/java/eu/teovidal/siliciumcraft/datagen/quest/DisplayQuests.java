@@ -68,7 +68,8 @@ final class DisplayQuests {
                                         the dots of a row, 8 to 10 the row number, 11 write, 12 to 15 the matrix number.
 
                                         While write is 1, the chosen row copies the data at every tick. At 0, the image
-                                        holds. A counter and a ROM draw a picture in 8 ticks.
+                                        holds. A counter and a ROM on the same board draw a picture in 8 ticks. On separate boards,
+                                        each board between them delays the data by a tick.
 
                                         + Row 0 is at the top, bit 7 on the left.
 
@@ -79,7 +80,8 @@ final class DisplayQuests {
                                         11 l'écriture, 12 à 15 le numéro de la matrice.
 
                                         Tant que l'écriture vaut 1, la ligne choisie recopie les données à chaque tick.
-                                        À 0, l'image reste. Un compteur et une ROM dessinent une image en 8 ticks.
+                                        À 0, l'image reste. Un compteur et une ROM sur la même carte dessinent une image
+                                        en 8 ticks. Sur deux cartes, la donnée arrive un tick après.
 
                                         + La ligne 0 est en haut, le bit 7 à gauche.
 

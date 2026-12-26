@@ -5,14 +5,16 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import eu.teovidal.siliciumcraft.block.display.DisplayBlock;
 import eu.teovidal.siliciumcraft.block.display.DisplayBlockEntity;
-import eu.teovidal.siliciumcraft.client.rack.RackFace;
 import eu.teovidal.siliciumcraft.sim.display.LedMatrix;
 import eu.teovidal.siliciumcraft.sim.display.SevenSegment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Dessine les LED allumées d'un afficheur, en aplats à pleine lumière : ils se lisent la nuit. Les LED éteintes sont
@@ -22,14 +24,16 @@ final class DisplayRenderer<T extends DisplayBlockEntity> implements BlockEntity
 
     /** Distance d'affichage, en blocs. */
     private static final int VIEW_DISTANCE = 96;
-    /** Avance sur la façade, en blocs, pour ne pas scintiller avec elle. */
+    /** Avance minimale sur la façade, en blocs. */
     private static final double DEPTH = 0.002;
+    /** Avance ajoutée par bloc de distance : la précision de profondeur baisse de loin, sinon les LED scintillent. */
+    private static final double DEPTH_PER_BLOCK = 0.0004;
     private static final double PIXELS = 16.0;
     /** Rouge d'une LED allumée, ARVB. */
     private static final int LIT = 0xFFFF3B28;
     /**
      * Rectangles {u0, v0, u1, v1} des segments a à g et du point, en pixels vus de face, v vers le haut. Repris par
-     * {@code art/make_block_textures_phase16.py}, qui les dessine éteints.
+     * {@code art/make_block_textures_displays.py}, qui les dessine éteints.
      */
     private static final int[][] SEGMENTS = {
             {5, 12, 10, 14}, {10, 9, 12, 12}, {10, 4, 12, 7}, {5, 2, 10, 4},
@@ -51,7 +55,21 @@ final class DisplayRenderer<T extends DisplayBlockEntity> implements BlockEntity
             return;
         }
         Direction front = display.getBlockState().getValue(DisplayBlock.FACING);
-        VertexConsumer buffer = buffers.getBuffer(RenderType.textBackground());
+        double depth = DEPTH;
+        Minecraft minecraft = Minecraft.getInstance();
+        // Dans un tutoriel, la caméra du joueur n'a pas de sens : le monde n'est pas le sien.
+        if (display.getLevel() == minecraft.level) {
+            Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+            BlockPos pos = display.getBlockPos();
+            double dx = camera.x - pos.getX() - 0.5;
+            double dy = camera.y - pos.getY() - 0.5;
+            double dz = camera.z - pos.getZ() - 0.5;
+            if (dx * front.getStepX() + dz * front.getStepZ() <= 0.5) {
+                return; // vue de dos ou de profil : la façade est cachée
+            }
+            depth += DEPTH_PER_BLOCK * Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+        Quads quads = new Quads(front, pose.last(), buffers.getBuffer(RenderType.textBackground()), depth);
         if (matrix) {
             double cell = PIXELS / LedMatrix.SIZE;
             for (int row = 0; row < LedMatrix.SIZE; row++) {
@@ -59,7 +77,7 @@ final class DisplayRenderer<T extends DisplayBlockEntity> implements BlockEntity
                     if (LedMatrix.dot(shown, row, column)) {
                         double u = column * cell;
                         double top = PIXELS - row * cell;
-                        quad(front, pose, buffer, u, top - DOT_SIDE, u + DOT_SIDE, top);
+                        quads.draw(u, top - DOT_SIDE, u + DOT_SIDE, top);
                     }
                 }
             }
@@ -67,7 +85,7 @@ final class DisplayRenderer<T extends DisplayBlockEntity> implements BlockEntity
             for (int segment = 0; segment < SevenSegment.SEGMENTS; segment++) {
                 if ((shown >>> segment & 1) != 0) {
                     int[] box = SEGMENTS[segment];
-                    quad(front, pose, buffer, box[0], box[1], box[2], box[3]);
+                    quads.draw(box[0], box[1], box[2], box[3]);
                 }
             }
         }
@@ -78,17 +96,24 @@ final class DisplayRenderer<T extends DisplayBlockEntity> implements BlockEntity
         return VIEW_DISTANCE;
     }
 
-    private static void quad(Direction front, PoseStack pose, VertexConsumer buffer, double u0, double v0, double u1,
-                             double v1) {
-        vertex(front, pose, buffer, u0, v1);
-        vertex(front, pose, buffer, u0, v0);
-        vertex(front, pose, buffer, u1, v0);
-        vertex(front, pose, buffer, u1, v1);
-    }
+    /** Rectangles de la façade, en pixels : un objet par afficheur dessiné, aucun par LED. */
+    private record Quads(Direction front, PoseStack.Pose pose, VertexConsumer buffer, double depth) {
 
-    private static void vertex(Direction front, PoseStack pose, VertexConsumer buffer, double u, double v) {
-        double[] at = RackFace.toBlock(front, u / PIXELS, v / PIXELS, DEPTH);
-        buffer.addVertex(pose.last(), (float) at[0], (float) at[1], (float) at[2]).setColor(LIT)
-                .setLight(LightTexture.FULL_BRIGHT);
+        void draw(double u0, double v0, double u1, double v1) {
+            vertex(u0, v1);
+            vertex(u0, v0);
+            vertex(u1, v0);
+            vertex(u1, v1);
+        }
+
+        /** u vers la droite de qui regarde la façade, v vers le haut. */
+        private void vertex(double u, double v) {
+            Direction right = front.getCounterClockWise();
+            double across = u / PIXELS - 0.5;
+            double out = 0.5 + depth;
+            buffer.addVertex(pose, (float) (0.5 + front.getStepX() * out + right.getStepX() * across),
+                    (float) (v / PIXELS), (float) (0.5 + front.getStepZ() * out + right.getStepZ() * across))
+                    .setColor(LIT).setLight(LightTexture.FULL_BRIGHT);
+        }
     }
 }

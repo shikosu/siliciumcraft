@@ -97,7 +97,9 @@ Le verrou est **à niveau**, comme un 74HC259 : **à chaque tick où le conducte
 
 Des afficheurs accolés dans le plan de leur façade et tournés pareil forment un panneau (7 segments et matrices peuvent s'y mêler) :
 
-- **Courant** : ils se le passent par contact (0,01 Ω). Un seul câble suffit.
+- **Courant** : ils se le passent par contact, et le panneau entier n'est qu'**un point du circuit**, quelle que soit sa taille. Deux afficheurs ne se touchent électriquement que s'ils sont tournés pareil et accolés dans le plan de la façade (jamais dos à dos). Deux panneaux côte à côte sur deux circuits se rejoignent : laisser un bloc d'écart.
+- **Câble d'amenée** : tout le courant du panneau passe par lui. Une matrice pleine prend 0,325 A et un chiffre plein 0,085 A : un câble de cuivre (16 A) porte au plus **49 matrices pleines** ou 188 chiffres, un câble de puissance (40 A) 123 matrices ou 470 chiffres. Au-delà il chauffe : limiter les LED allumées ou tirer un câble de plus gros calibre, et vérifier que la source suit.
+- **Câbles derrière un panneau** : des câbles déjà reliés entre eux ne gardent qu'un contact avec lui, ce qui évite d'ajouter une jonction par afficheur. Un quadrillage de câbles reste soumis au plafond ordinaire du réseau (256 jonctions).
 - **Bus** : un afficheur qui ne touche ni câble de signaux ni appareil à broches lit la réunion des bus touchant les autres afficheurs du panneau. Celui qui a son propre bus ne lit que le sien : deux chiffres voisins restent donc indépendants si chacun a son câble. Pour séparer deux panneaux, laisser un bloc d'écart.
 
 Une matrice n'a pas de cadre : quatre matrices font un écran de 16×16 points.
@@ -111,13 +113,14 @@ Une matrice n'a pas de cadre : quatre matrices font un écran de 16×16 points.
 | Puissance maximale | 1,02 W (7 segments), 3,9 W (matrice) |
 | Tension minimale | 9 V ; en dessous, l'afficheur est éteint |
 
-- Le réseau voit une résistance, calculée sur les **signaux** et non sur la tension : allumer ne peut pas provoquer d'éteindre puis rallumer en boucle.
+- Le réseau voit une résistance, calculée sur les **signaux**.
+- **Source trop faible** : si la tension tombe sous 9 V pendant que l'afficheur est allumé, il éteint ses LED, ne prend plus que ses 5 mA et réessaie après 2 s, puis 4, 8… jusqu'à 64 s. Le délai revient à 2 s après 30 s d'allumage sans faute. Une coupure franche (0 V) n'est pas comptée : il se rallume dès le retour.
 - Pour ne pas recalculer le réseau à chaque chiffre, le nombre de DEL déclaré est arrondi au palier supérieur (2 segments, 8 points), monte tout de suite et ne redescend qu'après 2 s passées plus bas.
 - Une matrice privée de courant **1 s** perd son image (comme la RAM du châssis). Elle n'écrit pas sans courant.
 
 ### Rendu et réseau
 
-Les DEL éteintes sont dans la texture du bloc ; les allumées sont dessinées par un `BlockEntityRenderer`, à pleine lumière (lisibles la nuit, jusqu'à 96 blocs). Des états de bloc auraient demandé 2⁶⁴ états pour la matrice, et auraient reconstruit le chunk à chaque changement. Le serveur n'envoie que les DEL visibles, et seulement quand elles changent. Le bloc n'éclaire pas ses voisins.
+Les DEL éteintes sont dans la texture du bloc ; les allumées sont dessinées par un `BlockEntityRenderer`, à pleine lumière (lisibles la nuit, jusqu'à 96 blocs). Des états de bloc auraient demandé 2⁶⁴ états pour la matrice, et auraient reconstruit le chunk à chaque changement. Le serveur n'envoie que les DEL visibles, et seulement quand elles changent. Les afficheurs lisent le bus au même instant que les cartes : données venues par câble et ligne venue par contact datent du même tick. Une carte intermédiaire ajoute un tick : garder le compteur et la ROM sur la même carte. Le bloc n'éclaire pas ses voisins.
 
 ## Sons des machines
 

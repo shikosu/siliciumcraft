@@ -1,7 +1,5 @@
 package eu.teovidal.siliciumcraft.block.display;
 
-import javax.annotation.Nullable;
-
 import eu.teovidal.siliciumcraft.block.SignalConnectable;
 import eu.teovidal.siliciumcraft.energy.GridConnectable;
 import net.minecraft.core.BlockPos;
@@ -20,9 +18,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -95,16 +90,5 @@ public abstract class DisplayBlock extends BaseEntityBlock implements GridConnec
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return rotate(state, mirror.getRotation(state.getValue(FACING)));
-    }
-
-    @Nullable
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
-                                                                  BlockEntityType<T> type) {
-        return level.isClientSide ? null : (tickLevel, pos, tickState, entity) -> {
-            if (entity instanceof DisplayBlockEntity display) {
-                display.serverTick();
-            }
-        };
     }
 }

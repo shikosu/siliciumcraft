@@ -468,7 +468,7 @@
     quest.3F61F6DFA6484FD8.quest_desc: [
         "The matrix keeps each of its 8 rows in a latch. On a 16-conductor bus: 0 to 7 the dots of a row, 8 to 10 the row number, 11 write, 12 to 15 the matrix number.",
         "",
-        "While write is 1, the chosen row copies the data at every tick. At 0, the image holds. A counter and a ROM draw a picture in 8 ticks.",
+        "While write is 1, the chosen row copies the data at every tick. At 0, the image holds. A counter and a ROM on the same board draw a picture in 8 ticks. On separate boards, each board between them delays the data by a tick.",
         "",
         "&aRow 0 is at the top, bit 7 on the left.",
         "",

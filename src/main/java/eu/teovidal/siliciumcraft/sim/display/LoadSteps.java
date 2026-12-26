@@ -26,6 +26,19 @@ public final class LoadSteps {
     }
 
     /**
+     * Retire tout de suite la charge des LED, sans attendre : elles viennent d'être coupées par la protection.
+     *
+     * @return vrai si le nombre déclaré a changé
+     */
+    public boolean clear() {
+        boolean changed = declared != 0;
+        declared = 0;
+        below = 0;
+        peak = 0;
+        return changed;
+    }
+
+    /**
      * À appeler une fois par tick.
      *
      * @param lit LED allumées pendant ce tick

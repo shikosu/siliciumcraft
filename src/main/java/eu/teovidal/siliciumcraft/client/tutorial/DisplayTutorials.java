@@ -99,6 +99,9 @@ final class DisplayTutorials {
         d.say(d.face(right, Direction.NORTH),
                 "While write is 1, the chosen row copies the data at every tick. At 0, it holds.",
                 "Tant que l'écriture vaut 1, la ligne choisie recopie les données à chaque tick. À 0, elle les garde.");
+        d.tip(d.face(right, Direction.NORTH),
+                "Keep the counter and the ROM on one board: a second board would delay the data by a tick.",
+                "Gardez le compteur et la ROM sur une seule carte : une seconde carte retarderait la donnée d'un tick.");
         d.click(d.face(left, Direction.NORTH), Pointing.RIGHT, null);
         d.display(left, ARROW);
         d.say(d.face(left, Direction.NORTH),

@@ -25,7 +25,8 @@ final class Connector {
      */
     static Optional<BusWord> read(ServerLevel level, SignalDevice device, Direction side) {
         BlockPos neighbour = device.getBlockPos().relative(side);
-        if (level.isLoaded(neighbour) && !hasPins(level.getBlockState(neighbour), side.getOpposite())) {
+        if (level.isLoaded(neighbour) && (!hasPins(level.getBlockState(neighbour), side.getOpposite())
+                || level.getBlockEntity(neighbour) instanceof SignalDevice other && !other.drives())) {
             return Optional.empty();
         }
         return Optional.of(BoardManager.get(level).signals().read(device, side).orElse(BusWord.NONE));

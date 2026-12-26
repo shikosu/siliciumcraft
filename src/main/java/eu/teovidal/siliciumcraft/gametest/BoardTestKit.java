@@ -10,7 +10,9 @@ import eu.teovidal.siliciumcraft.design.BoardStacks;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
+import eu.teovidal.siliciumcraft.sim.board.BoardFace;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.board.PinSlot;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
@@ -49,6 +51,8 @@ final class BoardTestKit {
 
     /** Demi-période du quartz du séquenceur : 125 ms, donc un pas tous les 5 ticks. */
     private static final long SEQUENCER_HALF_PERIOD_PS = 125_000_000_000L;
+    /** Un tick de jeu, en picosecondes. */
+    private static final long TICK_PS = 50_000_000_000L;
     /** Demi-tons joués par {@link #sequencer}, dans l'ordre. */
     static final List<Integer> SEQUENCE = List.of(0, 4, 5, 7, 15, 11, 10, 8);
     /** Conducteur de la porte du séquenceur. */
@@ -107,6 +111,28 @@ final class BoardTestKit {
         LogicDesign design = new LogicDesign(new LogicSheet("SEQUENCEUR", parts, List.of()), List.of(),
                 List.of(NOT, AND, FLIP_FLOP), Map.of());
         return new BoardDesign.Logic(design, Pinout.EMPTY.complete(BoardPort.of(design)).orElseThrow());
+    }
+
+    /**
+     * Un quartz qui bascule à chaque tick, pour essayer des afficheurs : huit copies de l'horloge à l'avant (rangs 0 à
+     * 7), et à gauche, à partir du rang 8, l'horloge comme numéro de ligne et l'écriture à 1 (rang 11).
+     */
+    static BoardDesign rowClock() {
+        List<LogicPart> parts = new ArrayList<>();
+        labelled(parts, new LogicElement.Clock(TICK_PS, true), "Y1", "clk");
+        labelled(parts, new LogicElement.Constant(1, 0), "K0", "zero");
+        labelled(parts, new LogicElement.Constant(1, 1), "K1", "one");
+        labelled(parts, new LogicElement.Output(8), "D", "data");
+        labelled(parts, new LogicElement.Splitter(8), "S1", "data", "clk", "clk", "clk", "clk", "clk", "clk", "clk",
+                "clk");
+        labelled(parts, new LogicElement.Output(8), "R", "row");
+        labelled(parts, new LogicElement.Splitter(8), "S2", "row", "clk", "zero", "zero", "one", "zero", "zero", "zero",
+                "zero");
+        LogicDesign design = new LogicDesign(new LogicSheet("LIGNES", parts, List.of()), List.of(),
+                List.of(NOT), Map.of());
+        Pinout pinout = Pinout.EMPTY.with("D", new PinSlot(BoardFace.FRONT, 0))
+                .with("R", new PinSlot(BoardFace.LEFT, 8));
+        return new BoardDesign.Logic(design, pinout.complete(BoardPort.of(design)).orElseThrow());
     }
 
     /** Ajoute un élément dont chaque broche porte l'étiquette d'un net. */

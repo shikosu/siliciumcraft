@@ -468,7 +468,7 @@
     quest.3F61F6DFA6484FD8.quest_desc: [
         "La matrice garde chacune de ses 8 lignes dans un verrou. Sur un bus de 16 conducteurs : 0 à 7 les points d'une ligne, 8 à 10 son numéro, 11 l'écriture, 12 à 15 le numéro de la matrice.",
         "",
-        "Tant que l'écriture vaut 1, la ligne choisie recopie les données à chaque tick. À 0, l'image reste. Un compteur et une ROM dessinent une image en 8 ticks.",
+        "Tant que l'écriture vaut 1, la ligne choisie recopie les données à chaque tick. À 0, l'image reste. Un compteur et une ROM sur la même carte dessinent une image en 8 ticks. Sur deux cartes, la donnée arrive un tick après.",
         "",
         "&aLa ligne 0 est en haut, le bit 7 à gauche.",
         "",

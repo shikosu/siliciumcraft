@@ -10,6 +10,7 @@ import eu.teovidal.siliciumcraft.energy.GridDeviceBlockEntity;
 import eu.teovidal.siliciumcraft.energy.GridRelay;
 import eu.teovidal.siliciumcraft.energy.GridTerminal;
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
+import eu.teovidal.siliciumcraft.sim.display.BrownoutGuard;
 import eu.teovidal.siliciumcraft.sim.display.LedSupply;
 import eu.teovidal.siliciumcraft.sim.display.LoadSteps;
 import net.minecraft.core.BlockPos;
@@ -35,6 +36,7 @@ public abstract class DisplayBlockEntity extends GridDeviceBlockEntity implement
     public static final String SHOWN_KEY = "shown";
 
     private final LoadSteps load;
+    private final BrownoutGuard guard = new BrownoutGuard();
     private final double seriesOhm;
     private long shown;
 
@@ -70,19 +72,38 @@ public abstract class DisplayBlockEntity extends GridDeviceBlockEntity implement
     /** Passe au réglage suivant (ou précédent) et le dit au joueur. */
     abstract Component turnSetting(boolean backwards);
 
-    final void serverTick() {
-        ServerLevel serverLevel = (ServerLevel) level;
-        boolean powered = powered();
-        long commanded = update(readBus(serverLevel), powered);
-        // La charge ne dépend que des signaux, jamais de la tension : pas de boucle allumé/éteint.
-        if (load.update(Long.bitCount(commanded))) {
+    /**
+     * Un tick, appelé par {@link DisplayWalls} en même temps que la lecture des cartes : les conducteurs venus par un
+     * câble et ceux venus par contact datent alors du même calcul.
+     */
+    final void sample(ServerLevel serverLevel) {
+        // Tant que le réseau n'a pas été calculé (chargement), 0 V ne veut rien dire : l'image reste.
+        if (!isSimulated() || solveCount() == 0) {
+            return;
+        }
+        boolean lit = guard.update(voltageV());
+        long commanded = update(readBus(serverLevel), powered());
+        // La charge suit les signaux, sauf quand la protection a coupé les LED.
+        if (guard.tripped() ? load.clear() : load.update(Long.bitCount(commanded))) {
             terminalChanged();
         }
-        long visible = powered ? commanded : 0L;
+        long visible = lit ? commanded : 0L;
         if (visible != shown) {
             shown = visible;
             serverLevel.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** Deux afficheurs sont d'un même panneau s'ils sont tournés pareil et se touchent dans le plan de leur façade. */
+    final boolean samePanel(Direction side, DisplayBlockEntity neighbour) {
+        Direction facing = getBlockState().getValue(DisplayBlock.FACING);
+        return side.getAxis() != facing.getAxis()
+                && neighbour.getBlockState().getValue(DisplayBlock.FACING) == facing;
+    }
+
+    @Override
+    public final boolean relaysTo(Direction side, GridRelay neighbour) {
+        return neighbour instanceof DisplayBlockEntity display && samePanel(side, display);
     }
 
     /** Le bus qui touche ce bloc ; s'il n'en touche aucun, celui de son panneau. */
@@ -95,7 +116,7 @@ public abstract class DisplayBlockEntity extends GridDeviceBlockEntity implement
         BusWord word = null;
         for (Direction side : Direction.values()) {
             BlockPos neighbour = worldPosition.relative(side);
-            if (!hasPins(side) || !serverLevel.isLoaded(neighbour) || !carries(serverLevel.getBlockState(neighbour),
+            if (!hasPins(side) || !serverLevel.isLoaded(neighbour) || !carries(serverLevel, neighbour,
                     side.getOpposite())) {
                 continue;
             }
@@ -105,10 +126,12 @@ public abstract class DisplayBlockEntity extends GridDeviceBlockEntity implement
         return Optional.ofNullable(word);
     }
 
-    private static boolean carries(BlockState state, Direction side) {
+    /** @return vrai si ce voisin amène un bus : un câble, ou les broches d'un appareil qui pilote */
+    private static boolean carries(ServerLevel level, BlockPos pos, Direction side) {
+        BlockState state = level.getBlockState(pos);
         return state.getBlock() instanceof BusCableBlock
-                || !(state.getBlock() instanceof DisplayBlock)
-                && state.getBlock() instanceof SignalConnectable device && device.connectsToSignals(state, side);
+                || state.getBlock() instanceof SignalConnectable device && device.connectsToSignals(state, side)
+                && level.getBlockEntity(pos) instanceof SignalDevice pins && pins.drives();
     }
 
     @Override
@@ -117,6 +140,11 @@ public abstract class DisplayBlockEntity extends GridDeviceBlockEntity implement
     }
 
     /** Un afficheur ne pilote jamais rien. */
+    @Override
+    public final boolean drives() {
+        return false;
+    }
+
     @Override
     public final BusWord signalOut(Direction side) {
         return BusWord.NONE;
