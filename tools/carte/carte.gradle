@@ -13,6 +13,7 @@ neoForge.runs {
         gameDirectory = project.file('run/carte')
         systemProperty 'carte.mode', project.property('carte')
         systemProperty 'carte.dossier', project.file('tools/carte').absolutePath
+        systemProperty 'carte.seulement', project.findProperty('carteSeulement') ?: ''
         jvmArgument '-Xmx3G'
     }
 }

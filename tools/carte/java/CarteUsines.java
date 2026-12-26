@@ -119,6 +119,13 @@ public final class CarteUsines {
     /** Vitesse de la vérification, en ticks par seconde : le serveur va aussi vite qu'il peut. */
     private static final int SPRINT_TICKS = 40_000;
 
+    /** Un fichier par famille de montages, à côté de celui-ci. Leurs rangées suivent celles de {@code carte.json}. */
+    private static final List<FamilleDeMontages> FAMILLES = List.of(new MontagesMachines(), new MontagesEnergie(),
+            new MontagesCapteurs(), new MontagesBancs());
+    /** Pour la mise au point : seulement ces plans, séparés par des virgules. Vide : toute la carte. */
+    private static final Set<String> SEULEMENT = Set.copyOf(java.util.Arrays.stream(
+            System.getProperty("carte.seulement", "").split(",")).filter(id -> !id.isBlank()).toList());
+
     private static final Map<String, Integer> CASES = cases();
     /** Contenus qui ne s'usent pas : un seul exemplaire dans le coffre de recharge. */
     private static final Set<String> DURABLES = Set.of("plan", "stencil", "masks", "chipplan");
@@ -234,13 +241,36 @@ public final class CarteUsines {
         return JsonParser.parseString(Files.readString(DOSSIER.resolve(fichier))).getAsJsonObject();
     }
 
+    /** Rangées de {@code carte.json}, puis une ou plusieurs par famille ({@code rangees/<famille>.json}). */
+    private static List<JsonArray> rangees() throws IOException {
+        List<JsonArray> toutes = new ArrayList<>();
+        lire("carte.json").getAsJsonArray("rangees").forEach(ligne -> toutes.add(ligne.getAsJsonArray()));
+        for (FamilleDeMontages famille : FAMILLES) {
+            lire("rangees/" + famille.nom() + ".json").getAsJsonArray("rangees")
+                    .forEach(ligne -> toutes.add(ligne.getAsJsonArray()));
+        }
+        List<JsonArray> gardees = new ArrayList<>();
+        for (JsonArray ligne : toutes) {
+            JsonArray gardee = new JsonArray();
+            ligne.forEach(fiche -> {
+                if (SEULEMENT.isEmpty() || SEULEMENT.contains(fiche.getAsJsonObject().get("plan").getAsString())) {
+                    gardee.add(fiche);
+                }
+            });
+            if (!gardee.isEmpty()) {
+                gardees.add(gardee);
+            }
+        }
+        return gardees;
+    }
+
     /** Range les montages : les rangées vont du sud (z = 0) vers le nord, centrées sur x = 0. */
     private static void placer(ServerLevel level) throws IOException {
         int avant = -ALLEE_Z;
-        for (JsonElement ligne : lire("carte.json").getAsJsonArray("rangees")) {
+        for (JsonArray ligne : rangees()) {
             List<Site> rangee = new ArrayList<>();
             int longueur = -ECART_X;
-            for (JsonElement fiche : ligne.getAsJsonArray()) {
+            for (JsonElement fiche : ligne) {
                 Site site = mesurer(level, fiche.getAsJsonObject());
                 rangee.add(site);
                 longueur += ECART_X + site.largeur();
@@ -759,6 +789,9 @@ public final class CarteUsines {
         if (be instanceof AudioRackBlockEntity rack) {
             patch(rack, site.fiche().getAsJsonObject("rack"));
         }
+        for (FamilleDeMontages famille : FAMILLES) {
+            famille.regler(level, at, block);
+        }
     }
 
     private static void teach(Site site, RoboticArmBlockEntity arm, JsonArray moves) {
@@ -797,7 +830,8 @@ public final class CarteUsines {
             case "mixed" -> BoardTestKit.analog(TechnologyGameTests.vibrator());
             case "astable" -> astable();
             case "sequenceur" -> SequencerDrawing.board();
-            default -> throw new IllegalArgumentException(name);
+            default -> FAMILLES.stream().flatMap(famille -> famille.carte(name).stream()).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("carte inconnue " + name));
         };
     }
 
@@ -839,7 +873,11 @@ public final class CarteUsines {
                 wafer.set(ModDataComponents.WAFER, WaferState.blank(50));
                 yield wafer;
             }
-            default -> throw new IllegalArgumentException(spec);
+            default -> {
+                String name = spec.substring(1);
+                yield FAMILLES.stream().flatMap(famille -> famille.objet(name).stream()).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("objet inconnu @" + name));
+            }
         };
         if (!part[0].equals("reel")) {
             stack.setCount(count);
@@ -1010,6 +1048,9 @@ public final class CarteUsines {
         }
         if (ticks > 80) {
             SITES.stream().filter(site -> site.id().equals("sequenceur")).forEach(site -> ecouter(level, site));
+            for (Site site : SITES) {
+                FAMILLES.forEach(famille -> famille.jouer(level, site.id(), site.origine(), ticks));
+            }
         }
         SITES.stream().filter(site -> site.id().equals("lots")).forEach(site ->
                 eachBlock(site, "siliciumcraft:wafer_prober", (at, block) -> {
@@ -1106,7 +1147,7 @@ public final class CarteUsines {
     }
 
     private static boolean reussi(ServerLevel level, Site site) {
-        boolean[] ok = {true};
+        boolean[] ok = {FAMILLES.stream().allMatch(famille -> famille.reussi(level, site.id(), site.origine(), ticks))};
         eachBlock(site, "siliciumcraft:audio_rack", (at, block) ->
                 ok[0] &= ticks > 400 && level.getBlockEntity(at) instanceof AudioRackBlockEntity rack && rack.isPlaying()
                         && !rack.speakers().isEmpty() && !rack.state().isOverloaded());
@@ -1144,6 +1185,7 @@ public final class CarteUsines {
 
     private static String etat(ServerLevel level, Site site) {
         StringBuilder text = new StringBuilder();
+        FAMILLES.forEach(famille -> text.append(famille.etat(level, site.id(), site.origine())));
         if (site.id().equals("lots")) {
             text.append("commande lancée au tick ").append(DEBUTS.get(site.id())).append(", air ISO ")
                     .append(CleanRooms.isoClass(level, site.origine().offset(3, 2, 0)))
