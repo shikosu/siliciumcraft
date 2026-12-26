@@ -5,16 +5,19 @@ Une carte fabriquée s'utilise de deux façons : posée comme un **bloc à broch
 ## Bloc à broches
 
 ```
-                 ┌──────── Face NORD : bus 8 bits (D0..D7) ────────┐
-                 │                                                 │
- Face OUEST :    │                 ┌─────────────┐                 │   Face EST :
- VCC, GND ───────┤                 │  CARTE PCB  │                 ├─── sortie redstone (Y)
-                 │                 └─────────────┘                 │
-                 │                                                 │
-                 └──────── Face SUD : entrée redstone (A) ─────────┘
+                      DESSUS : signaux
+                             │
+              ┌──────────────┴──────────────┐
+  GAUCHE :    │                             │    DROITE :
+  signaux ────┤          CARTE PCB          ├─── signaux
+              │   (l'AVANT regarde celui    │
+              │    qui l'a posée : signaux) │
+              └──────────────┬──────────────┘
+                             │
+                      DESSOUS : signaux        ARRIÈRE : alimentation (VCC, GND)
 ```
 
-- Dans l'éditeur, chaque port du design est assigné à une **face** (6 faces) et à un **rang** sur cette face.
+- Dans l'éditeur, chaque port du design est assigné à une **face** (cinq faces de 32 conducteurs, D39) et à un **rang** sur cette face. L'arrière est réservé à l'alimentation.
 - **Câble simple** : 1 signal. **Câble de bus** : 8, 16 ou 32 conducteurs pour relier deux cartes. Deux cartes accolées se touchent directement par leurs broches.
 - Deux sorties opposées sur un même conducteur sont en **conflit** : le bus vaut X, la carte fume et consomme 50 mA de plus. Un clic au multimètre sur un câble affiche la valeur du bus.
 - Les broches **VCC/GND** se branchent sur le réseau d'énergie (`03-ENERGIE.md`). Sans alimentation correcte, la carte ne fonctionne pas, ou de façon erratique si la tension est trop basse.

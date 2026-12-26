@@ -117,3 +117,24 @@ Conception : `15-AUDIO.md`. Branche facultative : rien n'en dépend. Il est prop
 - [x] Module percussion : banc, rack et fiche (D157). Montage vérifié : la grosse caisse de `16-MODULES-AUDIO.md` §9
 
 **Étape 1 terminée quand** : un oscillateur alimenté en ±12 V s'entend dans l'éditeur à la fréquence donnée par LTspice, à 1 % près.
+
+## Phase 10 — Instruments, capteurs, défis
+
+Choix et idées laissées de côté : D159.
+
+- [x] Défauts : trace des composants grillés, impulsions courtes (D160)
+- [ ] Reprise du processeur après EBREAK
+- [ ] Capteurs analogiques (photorésistance, CTN) et CAN 8 bits
+- [ ] Afficheurs : 7 segments, matrice de LED
+- [ ] Oscilloscope : déclenchement, mesures, curseurs, XY, FFT ; réglages pendant la simulation
+- [ ] Analyse en petits signaux (Bode) et balayage DC (courbes I-V)
+- [ ] Kit C et programmes d'exemple
+- [ ] Débogueur
+- [ ] Défis notés et classement
+
+## Avant une publication
+
+- [ ] Licence du mod (Q08) : pas de fichier `LICENSE`, et `gradle.properties` dit « All Rights Reserved »
+- [ ] Origine des programmes d'exemple : `chess.asm` et `cube_mv.asm`, dont les échecs et le cube sont des portages, ne portent ni auteur ni licence
+- [ ] `neoforge.mods.toml` : auteurs, logo, adresse de suivi des défauts
+- [ ] Équilibrage en survie

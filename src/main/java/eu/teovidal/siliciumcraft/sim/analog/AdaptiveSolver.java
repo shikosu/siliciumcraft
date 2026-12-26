@@ -24,7 +24,8 @@ import java.util.stream.IntStream;
  *
  * <p><b>Choix du pas</b> : d·h·|k₂ − k₁| ≈ 0,2·h²·x'' est l'erreur d'une méthode du premier ordre qui
  * ferait le même pas. C'est une estimation pessimiste, puisque le résultat gardé est du second ordre.
- * Trop grande, le pas est refait plus court ; sinon le suivant s'allonge.
+ * Trop grande, le pas est refait plus court ; sinon le suivant s'allonge. Cette estimation ne voit que ce
+ * que le pas a rencontré : il s'arrête donc aussi sur chaque front des sources ({@link Waveform#nextCornerS}).
  *
  * <p><b>Composants évolutifs</b> ({@link EvolvingComponent} : armature d'un relais, filament). Leur
  * grandeur lente avance avant chaque étape. Un pas ne dépasse jamais le prochain évènement annoncé
@@ -68,6 +69,8 @@ public final class AdaptiveSolver {
     /** Composants dans leur état courant ; la liste est remplacée en bloc à chaque pas. */
     private List<Component> components;
     private List<VoltageSource> sources;
+    /** Formes d'onde des {@link #sources} qui ont des fronts : ce sont les seules à surveiller. */
+    private List<Waveform.Pulse> pulses;
     /** Positions des composants évolutifs dans {@link #components}. */
     private int[] evolving;
     private double stepS;
@@ -116,6 +119,8 @@ public final class AdaptiveSolver {
         components = newComponents;
         sources = newComponents.stream().filter(VoltageSource.class::isInstance)
                 .map(VoltageSource.class::cast).toList();
+        pulses = sources.stream().map(VoltageSource::waveform).filter(Waveform.Pulse.class::isInstance)
+                .map(Waveform.Pulse.class::cast).toList();
         evolving = IntStream.range(0, newComponents.size())
                 .filter(i -> newComponents.get(i) instanceof EvolvingComponent).toArray();
     }
@@ -230,9 +235,12 @@ public final class AdaptiveSolver {
         throw new NonConvergenceException(MAX_TRIALS, Double.NaN, Double.NaN, culprit);
     }
 
-    /** @return le délai avant le prochain évènement annoncé, en secondes */
+    /** @return le délai avant le prochain évènement annoncé ou le prochain front d'une source, en secondes */
     private double nextEventS() {
         double nextS = Double.POSITIVE_INFINITY;
+        for (Waveform.Pulse pulse : pulses) {
+            nextS = Math.min(nextS, pulse.nextCornerS(timeS));
+        }
         for (int i : evolving) {
             nextS = Math.min(nextS, ((EvolvingComponent) components.get(i)).nextEventS());
         }

@@ -503,6 +503,7 @@ final class ScreenTexts {
                     "Tension trop élevée (plus de %s)"),
             new Text("board.state.refused", "Design refused: %s", "Plan refusé : %s"),
             new Text("board.supply", "Supply: grid %s → VCC %s", "Alimentation : réseau %s → VCC %s"),
+            new Text("board.burnt", "Burnt out and removed: %s", "Grillé, donc retiré : %s"),
             new Text("board.warmth", "Heaters: %s%%", "Chauffe : %s %%"),
             new Text("board.consumption", "Power: %s · current from the grid: %s",
                     "Puissance : %s · courant pris au réseau : %s"),

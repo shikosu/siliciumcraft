@@ -111,6 +111,8 @@ Chaque étape est un pas d'Euler implicite de durée d·h, qui part d'un état c
 G_eq = 1 / (Δt/C + r)   ≤ 1/r
 ```
 
+**Fronts des sources.** L'erreur estimée ne connaît que les instants calculés : au repos, le pas s'allonge, et il enjambait une impulsion courte sans la voir. Chaque forme d'onde annonce donc son prochain changement de pente (`Waveform.nextCornerS`), et un pas ne le dépasse jamais : quatre arrêts par période d'une source à impulsions, aucun pour une source continue ou sinusoïdale (D160).
+
 ## 5. Composants non linéaires : Newton-Raphson
 
 ### Diode (Shockley)
