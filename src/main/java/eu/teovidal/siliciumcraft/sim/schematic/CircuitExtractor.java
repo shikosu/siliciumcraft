@@ -88,6 +88,11 @@ public final class CircuitExtractor {
         return new CircuitExtractor(design, false).nets;
     }
 
+    /** Équipotentielles de la carte qu'on en tire : un ampèremètre y est un simple fil. */
+    public static NetMap boardNetsOf(SchematicDesign design) {
+        return new CircuitExtractor(design, true).nets;
+    }
+
     /**
      * Circuit pour l'aperçu : VCC, les entrées et les générateurs sont actifs. Chaque grille et
      * chaque base reçoit la même capacité qu'au banc ; sinon, les transistors commuteraient en un

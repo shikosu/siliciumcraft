@@ -32,8 +32,8 @@ import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
 
 /**
  * Empreinte d'un <b>circuit</b>, et non de son dessin : elle sert à reconnaître un plan déjà classé. Déplacer
- * une pièce, la renommer, permuter les deux entrées d'une NAND, ranger des portes dans un sous-circuit ou
- * ajouter une porte qui ne sert à rien ne la change pas.
+ * une pièce, la renommer, permuter les deux entrées d'une NAND, ranger des portes dans un sous-circuit, ajouter une
+ * porte qui ne sert à rien, un ampèremètre ou une sortie que le défi ne demande pas : rien de cela ne la change.
  *
  * <p>Le circuit est un graphe dont les sommets sont les pièces et les nœuds. Chaque sommet reçoit un numéro
  * tiré de sa nature, puis, à chaque tour, un nouveau numéro tiré du sien et de ceux de ses voisins : c'est le
@@ -77,8 +77,9 @@ final class CircuitSignature {
 
     // ---- Circuit logique ----------------------------------------------------------------
 
-    /** Seules comptent les portes dont une sortie du circuit dépend. */
-    static String of(Netlist netlist) {
+    /** Seules comptent les portes dont une sortie demandée par le défi dépend. */
+    static String of(Netlist netlist, List<ChallengePort> ports) {
+        List<Port> outputs = netlist.outputs().stream().filter(port -> isAsked(ports, port.name())).toList();
         CircuitSignature signature = new CircuitSignature(netlist.wires().size());
         for (Port port : netlist.inputs()) {
             signature.name(port.wire().index(), "in:" + port.name());
@@ -86,10 +87,10 @@ final class CircuitSignature {
         for (Constant constant : netlist.constants()) {
             signature.name(constant.wire().index(), "constant:" + constant.value());
         }
-        for (Port port : netlist.outputs()) {
+        for (Port port : outputs) {
             signature.name(port.wire().index(), "out:" + port.name());
         }
-        for (Gate gate : usefulGates(netlist)) {
+        for (Gate gate : usefulGates(netlist, outputs)) {
             boolean ordered = switch (gate.type()) {
                 case TRI_STATE, SR_LATCH, D_LATCH, D_FLIP_FLOP -> true;
                 case BUFFER, NOT, NAND, NOR, AND, OR, XOR, XNOR -> false;
@@ -104,13 +105,20 @@ final class CircuitSignature {
         return signature.digest();
     }
 
-    private static List<Gate> usefulGates(Netlist netlist) {
+    /** @param name nom d'un port ; un fil de bus porte son rang, comme « S[3] » */
+    private static boolean isAsked(List<ChallengePort> ports, String name) {
+        int bracket = name.indexOf('[');
+        String port = bracket < 0 ? name : name.substring(0, bracket);
+        return ports.stream().anyMatch(asked -> asked.name().equals(port));
+    }
+
+    private static List<Gate> usefulGates(Netlist netlist, List<Port> outputs) {
         Map<Integer, List<Gate>> drivers = new HashMap<>();
         netlist.gates().forEach(gate ->
                 drivers.computeIfAbsent(gate.output().index(), wire -> new ArrayList<>()).add(gate));
         boolean[] seen = new boolean[netlist.wires().size()];
         Deque<Integer> toVisit = new ArrayDeque<>();
-        netlist.outputs().forEach(port -> toVisit.add(port.wire().index()));
+        outputs.forEach(port -> toVisit.add(port.wire().index()));
         List<Gate> useful = new ArrayList<>();
         while (!toVisit.isEmpty()) {
             int wire = toVisit.pop();
@@ -129,8 +137,8 @@ final class CircuitSignature {
     // ---- Circuit électronique --------------------------------------------------------------
 
     /** Les pièces débranchées, ou reliées aux seules alimentations, ne comptent pas. */
-    static String of(SchematicDesign design) {
-        NetMap nets = CircuitExtractor.netsOf(design);
+    static String of(SchematicDesign design, List<ChallengePort> ports) {
+        NetMap nets = CircuitExtractor.boardNetsOf(design);
         CircuitSignature signature = new CircuitSignature(nets.netCount());
         List<Piece> candidates = new ArrayList<>();
         for (Part part : design.parts()) {
@@ -147,9 +155,13 @@ final class CircuitSignature {
             int first = links.getFirst().node();
             switch (kind.role()) {
                 case CIRCUIT -> candidates.add(new Piece(hash(part.kind() + values(part)), links));
-                case INPUT, OUTPUT -> signature.name(first, kind.role() + ":" + part.ref());
+                case INPUT, OUTPUT -> {
+                    if (isAsked(ports, part.ref())) {
+                        signature.name(first, kind.role() + ":" + part.ref());
+                    }
+                }
                 case GROUND, SUPPLY, SUPPLY_NEGATIVE -> signature.name(first, RAIL + part.kind());
-                case GENERATOR, AMMETER -> { } // instruments : ils ne sont pas sur la carte
+                case GENERATOR, AMMETER -> { } // instruments : pas de pièce sur la carte, un fil au plus
             }
         }
         signature.pieces.addAll(signature.connected(candidates));

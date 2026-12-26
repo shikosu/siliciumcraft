@@ -37,7 +37,7 @@ final class AnalogBench {
         AnalogRig rig = new AnalogRig(CircuitExtractor.forBoard(design), maxWorkNs);
         Map<Metric, Double> values = new EnumMap<>(spec.trial().run(rig));
         values.put(Metric.PARTS, (double) PartsList.of(design).total());
-        return new ChallengeVerdict.Passed(new Measures(values), CircuitSignature.of(design));
+        return new ChallengeVerdict.Passed(new Measures(values), CircuitSignature.of(design, spec.ports()));
     }
 
     /** @return « 5 V » ou « ±12 V » */

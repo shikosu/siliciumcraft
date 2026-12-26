@@ -110,7 +110,7 @@ final class LogicBench {
                         ENERGY_OPERATIONS, periodPs) + netlist.staticPowerW() * timing.minPeriodPs() * S_PER_PS);
             }
         }
-        return new ChallengeVerdict.Passed(new Measures(values), CircuitSignature.of(netlist));
+        return new ChallengeVerdict.Passed(new Measures(values), CircuitSignature.of(netlist, spec.ports()));
     }
 
     // ---- Règles ---------------------------------------------------------------------
