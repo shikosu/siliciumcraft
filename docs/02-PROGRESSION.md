@@ -42,9 +42,13 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 | 0 · Électricité | Résistance, interrupteur, source (pile), voltmètre, ampèremètre. Dans le monde : dynamo, câble, lampe | 12 V | Dynamo à manivelle, tréfileuse (fil de cuivre, câble de puissance), accumulateur, disjoncteur | Éditeur électronique (version basique) |
 | 1 · Relais | Bobine, relais inverseur, condensateur, buzzer | 12 V | Bobineuse | Automatismes : temporisation, mémoire, oscillateur, contacteur de puissance |
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension | 250 V, fabriqués sur la carte à partir du 12 V | Pompe à vide | Amplification, redressement |
-| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre ; condensateur polarisé et JFET (audio) | 5 V ; ±12 V sur la carte (audio) | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
+| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre, photorésistance et thermistance (établi, avec silicium ou aluminium) ; condensateur polarisé et JFET (audio) | 5 V ; ±12 V sur la carte (audio) | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
 | 4 · CI | Régulateur 5 V et AOP ; AOP audio et OTA ; quartz et puces (éditeur logique) | 5 V ; ±12 V sur la carte (audio) | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
 | 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |
+
+## Afficheurs
+
+L'afficheur 7 segments (8 DEL, 1 résistance) et la matrice 8×8 (6 DEL, 2 NMOS, 1 résistance) s'ouvrent avec la DEL, en ère 3, et les portes logiques. Ils demandent 12 V et donnent une raison de construire un décodeur et un registre (`08-MONDE.md`). Ils ont leur chapitre de quêtes, « Afficheurs », dans le groupe « À côté ».
 
 ## Branche audio
 
@@ -58,23 +62,29 @@ Le synthé modulaire (`15-AUDIO.md`) est une branche **facultative** : aucune è
 | AOP audio, OTA | plan de puce et chaîne du silicium | 4 |
 | Rack | établi, avec un AOP, audio ou non | 4 |
 
+## Défis notés
+
+Le **banc de défis** (`17-DEFIS.md`) est une seconde branche **facultative**, ouverte dès le multimètre (ère 0) et sans fin : seize énoncés, du pont diviseur à l'unité de calcul d'un processeur, avec un record et un classement par mesure. Il ne donne que de l'expérience et des progrès.
+
 ## Progrès en jeu
 
-L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre au joueur : 36 progrès, du lingot de cuivre au processeur dessiné porte par porte. Ils ne donnent rien et ne bloquent rien.
+L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre au joueur : 39 progrès, du lingot de cuivre au processeur dessiné porte par porte. Ils ne donnent rien et ne bloquent rien.
 
-- La plupart s'obtiennent en ayant l'item. Les autres viennent d'une **étape** (`Milestone`) : lampe allumée, porte validée, carte en service, relais qui claque, tubes chauds, composant grillé, programme lancé, processeur certifié.
+- La plupart s'obtiennent en ayant l'item. Les autres viennent d'une **étape** (`Milestone`) : lampe allumée, porte validée, carte en service, relais qui claque, tubes chauds, composant grillé, programme lancé, processeur certifié, défi réussi.
 - Un bloc n'a pas de propriétaire : une étape franchie par un bloc compte pour tous les joueurs à moins de 32 blocs.
 - L'arbre et ses textes sont dans une seule table, `ModAdvancements`.
 
 ## Livre de quêtes
 
-Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 118 quêtes en onze chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
+Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 132 quêtes en treize chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
 
 | Chapitres | Contenu |
 | --- | --- |
 | Par où commencer | La carte du mod : une étape par ère, de la première lampe au processeur dessiné. Chaque étape renvoie au chapitre qui la détaille |
 | Un par étape | Courant, cartes, relais, tubes, transistors, portes, puces, ordinateur : objet par objet, avec la tension et la puissance de chaque machine |
 | Le synthé modulaire | À côté des ères : du premier haut-parleur au séquenceur |
+| Les afficheurs | À côté des ères : des 7 segments à la matrice |
+| Les défis | À côté des ères : le banc de défis, ses mesures et son classement |
 | L'usine | De l'atelier à la production en série |
 
 - **Cercle** : une étape. **Engrenage** : un moment clé. **Losange** : un détour, dont rien ne dépend.
@@ -87,7 +97,7 @@ Sans FTB Quests, l'arbre des progrès guide seul le joueur.
 
 ## Tutoriels en jeu
 
-Chaque bloc a au moins un **tutoriel animé** : une petite scène en 3D qui se monte toute seule, avec le courant qui circule, les mesures du multimètre et des textes courts (D86). Il y en a 40, rangés en six rayons : énergie, conception, composants, cartes, silicium, ordinateur.
+Chaque bloc a au moins un **tutoriel animé** : une petite scène en 3D qui se monte toute seule, avec le courant qui circule, les mesures du multimètre et des textes courts (D86). Il y en a 71, rangés en sept rayons : énergie, conception, composants, cartes, silicium, ordinateur, industrie.
 
 | Pour ouvrir | Geste |
 | --- | --- |

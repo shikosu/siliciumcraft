@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.board;
 
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.sim.schematic.Ambient;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 
 /**
@@ -35,6 +36,20 @@ public sealed interface Board permits LogicBoard, AnalogBoard, ComputerBoard {
 
     /** @param level signal de redstone reçu par cette face, de 0 à 15, ou {@link #NO_REDSTONE} */
     void setRedstone(BoardFace face, int level);
+
+    /** @return vrai si la carte porte un capteur de lumière : le jeu doit lui donner l'éclairement */
+    default boolean sensesLight() {
+        return false;
+    }
+
+    /** @return vrai si la carte porte un capteur de température */
+    default boolean sensesTemperature() {
+        return false;
+    }
+
+    /** Ce qui entoure la carte, lu dans le monde. Sans effet sur une carte sans capteur. */
+    default void setAmbient(Ambient ambient) {
+    }
 
     /** @return ce que la carte pilote sur cette face */
     BusWord bus(BoardFace face);

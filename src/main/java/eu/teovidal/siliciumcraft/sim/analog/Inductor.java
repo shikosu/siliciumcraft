@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -27,6 +28,9 @@ import java.util.Objects;
  */
 public record Inductor(Node a, Node b, double henrys, double currentA, double seriesOhm)
         implements ReactiveComponent {
+
+    /** Résistance d'une bobine idéale en régime continu, en ohms : un fil, sans rendre la matrice singulière. */
+    private static final double SHORT_OHM = 1.0e-6;
 
     public Inductor {
         Objects.requireNonNull(a, "a");
@@ -79,6 +83,31 @@ public record Inductor(Node a, Node b, double henrys, double currentA, double se
     @Override
     public Inductor withState(double newCurrentA) {
         return new Inductor(a, b, henrys, newCurrentA, seriesOhm);
+    }
+
+    private double steadyOhm() {
+        return Math.max(seriesOhm, SHORT_OHM);
+    }
+
+    /** @return cette bobine avec la résistance de {@link #steady} : sur un pas très long, Δt/L ne diverge plus */
+    Inductor withSteadyResistance() {
+        return new Inductor(a, b, henrys, currentA, steadyOhm());
+    }
+
+    @Override
+    public List<Resistor> steady() {
+        return List.of(new Resistor(a, b, steadyOhm()));
+    }
+
+    @Override
+    public Inductor settled(Solution solution) {
+        return withState((solution.voltage(a) - solution.voltage(b)) / steadyOhm());
+    }
+
+    /** Y = 1 / (r + jωL) */
+    @Override
+    public void stampAc(AcSystem system) {
+        system.stampAdmittance(a, b, new Complex(seriesOhm, system.radPerS() * henrys).inverse());
     }
 
     /** C'est le courant maximal de la bobine qui dit quand son fil chauffe trop. */

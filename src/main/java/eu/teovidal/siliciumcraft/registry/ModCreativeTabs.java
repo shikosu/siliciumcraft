@@ -46,6 +46,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PMOS);
                         output.accept(ModItems.JFET_N);
                         output.accept(ModItems.JFET_P);
+                        output.accept(ModItems.LDR);
+                        output.accept(ModItems.THERMISTOR);
                         output.accept(ModItems.BATTERY);
                         output.accept(ModItems.COIL_WINDER);
                         output.accept(ModItems.VACUUM_PUMP);
@@ -71,6 +73,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.OP_AMP_AUDIO);
                         output.accept(ModItems.OTA);
                         output.accept(ModItems.AUDIO_RACK);
+                        output.accept(ModItems.SEVEN_SEGMENT);
+                        output.accept(ModItems.LED_MATRIX);
                         output.accept(ModItems.AUDIO_SPEAKER);
                         output.accept(ModItems.AUDIO_KEYBOARD);
                         output.accept(ModItems.AUDIO_CABLE);
@@ -163,6 +167,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.IO_CARD);
                         output.accept(ModItems.ROM_BURNER);
                         output.accept(ModItems.CERTIFICATION_BENCH);
+                        output.accept(ModItems.CHALLENGE_BENCH);
                         output.accept(ModItems.PROGRAM_TAPE);
                         output.accept(ModItems.MACRO_PLAN);
                         // Plans déjà écrits, pour le mode créatif.

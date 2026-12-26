@@ -85,10 +85,12 @@ class ModLanguageProvider extends LanguageProvider {
         AudioTexts.addAll(entry -> text(entry.key(), entry.english(), entry.french()));
         ExampleTexts.addAll(entry -> text(entry.key(), entry.english(), entry.french()));
         RackTexts.addAll(entry -> text(entry.key(), entry.english(), entry.french()));
+        DisplayTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         addFabricationTexts();
         addSiliconTexts();
         addCleanRoomTexts();
         ElectromechanicsTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
+        SensorTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         EnergyTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         IndustryTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         QuestTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
@@ -98,6 +100,7 @@ class ModLanguageProvider extends LanguageProvider {
         addScreenTexts(ScreenTexts.MACHINE);
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);
+        addScreenTexts(CurveTexts.ALL);
         addScreenTexts(ScreenTexts.REPORT);
         addScreenTexts(ProgramTexts.all());
         addScreenTexts(ScreenTexts.LOGIC);
@@ -106,6 +109,7 @@ class ModLanguageProvider extends LanguageProvider {
         text(ModItems.TERMINAL.get().getDescriptionId(), "Serial Terminal", "Terminal série");
         ComputerTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         CertificationTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
+        ChallengeTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         RecipeBookTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         TutorialTexts.addTo(french, this::add);
         ModAdvancements.steps().forEach(step -> {
@@ -243,6 +247,7 @@ class ModLanguageProvider extends LanguageProvider {
         text(PcbItem.RELAY_KEY, "Relay board, supplied at 12 V", "Carte à relais, alimentée en 12 V");
         text(PcbItem.TUBE_KEY, "Tube board, 250 V inside: warms up for a few seconds",
                 "Carte à tubes, 250 V à l'intérieur : chauffe quelques secondes");
+        text(PcbItem.BURNT_KEY, "Burnt out: %s", "Grillé : %s");
         text(PcbItem.AUDIO_KEY, "Audio board, supplied at ±12 V", "Carte audio, alimentée en ±12 V");
         text(LogicPlanItem.PARTS_KEY, "Elements: %s", "Éléments : %s");
         text(LogicPlanItem.CHIPS_KEY, "Subcircuits: %s", "Sous-circuits : %s");
@@ -355,6 +360,8 @@ class ModLanguageProvider extends LanguageProvider {
                     "Une entrée lit un fil que rien ne pilote");
             case CPU_LOOP -> text(key, "A path through a memory has no flip-flop",
                     "Une boucle passant par une mémoire ne traverse aucune bascule");
+            case SENSOR_ON_BENCH -> text(key, "The bench only tests gates: no light or temperature sensor",
+                    "Le banc ne teste que des portes : pas de capteur de lumière ni de température");
             case TRANSISTORS_REQUIRED -> text(key,
                     "The bench only tests gates made of transistors: no relay, tube or finished chip."
                             + " This circuit can still be soldered onto a board",
@@ -443,6 +450,8 @@ class ModLanguageProvider extends LanguageProvider {
             case "zener" -> text(key, "Zener diode", "Diode zener");
             case "led" -> text(key, "Red LED", "LED rouge");
             case "potentiometer" -> text(key, "Potentiometer", "Potentiomètre");
+            case "ldr" -> text(key, "Photoresistor, LDR (GL5528)", "Photorésistance, LDR (GL5528)");
+            case "thermistor" -> text(key, "NTC thermistor (MF52)", "Thermistance CTN (MF52)");
             case "capacitor_hv" -> text(key, "High-voltage capacitor", "Condensateur haute tension");
             case "transformer" -> text(key, "Transformer", "Transformateur");
             case "relay" -> text(key, "Relay", "Relais");
@@ -475,6 +484,11 @@ class ModLanguageProvider extends LanguageProvider {
         String key = "param.siliciumcraft." + param;
         switch (param) {
             case "closed" -> text(key, "Closed", "Fermé");
+            case "adc8" -> text(key, "Width", "Largeur");
+            case "r10" -> text(key, "R at 10 lx", "R à 10 lx");
+            case "r25" -> text(key, "R at 25 °C", "R à 25 °C");
+            case "lux" -> text(key, "Light", "Lumière");
+            case "celsius" -> text(key, "Temp.", "Temp.");
             case "level" -> text(key, "Level", "Niveau");
             case "period" -> text(key, "Period", "Période");
             case "ohms" -> text(key, "Resistance", "Résistance");

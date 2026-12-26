@@ -5,7 +5,10 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 
+import eu.teovidal.siliciumcraft.block.HostDebugger;
+import eu.teovidal.siliciumcraft.block.SerialHost;
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BlobStore;
@@ -17,6 +20,7 @@ import eu.teovidal.siliciumcraft.sim.cpu.asm.AsmResult;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.Assembler;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.ProgramFile;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.ProgramFileException;
+import eu.teovidal.siliciumcraft.sim.cpu.asm.SymbolTable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -54,6 +58,8 @@ public final class TerminalPayloadHandlers {
                 (payload, context) -> player(context).ifPresent(player -> input(player, payload)));
         registrar.playToServer(ComputerControlPayload.TYPE, ComputerControlPayload.STREAM_CODEC,
                 (payload, context) -> player(context).ifPresent(player -> control(player, payload)));
+        registrar.playToServer(DebuggerPayload.TYPE, DebuggerPayload.STREAM_CODEC,
+                (payload, context) -> player(context).ifPresent(player -> debug(player, payload)));
         registrar.playToServer(RequestSourcePayload.TYPE, RequestSourcePayload.STREAM_CODEC,
                 (payload, context) -> player(context).ifPresent(player -> requestSource(player, payload,
                         BlobStore.get(player.server)).ifPresent(reply ->
@@ -131,6 +137,61 @@ public final class TerminalPayloadHandlers {
             terminal.requestStatus();
             return true;
         })).orElse(false);
+    }
+
+    /** @return {@code true} si la demande est acceptée */
+    public static boolean debug(ServerPlayer player, DebuggerPayload payload) {
+        TerminalSession session = session(player);
+        Optional<TerminalBlockEntity> terminal = watched(player, payload.pos());
+        if (terminal.isEmpty()) {
+            return false;
+        }
+        // Fermer passe toujours : cela ne fait que cesser les envois.
+        if (payload.action() == DebuggerPayload.Action.CLOSE) {
+            session.debugging = false;
+            return true;
+        }
+        if (payload.target().length() > DebuggerPayload.MAX_TARGET_LENGTH
+                || !session.debugs.tryTake(now(player), 1)) {
+            return false;
+        }
+        session.debugging = true;
+        Optional<HostDebugger> host = terminal.get().host().flatMap(SerialHost::debugger);
+        if (host.isEmpty()) {
+            return false;
+        }
+        HostDebugger debugger = host.get();
+        switch (payload.action()) {
+            // Un débogueur qu'on rouvre seul suit de nouveau pc ; à plusieurs, la vue ne saute pas.
+            case OPEN -> {
+                if (!terminal.get().debuggedByOthers(player)) {
+                    debugger.showCode(OptionalInt.empty());
+                }
+            }
+            case FOLLOW -> debugger.showCode(OptionalInt.empty());
+            case BREAKPOINT, CODE, MEMORY -> {
+                OptionalInt address = payload.target().isEmpty() ? OptionalInt.of(payload.address())
+                        : debugger.resolve(payload.target());
+                if (address.isEmpty()) {
+                    return refuse(player, payload.pos(), DebugNoticePayload.Notice.UNKNOWN_TARGET);
+                }
+                if (payload.action() == DebuggerPayload.Action.CODE) {
+                    debugger.showCode(address);
+                } else if (payload.action() == DebuggerPayload.Action.MEMORY) {
+                    debugger.showMemory(address.getAsInt());
+                } else if (!debugger.toggleBreakpoint(address.getAsInt())) {
+                    return refuse(player, payload.pos(), DebugNoticePayload.Notice.TOO_MANY_BREAKPOINTS);
+                }
+            }
+            case CLOSE -> { }
+        }
+        terminal.get().requestStatus();
+        return true;
+    }
+
+    private static boolean refuse(ServerPlayer player, BlockPos pos, DebugNoticePayload.Notice notice) {
+        PacketDistributor.sendToPlayer(player, new DebugNoticePayload(pos, notice));
+        return false;
     }
 
     private static boolean isTape(ItemStack stack) {
@@ -259,6 +320,7 @@ public final class TerminalPayloadHandlers {
         upload.tape().set(ModDataComponents.SOURCE, source.get());
         // Un ancien programme ne doit pas survivre à une source qui ne le produit plus.
         upload.tape().remove(ModDataComponents.PROGRAM);
+        upload.tape().remove(ModDataComponents.SYMBOLS);
         return Optional.empty();
     }
 
@@ -284,6 +346,10 @@ public final class TerminalPayloadHandlers {
             return UploadResultPayload.of(pos, UploadResultPayload.Status.STORE_FULL);
         }
         tape.set(ModDataComponents.PROGRAM, program.get());
+        // Les étiquettes sont un confort : un quota plein ne fait pas échouer l'assemblage.
+        SymbolTable symbols = SymbolTable.of(result.labels());
+        tape.set(ModDataComponents.SYMBOLS, symbols.entries().isEmpty() ? null
+                : store.put(player.getUUID(), symbols.encode(), upload.name()).orElse(null));
         return new UploadResultPayload(pos, UploadResultPayload.Status.OK, image.length, 0, "");
     }
 
@@ -306,6 +372,7 @@ public final class TerminalPayloadHandlers {
         }
         upload.tape().set(ModDataComponents.PROGRAM, program.get());
         upload.tape().remove(ModDataComponents.SOURCE);
+        upload.tape().remove(ModDataComponents.SYMBOLS);
         return new UploadResultPayload(pos, UploadResultPayload.Status.OK, image.length, 0, "");
     }
 

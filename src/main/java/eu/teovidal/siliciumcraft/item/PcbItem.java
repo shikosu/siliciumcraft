@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.design.BoardStacks;
+import eu.teovidal.siliciumcraft.design.BurntPart;
+import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import net.minecraft.ChatFormatting;
@@ -23,6 +25,7 @@ public class PcbItem extends BlockItem {
     public static final String RELAY_KEY = "tooltip.siliciumcraft.pcb.relay";
     public static final String TUBE_KEY = "tooltip.siliciumcraft.pcb.tube";
     public static final String AUDIO_KEY = "tooltip.siliciumcraft.pcb.audio";
+    public static final String BURNT_KEY = "tooltip.siliciumcraft.pcb.burnt";
 
     public PcbItem(Block block, Properties properties) {
         super(block, properties);
@@ -37,6 +40,11 @@ public class PcbItem extends BlockItem {
             tooltip.add(portsLine(OUTPUTS_KEY, design.ports().stream().filter(port -> !port.input()).toList()));
             supplyKey(design.supply()).ifPresent(key ->
                     tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GOLD)));
+            List<BurntPart> burnt = stack.getOrDefault(ModDataComponents.BURNT_PARTS, List.of());
+            if (!burnt.isEmpty()) {
+                tooltip.add(Component.translatable(BURNT_KEY, BurntPart.describe(burnt))
+                        .withStyle(ChatFormatting.RED));
+            }
         }, () -> tooltip.add(Component.translatable(BLANK_KEY).withStyle(ChatFormatting.GRAY)));
     }
 

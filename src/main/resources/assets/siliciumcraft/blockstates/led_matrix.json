@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliciumcraft:block/led_matrix"
+    },
+    "facing=east": {
+      "model": "siliciumcraft:block/led_matrix",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliciumcraft:block/led_matrix",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliciumcraft:block/led_matrix",
+      "y": 270
+    }
+  }
+}

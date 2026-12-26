@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.design.BurntPart;
 import eu.teovidal.siliciumcraft.sim.board.BoardFace;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.BoardStatus;
@@ -18,8 +20,10 @@ import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.board.PinSlot;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
@@ -42,7 +46,9 @@ class BoardPayloadTest {
     private static BoardStatusPayload status(List<BoardStatusPayload.Port> ports) {
         return new BoardStatusPayload(POS, BoardStatus.State.REFUSED, "ALU",
                 Optional.of(new ErcIssue(ErcIssue.Code.BAD_CIRCUIT, new GridPoint(2, -3), "R1")), 12.0, 7.0e-3,
-                1.0e-2, 0.5, 1_000_000_000L, ports, BoardSupply.TUBE_250V, 0.54);
+                1.0e-2, 0.5, 1_000_000_000L, ports, BoardSupply.TUBE_250V, 0.54,
+                List.of(new BurntPart("resistor", "R3"), new BurntPart("npn", "Q1")),
+                Optional.of(250.0), Optional.empty());
     }
 
     @Test
@@ -56,6 +62,18 @@ class BoardPayloadTest {
                         Optional.of(new BusWord(1, 2, -1)), 15),
                 new BoardStatusPayload.Port(new BoardPort("A", 1, true), new PinSlot(BoardFace.LEFT, 31),
                         Optional.empty(), BoardStatusPayload.NO_REDSTONE))));
+    }
+
+    @Test
+    @DisplayName("Composants grillés : les huit premiers sont gardés, dans l'ordre")
+    void burntPartsAreBounded() {
+        List<Part> burnt = IntStream.rangeClosed(1, 6)
+                .mapToObj(i -> new Part("resistor", 0, 0, Orientation.R0, "R" + i, Map.of())).toList();
+        List<BurntPart> kept = BurntPart.append(BurntPart.append(List.of(), burnt), burnt);
+        assertEquals(BurntPart.MAX_KEPT, kept.size());
+        assertEquals(List.of("R1", "R2", "R3", "R4", "R5", "R6", "R1", "R2"),
+                kept.stream().map(BurntPart::ref).toList());
+        roundTrips(BurntPart.STREAM_CODEC, kept);
     }
 
     @Test

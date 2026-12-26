@@ -14,7 +14,6 @@ import eu.teovidal.siliciumcraft.block.industry.AssemblyStatus;
 import eu.teovidal.siliciumcraft.block.industry.HoistDockBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.HoistStatus;
 import eu.teovidal.siliciumcraft.block.industry.SupervisionStationBlockEntity;
-import eu.teovidal.siliciumcraft.cleanroom.CleanRooms;
 import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.MaskSet;
 import eu.teovidal.siliciumcraft.design.PodContent;
@@ -26,6 +25,7 @@ import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.board.Fingerprint;
 import eu.teovidal.siliciumcraft.sim.silicon.ChipYield;
+import eu.teovidal.siliciumcraft.sim.silicon.CleanAir;
 import eu.teovidal.siliciumcraft.sim.silicon.Lithography;
 import java.util.List;
 import java.util.Optional;
@@ -51,11 +51,11 @@ public final class LotGameTests {
 
     private static final int SUPPLY = AssemblyKind.FIRST_SUPPLY_SLOT;
     private static final int MASKS = AssemblyKind.SECOND_SUPPLY_SLOT;
-    private static final int RESIST = MASKS + 4;
+    static final int RESIST = MASKS + 4;
     private static final int PACKAGES = SUPPLY + 4;
 
     private static final long DELAY_PS = 10_000;
-    private static final int NEW_DEFECTS = 50;
+    static final int NEW_DEFECTS = 50;
     /** Puces d'un wafer pour un inverseur, à la finesse T1. */
     private static final int DIES = 64;
     private static final int STEPS = Lithography.T1.steps().size();
@@ -106,11 +106,6 @@ public final class LotGameTests {
 
     private static ItemStack in(AssemblyMachineBlockEntity machine, int slot) {
         return machine.items().getStackInSlot(slot);
-    }
-
-    private static int addedDefects(GameTestHelper helper, AssemblyMachineBlockEntity machine) {
-        return LotProcesses.addedDefects(Lithography.T1,
-                CleanRooms.isoClass(helper.getLevel(), machine.getBlockPos()));
     }
 
     /** Un rail jusqu'à la station, tournée vers l'ouest, et sa source de courant. */
@@ -187,7 +182,7 @@ public final class LotGameTests {
     public static void aLotGainsALayer(GameTestHelper helper) {
         AssemblyMachineBlockEntity photo = place(helper, AssemblyKind.PHOTO_CELL, ENTRY, 48);
         AssemblyMachineBlockEntity process = place(helper, AssemblyKind.PROCESS_CELL, ENTRY.west(4), 48);
-        int added = addedDefects(helper, photo);
+        int added = LotProcesses.addedDefects(Lithography.T1, CleanAir.OPEN_AIR_ISO); // aucun filtre ici
         put(photo, 0, pod(STEPS - 1, false, NEW_DEFECTS, 10));
         put(photo, RESIST, ModItems.PHOTORESIST.toStack(8));
         put(process, SUPPLY, ModItems.PROCESS_GAS.toStack(8));

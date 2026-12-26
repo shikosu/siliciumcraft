@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.network;
 
+import eu.teovidal.siliciumcraft.client.ChallengeClientHandlers;
 import eu.teovidal.siliciumcraft.client.ClientPayloadHandlers;
 import eu.teovidal.siliciumcraft.client.TerminalClientHandlers;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -10,7 +11,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetworking {
 
     /** Version du protocole : à changer si le format d'un paquet change. */
-    private static final String PROTOCOL = "10";
+    private static final String PROTOCOL = "11";
 
     private ModNetworking() {
         // Classe utilitaire : pas d'instance.
@@ -49,12 +50,26 @@ public final class ModNetworking {
                 (payload, context) -> TerminalClientHandlers.output(payload));
         registrar.playToClient(ComputerStatusPayload.TYPE, ComputerStatusPayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.status(payload));
+        registrar.playToClient(DebugNoticePayload.TYPE, DebugNoticePayload.STREAM_CODEC,
+                (payload, context) -> TerminalClientHandlers.debugNotice(payload));
+        registrar.playToClient(DebugStatePayload.TYPE, DebugStatePayload.STREAM_CODEC,
+                (payload, context) -> TerminalClientHandlers.debugState(payload));
         registrar.playToClient(SourceTextPayload.TYPE, SourceTextPayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.sourceText(payload));
         registrar.playToClient(UploadResultPayload.TYPE, UploadResultPayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.uploadResult(payload));
         registrar.playToClient(CertificationVerdictPayload.TYPE, CertificationVerdictPayload.STREAM_CODEC,
                 CertificationVerdictPayload::handle);
+        registrar.playToServer(RequestLeaderboardPayload.TYPE, RequestLeaderboardPayload.STREAM_CODEC,
+                ChallengePayloadHandlers::leaderboard);
+        registrar.playToServer(SubmitChallengePayload.TYPE, SubmitChallengePayload.STREAM_CODEC,
+                ChallengePayloadHandlers::submit);
+        registrar.playToClient(OpenChallengesPayload.TYPE, OpenChallengesPayload.STREAM_CODEC,
+                (payload, context) -> ChallengeClientHandlers.open(payload));
+        registrar.playToClient(LeaderboardPayload.TYPE, LeaderboardPayload.STREAM_CODEC,
+                (payload, context) -> ChallengeClientHandlers.leaderboard(payload));
+        registrar.playToClient(ChallengeResultPayload.TYPE, ChallengeResultPayload.STREAM_CODEC,
+                (payload, context) -> ChallengeClientHandlers.result(payload));
         // Des lambdas et non des références de méthode : un serveur dédié ne charge ainsi jamais
         // la classe client.
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,

@@ -15,6 +15,14 @@
         "Boards, components and chips by the batch"
     ],
     chapter.22B9EF723C379B25.title: "The Factory",
+    chapter.292BAE2003E83184.chapter_subtitle: [
+        "Show what your circuits compute"
+    ],
+    chapter.292BAE2003E83184.title: "Displays",
+    chapter.2A87BEA5C5C9FEDF.chapter_subtitle: [
+        "Sixteen briefs, and a ranking for each measure"
+    ],
+    chapter.2A87BEA5C5C9FEDF.title: "The Challenges",
     chapter.2EC80033500E8DDB.chapter_subtitle: [
         "A switch moved by a coil"
     ],
@@ -93,7 +101,7 @@
     ],
     quest.062F202C70E953C8.title: "Era 2: Vacuum Tubes",
     quest.064EEA515CBCA957.quest_desc: [
-        "Put the terminal against the chassis, by any side except its screen. Hold a program tape and click it: write in assembly, or import a compiled file.",
+        "Put the terminal against the chassis, by any side except its screen. Hold a program tape and click it: write in assembly, or import a compiled file. The editor's Examples button opens ready-made programs, and the import screen writes a C kit for your own compiler.",
         "",
         "Your first program can be three instructions long: load 0xF0000010 into a register, load the letter A into another, store it. That address is the screen.",
         "",
@@ -112,6 +120,14 @@
         "Click it to match the voltage of the line: 12, 24 or 48 V."
     ],
     quest.082E762C272D1582.title: "Rainy-Day Volts",
+    quest.09593FEFD892551C.quest_desc: [
+        "Matrices placed side by side make one screen, without borders. One power cable and one bus behind any of them serve all.",
+        "",
+        "Click each one to give it its number, from 0 to 15, then pick it with conductors 12 to 15. Four make 16 by 16 dots.",
+        "",
+        "&aSneak and click to go back one number."
+    ],
+    quest.09593FEFD892551C.title: "A Screen",
     quest.0B8DFA0DF8D2BF99.quest_desc: [
         "It moves items between chests, belts and machines, up to 3 blocks away. Teach it with the pendant: click the arm, where to take, where to put.",
         "",
@@ -120,6 +136,12 @@
         "On Manual, the Cycle button makes one move. On Remote, a signal cable or a supervision station commands it."
     ],
     quest.0B8DFA0DF8D2BF99.title: "Robotic Arm",
+    quest.0BB87D1B7BA28870.quest_desc: [
+        "A 1 kHz oscillator that ignores its battery, a filter that keeps a single note, a receiver that reads bytes on one wire, the arithmetic unit of a processor.",
+        "",
+        "Pass all sixteen. After that, only the other players of the server can still surprise you."
+    ],
+    quest.0BB87D1B7BA28870.title: "Nothing Left to Prove",
     quest.0CE834A5A5EC650C.quest_desc: [
         "Two layers are enough: P then N, with 2 wires. Current flows from P to N, and not the other way.",
         "",
@@ -132,6 +154,16 @@
         "Put a buzzer across the coil: you hear it. You have just made your first oscillator."
     ],
     quest.0D622ED13C236E22.title: "A Bell",
+    quest.0DD810FC701D5702.quest_desc: [
+        "The curves of a transistor tell more than any sentence: its collector current against its voltage, one curve per base current.",
+        "",
+        "On an electronic plan: emitter to ground, a DC source on the collector, and a 50 µA current source into the base. Then open Curves, under the sheet. In Family, click the first button: the five curves appear.",
+        "",
+        "Where they lie flat, the transistor amplifies. On the left, where they fall together, it is a closed switch.",
+        "",
+        "&6Next to it, Bode shows what a filter or an amplifier does at each frequency."
+    ],
+    quest.0DD810FC701D5702.title: "The Portrait of a Transistor",
     quest.0E6BDB99E227CD3B.quest_desc: [
         "It etches, dopes or coats the exposed lot, and that is one layer done. Keep its four materials in stock: gas, both dopants, copper wire.",
         "",
@@ -189,6 +221,14 @@
         "Aim next for the D flip-flop: it copies its input on the rising edge of the clock, and holds it until the next one. All of digital electronics beats to this rhythm."
     ],
     quest.14F252DE75402FF8.title: "One Bit to Remember",
+    quest.15114D9B05552A71.quest_desc: [
+        "It sets problems and marks your answers with real measures. It needs no power, consumes nothing and blocks nothing: this branch is for the pleasure of designing.",
+        "",
+        "Each brief gives the names of the inputs and outputs. Write them exactly the same on your plan, in capitals.",
+        "",
+        "&aGreen marks are for beginners, orange ones ask for practice, red ones for patience."
+    ],
+    quest.15114D9B05552A71.title: "Challenge Bench",
     quest.1539DDEA34A3DF5B.quest_desc: [
         "It projects a reduced image of the mask. Transistors 10 times smaller, gates 6 times faster than on a board, in 9 layers.",
         "",
@@ -261,6 +301,16 @@
         "A jack is a plug that links two modules: one copper wire, one iron nugget and one paper give 2."
     ],
     quest.24B71F3AAF709790.title: "Ears and Plugs",
+    quest.24E11AEACBD47E7D.quest_desc: [
+        "The display knows nothing about numbers: build the BCD to 7-segment decoder in the logic editor. Four bits in, seven segments out.",
+        "",
+        "Segments to light, bit 0 being a, in hexadecimal: 0 is 3F, 1 is 06, 2 is 5B, 3 is 4F, 4 is 66, 5 is 6D, 6 is 7D, 7 is 07, 8 is 7F, 9 is 6F.",
+        "",
+        "&6A ROM does the same job with the table as its content.",
+        "",
+        "&cA floating or conflicting conductor counts as 0."
+    ],
+    quest.24E11AEACBD47E7D.title: "The Decoder",
     quest.258C31A41D1E9871.quest_desc: [
         "A speck of dust is larger than a transistor. Close the machines in an airtight room and put a filter in the ceiling: it blows inside, and is powered from outside in 24 V.",
         "",
@@ -277,6 +327,12 @@
         '["",{"text":"» A Single Crystal","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"467C0DCCCFD15E88"}}]'
     ],
     quest.2770B0740195CF42.title: "Era 4: Your First Chip",
+    quest.28A31FD402A849B3.quest_desc: [
+        "Each challenge comes with the measures of a reference circuit. It is correct and ordinary: a textbook would print it.",
+        "",
+        "Beat it on one measure, whichever you like. The bench never shows the circuit, only its numbers."
+    ],
+    quest.28A31FD402A849B3.title: "Better Than the Book",
     quest.28FB56CEDCA27F1C.quest_desc: [
         "A line empties the chest or the machine behind it and fills the one in front. If the way out is full, items queue: nothing falls, nothing is lost.",
         "",
@@ -317,6 +373,14 @@
         "&cThe board now belongs to this plan. If you change the circuit, etch another one."
     ],
     quest.2AAF5C2A88E0D94A.title: "2. Etch",
+    quest.2ABFF3F986C02312.quest_desc: [
+        "Sixteen briefs, from the voltage divider to the arithmetic unit of a processor. The bench tries your circuit and measures it, then compares it with your record, a reference and the other players.",
+        "",
+        "The first ones ask for two components: you can start long before your first gate.",
+        "",
+        '["",{"text":"» Challenge Bench","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15114D9B05552A71"}}]'
+    ],
+    quest.2ABFF3F986C02312.title: "On the Side: Challenges",
     quest.2C1B928989229E33.quest_desc: [
         "Put an ingot back in the puller to melt it again: impurities stay in the liquid. The crystal has 5 times fewer defects.",
         "",
@@ -334,7 +398,7 @@
     quest.2CFEC4EC55CE516B.quest_desc: [
         "Five cards in, power on: the processor reads its first instruction at address 0, and your letter appears.",
         "",
-        "If nothing happens, the terminal can pause the program, run it step by step and show the registers.",
+        "If nothing happens, open the terminal's Debugger: it shows the instructions, the registers and the memory, sets breakpoints and runs step by step.",
         "",
         "&6This processor is a gift. The next one will be yours."
     ],
@@ -347,6 +411,14 @@
         "The processor has more than 40 pins: it goes in a QFP package."
     ],
     quest.2DD3BF338E01F8AE.title: "Nine Chips",
+    quest.2E59DC695C0F441F.quest_desc: [
+        "A photoresistor conducts better in the light: 1 MΩ in the dark, about 160 Ω in full daylight. An NTC thermistor conducts better when warm: 10 kΩ at 25 °C.",
+        "",
+        "Neither gives a voltage. Put a 10 kΩ resistor in series between VCC and ground, and take the output in the middle: that is a voltage divider.",
+        "",
+        "&aIn the editor, set the light or the temperature of the part to try your circuit. On a placed board, the part measures the world around it."
+    ],
+    quest.2E59DC695C0F441F.title: "Sensing the World",
     quest.2F212D66D4C8A702.quest_desc: [
         "A big relay for cables: a redstone signal closes the line, no signal opens it.",
         "",
@@ -429,6 +501,14 @@
         "It runs all the time, unless you put a signal cable on it: it then obeys your circuit."
     ],
     quest.3D07C96FE7AC5246.title: "Conveyor Motor",
+    quest.3DB2FC7C11B48D14.quest_desc: [
+        "Start with the voltage divider: 2.5 V from 5 V, even when the load draws 0.5 mA. Any 5 V technology will do.",
+        "",
+        "Equal resistors give half the supply, as long as nothing is connected. The load pulls OUT down: the smaller the resistors, the less it falls, and the more they consume.",
+        "",
+        "&aA failure names the case: what the bench applied, what it expected, what it got. Correct the plan and come back."
+    ],
+    quest.3DB2FC7C11B48D14.title: "Two Resistors",
     quest.3E599316B5855222.quest_desc: [
         "It spreads paste through a stencil, exactly where the components will sit. To get the stencil, put an iron ingot and your plan in the etching station.",
         "",
@@ -443,6 +523,16 @@
         "All go into the electronics editor: stable supplies, comparators, filters, amplifiers."
     ],
     quest.3ECD14CCC9278828.title: "Neither 0 nor 1",
+    quest.3F61F6DFA6484FD8.quest_desc: [
+        "The matrix keeps each of its 8 rows in a latch. On a 16-conductor bus: 0 to 7 the dots of a row, 8 to 10 the row number, 11 write, 12 to 15 the matrix number.",
+        "",
+        "While write is 1, the chosen row copies the data at every tick. At 0, the image holds. A counter and a ROM on the same board draw a picture in 8 ticks. On separate boards, each board between them delays the data by a tick.",
+        "",
+        "&aRow 0 is at the top, bit 7 on the left.",
+        "",
+        "&cWithout power for 1 second, the image is lost."
+    ],
+    quest.3F61F6DFA6484FD8.title: "64 Dots",
     quest.3FED2A8B511B5040.quest_desc: [
         "It empties a glass bulb and seals it. With no air left, electrons can fly from one wire to another.",
         "",
@@ -539,6 +629,14 @@
         "A layer is processed as fast for 25 wafers as for one. And the pod keeps the dust out: a lot gains one ISO class over the room."
     ],
     quest.4DDE69D6EBEF4CF4.title: "Chips by the Lot",
+    quest.4F022D117C43D0A4.quest_desc: [
+        "A 7-segment display takes 8 LEDs and a resistor. Feed it 12 V and a bus on any face but the front.",
+        "",
+        "It reads a, b, c, d, e, f, g and the point, from conductor 0. Click it to start from 8, 16 or 24: a 32-conductor bus drives four digits.",
+        "",
+        "&aDisplays placed side by side share one power cable and one bus."
+    ],
+    quest.4F022D117C43D0A4.title: "One Digit",
     quest.4F619BE0A5DB4ACA.quest_desc: [
         "Two copper ingots and some paper in the wire drawer make a 6 mm² cable: with four times the copper section, it loses four times less and carries 40 A.",
         "",
@@ -644,6 +742,14 @@
         "It is a RISC-V, RV32I version: 40 instructions, 32 registers of 32 bits. Its speed comes from your fastest NAND and flip-flop."
     ],
     quest.560AB21C7B145594.title: "Three Gates for a Processor",
+    quest.57CC30DC37012432.quest_desc: [
+        "A circuit is never simply better: it has fewer parts, or it is faster, or it consumes less. Each measure therefore has its own record and its own ranking.",
+        "",
+        "You can hold the three first places with three different circuits. Equal values share a rank.",
+        "",
+        "&cA circuit another player has already submitted counts for you, but never enters the ranking. Moving the parts around on the sheet does not make it a new one."
+    ],
+    quest.57CC30DC37012432.title: "No Overall Mark",
     quest.5A77E891F4B1D8E8.quest_desc: [
         "Add a grid between the two, and a small voltage on it commands a large current. The triode amplifies.",
         "",
@@ -772,6 +878,12 @@
         "Gas grows the oxides, bone meal and clay dope, copper makes the tracks."
     ],
     quest.666ECFCC9D01C515.title: "Shopping for a Wafer",
+    quest.668143CEB6A12477.quest_desc: [
+        'Select an output in the editor and choose "8-bit ADC": it becomes an analog to digital converter on 8 wires.',
+        "",
+        "code = 256 × V / Vref, rounded down, from 0 to 255, twenty times per second. Vref is 5 V, or the grid voltage on a relay board. An 8-bit bus cable carries it to a logic board or to a processor."
+    ],
+    quest.668143CEB6A12477.title: "From Volts to Numbers",
     quest.6807FE9FF794575B.quest_desc: [
         "A placing machine cannot pick from a heap. The reel winder puts loose components on a tape, 256 per reel, one kind at a time.",
         "",
@@ -878,6 +990,14 @@
         "&6From quartz to boards, your factory now makes everything."
     ],
     quest.73CF98BE4DBEDFF3.title: "The Ceiling Hoist",
+    quest.74403A9E7F735960.quest_desc: [
+        "For a logic plan, the bench adds up the transistors of every gate and follows the slowest path, with the delays you measured the day you invented them.",
+        "",
+        "A NAND has 4 transistors, an AND 6. Rewriting a formula with NANDs alone often saves a third of the circuit.",
+        "",
+        "&aTo go faster, invent a better gate: the ranking goes back to your very first bench."
+    ],
+    quest.74403A9E7F735960.title: "Gates Are Counted in Transistors",
     quest.766820CDC33C014E.quest_desc: [
         "A relay is a switch moved by a coil. It is slow and noisy, but it was enough to build the first computers.",
         "",
@@ -966,30 +1086,39 @@
     task.0C2FD2973DB20241.title: "Have a synth rack play one of your modules through a speaker",
     task.0CFC76995A2CC3F5.title: "Have a computer run a program",
     task.0D4AADC9C52195B8.title: "Make a transistor",
+    task.12616705DF946FB2.title: "Have a circuit accepted by the challenge bench",
     task.133DD1399995117A.title: "Wire a logic gate and have it accepted by the test bench",
     task.13E144FECD3FC992.title: "Got it: click here",
     task.1AF2D744C33348A0.title: "Make a 5 V regulator, an op-amp or an OTA",
+    task.2362C5E82845A4B1.title: "Got it: click here",
+    task.24A7E5FBA2A82D57.title: "Pass every challenge of the bench",
     task.28193ACE0B409535.title: "Hear a relay click on one of your boards",
     task.2A1EBBC27D8857E9.title: "Get a tested and packaged chip",
     task.2E999BECA475B487.title: "Got it: click here",
+    task.2EA11665635F2D08.title: "Got it: click here",
     task.33055020E84EA34C.title: "Wait for the tubes of a board to get hot",
     task.3544EADBBD5580EB.title: "Have a processor of your own design certified as RV32I",
     task.392D5CC98427EDA4.title: "Have a computer run a program",
     task.3AAC78319AAF3B10.title: "Run a program on a processor drawn gate by gate",
     task.4A0513FAE03A0841.title: "Wire a logic gate and have it accepted by the test bench",
+    task.4AC43236A1BA1433.title: "Got it: click here",
     task.4FD7879B56EE8B3E.title: "Got it: click here",
     task.53949E08271AE5E4.title: "Wire a sound circuit and have it accepted by the test bench",
     task.541D5D954C7B6D00.title: "Got it: click here",
     task.567BFBE3F7D8D232.title: "Got it: click here",
     task.57AAB80022D1B89C.title: "Wait for the tubes of a board to get hot",
+    task.5A3C565D0D5984C5.title: "Got it: click here",
     task.5C3DFBBCAF852B8A.title: "Hear a relay click on one of your boards",
     task.5EBB27FDB532B695.title: "Light a lamp through copper cables",
     task.621E65B2BE5B1C48.title: "Invent a latch or a flip-flop",
     task.62552F99C0938571.title: "Got it: click here",
+    task.652CE02ADEEC1410.title: "Got it: click here",
     task.68C928DC9CF0B5C8.title: "Light a lamp through copper cables",
     task.6ABD2E0AE956B22E.title: "Invent the three CMOS gates that open the plan of the reference processor",
     task.703A740BFCF8A6F2.title: "Let it out of a part: it cannot be put back in",
     task.70ECB4958B1F03B7.title: "Get a tested and packaged chip",
     task.7438DF27949092FF.title: "Place a board and power it",
-    task.7C6D5A89A7811252.title: "Got it: click here"
+    task.76296E210E309DA5.title: "Have a circuit accepted by the challenge bench",
+    task.7C6D5A89A7811252.title: "Got it: click here",
+    task.7D1C0E35662B3806.title: "Beat the reference circuit of a challenge on one measure"
 }

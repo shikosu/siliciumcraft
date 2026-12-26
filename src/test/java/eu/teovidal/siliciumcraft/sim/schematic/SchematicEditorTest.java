@@ -11,6 +11,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import eu.teovidal.siliciumcraft.sim.audio.example.ModuleExample;
+import eu.teovidal.siliciumcraft.sim.board.Fingerprint;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -201,6 +203,21 @@ class SchematicEditorTest {
     }
 
     @Test
+    @DisplayName("Convertisseur : pas de double-clic, et décoché il ne laisse rien dans le plan")
+    void adcLeavesNoTrace() {
+        SchematicEditor editor = empty();
+        editor.place("output", at(0, 0), Orientation.R0);
+        String before = Fingerprint.of(editor.design(), Pinout.EMPTY);
+        assertFalse(editor.toggle(0));
+        assertEquals(before, Fingerprint.of(editor.design(), Pinout.EMPTY));
+        assertTrue(editor.cycle(0, ComponentCatalog.ADC));
+        assertFalse(before.equals(Fingerprint.of(editor.design(), Pinout.EMPTY)));
+        assertTrue(editor.cycle(0, ComponentCatalog.ADC));
+        assertEquals(Map.of(), editor.design().parts().getFirst().values());
+        assertEquals(before, Fingerprint.of(editor.design(), Pinout.EMPTY));
+    }
+
+    @Test
     @DisplayName("Visée, rectangle et points de jonction")
     void hitsAndJunctions() {
         SchematicEditor editor = empty();
@@ -217,6 +234,18 @@ class SchematicEditorTest {
         assertEquals(3, branches.get(at(5, 0))); // té
         assertEquals(2, branches.get(at(2, 0))); // broche + fil
         assertEquals(1, branches.get(at(-2, 0))); // broche libre
+    }
+
+    @Test
+    @DisplayName("Composant grillé : retrouvé même si sa valeur a changé entre-temps")
+    void burntPartIsFoundAfterATurn() {
+        SchematicEditor editor = new SchematicEditor(SchematicDesign.EMPTY);
+        editor.place("potentiometer", new GridPoint(0, 0), Orientation.R0);
+        Part before = editor.design().parts().getFirst();
+        editor.setValue(0, ComponentCatalog.POSITION, 0.55);
+
+        assertTrue(editor.burn(before));
+        assertEquals(java.util.List.of(), editor.design().parts());
     }
 
     @Test

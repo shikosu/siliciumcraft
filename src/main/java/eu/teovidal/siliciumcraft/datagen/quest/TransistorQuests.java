@@ -80,6 +80,34 @@ final class TransistorQuests {
 
                         > Gardez-en quelques-uns : les machines des chapitres suivants en demandent.
                         """),
+                Quest.at(4.5, -2, "curves", ModItems.ELECTRONIC_WORKBENCH).detour()
+                        .title("The Portrait of a Transistor", "Le portrait d'un transistor")
+                        .after("npn", "boards.workbench").read()
+                        .text("""
+                        The curves of a transistor tell more than any sentence: its collector current against its
+                        voltage, one curve per base current.
+
+                        On an electronic plan: emitter to ground, a DC source on the collector, and a 50 µA current
+                        source into the base. Then open Curves, under the sheet. In Family, click the first button:
+                        the five curves appear.
+
+                        Where they lie flat, the transistor amplifies. On the left, where they fall together, it is
+                        a closed switch.
+
+                        > Next to it, Bode shows what a filter or an amplifier does at each frequency.
+                        """, """
+                        Les courbes d'un transistor en disent plus qu'une phrase : son courant de collecteur selon
+                        sa tension, une courbe par courant de base.
+
+                        Sur un plan électronique : l'émetteur à la masse, une source continue au collecteur, et une
+                        source de courant de 50 µA vers la base. Ouvrez alors Courbes, sous la feuille. Dans Famille,
+                        cliquez sur le premier bouton : les cinq courbes apparaissent.
+
+                        Là où elles sont plates, le transistor amplifie. À gauche, où elles tombent ensemble, c'est
+                        un interrupteur fermé.
+
+                        > Juste à côté, Bode montre ce que fait un filtre ou un ampli à chaque fréquence.
+                        """),
                 Quest.at(7, 0, "mosfets", ModItems.NMOS).milestone().title("The CMOS Pair", "Le couple CMOS")
                         .after("npn").own(ModItems.NMOS, 4).own(ModItems.PMOS, 4)
                         .text("""
@@ -139,6 +167,45 @@ final class TransistorQuests {
 
                         Cela arrive une fois à tout le monde. Mettez 5 V aux bornes d'une résistance de 10 Ω : 2,5 W,
                         c'est beaucoup trop pour elle.
+                        """),
+                Quest.at(2, 3.5, "sensors", ModItems.LDR).detour().title("Sensing the World", "Sentir le monde")
+                        .after("arc").own(ModItems.ALUMINIUM_INGOT).own(ModItems.LDR).own(ModItems.THERMISTOR)
+                        .text("""
+                        A photoresistor conducts better in the light: 1 MΩ in the dark, about 160 Ω in full daylight.
+                        An NTC thermistor conducts better when warm: 10 kΩ at 25 °C.
+
+                        Neither gives a voltage. Put a 10 kΩ resistor in series between VCC and ground, and take the
+                        output in the middle: that is a voltage divider.
+
+                        + In the editor, set the light or the temperature of the part to try your circuit. On a placed
+                        board, the part measures the world around it.
+                        """, """
+                        Une photorésistance conduit mieux à la lumière : 1 MΩ dans le noir, environ 160 Ω en plein
+                        jour. Une thermistance CTN conduit mieux au chaud : 10 kΩ à 25 °C.
+
+                        Aucune ne donne une tension. Mettez-la en série avec 10 kΩ entre VCC et la masse, et prenez la
+                        sortie au milieu : c'est un pont diviseur.
+
+                        + Dans l'éditeur, réglez la lumière ou la température du composant pour essayer le montage.
+                        Sur une carte posée, il mesure ce qui l'entoure.
+                        """),
+                Quest.at(4.5, 3.5, "adc", ModItems.BUS_CABLE_8).detour().title("From Volts to Numbers",
+                                "Des volts aux nombres")
+                        .after("sensors", "boards.signal").own(ModItems.BUS_CABLE_8).read()
+                        .text("""
+                        Select an output in the editor and choose "8-bit ADC": it becomes an analog to digital
+                        converter on 8 wires.
+
+                        code = 256 × V / Vref, rounded down, from 0 to 255, twenty times per second. Vref is 5 V, or the
+                        grid voltage on a relay board. An 8-bit bus cable carries it to a logic board or to a
+                        processor.
+                        """, """
+                        Choisissez une sortie dans l'éditeur et mettez-la sur « CAN 8 bits » : elle devient un
+                        convertisseur analogique-numérique sur 8 fils.
+
+                        code = 256 × V / Vref, arrondi par défaut, de 0 à 255, vingt fois par seconde. Vref vaut 5 V,
+                        ou la tension du réseau sur une carte à relais. Un câble bus 8 bits le porte à une carte
+                        logique ou à un processeur.
                         """)));
     }
 }

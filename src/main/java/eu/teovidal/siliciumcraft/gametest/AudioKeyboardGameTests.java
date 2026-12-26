@@ -76,14 +76,15 @@ public final class AudioKeyboardGameTests {
         }).thenIdle(40).thenExecute(() -> {
             helper.assertTrue(rack.signals().bus().equals(WORD_A5), "mot : " + rack.signals().bus());
             payloads(player).forEach(payload -> {
-                if (payload instanceof RackBusPayload bus) {
+                // Le joueur reçoit aussi les mots des racks des essais voisins.
+                if (payload instanceof RackBusPayload bus && bus.pos().equals(pos)) {
                     words.add(bus);
                 }
             });
-            helper.assertTrue(!words.isEmpty() && words.getLast().word().equals(WORD_A5)
-                    && words.getLast().pos().equals(pos), "paquets : " + words);
+            helper.assertTrue(!words.isEmpty() && words.getLast().word().equals(WORD_A5), "paquets : " + words);
         }).thenIdle(5).thenExecute(() -> {
-            helper.assertTrue(payloads(player).stream().noneMatch(RackBusPayload.class::isInstance),
+            helper.assertTrue(payloads(player).stream().noneMatch(payload ->
+                            payload instanceof RackBusPayload bus && bus.pos().equals(pos)),
                     "mot inchangé renvoyé");
             // Le tronçon porte le mot et la touche ; une mise à jour du bloc ne les porte pas.
             var registries = helper.getLevel().registryAccess();

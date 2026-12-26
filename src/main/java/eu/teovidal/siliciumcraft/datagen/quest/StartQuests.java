@@ -238,6 +238,21 @@ final class StartQuests {
 
                         Vos portes peuvent même jouer les notes. Rien, dans la suite, ne demande cette branche.
                         """),
+                Quest.at(9.5, 1.5, "challenges", ModItems.CHALLENGE_BENCH).detour()
+                        .title("On the Side: Challenges", "À côté : les défis")
+                        .after("board").achieve("challenge_passed").linkTo("challenges.bench")
+                        .text("""
+                        Sixteen briefs, from the voltage divider to the arithmetic unit of a processor. The bench tries
+                        your circuit and measures it, then compares it with your record, a reference and the other
+                        players.
+
+                        The first ones ask for two components: you can start long before your first gate.
+                        """, """
+                        Seize énoncés, du pont diviseur à l'unité de calcul d'un processeur. Le banc essaie votre
+                        circuit et le mesure, puis le compare à votre record, à une référence et aux autres joueurs.
+
+                        Les premiers demandent deux composants : on peut s'y mettre bien avant sa première porte.
+                        """),
                 Quest.at(5, 6, "own_cpu", ModItems.CPU_CARD).milestone()
                         .title("Your Own Processor", "Votre propre processeur")
                         .after("computer").achieve("own_cpu").linkTo("computer.design")

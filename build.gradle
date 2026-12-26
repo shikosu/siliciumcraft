@@ -229,6 +229,13 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// La LGPL doit accompagner le mod partout où il est distribué ; elle complète la GPL, d'où les deux textes.
+jar {
+    from(['COPYING', 'COPYING.LESSER']) {
+        into 'META-INF'
+    }
+}
+
 // Gradle doit utiliser JUnit 5 (« JUnit Platform ») pour découvrir et lancer les tests.
 test {
     // Les tests « slow » (certification de chaque processeur fautif depuis le début, plusieurs minutes)

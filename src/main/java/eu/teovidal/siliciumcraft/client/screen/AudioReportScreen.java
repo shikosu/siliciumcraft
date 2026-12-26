@@ -110,7 +110,7 @@ public class AudioReportScreen extends PaperReportScreen {
         return switch (refusal.reason()) {
             case NOT_AUDIO, NO_GROUND, NO_OUTPUT, FLOATING_PART, BAD_SCALE, TRIAL_TOO_LONG, OSCILLATES,
                     SHORT_CIRCUIT, NOT_CONVERGED -> new Object[0];
-            case TOO_LARGE, TUBE, SEVERAL_OUTPUTS, BUS_WIDTH -> values.toArray();
+            case TOO_LARGE, TUBE, SEVERAL_OUTPUTS, BUS_WIDTH, SENSOR -> values.toArray();
             case DUPLICATE_INPUT -> new Object[] {signals(values.get(0)), values.get(1)};
             case UNKNOWN_JACKS -> new Object[] {signals(values.get(0)), signals(values.get(1))};
             case COMPONENT_BURNT -> new Object[] {measure(values.get(0), values.get(2)),

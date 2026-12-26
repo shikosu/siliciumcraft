@@ -91,9 +91,14 @@ public final class AssemblyGameTests {
     }
 
     static void power(GameTestHelper helper, BlockPos cable, int volts) {
-        BlockPos source = cable.north();
+        power(helper, cable, FRONT, volts);
+    }
+
+    /** @param toward sens du courant : la source est de l'autre côté du câble */
+    static void power(GameTestHelper helper, BlockPos cable, Direction toward, int volts) {
+        BlockPos source = cable.relative(toward.getOpposite());
         helper.setBlock(cable, ModBlocks.COPPER_CABLE.get());
-        helper.setBlock(source, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), FRONT));
+        helper.setBlock(source, GridTestKit.machine(ModBlocks.FE_TO_GRID_CONVERTER.get(), toward));
         CompoundTag tag = new CompoundTag();
         tag.putInt("setpoint_v", volts);
         GridTestKit.load(helper, helper.getBlockEntity(source), tag);

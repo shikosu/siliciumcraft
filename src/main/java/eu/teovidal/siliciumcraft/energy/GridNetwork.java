@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.energy;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,9 +11,11 @@ import javax.annotation.Nullable;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.CableBlockEntity;
 import eu.teovidal.siliciumcraft.block.CircuitBreakerBlockEntity;
+import eu.teovidal.siliciumcraft.sim.UnionFind;
 import eu.teovidal.siliciumcraft.sim.grid.GridNetlist;
 import eu.teovidal.siliciumcraft.sim.grid.GridSolution;
 import eu.teovidal.siliciumcraft.sim.grid.GridSolver;
+import eu.teovidal.siliciumcraft.sim.grid.PanelContacts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -28,9 +31,12 @@ import net.minecraft.core.Direction;
  */
 final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
 
-    /** Blocs du réseau ; l'indice dans la liste est le numéro de nœud du circuit. */
+    /** Blocs du réseau. */
     private final List<GridBlockEntity> nodes = new ArrayList<>();
-    private final List<GridNetlist.Link> links = new ArrayList<>();
+    private final List<GridNetlist.Link> links;
+    /** Pour chaque bloc, son nœud dans le circuit : le même pour tous les afficheurs d'un panneau. */
+    private final int[] circuitNode;
+    private final int circuitNodes;
 
     /** Sources qui ne débitent que si leur chunk est simulé. */
     private final List<GridDeviceBlockEntity> tickedSources = new ArrayList<>();
@@ -55,6 +61,8 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
         Map<BlockPos, Integer> indexOf = new HashMap<>();
         nodes.add(start);
         indexOf.put(start.getBlockPos(), 0);
+        List<int[]> wires = new ArrayList<>();
+        List<int[]> contacts = new ArrayList<>(); // entre deux relais : le même point du circuit
         // La liste grandit pendant le parcours : elle sert aussi de file d'attente.
         for (int i = 0; i < nodes.size(); i++) {
             GridBlockEntity node = nodes.get(i);
@@ -70,10 +78,30 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
                     nodes.add(neighbour);
                 }
                 if (i < j) { // chaque paire est vue deux fois, une depuis chaque bloc
-                    links.add(new GridNetlist.Link(i, j, halfBlockOhm(node) + halfBlockOhm(neighbour)));
+                    boolean cabled = node instanceof CableBlockEntity || neighbour instanceof CableBlockEntity;
+                    (cabled ? wires : contacts).add(new int[] {i, j});
                 }
             }
         }
+        UnionFind panels = new UnionFind(nodes.size());
+        contacts.forEach(contact -> panels.join(contact[0], contact[1]));
+        circuitNode = new int[nodes.size()];
+        Map<Integer, Integer> numberOfRoot = new HashMap<>();
+        for (int i = 0; i < nodes.size(); i++) {
+            circuitNode[i] = numberOfRoot.computeIfAbsent(panels.root(i), root -> numberOfRoot.size());
+        }
+        circuitNodes = numberOfRoot.size();
+        boolean[] panel = new boolean[circuitNodes];
+        for (int i = 0; i < nodes.size(); i++) {
+            panel[circuitNode[i]] |= nodes.get(i) instanceof GridRelay;
+        }
+        // Le contact gardé ne doit pas dépendre du point de départ du parcours : on trie par position.
+        wires.sort(Comparator.<int[], BlockPos>comparing(wire -> cableEnd(wire).getBlockPos())
+                .thenComparing(wire -> otherEnd(wire).getBlockPos()));
+        links = PanelContacts.reduce(panel, wires.stream()
+                .map(wire -> new GridNetlist.Link(circuitNode[wire[0]], circuitNode[wire[1]],
+                        halfBlockOhm(nodes.get(wire[0])) + halfBlockOhm(nodes.get(wire[1]))))
+                .toList());
         for (GridBlockEntity node : nodes) {
             if (node instanceof GridDeviceBlockEntity device && device.needsTickingToSupply()) {
                 tickedSources.add(device);
@@ -97,9 +125,26 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
         return false;
     }
 
-    /** Il faut une prise de chaque côté, et un câble : deux appareils accolés ne se relient pas. */
+    /** Le bout d'un tronçon qui est un câble (le premier s'ils le sont tous les deux, par position). */
+    private GridBlockEntity cableEnd(int[] wire) {
+        GridBlockEntity first = nodes.get(wire[0]);
+        GridBlockEntity second = nodes.get(wire[1]);
+        boolean takeFirst = first instanceof CableBlockEntity && (!(second instanceof CableBlockEntity)
+                || first.getBlockPos().compareTo(second.getBlockPos()) < 0);
+        return takeFirst ? first : second;
+    }
+
+    private GridBlockEntity otherEnd(int[] wire) {
+        return cableEnd(wire) == nodes.get(wire[0]) ? nodes.get(wire[1]) : nodes.get(wire[0]);
+    }
+
+    /**
+     * Il faut une prise de chaque côté, et un câble : deux appareils accolés ne se relient pas, sauf deux
+     * {@link GridRelay} qui se relaient.
+     */
     private static boolean areLinked(GridBlockEntity node, Direction side, GridBlockEntity neighbour) {
-        return (node instanceof CableBlockEntity || neighbour instanceof CableBlockEntity)
+        return (node instanceof CableBlockEntity || neighbour instanceof CableBlockEntity
+                || node instanceof GridRelay relay && neighbour instanceof GridRelay other && relay.relaysTo(side, other))
                 && node.connectsTo(side) && neighbour.connectsTo(side.getOpposite());
     }
 
@@ -136,14 +181,16 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
             suppliedAtLastSolve[i] = tickedSources.get(i).canSupply();
         }
         try {
-            nodes.forEach(node -> netlist.addNode());
+            for (int i = 0; i < circuitNodes; i++) {
+                netlist.addNode();
+            }
             links.forEach(link -> netlist.addLink(link.nodeA(), link.nodeB(), link.ohms()));
             for (int i = 0; i < nodes.size(); i++) {
                 if (nodes.get(i) instanceof GridDeviceBlockEntity device) {
                     terminals[i] = device.canSupply() ? device.terminal() : GridTerminal.OPEN;
                     terminalIndex[i] = switch (terminals[i]) {
-                        case GridTerminal.Source source -> netlist.addSource(i, source.emfV(), source.internalOhm());
-                        case GridTerminal.Load load -> netlist.addLoad(i, load.ohms());
+                        case GridTerminal.Source source -> netlist.addSource(circuitNode[i], source.emfV(), source.internalOhm());
+                        case GridTerminal.Load load -> netlist.addLoad(circuitNode[i], load.ohms());
                         case GridTerminal.Open open -> -1;
                     };
                 }
@@ -164,8 +211,8 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
 
     private void publish(GridSolution solution, GridTerminal[] terminals, int[] terminalIndex) {
         // Un câble a jusqu'à six bras parcourus par des courants différents : on cumule |I| et I².
-        double[] armSumA = new double[nodes.size()];
-        double[] armSumA2 = new double[nodes.size()];
+        double[] armSumA = new double[circuitNodes];
+        double[] armSumA2 = new double[circuitNodes];
         for (int k = 0; k < links.size(); k++) {
             GridNetlist.Link link = links.get(k);
             double linkA = solution.linkCurrentA(k);
@@ -177,11 +224,12 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
 
         heating = false;
         for (int i = 0; i < nodes.size(); i++) {
-            double voltageV = solution.voltageV(i);
+            int at = circuitNode[i];
+            double voltageV = solution.voltageV(at);
             if (nodes.get(i) instanceof CableBlockEntity cable) {
                 // Loi des nœuds : ce qui entre ressort, donc le courant traversant est la
                 // moitié de la somme. Chaque bras dissipe (R/2)·I².
-                cable.onGridSolved(voltageV, armSumA[i] / 2.0, halfBlockOhm(cable) * armSumA2[i]);
+                cable.onGridSolved(voltageV, armSumA[at] / 2.0, halfBlockOhm(cable) * armSumA2[at]);
                 heating |= cable.needsHeatUpdate();
             } else if (nodes.get(i) instanceof GridDeviceBlockEntity device) {
                 device.onGridSolved(voltageV, switch (terminals[i]) {
@@ -190,7 +238,7 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
                     case GridTerminal.Open open -> 0.0;
                 });
             } else { // contacteur, disjoncteur : traversé comme un câble, le multimètre doit pouvoir le lire
-                nodes.get(i).setMeasurement(voltageV, armSumA[i] / 2.0);
+                nodes.get(i).setMeasurement(voltageV, armSumA[at] / 2.0);
                 if (nodes.get(i) instanceof CircuitBreakerBlockEntity breaker) {
                     heating |= breaker.needsThermalUpdate();
                 }

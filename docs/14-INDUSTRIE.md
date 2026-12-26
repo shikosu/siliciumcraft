@@ -275,7 +275,7 @@ Une **boîte à wafers** (FOUP) porte 1 à 25 wafers identiques : même plan, m�
 
 - **Finesse.** La machine de lithographie posée dans la cellule (aligneur, photorépéteur, scanner) donne le tier. Elle et les masques servent jusqu'au bout : les retirer en plein travail le met en pause.
 - **Matières.** Une dose sert à quatre wafers, au lieu d'un seul à l'atelier. Un lot de 25 prend donc 7 doses par étape.
-- **Propreté.** Les wafers ne quittent leur boîte que dans l'air filtré des machines : chaque étape compte pour une classe ISO de mieux que la pièce. La salle blanche reste utile, surtout aux tiers fins.
+- **Propreté.** Les wafers ne quittent leur boîte que dans l'air filtré des machines : chaque étape compte pour une classe ISO de mieux que la pièce. La salle blanche reste utile, surtout aux tiers fins. La classe se lit aux deux ports, devant ou au-dessus (au plus propre), et le port le plus sale compte. La machine peut donc être posée dans la salle, ou encastrée dans son mur, façade vers l'intérieur.
 - **Testeur.** Il traite un wafer après l'autre, avec le même tirage au sort que l'atelier. À court de boîtiers ou de place, il attend sans rien perdre.
 - **À la main.** Un clic droit, boîte en main, rend ses wafers. Une boîte pleine ne s'empile pas.
 - Une boîte n'est jamais poussée dans la machine voisine : le lot repasse par les mêmes machines, il faut choisir où il va. Un bras, un entonnoir ou le chariot s'en charge. Les puces du testeur, elles, sortent seules.

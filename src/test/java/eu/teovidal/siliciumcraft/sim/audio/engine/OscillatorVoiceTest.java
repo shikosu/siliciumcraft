@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioModule.Oscillator;
 import eu.teovidal.siliciumcraft.sim.audio.bench.OscillatorSamples;
+import eu.teovidal.siliciumcraft.sim.dsp.Fft;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 
 class OscillatorVoiceTest {
@@ -395,7 +396,7 @@ class OscillatorVoiceTest {
             re[i] = window[i] * signal[i];
             sum += window[i];
         }
-        WaveFft.inverse(re, im);
+        Fft.inverse(re, im);
         double bin = (double) RATE / n;
         double fundamental = 0.0;
         double alias = 0.0;
@@ -448,7 +449,7 @@ class OscillatorVoiceTest {
             double hz = cycles * RATE / n;
             double[] signal = play(new OscillatorVoice(fixed(cells(saw(0.0017)), hz)), n, i -> 0);
             double[] im = new double[n];
-            WaveFft.inverse(signal, im);
+            Fft.inverse(signal, im);
             double alias = 0.0;
             for (int b = 1; (double) b * RATE / n < 20_000; b++) {
                 if (b % (int) cycles != 0) {

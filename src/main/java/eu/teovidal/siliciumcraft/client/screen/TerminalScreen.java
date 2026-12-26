@@ -15,6 +15,7 @@ import java.util.Optional;
 import org.lwjgl.glfw.GLFW;
 
 import eu.teovidal.siliciumcraft.block.ChassisStatus;
+import eu.teovidal.siliciumcraft.block.HostDebugger;
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.client.ProgramDraft;
 import eu.teovidal.siliciumcraft.client.ProgramFolder;
@@ -23,6 +24,7 @@ import eu.teovidal.siliciumcraft.client.UploadSender;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.network.ComputerControlPayload;
 import eu.teovidal.siliciumcraft.network.ComputerStatusPayload;
+import eu.teovidal.siliciumcraft.network.DebugNoticePayload;
 import eu.teovidal.siliciumcraft.network.RequestSourcePayload;
 import eu.teovidal.siliciumcraft.network.SourceTextPayload;
 import eu.teovidal.siliciumcraft.network.TerminalInputPayload;
@@ -57,6 +59,7 @@ public class TerminalScreen extends Screen {
     /** Sans réponse au bout de 10 s après le dernier morceau, l'envoi est tenu pour perdu. */
     private static final int ANSWER_TICKS = 200;
     private static final long BELL_MS = 250;
+    private static final long NOTICE_MS = 3000;
     private static final long BLINK_MS = 500;
 
     private static final int TERM_WIDTH = TerminalBuffer.COLUMNS * MonoText.CELL_WIDTH;
@@ -88,7 +91,7 @@ public class TerminalScreen extends Screen {
     private static final int[] BRIGHT_INKS = {0xFF909090, 0xFFFF6E6E, 0xFF55F090, 0xFFFFF060, 0xFF70AAFF,
             0xFFFF80FF, 0xFF60E8FF, 0xFFFFFFFF, 0xFFFFFFFF};
 
-    private static final List<String> REGISTER_NAMES = List.of("zero", "ra", "sp", "gp", "tp", "t0", "t1",
+    static final List<String> REGISTER_NAMES = List.of("zero", "ra", "sp", "gp", "tp", "t0", "t1",
             "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "s2", "s3", "s4", "s5", "s6",
             "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6");
 
@@ -98,6 +101,14 @@ public class TerminalScreen extends Screen {
     private final BlockPos pos;
     private TerminalBuffer screen = new TerminalBuffer();
     private ComputerStatusPayload status;
+    /** Registres que le dernier changement d'état a modifiés : un bit par registre. */
+    private int changedRegisters;
+    private Monitor lastMonitor;
+    private HostDebugger.Snapshot debugState;
+    private Button debuggerButton;
+    /** Dernier refus du débogueur, et quand il est arrivé. */
+    private DebugNoticePayload.Notice debugNotice;
+    private long debugNoticeAt;
     private final ArrayDeque<Byte> keys = new ArrayDeque<>();
     private UploadSender upload;
     private int unanswered;
@@ -137,6 +148,52 @@ public class TerminalScreen extends Screen {
 
     public void status(ComputerStatusPayload received) {
         status = received;
+        received.monitor().ifPresent(this::compare);
+    }
+
+    /** Un état répété ne change rien : après un pas, la mise en évidence reste. */
+    private void compare(Monitor monitor) {
+        if (lastMonitor != null && (monitor.pc() != lastMonitor.pc()
+                || !monitor.registers().equals(lastMonitor.registers()))) {
+            changedRegisters = 0;
+            for (int i = 0; i < REGISTER_NAMES.size(); i++) {
+                if (!monitor.registers().get(i).equals(lastMonitor.registers().get(i))) {
+                    changedRegisters |= 1 << i;
+                }
+            }
+        }
+        lastMonitor = monitor;
+    }
+
+    boolean changed(int register) {
+        return (changedRegisters & 1 << register) != 0;
+    }
+
+    Optional<Monitor> monitor() {
+        return status == null ? Optional.empty() : status.monitor();
+    }
+
+    public void debugNotice(DebugNoticePayload.Notice received) {
+        debugNotice = received;
+        debugNoticeAt = Util.getMillis();
+    }
+
+    /** @return le refus à montrer encore */
+    Optional<DebugNoticePayload.Notice> debugNotice() {
+        return Util.getMillis() - debugNoticeAt < NOTICE_MS ? Optional.ofNullable(debugNotice) : Optional.empty();
+    }
+
+    Optional<ChassisStatus> chassisStatus() {
+        return status == null ? Optional.empty() : status.status();
+    }
+
+    public void debugState(HostDebugger.Snapshot received) {
+        debugState = received;
+    }
+
+    /** @return ce que montre le débogueur ; vide tant que rien n'est arrivé, ou sans ordinateur */
+    Optional<HostDebugger.Snapshot> debugState() {
+        return monitor().isPresent() ? Optional.ofNullable(debugState) : Optional.empty();
     }
 
     public void openEditor(SourceTextPayload source) {
@@ -449,12 +506,19 @@ public class TerminalScreen extends Screen {
             }).bounds(x, height - 20, buttonWidth, 18).build()));
             x += buttonWidth + GAP;
         }
+        Component debug = Component.translatable("screen.siliciumcraft.terminal.debugger");
+        int debugWidth = font.width(debug) + 8;
+        debuggerButton = addRenderableWidget(Button.builder(debug, button -> {
+            debugState = null;
+            minecraft.setScreen(new DebuggerScreen(this));
+        }).bounds(width - MARGIN - debugWidth, 1, debugWidth, 13).build());
         computerButtons = buttons.subList(0, controls.length);
         tapeButtons = buttons.subList(controls.length + 1, buttons.size());
         updateButtons();
     }
 
     private void updateButtons() {
+        debuggerButton.active = status != null && status.connected();
         for (Button button : computerButtons) {
             button.active = status != null && status.connected();
         }
@@ -518,16 +582,32 @@ public class TerminalScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawString(font, title, MARGIN, 4, TITLE, false);
-        graphics.drawString(font, message, MARGIN + font.width(title) + 10, 4, messageColor, false);
+        int messageEnd = debuggerButton.getX() - MARGIN;
         if (upload != null) {
             String percent = upload.percent() + " %";
-            graphics.drawString(font, percent, width - MARGIN - font.width(percent), 4, DIM_TEXT, false);
+            messageEnd -= font.width(percent);
+            graphics.drawString(font, percent, messageEnd, 4, DIM_TEXT, false);
+            messageEnd -= MARGIN;
         }
+        drawMessage(graphics, MARGIN + font.width(title) + 10, messageEnd, mouseX, mouseY);
         Layout layout = layout();
         drawTerminal(graphics, layout);
         drawStatus(graphics);
         if (registersShown()) {
             drawRegisters(graphics);
+        }
+    }
+
+    /** Le message du titre, coupé avant ce qui le suit ; en entier sous la souris. */
+    private void drawMessage(GuiGraphics graphics, int x, int end, int mouseX, int mouseY) {
+        if (font.width(message) <= end - x) {
+            graphics.drawString(font, message, x, 4, messageColor, false);
+            return;
+        }
+        String cut = font.plainSubstrByWidth(message.getString(), Math.max(0, end - x - font.width("…"))) + "…";
+        graphics.drawString(font, cut, x, 4, messageColor, false);
+        if (mouseX >= x && mouseX < end && mouseY < TITLE_HEIGHT) {
+            graphics.renderTooltip(font, font.split(message, width / 2), mouseX, mouseY);
         }
     }
 
@@ -603,7 +683,7 @@ public class TerminalScreen extends Screen {
         graphics.drawString(font, content, MARGIN, y, color, false);
     }
 
-    private static String hex(int value) {
+    static String hex(int value) {
         return String.format(Locale.ROOT, "%08X", value);
     }
 
@@ -621,7 +701,8 @@ public class TerminalScreen extends Screen {
                 int top = y + i % rows * rowHeight;
                 MonoText.draw(graphics, font, REGISTER_NAMES.get(i), left, top, DIM_TEXT);
                 String value = monitor.isPresent() ? hex(monitor.get().registers().get(i)) : "--------";
-                MonoText.draw(graphics, font, value, left + 5 * MonoText.CELL_WIDTH, top, TEXT);
+                MonoText.draw(graphics, font, value, left + 5 * MonoText.CELL_WIDTH, top,
+                        changed(i) ? WARNING : TEXT);
             }
         });
     }

@@ -97,9 +97,31 @@ public final class StressMonitor {
     }
 
     /**
+     * Change les limites des composants en gardant leur chaleur, quand un réglage change en cours de
+     * simulation. Les charges moyennes déjà mesurées sont oubliées : elles étaient celles de l'ancien circuit.
+     *
+     * @param changed      nouvelles limites, dans le même ordre et en même nombre
+     * @param firstWindowS durée de la première fenêtre de mesure, en secondes
+     */
+    public void rerate(List<Ratings> changed, double firstWindowS) {
+        if (changed.size() != heat.length) {
+            throw new IllegalArgumentException(changed.size() + " limites pour " + heat.length);
+        }
+        for (int i = 0; i < heat.length; i++) {
+            ratings.set(i, changed.get(i));
+            windowSum[i] = 0.0;
+            lastMean[i] = 0.0;
+            persistent[i] = 0.0;
+        }
+        windowS = 0.0;
+        totalS = 0.0;
+        windowLengthS = firstWindowS;
+    }
+
+    /**
      * Prolonge la charge persistante pendant une durée qui n'a pas été simulée, en secondes.
      *
-     * <p>Réservé à l'aperçu, dont le circuit ne change pas en cours de route. Sur une carte posée, une pointe
+     * <p>Réservé à l'aperçu ({@link #rerate} après un réglage changé). Sur une carte posée, une pointe
      * de démarrage serait étirée des milliers de fois, et une surcharge coupée continuerait de chauffer.
      */
     public void hold(double durationS) {

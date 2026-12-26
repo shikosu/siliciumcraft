@@ -16,6 +16,11 @@ public interface SerialHost {
 
     void control(Computer.Control control);
 
+    /** @return son débogueur ; vide s'il n'en a pas */
+    default Optional<HostDebugger> debugger() {
+        return Optional.empty();
+    }
+
     /** @return ce que fait l'ordinateur ; {@link #monitor} garde son dernier état même sans courant */
     ChassisStatus status();
 

@@ -169,6 +169,29 @@
         },
         {
             dependencies: [
+                "77BD8F1ABA0CE636",
+                "65E929F81FA99A18"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:electronic_workbench"
+            },
+            id: "0DD810FC701D5702",
+            optional: 1b,
+            rewards: [],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "2362C5E82845A4B1",
+                    type: "checkmark"
+                }
+            ],
+            x: 4.5d,
+            y: -2.0d
+        },
+        {
+            dependencies: [
                 "77BD8F1ABA0CE636"
             ],
             icon: {
@@ -312,6 +335,95 @@
             ],
             x: 9.0d,
             y: 0.0d
+        },
+        {
+            dependencies: [
+                "701BBA111FD16396"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:ldr"
+            },
+            id: "2E59DC695C0F441F",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "5A008272A29CD7A6",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "2BF851087A3781DF",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:aluminium_ingot"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "7F5A36437C111AF3",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:ldr"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "6CE38A58EE85E014",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:thermistor"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 3.5d
+        },
+        {
+            dependencies: [
+                "2E59DC695C0F441F",
+                "0FF1B5D72213BACE"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:bus_cable_8"
+            },
+            id: "668143CEB6A12477",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "2D9250C609F151C7",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "1C163B34B77E47E5",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:bus_cable_8"
+                    },
+                    type: "item"
+                },
+                {
+                    id: "5A3C565D0D5984C5",
+                    type: "checkmark"
+                }
+            ],
+            x: 4.5d,
+            y: 3.5d
         }
     ]
 }

@@ -242,9 +242,14 @@ public final class MnaSolver {
             system.stampDamping(damping.siemens(), damping.anchor());
         }
 
-        double[] x = solveLinear(system.matrix(), system.rhs());
+        int[] rowOrder = factor(system.matrix());
+        double[] x = substitute(system.matrix(), rowOrder, system.rhs());
 
-        // Relecture de x : tensions des nœuds (masse comprise), puis courants des sources.
+        return read(system, x, nodeCount, sources);
+    }
+
+    /** Relecture de x : tensions des nœuds (masse comprise), puis courants des sources. */
+    static Solution read(MnaSystem system, double[] x, int nodeCount, List<VoltageSource> sources) {
         Map<Node, Double> voltages = new HashMap<>();
         for (int index = 0; index < nodeCount; index++) {
             Node node = new Node(index);
@@ -258,7 +263,8 @@ public final class MnaSolver {
     }
 
     /**
-     * Résout {@code a·x = b} par LU avec pivot partiel (algorithme de Doolittle).
+     * Décompose {@code a} en LU avec pivot partiel (algorithme de Doolittle) ; {@link #substitute} en tire ensuite
+     * la solution, pour autant de seconds membres qu'on veut.
      *
      * <p>Étapes :
      * <ol>
@@ -270,18 +276,15 @@ public final class MnaSolver {
      *   <li>éliminer : pour chaque ligne i sous le pivot, calculer le multiplicateur
      *       {@code l = a[i][k] / a[k][k]}, le ranger dans {@code a[i][k]} (c'est le
      *       facteur L) et soustraire {@code l × ligne k} au reste de la ligne i
-     *       (ce qui reste forme le facteur U) ;</li>
-     *   <li>substitution avant : résoudre {@code L·y = P·b} ;</li>
-     *   <li>substitution arrière : résoudre {@code U·x = y}.</li>
+     *       (ce qui reste forme le facteur U).</li>
      * </ol>
      *
      * @param a matrice carrée n×n, <b>détruite</b> : elle contient L et U au retour
-     * @param b second membre de taille n (non modifié)
-     * @return la solution x
-     * @throws SingularMatrixException si un pivot est inutilisable ou le résultat non fini
+     * @return l'ordre des lignes : la ligne i de LU vient de la ligne {@code ordre[i]} de la matrice d'origine
+     * @throws SingularMatrixException si un pivot est inutilisable
      */
-    private static double[] solveLinear(double[][] a, double[] b) {
-        int n = b.length;
+    static int[] factor(double[][] a) {
+        int n = a.length;
 
         // perm[i] = indice de la ligne d'origine, maintenant en position i
         // (mémorise les échanges de lignes, appliqués ensuite à b).
@@ -290,7 +293,6 @@ public final class MnaSolver {
             perm[i] = i;
         }
 
-        // ---- Factorisation : P·A = L·U --------------------------------------
         for (int k = 0; k < n; k++) {
             // (1) pivot partiel : la plus grande valeur absolue de la colonne k, lignes k..n-1,
             //     sauf si la diagonale convient déjà (voir DIAGONAL_PREFERENCE_REL)
@@ -334,12 +336,24 @@ public final class MnaSolver {
                 }
             }
         }
+        return perm;
+    }
 
-        // ---- Résolution : L·y = P·b puis U·x = y ----------------------------
+    /**
+     * Résout {@code L·y = P·b} (substitution avant), puis {@code U·x = y} (substitution arrière).
+     *
+     * @param a    matrice décomposée par {@link #factor}
+     * @param perm ordre des lignes rendu par {@link #factor}
+     * @param b    second membre de taille n (non modifié)
+     * @return la solution x
+     * @throws SingularMatrixException si le résultat n'est pas fini
+     */
+    static double[] substitute(double[][] a, int[] perm, double[] b) {
+        int n = b.length;
         // Le tableau x sert d'abord à stocker y, puis est écrasé par la solution.
         double[] x = new double[n];
 
-        // (5) substitution avant (L a une diagonale de 1, implicite)
+        // Substitution avant (L a une diagonale de 1, implicite)
         for (int i = 0; i < n; i++) {
             double sum = b[perm[i]];
             for (int j = 0; j < i; j++) {
@@ -348,7 +362,7 @@ public final class MnaSolver {
             x[i] = sum;
         }
 
-        // (6) substitution arrière, de la dernière ligne à la première
+        // Substitution arrière, de la dernière ligne à la première
         for (int i = n - 1; i >= 0; i--) {
             double sum = x[i];
             for (int j = i + 1; j < n; j++) {
@@ -362,7 +376,7 @@ public final class MnaSolver {
         return x;
     }
 
-    private static SingularMatrixException numericalFailure(String detail) {
+    static SingularMatrixException numericalFailure(String detail) {
         return new SingularMatrixException(SingularMatrixException.Kind.NUMERICAL, List.of(),
                 detail + ". Les valeurs des composants sont trop éloignées les unes des autres.");
     }

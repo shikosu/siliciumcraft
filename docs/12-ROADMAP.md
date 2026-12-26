@@ -117,3 +117,25 @@ Conception : `15-AUDIO.md`. Branche facultative : rien n'en dépend. Il est prop
 - [x] Module percussion : banc, rack et fiche (D157). Montage vérifié : la grosse caisse de `16-MODULES-AUDIO.md` §9
 
 **Étape 1 terminée quand** : un oscillateur alimenté en ±12 V s'entend dans l'éditeur à la fréquence donnée par LTspice, à 1 % près.
+
+## Phase 10 — Instruments, capteurs, défis
+
+Choix et idées laissées de côté : D159.
+
+- [x] Défauts : trace des composants grillés, impulsions courtes (D160)
+- [x] Reprise du processeur après EBREAK (D172)
+- [x] Capteurs analogiques (photorésistance, CTN) et CAN 8 bits
+- [x] Afficheurs : 7 segments, matrice de LED
+- [x] Oscilloscope : déclenchement, mesures, curseurs, XY, FFT ; réglages pendant la simulation
+- [x] Analyse en petits signaux (Bode) et balayage DC (courbes I-V) : `04` §8.3, §10 et §11
+- [x] Kit C et programmes d'exemple. Reste à essayer le `Makefile` du kit avec un vrai GCC RISC-V
+- [x] Débogueur
+- [x] Défis notés et classement : `17-DEFIS.md`
+- [ ] Essai en survie, et avec plusieurs vrais joueurs : classement, débogueur partagé
+
+## Avant une publication
+
+- [x] Licence du mod : LGPL-3.0 (D183)
+- [x] Licence des échecs : le portage vient de `chess.asm`, de g4m3boy666 ([Assembly-Chess](https://github.com/g4m3boy666/Assembly-Chess)), sous licence MIT depuis le 2026-12-26 ; le texte est à la fin de `chess_rv32.s`. Le cube, lui, est de l'auteur du mod
+- [ ] `neoforge.mods.toml` : auteurs, logo, adresse de suivi des défauts
+- [ ] Équilibrage en survie

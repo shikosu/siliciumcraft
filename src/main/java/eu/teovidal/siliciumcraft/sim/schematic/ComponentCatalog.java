@@ -219,6 +219,11 @@ public final class ComponentCatalog {
     private static final ParamSpec FARADS_HV =
             new ParamSpec("farads", "F", 1.0e-5, 1.0e-10, 1.0e-3, UNPOLARIZED_MAX_F);
 
+    /** Broche de sortie numérisée : 0 = un conducteur (seuils logiques), 1 = convertisseur 8 bits. */
+    public static final ParamSpec ADC = ParamSpec.toggle("adc8", false);
+    /** Largeur d'une sortie numérisée, en bits. */
+    public static final int ADC_BITS = 8;
+
     /** LED : la jonction, puis sa résistance interne, de part et d'autre d'un nœud propre au modèle. */
     private static final SimModel LED = new SimModel() {
         @Override
@@ -329,9 +334,8 @@ public final class ComponentCatalog {
                 List.of(LEVEL, CLOCK_PERIOD),
                 part -> List.of(line(0, 0, -0.6, -0.6, -2.2, -0.6, -2.2, 0.6, -0.6, 0.6, 0, 0),
                         new Stroke.Text(-1.3, 0, part.ref())), SimModel.NONE, Ratings.NONE));
-        add(new ComponentKind("output", "", Role.OUTPUT, List.of(new Pin("OUT", 0, 0)), List.of(),
-                part -> List.of(line(0, 0, 0.6, -0.6, 2.2, -0.6, 2.2, 0.6, 0.6, 0.6, 0, 0),
-                        new Stroke.Text(1.3, 0, part.ref())), SimModel.NONE, Ratings.NONE));
+        add(new ComponentKind("output", "", Role.OUTPUT, List.of(new Pin("OUT", 0, 0)), List.of(ADC),
+                ComponentCatalog::outputSymbol, SimModel.NONE, Ratings.NONE));
 
         // ---- Composants passifs ----
         add(twoPins("resistor", "R", List.of(OHMS),
@@ -524,6 +528,19 @@ public final class ComponentCatalog {
                         new Capacitor(pins.get(3), pins.get(5), Ota.OUTPUT_F, 0.0, REACTIVE_SERIES_OHM)),
                 OTA_RATINGS));
 
+        // ---- Capteurs : une résistance dans son boîtier. Deux flèches pour la lumière, « -t° » pour la CTN. ----
+        add(twoPins(SensorParts.LDR, "LDR", List.of(SensorParts.R10, SensorParts.LUX),
+                fixed(line(-2, 0, -1.2, 0), line(-1.2, -0.4, 1.2, -0.4, 1.2, 0.4, -1.2, 0.4, -1.2, -0.4),
+                        line(1.2, 0, 2, 0), new Stroke.Circle(0, 0, 1.45),
+                        line(-1.9, -1.7, -1.05, -0.95), line(-1.35, -0.95, -1.05, -0.95, -1.1, -1.25),
+                        line(-1.1, -1.9, -0.25, -1.15), line(-0.55, -1.15, -0.25, -1.15, -0.3, -1.45)),
+                SensorParts.LDR_MODEL, SensorParts.LDR_RATINGS));
+        add(twoPins(SensorParts.THERMISTOR, "TH", List.of(SensorParts.R25, SensorParts.CELSIUS),
+                fixed(line(-2, 0, -1.2, 0), line(-1.2, -0.4, 1.2, -0.4, 1.2, 0.4, -1.2, 0.4, -1.2, -0.4),
+                        line(1.2, 0, 2, 0), line(-1.5, 0.9, -0.9, 0.9, 0.9, -0.9),
+                        new Stroke.Text(0.6, 1.2, "-t°")),
+                SensorParts.THERMISTOR_MODEL, SensorParts.THERMISTOR_RATINGS));
+
         // ---- Générateurs et mesure ----
         add(source("dc_source", List.of(VOLTS), List.of(),
                 part -> new Waveform.Constant(part.value(VOLTS))));
@@ -561,7 +578,7 @@ public final class ComponentCatalog {
 
     /** @return vrai pour un réglage à deux positions, qui se bascule d'un double-clic */
     public static boolean isToggle(ParamSpec param) {
-        return param == CLOSED || param == LEVEL || param == AudioParts.JACK_INPUT;
+        return param == CLOSED || param == LEVEL || param == ADC || param == AudioParts.JACK_INPUT;
     }
 
     /** @return le nombre de positions d'un réglage qui se choisit d'un clic ; 0 pour une valeur qui se saisit */
@@ -597,6 +614,17 @@ public final class ComponentCatalog {
 
     private static Capacitor interelectrode(Node a, Node b, double farads) {
         return new Capacitor(a, b, farads, 0.0, REACTIVE_SERIES_OHM);
+    }
+
+    /** Le drapeau d'une sortie ; numérisée, il porte la barre d'un bus et son nombre de bits. */
+    private static List<Stroke> outputSymbol(Part part) {
+        List<Stroke> symbol = new ArrayList<>(List.of(line(0, 0, 0.6, -0.6, 2.2, -0.6, 2.2, 0.6, 0.6, 0.6, 0, 0),
+                new Stroke.Text(1.3, 0, part.ref())));
+        if (part.value(ADC) >= 0.5) {
+            symbol.add(line(2.45, 0.45, 2.95, -0.45));
+            symbol.add(new Stroke.Text(2.7, 1.1, Integer.toString(ADC_BITS)));
+        }
+        return symbol;
     }
 
     /** La flèche du curseur se déplace avec sa position. */

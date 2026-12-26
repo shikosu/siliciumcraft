@@ -15,6 +15,14 @@
         "Cartes, composants et puces à la chaîne"
     ],
     chapter.22B9EF723C379B25.title: "L'usine",
+    chapter.292BAE2003E83184.chapter_subtitle: [
+        "Montrer ce que calculent vos circuits"
+    ],
+    chapter.292BAE2003E83184.title: "Afficheurs",
+    chapter.2A87BEA5C5C9FEDF.chapter_subtitle: [
+        "Seize énoncés, et un classement par mesure"
+    ],
+    chapter.2A87BEA5C5C9FEDF.title: "Les défis",
     chapter.2EC80033500E8DDB.chapter_subtitle: [
         "Un interrupteur actionné par une bobine"
     ],
@@ -93,7 +101,7 @@
     ],
     quest.062F202C70E953C8.title: "Ère 2 : les tubes à vide",
     quest.064EEA515CBCA957.quest_desc: [
-        "Collez le terminal au châssis, par n'importe quelle face sauf l'écran. Tenez une bande programme et cliquez dessus : écrivez en assembleur, ou importez un fichier compilé.",
+        "Collez le terminal au châssis, par n'importe quelle face sauf l'écran. Tenez une bande programme et cliquez dessus : écrivez en assembleur, ou importez un fichier compilé. Le bouton « Exemples » de l'éditeur ouvre des programmes tout faits, et l'écran d'import écrit un kit C pour votre propre compilateur.",
         "",
         "Votre premier programme peut tenir en trois instructions : mettre 0xF0000010 dans un registre, la lettre A dans un autre, puis écrire. Cette adresse est l'écran.",
         "",
@@ -112,6 +120,14 @@
         "Cliquez dessus pour l'accorder à la tension de la ligne : 12, 24 ou 48 V."
     ],
     quest.082E762C272D1582.title: "Garder une réserve",
+    quest.09593FEFD892551C.quest_desc: [
+        "Des matrices côte à côte forment un seul écran, sans bords. Un câble d'alimentation et un bus derrière l'une d'elles servent à toutes.",
+        "",
+        "Cliquez chacune pour lui donner son numéro, de 0 à 15, puis choisissez-la avec les conducteurs 12 à 15. Quatre font 16 points sur 16.",
+        "",
+        "&aAccroupi, un clic revient au numéro précédent."
+    ],
+    quest.09593FEFD892551C.title: "Un écran",
     quest.0B8DFA0DF8D2BF99.quest_desc: [
         "Il déplace des objets entre coffres, bandes et machines, à 3 blocs au plus. Apprenez-lui le geste avec le boîtier : cliquez sur le bras, la prise, puis la dépose.",
         "",
@@ -120,6 +136,12 @@
         "En Manuel, le bouton Cycle fait un mouvement. À Distance, un câble de signal ou un poste de supervision le commande."
     ],
     quest.0B8DFA0DF8D2BF99.title: "Le bras robotisé",
+    quest.0BB87D1B7BA28870.quest_desc: [
+        "Un oscillateur à 1 kHz qui ignore sa pile, un filtre qui ne garde qu'une note, un récepteur qui lit des octets sur un seul fil, l'unité de calcul d'un processeur.",
+        "",
+        "Réussissez les seize. Après cela, seuls les autres joueurs du serveur pourront encore vous surprendre."
+    ],
+    quest.0BB87D1B7BA28870.title: "Plus rien à prouver",
     quest.0CE834A5A5EC650C.quest_desc: [
         "Deux couches suffisent : P puis N, avec 2 fils. Le courant passe de P vers N, et pas dans l'autre sens.",
         "",
@@ -132,6 +154,16 @@
         "Mettez un buzzer aux bornes de la bobine : vous l'entendez. Voilà votre premier oscillateur."
     ],
     quest.0D622ED13C236E22.title: "Une sonnette",
+    quest.0DD810FC701D5702.quest_desc: [
+        "Les courbes d'un transistor en disent plus qu'une phrase : son courant de collecteur selon sa tension, une courbe par courant de base.",
+        "",
+        "Sur un plan électronique : l'émetteur à la masse, une source continue au collecteur, et une source de courant de 50 µA vers la base. Ouvrez alors Courbes, sous la feuille. Dans Famille, cliquez sur le premier bouton : les cinq courbes apparaissent.",
+        "",
+        "Là où elles sont plates, le transistor amplifie. À gauche, où elles tombent ensemble, c'est un interrupteur fermé.",
+        "",
+        "&6Juste à côté, Bode montre ce que fait un filtre ou un ampli à chaque fréquence."
+    ],
+    quest.0DD810FC701D5702.title: "Le portrait d'un transistor",
     quest.0E6BDB99E227CD3B.quest_desc: [
         "Il grave, dope ou métallise le lot insolé, et voilà une couche de faite. Gardez-y les quatre matières : gaz, les deux dopants, fil de cuivre.",
         "",
@@ -189,6 +221,14 @@
         "Visez ensuite la bascule D : elle recopie son entrée au front montant de l'horloge, et la garde jusqu'au suivant. Toute l'électronique numérique bat à ce rythme."
     ],
     quest.14F252DE75402FF8.title: "Un bit pour se souvenir",
+    quest.15114D9B05552A71.quest_desc: [
+        "Il pose des problèmes et note vos réponses par de vraies mesures. Il se passe de courant, ne consomme rien et ne bloque rien : cette branche est là pour le plaisir de concevoir.",
+        "",
+        "Chaque énoncé donne le nom des entrées et des sorties. Écrivez-les à l'identique sur votre plan, en majuscules.",
+        "",
+        "&aLes défis marqués en vert sont pour débuter, ceux en orange demandent de la pratique, ceux en rouge de la patience."
+    ],
+    quest.15114D9B05552A71.title: "Le banc de défis",
     quest.1539DDEA34A3DF5B.quest_desc: [
         "Il projette une image réduite du masque. Des transistors 10 fois plus petits, des portes 6 fois plus rapides que sur une carte, en 9 couches.",
         "",
@@ -261,6 +301,16 @@
         "Un jack est la prise qui relie deux modules : un fil de cuivre, une pépite de fer et un papier en donnent 2."
     ],
     quest.24B71F3AAF709790.title: "Des oreilles et des prises",
+    quest.24E11AEACBD47E7D.quest_desc: [
+        "L'afficheur ne connaît pas les nombres : construisez le décodeur BCD vers 7 segments dans l'éditeur logique. Quatre bits en entrée, sept segments en sortie.",
+        "",
+        "Segments à allumer, le bit 0 étant a, en hexadécimal : 0 vaut 3F, 1 vaut 06, 2 vaut 5B, 3 vaut 4F, 4 vaut 66, 5 vaut 6D, 6 vaut 7D, 7 vaut 07, 8 vaut 7F, 9 vaut 6F.",
+        "",
+        "&6Une ROM fait le même travail, avec cette table pour contenu.",
+        "",
+        "&cUn conducteur en l'air ou en conflit vaut 0."
+    ],
+    quest.24E11AEACBD47E7D.title: "Le décodeur",
     quest.258C31A41D1E9871.quest_desc: [
         "Une poussière est plus grosse qu'un transistor. Enfermez les machines dans une pièce étanche et mettez un filtre au plafond : il souffle dedans, et se branche dehors en 24 V.",
         "",
@@ -277,6 +327,12 @@
         '["",{"text":"» Un seul cristal","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"467C0DCCCFD15E88"}}]'
     ],
     quest.2770B0740195CF42.title: "Ère 4 : votre première puce",
+    quest.28A31FD402A849B3.quest_desc: [
+        "Chaque défi donne les mesures d'un circuit de référence. Il est juste et ordinaire : c'est celui qu'imprimerait un manuel.",
+        "",
+        "Battez-le sur une mesure, celle que vous voulez. Le banc ne montre jamais ce circuit, seulement ses nombres."
+    ],
+    quest.28A31FD402A849B3.title: "Mieux que le corrigé",
     quest.28FB56CEDCA27F1C.quest_desc: [
         "Une ligne vide le coffre ou la machine placé derrière elle, et remplit celui de devant. Si la sortie est pleine, les objets font la queue : rien ne tombe, rien ne se perd.",
         "",
@@ -317,6 +373,14 @@
         "&cLa plaque est maintenant liée à ce plan. Si vous changez le circuit, gravez-en une autre."
     ],
     quest.2AAF5C2A88E0D94A.title: "2. Graver",
+    quest.2ABFF3F986C02312.quest_desc: [
+        "Seize énoncés, du pont diviseur à l'unité de calcul d'un processeur. Le banc essaie votre circuit et le mesure, puis le compare à votre record, à une référence et aux autres joueurs.",
+        "",
+        "Les premiers demandent deux composants : on peut s'y mettre bien avant sa première porte.",
+        "",
+        '["",{"text":"» Le banc de défis","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15114D9B05552A71"}}]'
+    ],
+    quest.2ABFF3F986C02312.title: "À côté : les défis",
     quest.2C1B928989229E33.quest_desc: [
         "Remettez un lingot dans la tireuse pour le refondre : les impuretés restent dans le liquide. Le cristal a 5 fois moins de défauts.",
         "",
@@ -334,7 +398,7 @@
     quest.2CFEC4EC55CE516B.quest_desc: [
         "Les cinq cartes en place, le courant mis : le processeur lit sa première instruction à l'adresse 0, et votre lettre s'affiche.",
         "",
-        "S'il ne se passe rien, le terminal sait mettre le programme en pause, l'avancer pas à pas et montrer les registres.",
+        "S'il ne se passe rien, ouvrez le « Débogueur » du terminal : il montre les instructions, les registres et la mémoire, pose des points d'arrêt et avance pas à pas.",
         "",
         "&6Ce processeur était un cadeau. Le prochain sera le vôtre."
     ],
@@ -347,6 +411,14 @@
         "Le processeur a plus de 40 broches : il lui faut un boîtier QFP."
     ],
     quest.2DD3BF338E01F8AE.title: "Neuf puces",
+    quest.2E59DC695C0F441F.quest_desc: [
+        "Une photorésistance conduit mieux à la lumière : 1 MΩ dans le noir, environ 160 Ω en plein jour. Une thermistance CTN conduit mieux au chaud : 10 kΩ à 25 °C.",
+        "",
+        "Aucune ne donne une tension. Mettez-la en série avec 10 kΩ entre VCC et la masse, et prenez la sortie au milieu : c'est un pont diviseur.",
+        "",
+        "&aDans l'éditeur, réglez la lumière ou la température du composant pour essayer le montage. Sur une carte posée, il mesure ce qui l'entoure."
+    ],
+    quest.2E59DC695C0F441F.title: "Sentir le monde",
     quest.2F212D66D4C8A702.quest_desc: [
         "Un gros relais pour les câbles : un signal de redstone ferme la ligne, son absence l'ouvre.",
         "",
@@ -429,6 +501,14 @@
         "Il tourne tout le temps, sauf si vous lui posez un câble de signal : il obéit alors à votre circuit."
     ],
     quest.3D07C96FE7AC5246.title: "Le moteur",
+    quest.3DB2FC7C11B48D14.quest_desc: [
+        "Commencez par le pont diviseur : 2,5 V à partir de 5 V, même quand la charge prend 0,5 mA. N'importe quelle technologie en 5 V convient.",
+        "",
+        "Deux résistances égales donnent la moitié de l'alimentation, tant que rien n'est branché. La charge tire OUT vers le bas : plus les résistances sont petites, moins il descend, et plus elles consomment.",
+        "",
+        "&aUn échec nomme le cas : ce que le banc a appliqué, ce qu'il attendait, ce qu'il a lu. Corrigez le plan et revenez."
+    ],
+    quest.3DB2FC7C11B48D14.title: "Deux résistances",
     quest.3E599316B5855222.quest_desc: [
         "Il étale de la pâte à travers un pochoir, juste là où iront les composants. Pour avoir le pochoir, mettez un lingot de fer et votre plan dans la station de gravure.",
         "",
@@ -443,6 +523,16 @@
         "Tous servent dans l'éditeur électronique : alimentations stables, comparateurs, filtres, amplificateurs."
     ],
     quest.3ECD14CCC9278828.title: "Ni 0 ni 1",
+    quest.3F61F6DFA6484FD8.quest_desc: [
+        "La matrice garde chacune de ses 8 lignes dans un verrou. Sur un bus de 16 conducteurs : 0 à 7 les points d'une ligne, 8 à 10 son numéro, 11 l'écriture, 12 à 15 le numéro de la matrice.",
+        "",
+        "Tant que l'écriture vaut 1, la ligne choisie recopie les données à chaque tick. À 0, l'image reste. Un compteur et une ROM sur la même carte dessinent une image en 8 ticks. Sur deux cartes, la donnée arrive un tick après.",
+        "",
+        "&aLa ligne 0 est en haut, le bit 7 à gauche.",
+        "",
+        "&cSans courant pendant 1 seconde, l'image est perdue."
+    ],
+    quest.3F61F6DFA6484FD8.title: "64 points",
     quest.3FED2A8B511B5040.quest_desc: [
         "Elle vide une ampoule de verre et la scelle. Sans air, des électrons peuvent voler d'un fil à l'autre.",
         "",
@@ -539,6 +629,14 @@
         "L'îlot de procédés traite 25 wafers aussi vite qu'un seul. Et la boîte arrête la poussière : un lot gagne une classe ISO sur celle de la pièce."
     ],
     quest.4DDE69D6EBEF4CF4.title: "Des puces par lots",
+    quest.4F022D117C43D0A4.quest_desc: [
+        "Un afficheur 7 segments demande 8 DEL et une résistance. Donnez-lui 12 V et un bus par toute face sauf la façade.",
+        "",
+        "Il lit a, b, c, d, e, f, g et le point, à partir du conducteur 0. Cliquez-le pour partir de 8, 16 ou 24 : un bus de 32 conducteurs pilote quatre chiffres.",
+        "",
+        "&aDes afficheurs côte à côte partagent un seul câble d'alimentation et un seul bus."
+    ],
+    quest.4F022D117C43D0A4.title: "Un chiffre",
     quest.4F619BE0A5DB4ACA.quest_desc: [
         "Deux lingots de cuivre et du papier dans la tréfileuse font un câble de 6 mm² : sa section est quatre fois plus grande, il perd quatre fois moins et porte 40 A.",
         "",
@@ -644,6 +742,14 @@
         "C'est un RISC-V, version RV32I : 40 instructions, 32 registres de 32 bits. Sa vitesse vient de votre NAND et de votre bascule les plus rapides."
     ],
     quest.560AB21C7B145594.title: "Trois portes pour un processeur",
+    quest.57CC30DC37012432.quest_desc: [
+        "Un circuit n'est jamais meilleur tout court : il a moins de pièces, ou il va plus vite, ou il consomme moins. Chaque mesure a donc son record et son classement.",
+        "",
+        "Vous pouvez tenir les trois premières places avec trois circuits différents. Deux valeurs égales ont le même rang.",
+        "",
+        "&cUn circuit déjà présenté par un autre joueur compte pour vous, mais n'entre jamais au classement. Déplacer les pièces sur la feuille n'en fait pas un nouveau."
+    ],
+    quest.57CC30DC37012432.title: "Pas de note globale",
     quest.5A77E891F4B1D8E8.quest_desc: [
         "Ajoutez une grille entre les deux, et une petite tension sur elle commande un gros courant. La triode amplifie.",
         "",
@@ -772,6 +878,12 @@
         "Le gaz fait pousser les oxydes, la poudre d'os et l'argile dopent, le cuivre fait les pistes."
     ],
     quest.666ECFCC9D01C515.title: "Les courses d'un wafer",
+    quest.668143CEB6A12477.quest_desc: [
+        "Choisissez une sortie dans l'éditeur et mettez-la sur « CAN 8 bits » : elle devient un convertisseur analogique-numérique sur 8 fils.",
+        "",
+        "code = 256 × V / Vref, arrondi par défaut, de 0 à 255, vingt fois par seconde. Vref vaut 5 V, ou la tension du réseau sur une carte à relais. Un câble bus 8 bits le porte à une carte logique ou à un processeur."
+    ],
+    quest.668143CEB6A12477.title: "Des volts aux nombres",
     quest.6807FE9FF794575B.quest_desc: [
         "Une placeuse ne sait pas piocher dans un tas. L'embobineuse range les composants en vrac sur une bande, 256 par bobine, une seule sorte à la fois.",
         "",
@@ -878,6 +990,14 @@
         "&6Du quartz à la carte, votre usine sait maintenant tout faire."
     ],
     quest.73CF98BE4DBEDFF3.title: "Le chariot de plafond",
+    quest.74403A9E7F735960.quest_desc: [
+        "Pour un plan logique, le banc additionne les transistors de chaque porte et suit le chemin le plus lent, avec les retards mesurés le jour de vos inventions.",
+        "",
+        "Une NON-ET a 4 transistors, un ET en a 6. Récrire une formule avec des NON-ET seules fait souvent gagner un tiers du circuit.",
+        "",
+        "&aPour aller plus vite, inventez une meilleure porte : le classement remonte jusqu'à votre tout premier banc de test."
+    ],
+    quest.74403A9E7F735960.title: "Les portes se comptent en transistors",
     quest.766820CDC33C014E.quest_desc: [
         "Un relais est un interrupteur actionné par une bobine. Il est lent et bruyant, mais il a suffi à construire les premiers ordinateurs.",
         "",
@@ -966,30 +1086,39 @@
     task.0C2FD2973DB20241.title: "Faites jouer l'un de vos modules par un rack, sur un haut-parleur",
     task.0CFC76995A2CC3F5.title: "Faites exécuter un programme à un ordinateur",
     task.0D4AADC9C52195B8.title: "Fabriquez un transistor",
+    task.12616705DF946FB2.title: "Faites accepter un circuit par le banc de défis",
     task.133DD1399995117A.title: "Câblez une porte logique et faites-la accepter par le banc de test",
     task.13E144FECD3FC992.title: "Compris : cliquez ici",
     task.1AF2D744C33348A0.title: "Fabriquez un régulateur 5 V, un AOP ou un OTA",
+    task.2362C5E82845A4B1.title: "Compris : cliquez ici",
+    task.24A7E5FBA2A82D57.title: "Réussissez tous les défis du banc",
     task.28193ACE0B409535.title: "Entendez un relais claquer sur l'une de vos cartes",
     task.2A1EBBC27D8857E9.title: "Obtenez une puce testée et mise en boîtier",
     task.2E999BECA475B487.title: "Compris : cliquez ici",
+    task.2EA11665635F2D08.title: "Compris : cliquez ici",
     task.33055020E84EA34C.title: "Attendez que les tubes d'une carte soient chauds",
     task.3544EADBBD5580EB.title: "Faites certifier RV32I un processeur que vous avez dessiné",
     task.392D5CC98427EDA4.title: "Faites exécuter un programme à un ordinateur",
     task.3AAC78319AAF3B10.title: "Exécutez un programme sur un processeur dessiné porte par porte",
     task.4A0513FAE03A0841.title: "Câblez une porte logique et faites-la accepter par le banc de test",
+    task.4AC43236A1BA1433.title: "Compris : cliquez ici",
     task.4FD7879B56EE8B3E.title: "Compris : cliquez ici",
     task.53949E08271AE5E4.title: "Câblez un circuit sonore et faites-le accepter par le banc de test",
     task.541D5D954C7B6D00.title: "Compris : cliquez ici",
     task.567BFBE3F7D8D232.title: "Compris : cliquez ici",
     task.57AAB80022D1B89C.title: "Attendez que les tubes d'une carte soient chauds",
+    task.5A3C565D0D5984C5.title: "Compris : cliquez ici",
     task.5C3DFBBCAF852B8A.title: "Entendez un relais claquer sur l'une de vos cartes",
     task.5EBB27FDB532B695.title: "Allumez une lampe au bout de vos câbles de cuivre",
     task.621E65B2BE5B1C48.title: "Inventez un verrou ou une bascule",
     task.62552F99C0938571.title: "Compris : cliquez ici",
+    task.652CE02ADEEC1410.title: "Compris : cliquez ici",
     task.68C928DC9CF0B5C8.title: "Allumez une lampe au bout de vos câbles de cuivre",
     task.6ABD2E0AE956B22E.title: "Inventez les trois portes CMOS qui ouvrent le plan du processeur de référence",
     task.703A740BFCF8A6F2.title: "Laissez-la s'échapper d'un composant : elle n'y rentre plus",
     task.70ECB4958B1F03B7.title: "Obtenez une puce testée et mise en boîtier",
     task.7438DF27949092FF.title: "Posez une carte et alimentez-la",
-    task.7C6D5A89A7811252.title: "Compris : cliquez ici"
+    task.76296E210E309DA5.title: "Faites accepter un circuit par le banc de défis",
+    task.7C6D5A89A7811252.title: "Compris : cliquez ici",
+    task.7D1C0E35662B3806.title: "Battez le circuit de référence d'un défi sur une mesure"
 }

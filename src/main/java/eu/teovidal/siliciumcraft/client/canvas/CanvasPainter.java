@@ -131,6 +131,11 @@ public final class CanvasPainter {
                 scale, color);
     }
 
+    /** @return la largeur d'un texte agrandi {@code scale} fois, en pixels physiques */
+    public int textWidth(String text, int scale) {
+        return font.width(text) * scale;
+    }
+
     /** Texte dont le coin haut gauche est au point donné. */
     public void textAt(String text, double left, double top, int scale, int color) {
         graphics.pose().pushPose();
