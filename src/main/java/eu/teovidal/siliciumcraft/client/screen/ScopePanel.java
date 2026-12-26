@@ -57,6 +57,8 @@ final class ScopePanel {
     private static final int SCALES = 27;
     /** Pas le plus sensible choisi tout seul : 1 mV ou 1 mA par division. */
     private static final double AUTO_FLOOR = 1.0e-3;
+    /** De même pour une voie en ampères : 1 µA par division. */
+    private static final double AUTO_FLOOR_A = 1.0e-6;
     /** Hystérésis proposées, en fraction de la tension crête à crête. */
     private static final double[] HYSTERESIS = {0.02, TriggerSettings.DEFAULT_HYSTERESIS, 0.1, 0.25};
     /** Un appui sur « + » déplace le niveau de cette fraction d'une division (sans unité). */
@@ -338,9 +340,10 @@ final class ScopePanel {
         return series[index % 3] * Math.pow(10, FIRST_DECADE + index / 3);
     }
 
-    private static int autoIndex(double peak) {
+    private static int autoIndex(double peak, double floor) {
         int index = 0;
-        while (index < SCALES - 1 && (scale(index) < AUTO_FLOOR || scale(index) * HALF_DIVISIONS < peak)) {
+        // Marge sur le pas le plus sensible : 1e-6 calculé par une puissance ne vaut pas exactement 1e-6.
+        while (index < SCALES - 1 && (scale(index) < floor * 0.999 || scale(index) * HALF_DIVISIONS < peak)) {
             index++;
         }
         return index;
@@ -354,7 +357,7 @@ final class ScopePanel {
                     peak = Math.max(peak, Math.abs(value));
                 }
             }
-            shown[i] = chosen[i] >= 0 ? chosen[i] : autoIndex(peak);
+            shown[i] = chosen[i] >= 0 ? chosen[i] : autoIndex(peak, capture.current()[i] ? AUTO_FLOOR_A : AUTO_FLOOR);
         }
     }
 
@@ -500,14 +503,17 @@ final class ScopePanel {
                 DIM_TEXT);
         drawCursors(painter, plot, thick);
 
+        fftNotes(found, frequency, notes, locale);
+    }
+
+    /** Les lignes de texte du spectre : une seule sur un petit écran, pour ne pas le cacher. */
+    private void fftNotes(Spectrum found, PlotAxis frequency, List<Component> notes, Locale locale) {
+        double[] amplitudes = found.amplitudes();
         String unit = unit(selected);
-        notes.add(text("fft.axes", quantity(frequency.max(), "Hz", locale),
-                decibels ? SiValue.format(level.max()) + " dB" : quantity(level.max(), unit, locale),
-                quantity(found.binHz(), "Hz", locale)));
-        if (peak > 0) {
-            notes.add(text("fft.peak", quantity(found.frequencyHz(peak), "Hz", locale),
-                    quantity(amplitudes[peak], unit, locale)));
-        }
+        int peak = found.peakBin();
+        Component peakLine = text("fft.peak", quantity(found.frequencyHz(peak), "Hz", locale),
+                quantity(amplitudes[peak], unit, locale));
+        Component cursorLine = null;
         if (cursorsOn) {
             int[] bins = new int[2];
             for (int i = 0; i < 2; i++) {
@@ -519,10 +525,28 @@ final class ScopePanel {
             if (!Double.isFinite(delta)) {
                 delta = Double.NaN; // une raie nulle n'a pas de niveau en décibels
             }
-            notes.add(text("cursor.frequency",
+            cursorLine = text("cursor.frequency",
                     quantity(found.frequencyHz(bins[1]) - found.frequencyHz(bins[0]), "Hz", locale),
-                    decibels ? String.format(locale, "%.1f dB", delta) : quantity(delta, unit, locale)));
+                    decibels ? String.format(locale, "%.1f dB", delta) : quantity(delta, unit, locale));
         }
+        if (roomy()) {
+            notes.add(text("fft.axes", quantity(frequency.max(), "Hz", locale),
+                    quantity(found.binHz(), "Hz", locale)));
+            if (peak > 0) {
+                notes.add(peakLine);
+            }
+            if (cursorLine != null) {
+                notes.add(cursorLine);
+            }
+        } else {
+            notes.add(cursorLine != null ? cursorLine : text("fft.bin", quantity(found.binHz(), "Hz", locale),
+                    quantity(found.frequencyHz(peak), "Hz", locale)));
+        }
+    }
+
+    /** @return {@code true} si le tracé est assez haut pour plusieurs lignes de texte */
+    private boolean roomy() {
+        return height - HEADER >= ROOMY_HEIGHT;
     }
 
     /** Le spectre de la voie choisie, recalculé seulement quand l'écran ou la voie change. */
@@ -546,7 +570,9 @@ final class ScopePanel {
     }
 
     private static String quantity(double value, String unit, Locale locale) {
-        return EngineeringFormat.format(value, unit, locale);
+        // Les périodes et les écarts de temps descendent sous la microseconde.
+        return unit.equals("s") ? EngineeringFormat.formatFine(value, unit, locale)
+                : EngineeringFormat.format(value, unit, locale);
     }
 
     /** Une case par voie avec sa valeur instantanée, puis le calibre et l'état. */
@@ -575,23 +601,33 @@ final class ScopePanel {
                           Locale locale) {
         List<Component> lines = new ArrayList<>(notes);
         boolean cursorsShown = cursorsOn && view == View.TIME && selected < last.channels();
-        if (measuresOn && view == View.TIME && selected < last.channels()
-                && (!cursorsShown || height - HEADER >= ROOMY_HEIGHT)) {
+        if (measuresOn && view == View.TIME && selected < last.channels() && (!cursorsShown || roomy())) {
             Measurements m = Measurements.of(last.timesS(), last.values()[selected], last.startS(), last.endS());
             String unit = unit(selected);
-            lines.add(text("measure.period", quantity(m.frequencyHz(), "Hz", locale),
-                    quantity(m.periodS(), "s", locale),
-                    Double.isNaN(m.duty()) ? "—" : Math.round(m.duty() * 100) + " %"));
-            lines.add(text("measure.levels", quantity(m.mean(), unit, locale), quantity(m.rms(), unit, locale)));
-            lines.add(text("measure.peaks", quantity(m.peakToPeak(), unit, locale),
-                    quantity(m.min(), unit, locale), quantity(m.max(), unit, locale)));
+            if (roomy()) {
+                lines.add(text("measure.period", quantity(m.frequencyHz(), "Hz", locale),
+                        quantity(m.periodS(), "s", locale),
+                        Double.isNaN(m.duty()) ? "—" : Math.round(m.duty() * 100) + " %"));
+                lines.add(text("measure.levels", quantity(m.mean(), unit, locale),
+                        quantity(m.rms(), unit, locale)));
+                lines.add(text("measure.peaks", quantity(m.peakToPeak(), unit, locale),
+                        quantity(m.min(), unit, locale), quantity(m.max(), unit, locale)));
+            } else { // une seule ligne : l'oscilloscope agrandi montre le reste
+                lines.add(text("measure.short", quantity(m.frequencyHz(), "Hz", locale),
+                        quantity(m.rms(), unit, locale)));
+            }
         }
         if (cursorsShown) {
             double a = last.startS() + cursors[0] * last.windowS();
             double b = last.startS() + cursors[1] * last.windowS();
-            lines.add(text("cursor.time", quantity(b - a, "s", locale), quantity(1.0 / Math.abs(b - a), "Hz", locale)));
-            lines.add(text("cursor.volts",
-                    quantity(last.valueAt(selected, b) - last.valueAt(selected, a), unit(selected), locale)));
+            String delta = quantity(last.valueAt(selected, b) - last.valueAt(selected, a), unit(selected), locale);
+            if (roomy()) {
+                lines.add(text("cursor.time", quantity(b - a, "s", locale),
+                        quantity(1.0 / Math.abs(b - a), "Hz", locale)));
+                lines.add(text("cursor.volts", delta));
+            } else {
+                lines.add(text("cursor.short", quantity(b - a, "s", locale), delta));
+            }
         }
         // Sur le spectre, la ligne du bas porte les fréquences.
         int top = y + height - 3 - LINE * lines.size() - (view == View.FFT ? LINE : 0);

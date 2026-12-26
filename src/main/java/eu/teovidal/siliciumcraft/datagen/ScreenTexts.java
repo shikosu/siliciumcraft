@@ -85,7 +85,8 @@ final class ScreenTexts {
                             + "Ctrl+Z / Y: undo\n"
                             + "Wheel: zoom\n"
                             + "Right drag: pan\n"
-                            + "Double click: toggle",
+                            + "Double click: toggle\n"
+                            + "Shift+wheel: pot",
                     "Clic : poser, choisir\n"
                             + "Glisser : déplacer\n"
                             + "Clic broche : fil\n"
@@ -96,7 +97,8 @@ final class ScreenTexts {
                             + "Ctrl+Z / Y : annuler\n"
                             + "Molette : zoom\n"
                             + "Clic droit : vue\n"
-                            + "Double clic : basculer"),
+                            + "Double clic : basculer\n"
+                            + "Maj+molette : potar"),
             new Text("editor.open", "Open", "Ouvert"),
             new Text("editor.closed", "Closed", "Fermé"),
             new Text("editor.high", "Level 1", "Niveau 1"),
@@ -571,20 +573,26 @@ final class ScreenTexts {
                     "Attente"),
             new Text("scope.state.stopped", "Stopped",
                     "Figé"),
-            new Text("scope.measure.period", "f %s  T %s  duty %s",
-                    "f %s  T %s  rc %s"),
+            new Text("scope.measure.period", "f %s T %s duty %s",
+                    "f %s T %s rc %s"),
             new Text("scope.measure.levels", "mean %s  RMS %s",
                     "moy %s  eff %s"),
-            new Text("scope.measure.peaks", "pp %s  [%s ; %s]",
-                    "cc %s  [%s ; %s]"),
+            new Text("scope.measure.peaks", "pp %s [%s;%s]",
+                    "cc %s [%s;%s]"),
+            new Text("scope.measure.short", "f %s  RMS %s",
+                    "f %s  eff %s"),
+            new Text("scope.cursor.short", "Δt %s  Δ %s",
+                    "Δt %s  Δ %s"),
+            new Text("scope.fft.bin", "Δf %s  peak %s",
+                    "Δf %s  pic %s"),
             new Text("scope.cursor.time", "Δt %s  1/Δt %s",
                     "Δt %s  1/Δt %s"),
             new Text("scope.cursor.volts", "Δ %s",
                     "Δ %s"),
             new Text("scope.cursor.frequency", "Δf %s  Δ %s",
                     "Δf %s  Δ %s"),
-            new Text("scope.fft.axes", "to %s  top %s  Δf %s",
-                    "jusqu'à %s  haut %s  Δf %s"),
+            new Text("scope.fft.axes", "to %s  Δf %s",
+                    "jusqu'à %s  Δf %s"),
             new Text("scope.fft.peak", "peak %s: %s",
                     "pic %s : %s"),
             new Text("scope.tip.tab.base", "Time base, vertical range and sound",
