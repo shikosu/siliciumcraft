@@ -55,6 +55,7 @@ class ModRecipeProvider extends RecipeProvider {
     protected void buildRecipes(RecipeOutput output) {
         ComputerRecipes.build(output);
         ElectromechanicsRecipes.build(output);
+        DisplayRecipes.build(output);
         EnergyRecipes.build(output);
         IndustryRecipes.build(output);
         AssemblyRecipes.build(output);

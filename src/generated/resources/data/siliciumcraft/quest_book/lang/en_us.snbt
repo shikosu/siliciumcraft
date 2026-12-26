@@ -15,6 +15,10 @@
         "Boards, components and chips by the batch"
     ],
     chapter.22B9EF723C379B25.title: "The Factory",
+    chapter.292BAE2003E83184.chapter_subtitle: [
+        "Show what your circuits compute"
+    ],
+    chapter.292BAE2003E83184.title: "Displays",
     chapter.2EC80033500E8DDB.chapter_subtitle: [
         "A switch moved by a coil"
     ],
@@ -112,6 +116,14 @@
         "Click it to match the voltage of the line: 12, 24 or 48 V."
     ],
     quest.082E762C272D1582.title: "Rainy-Day Volts",
+    quest.09593FEFD892551C.quest_desc: [
+        "Matrices placed side by side make one screen, without borders. One power cable and one bus behind any of them serve all.",
+        "",
+        "Click each one to give it its number, from 0 to 15, then pick it with conductors 12 to 15. Four make 16 by 16 dots.",
+        "",
+        "&aSneak and click to go back one number."
+    ],
+    quest.09593FEFD892551C.title: "A Screen",
     quest.0B8DFA0DF8D2BF99.quest_desc: [
         "It moves items between chests, belts and machines, up to 3 blocks away. Teach it with the pendant: click the arm, where to take, where to put.",
         "",
@@ -261,6 +273,16 @@
         "A jack is a plug that links two modules: one copper wire, one iron nugget and one paper give 2."
     ],
     quest.24B71F3AAF709790.title: "Ears and Plugs",
+    quest.24E11AEACBD47E7D.quest_desc: [
+        "The display knows nothing about numbers: build the BCD to 7-segment decoder in the logic editor. Four bits in, seven segments out.",
+        "",
+        "Segments to light, bit 0 being a, in hexadecimal: 0 is 3F, 1 is 06, 2 is 5B, 3 is 4F, 4 is 66, 5 is 6D, 6 is 7D, 7 is 07, 8 is 7F, 9 is 6F.",
+        "",
+        "&6A ROM does the same job with the table as its content.",
+        "",
+        "&cA floating or conflicting conductor counts as 0."
+    ],
+    quest.24E11AEACBD47E7D.title: "The Decoder",
     quest.258C31A41D1E9871.quest_desc: [
         "A speck of dust is larger than a transistor. Close the machines in an airtight room and put a filter in the ceiling: it blows inside, and is powered from outside in 24 V.",
         "",
@@ -443,6 +465,16 @@
         "All go into the electronics editor: stable supplies, comparators, filters, amplifiers."
     ],
     quest.3ECD14CCC9278828.title: "Neither 0 nor 1",
+    quest.3F61F6DFA6484FD8.quest_desc: [
+        "The matrix keeps each of its 8 rows in a latch. On a 16-conductor bus: 0 to 7 the dots of a row, 8 to 10 the row number, 11 write, 12 to 15 the matrix number.",
+        "",
+        "While write is 1, the chosen row copies the data at every tick. At 0, the image holds. A counter and a ROM draw a picture in 8 ticks.",
+        "",
+        "&aRow 0 is at the top, bit 7 on the left.",
+        "",
+        "&cWithout power for 1 second, the image is lost."
+    ],
+    quest.3F61F6DFA6484FD8.title: "64 Dots",
     quest.3FED2A8B511B5040.quest_desc: [
         "It empties a glass bulb and seals it. With no air left, electrons can fly from one wire to another.",
         "",
@@ -539,6 +571,14 @@
         "A layer is processed as fast for 25 wafers as for one. And the pod keeps the dust out: a lot gains one ISO class over the room."
     ],
     quest.4DDE69D6EBEF4CF4.title: "Chips by the Lot",
+    quest.4F022D117C43D0A4.quest_desc: [
+        "A 7-segment display takes 8 LEDs and a resistor. Feed it 12 V and a bus on any face but the front.",
+        "",
+        "It reads a, b, c, d, e, f, g and the point, from conductor 0. Click it to start from 8, 16 or 24: a 32-conductor bus drives four digits.",
+        "",
+        "&aDisplays placed side by side share one power cable and one bus."
+    ],
+    quest.4F022D117C43D0A4.title: "One Digit",
     quest.4F619BE0A5DB4ACA.quest_desc: [
         "Two copper ingots and some paper in the wire drawer make a 6 mm² cable: with four times the copper section, it loses four times less and carries 40 A.",
         "",
@@ -977,6 +1017,7 @@
     task.392D5CC98427EDA4.title: "Have a computer run a program",
     task.3AAC78319AAF3B10.title: "Run a program on a processor drawn gate by gate",
     task.4A0513FAE03A0841.title: "Wire a logic gate and have it accepted by the test bench",
+    task.4AC43236A1BA1433.title: "Got it: click here",
     task.4FD7879B56EE8B3E.title: "Got it: click here",
     task.53949E08271AE5E4.title: "Wire a sound circuit and have it accepted by the test bench",
     task.541D5D954C7B6D00.title: "Got it: click here",

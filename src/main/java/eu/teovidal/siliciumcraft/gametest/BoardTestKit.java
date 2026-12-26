@@ -122,6 +122,14 @@ final class BoardTestKit {
         }
     }
 
+    /** Un mot permanent de la largeur d'un bus, sur la droite. */
+    static BoardDesign constant(int width, int value) {
+        return withAutomaticPinout(new LogicSheet("CONSTANTE", List.of(
+                part(new LogicElement.Constant(width, value), 0, 0, "K1"),
+                part(new LogicElement.Output(width), 20, 0, "D")),
+                List.of(new WireSegment(0, 0, 20, 0))), NOT);
+    }
+
     /** Un mot de 8 bits permanent, sur la droite. */
     static BoardDesign constant(int value) {
         return withAutomaticPinout(new LogicSheet("CONSTANTE", List.of(

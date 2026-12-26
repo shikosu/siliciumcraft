@@ -85,6 +85,7 @@ class ModLanguageProvider extends LanguageProvider {
         AudioTexts.addAll(entry -> text(entry.key(), entry.english(), entry.french()));
         ExampleTexts.addAll(entry -> text(entry.key(), entry.english(), entry.french()));
         RackTexts.addAll(entry -> text(entry.key(), entry.english(), entry.french()));
+        DisplayTexts.ALL.forEach(entry -> text(entry.key(), entry.english(), entry.french()));
         addFabricationTexts();
         addSiliconTexts();
         addCleanRoomTexts();

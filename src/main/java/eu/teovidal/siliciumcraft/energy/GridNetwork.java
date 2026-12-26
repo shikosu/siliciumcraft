@@ -70,7 +70,8 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
                     nodes.add(neighbour);
                 }
                 if (i < j) { // chaque paire est vue deux fois, une depuis chaque bloc
-                    links.add(new GridNetlist.Link(i, j, halfBlockOhm(node) + halfBlockOhm(neighbour)));
+                    double ohms = halfBlockOhm(node) + halfBlockOhm(neighbour);
+                    links.add(new GridNetlist.Link(i, j, ohms > 0.0 ? ohms : CONTACT_OHM));
                 }
             }
         }
@@ -97,9 +98,16 @@ final class GridNetwork implements NetworkIndex.Network<GridBlockEntity> {
         return false;
     }
 
-    /** Il faut une prise de chaque côté, et un câble : deux appareils accolés ne se relient pas. */
+    /** Résistance du contact entre deux appareils {@link GridRelay} accolés, en ohms. */
+    private static final double CONTACT_OHM = 0.01;
+
+    /**
+     * Il faut une prise de chaque côté, et un câble : deux appareils accolés ne se relient pas, sauf deux
+     * {@link GridRelay}.
+     */
     private static boolean areLinked(GridBlockEntity node, Direction side, GridBlockEntity neighbour) {
-        return (node instanceof CableBlockEntity || neighbour instanceof CableBlockEntity)
+        return (node instanceof CableBlockEntity || neighbour instanceof CableBlockEntity
+                || node instanceof GridRelay && neighbour instanceof GridRelay)
                 && node.connectsTo(side) && neighbour.connectsTo(side.getOpposite());
     }
 

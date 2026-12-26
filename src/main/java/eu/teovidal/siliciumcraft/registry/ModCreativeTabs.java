@@ -71,6 +71,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.OP_AMP_AUDIO);
                         output.accept(ModItems.OTA);
                         output.accept(ModItems.AUDIO_RACK);
+                        output.accept(ModItems.SEVEN_SEGMENT);
+                        output.accept(ModItems.LED_MATRIX);
                         output.accept(ModItems.AUDIO_SPEAKER);
                         output.accept(ModItems.AUDIO_KEYBOARD);
                         output.accept(ModItems.AUDIO_CABLE);

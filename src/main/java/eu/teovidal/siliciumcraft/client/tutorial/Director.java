@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.client.tutorial;
 
+import eu.teovidal.siliciumcraft.block.display.DisplayBlockEntity;
 import eu.teovidal.siliciumcraft.block.industry.HoistDockBlockEntity;
 import eu.teovidal.siliciumcraft.sim.industry.HoistTrip;
 import java.util.ArrayList;
@@ -213,6 +214,12 @@ public final class Director {
     /** Allume ou éteint un bloc qui a un état « en marche ». */
     public void light(BlockPos pos, boolean lit) {
         change(pos, state -> state.setValue(BlockStateProperties.LIT, lit));
+    }
+
+    /** Montre ces LED sur un afficheur : un bit par segment ou par point. */
+    public void display(BlockPos pos, long leds) {
+        scene.world().modifyBlockEntityNBT(util.select().position(pos), DisplayBlockEntity.class,
+                tag -> tag.putLong(DisplayBlockEntity.SHOWN_KEY, leds));
     }
 
     /** Accès direct à Ponder, pour ce que ce vocabulaire ne couvre pas. */

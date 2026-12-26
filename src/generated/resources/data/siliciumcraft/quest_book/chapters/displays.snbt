@@ -1,0 +1,134 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "displays",
+    group: "230B44E8AD95776E",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:seven_segment"
+    },
+    id: "292BAE2003E83184",
+    order_index: 10,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "16158927D063A981",
+                "5DBF72D07F4E9A80"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:seven_segment"
+            },
+            id: "4F022D117C43D0A4",
+            rewards: [
+                {
+                    id: "41E6D1573CA7A4FE",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "1B003EDF96751287",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:seven_segment"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "4F022D117C43D0A4"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:logic_plan"
+            },
+            id: "24E11AEACBD47E7D",
+            rewards: [],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "4AC43236A1BA1433",
+                    type: "checkmark"
+                }
+            ],
+            x: 2.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "4F022D117C43D0A4"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:led_matrix"
+            },
+            id: "3F61F6DFA6484FD8",
+            rewards: [
+                {
+                    id: "6D93BB32F46724CC",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "0EB69AE7CB78C443",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:led_matrix"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 5.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "3F61F6DFA6484FD8"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:led_matrix"
+            },
+            id: "09593FEFD892551C",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "173AE3C126F44FD1",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "1443916D68E43174",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:led_matrix"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 7.5d,
+            y: 0.0d
+        }
+    ]
+}
