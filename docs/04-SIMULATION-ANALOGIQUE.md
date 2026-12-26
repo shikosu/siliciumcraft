@@ -279,9 +279,29 @@ Relais et tubes, mesurés en 2026-12 sur le même PC : au repos, une carte coût
 ## 8. Outils de l'éditeur
 
 - **Sondes** : tension d'un nœud, courant d'une branche.
-- **Oscilloscope** : 2 à 4 voies, base de temps réglable.
+- **Oscilloscope** : 2 à 4 voies, base de temps réglable, déclenchement, mesures, curseurs, XY et FFT (§8.1).
+- **Réglages en direct** : interrupteurs, potentiomètres et valeurs agissent sur la simulation en cours (§8.2).
 - **ERC** (contrôle des règles électriques) : nœud flottant, source de tension en court-circuit, broche non connectée. Sur une carte audio : rail ±12 V en court-circuit ; ailleurs : VEE refusé.
 - **Mise en garde** : composant hors de ses limites (puissance, V_max) → il grille en simulation, et donc aussi dans le monde.
+
+### 8.1 Oscilloscope
+
+Les calculs sont des classes pures de `sim.scope` ; l'écran ne fait que dessiner. La mémoire garde un point par pas de la base de temps (200 par division) et ceux que le solveur ajoute sur les fronts, à au moins un quart de pas l'un de l'autre. **Les points ne sont donc pas réguliers** : toutes les intégrales se font par trapèzes sur les vraies dates.
+
+**Déclenchement** (`Acquisition`). Un front compte quand le signal, passé sous `niveau − hystérésis`, remonte au niveau (l'inverse pour un front descendant) ; sa date est interpolée. Le niveau automatique est le milieu du signal sur les deux derniers écrans, l'hystérésis 5 % du crête à crête (réglable : 2, 5, 10, 25 %). Le front est placé au cinquième de l'écran. Modes : **Auto** (l'écran défile si aucun front depuis deux écrans), **Norm** (la dernière trace déclenchée reste), **Mono** (le premier front après l'armement fige l'écran).
+
+**Mesures** (`Measurements`), sur l'écran, et sur un nombre entier de périodes quand il y en a une (fronts montants au milieu du signal) :
+
+```
+moyenne = (1/T)·∫ v dt        efficace = √((1/T)·∫ v² dt)
+f = nombre de périodes / durée        rapport cyclique = temps au-dessus du milieu / durée
+```
+
+**Spectre** (`Spectrum`). L'écran est rééchantillonné sur N = 4096 points réguliers (interpolation linéaire), la moyenne retirée, puis fenêtre de Hann `w_n = 0,5 − 0,5·cos(2πn/N)` et FFT (`sim.dsp.Fft`, commune avec l'audio). L'amplitude crête de la raie k vaut `2·|X_k| / Σw_n` ; Δf = 1/durée et la plus haute fréquence montrée 1000·Δf : la mémoire ne garantit que 2000 points par écran. L'interpolation linéaire abaisse le haut de cette plage (−12 % à 400·Δf, −1,8 dB à 500·Δf). Un sinus qui tombe entre deux raies s'y lit jusqu'à 1,4 dB trop bas (et s'étale sur les voisines).
+
+### 8.2 Réglages en direct
+
+Si seuls des réglages changent (valeurs, interrupteur, niveau d'une entrée, sondes, base de temps), la simulation continue : les composants modifiés sont remplacés (`AdaptiveSolver.replace`) avec la tension du condensateur, le courant de la bobine, la position du relais ou la chaleur du filament d'avant. Changer C garde sa **tension** (et non sa charge, contrairement à un vrai condensateur variable). Ajouter, retirer ou déplacer un composant ou un fil relance à t = 0, comme le bouton ↻. Une source sinusoïdale dont on change la fréquence garde son angle : sa phase est reportée, il n'y a pas de saut.
 
 ### Quand un composant grille
 

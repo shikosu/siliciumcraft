@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.function.UnaryOperator;
 
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -163,6 +164,26 @@ public final class SchematicEditor implements SheetEditing {
 
     // ---- Modifications ---------------------------------------------------------
 
+    /**
+     * @return {@code true} si les deux dessins ne diffèrent que par des réglages (valeurs, interrupteurs,
+     *         sondes, nom) : mêmes composants aux mêmes places, mêmes fils, même technologie. La simulation
+     *         en cours peut alors continuer.
+     */
+    public static boolean sameLayout(SchematicDesign a, SchematicDesign b) {
+        if (!a.family().equals(b.family()) || !a.wires().equals(b.wires()) || a.parts().size() != b.parts().size()) {
+            return false;
+        }
+        for (int i = 0; i < a.parts().size(); i++) {
+            Part first = a.parts().get(i);
+            Part second = b.parts().get(i);
+            if (!first.kind().equals(second.kind()) || first.x() != second.x() || first.y() != second.y()
+                    || first.orientation() != second.orientation() || !first.ref().equals(second.ref())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Remplace tout le plan, nom compris. Annulable. */
     public boolean replace(SchematicDesign other) {
         clearSelection();
@@ -279,7 +300,12 @@ public final class SchematicEditor implements SheetEditing {
      * @return {@code false} si ce composant n'est plus sur le schéma
      */
     public boolean burn(Part part) {
-        int index = design().parts().indexOf(part);
+        // Sans les valeurs : un réglage a pu changer pendant que la simulation le voyait griller.
+        int index = IntStream.range(0, design().parts().size()).filter(i -> {
+            Part each = design().parts().get(i);
+            return each.kind().equals(part.kind()) && each.ref().equals(part.ref()) && each.x() == part.x()
+                    && each.y() == part.y();
+        }).findFirst().orElse(-1);
         if (index < 0) {
             return false;
         }

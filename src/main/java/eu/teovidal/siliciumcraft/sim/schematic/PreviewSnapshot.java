@@ -1,10 +1,10 @@
 package eu.teovidal.siliciumcraft.sim.schematic;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
+import eu.teovidal.siliciumcraft.sim.scope.ScopeCapture;
 
 /**
  * Photo de la simulation à un instant, publiée par {@link PreviewSession} et lue par l'écran. Elle
@@ -14,7 +14,7 @@ import eu.teovidal.siliciumcraft.sim.analog.Ratings;
  * @param timeS     temps simulé, en secondes
  * @param speed     vitesse mesurée : secondes simulées par seconde réelle
  * @param netVolts  tension de chaque équipotentielle, en volts ; {@code NaN} si elle n'a pas de nœud
- * @param traces    voies de l'oscilloscope, dans l'ordre des sondes
+ * @param scope     écran de l'oscilloscope ; une voie par sonde, dans leur ordre
  * @param heat      échauffement des composants qui chauffent : 1 à la limite permanente, 2 à la
  *                  destruction ; les autres sont absents
  * @param burn      composant qui vient de griller, ce qui arrête la simulation
@@ -23,19 +23,10 @@ import eu.teovidal.siliciumcraft.sim.analog.Ratings;
  *                  échauffement du filament d'un tube ; les autres sont absents
  */
 public record PreviewSnapshot(int revision, double timeS, double speed, double[] netVolts,
-                              List<Trace> traces, Map<Part, Double> heat, Optional<Burn> burn,
+                              ScopeCapture scope, Map<Part, Double> heat, Optional<Burn> burn,
                               Optional<ErcIssue> issue, Map<Part, Double> motion) {
 
     /** Un composant grillé, et le dépassement qui l'a tué. */
     public record Burn(Part part, Ratings.Excess excess) {
-    }
-
-    /**
-     * Voie de l'oscilloscope.
-     *
-     * @param isCurrent {@code true} pour des ampères, {@code false} pour des volts
-     * @param samples   derniers échantillons, du plus ancien au plus récent, un par pas de temps
-     */
-    public record Trace(boolean isCurrent, double[] samples) {
     }
 }

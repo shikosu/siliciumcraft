@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.analog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -14,6 +15,29 @@ import eu.teovidal.siliciumcraft.sim.analog.Ratings.Quantity;
 
 /** Tests des contraintes (P, I, U) de chaque composant, et de l'échauffement qui le fait griller. */
 class StressTest {
+
+    @Test
+    @DisplayName("Limites changées en route : la chaleur reste, la charge mesurée est oubliée")
+    void rerateKeepsHeat() {
+        Circuit circuit = new Circuit();
+        Node in = circuit.addNode();
+        circuit.add(new VoltageSource(in, Node.GROUND, 5.0));
+        circuit.add(new Resistor(in, Node.GROUND, 25.0)); // 1 W
+        List<Ratings> limits = List.of(Ratings.NONE, new Ratings(0.25, Double.POSITIVE_INFINITY, 250.0,
+                Double.POSITIVE_INFINITY, 14.0));
+        StressMonitor monitor = new StressMonitor(limits, 0.5);
+        Solution solution = MnaSolver.solveDc(circuit);
+        monitor.record(circuit.components(), solution, 0.5);
+        monitor.record(circuit.components(), solution, 0.5);
+        double heat = monitor.heat(1);
+        assertTrue(heat > 0.2, "chauffe : " + heat);
+
+        monitor.rerate(limits, 1.0e-3);
+        assertEquals(heat, monitor.heat(1));
+        monitor.hold(10.0); // aucune charge persistante connue : la chaleur ne fait que redescendre
+        assertTrue(monitor.heat(1) < heat);
+        assertThrows(IllegalArgumentException.class, () -> monitor.rerate(List.of(), 1.0));
+    }
 
     private static final double INF = Double.POSITIVE_INFINITY;
     /** Résistance 1/4 W, τ = 14 s. */
