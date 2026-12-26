@@ -270,6 +270,10 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.CONTACTOR);
     public static final DeferredItem<BlockItem> AUDIO_RACK =
             ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_RACK);
+    public static final DeferredItem<BlockItem> SEVEN_SEGMENT =
+            ITEMS.registerSimpleBlockItem(ModBlocks.SEVEN_SEGMENT);
+    public static final DeferredItem<BlockItem> LED_MATRIX =
+            ITEMS.registerSimpleBlockItem(ModBlocks.LED_MATRIX);
     public static final DeferredItem<BlockItem> AUDIO_SPEAKER =
             ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_SPEAKER);
     public static final DeferredItem<BlockItem> AUDIO_KEYBOARD =
