@@ -76,6 +76,16 @@ public final class ModAttachments {
                     .copyOnDeath()
                     .build());
 
+    /**
+     * Expérience gagnée au banc de défis et pas encore versée, en points : celle d'un joueur mort pendant l'essai, qui
+     * la perdrait avec son corps. Sauvegardée avec lui, et reprise à sa réapparition.
+     */
+    public static final Supplier<AttachmentType<Integer>> CHALLENGE_EXPERIENCE_OWED =
+            ATTACHMENT_TYPES.register("challenge_experience_owed", () -> AttachmentType.builder(() -> 0)
+                    .serialize(Codec.INT)
+                    .copyOnDeath()
+                    .build());
+
     /** Vrai une fois que le livre de quêtes a été montré à ce joueur ; sauvegardé, et gardé à sa mort. */
     public static final Supplier<AttachmentType<Boolean>> QUEST_BOOK_SHOWN =
             ATTACHMENT_TYPES.register("quest_book_shown", () -> AttachmentType.builder(() -> false)

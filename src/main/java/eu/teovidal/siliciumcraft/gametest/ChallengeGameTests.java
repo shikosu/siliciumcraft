@@ -8,6 +8,7 @@ import eu.teovidal.siliciumcraft.challenge.ChallengeOutcome;
 import eu.teovidal.siliciumcraft.challenge.ChallengeOutcome.NotStarted;
 import eu.teovidal.siliciumcraft.challenge.ChallengeRegistry;
 import eu.teovidal.siliciumcraft.challenge.ChallengeService;
+import eu.teovidal.siliciumcraft.challenge.LeaderboardRequests;
 import eu.teovidal.siliciumcraft.challenge.LeaderboardView;
 import eu.teovidal.siliciumcraft.challenge.PlayerChallenges;
 import eu.teovidal.siliciumcraft.network.ChallengePayloadHandlers;
@@ -309,11 +310,53 @@ public final class ChallengeGameTests {
         reloaded.load(player.saveWithoutId(new CompoundTag()));
         helper.assertValueEqual(reloaded.getData(ModAttachments.CHALLENGES), book, "carnet relu");
 
-        ServerPlayer reborn = helper.getLevel().getServer().getPlayerList().respawn(player, false,
-                Entity.RemovalReason.KILLED);
+        ServerPlayer reborn = respawn(helper, player);
         helper.assertValueEqual(reborn.getData(ModAttachments.CHALLENGES), book, "carnet après la mort");
         leave(helper, reborn);
         helper.succeed();
+    }
+
+    // ---- Mourir pendant l'essai -----------------------------------------------------------------------------
+
+    /**
+     * Deux joueurs meurent pendant leur essai ; le second se déconnecte avant de réapparaître. L'expérience les attend
+     * tous les deux, et ne vient qu'une fois.
+     */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 600)
+    public static void deathDuringATrialKeepsTheReward(GameTestHelper helper) {
+        ServerPlayer first = visitor(helper);
+        ServerPlayer second = visitor(helper);
+        Challenge challenge = challenge(helper, "multiplier");
+        for (ServerPlayer player : List.of(first, second)) {
+            submit(helper, player, challenge, plan(References.logic(challenge)));
+            player.setHealth(0.0F);
+            player.die(player.damageSources().generic());
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    assertIdle(helper, first);
+                    assertIdle(helper, second);
+                })
+                .thenExecute(() -> {
+                    helper.assertValueEqual(passed(first).experience(), challenge.experience(), "points annoncés");
+                    helper.assertValueEqual(first.totalExperience, 0, "expérience donnée au corps");
+                    ServerPlayer reborn = respawn(helper, first);
+                    helper.assertValueEqual(reborn.totalExperience, challenge.experience(), "après la réapparition");
+                    ServerPlayer again = respawn(helper, reborn);
+                    helper.assertValueEqual(again.totalExperience, 0, "expérience versée une seconde fois");
+
+                    ServerPlayer back = MockPlayers.rejoin(helper, second);
+                    helper.assertTrue(back.isDeadOrDying(), "le joueur revient vivant");
+                    helper.assertTrue(back.getData(ModAttachments.CHALLENGES).hasPassed(challenge), "réussite perdue");
+                    ServerPlayer backAlive = respawn(helper, back);
+                    helper.assertValueEqual(backAlive.totalExperience, challenge.experience(), "après la reconnexion");
+                    leave(helper, again, backAlive);
+                })
+                .thenSucceed();
+    }
+
+    private static ServerPlayer respawn(GameTestHelper helper, ServerPlayer player) {
+        return helper.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
     }
 
     // ---- Bloc et paquets --------------------------------------------------------------------------------------
@@ -377,10 +420,10 @@ public final class ChallengeGameTests {
                 new SubmitChallengePayload(pos.offset(1_000_000, 0, 0), id, SLOT))) {
             helper.assertTrue(!ChallengePayloadHandlers.submit(player, stray), "accepté : " + stray);
         }
-        helper.assertTrue(ChallengePayloadHandlers.leaderboard(player, new RequestLeaderboardPayload(pos, id))
-                .isPresent(), "classement refusé");
-        helper.assertTrue(ChallengePayloadHandlers.leaderboard(player, new RequestLeaderboardPayload(pos.above(), id))
-                .isEmpty(), "classement donné sans banc");
+        helper.assertTrue(ChallengePayloadHandlers.leaderboard(player, new RequestLeaderboardPayload(pos, id)),
+                "classement refusé");
+        helper.assertTrue(!ChallengePayloadHandlers.leaderboard(player, new RequestLeaderboardPayload(pos.above(), id)),
+                "classement donné sans banc");
 
         player.setPos(player.position().add(0, 0, -30));
         SubmitChallengePayload far = new SubmitChallengePayload(pos, id, SLOT);
@@ -389,6 +432,37 @@ public final class ChallengeGameTests {
         helper.assertTrue(sent(player, ChallengeResultPayload.class).isEmpty(), "réponse envoyée");
         leave(helper, player);
         helper.succeed();
+    }
+
+    /** Cent demandes d'un coup : une réponse tout de suite, puis une seule autre, pour le dernier défi demandé. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void leaderboardRequestsAreRationed(GameTestHelper helper) {
+        ServerPlayer player = visitor(helper);
+        BlockPos pos = helper.absolutePos(BENCH);
+        for (int i = 0; i < 100; i++) {
+            String id = i == 0 ? "adder" : i == 99 ? "alu" : "comparator";
+            helper.assertTrue(ChallengePayloadHandlers.leaderboard(player,
+                    toServer(player, new RequestLeaderboardPayload(pos, id))), "demande refusée");
+        }
+        helper.assertValueEqual(rankingsSent(player), List.of("adder"), "réponses immédiates");
+        helper.startSequence()
+                .thenIdle(3 * LeaderboardRequests.TICKS_BETWEEN_ANSWERS)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(rankingsSent(player), List.of("adder", "alu"), "réponses en tout");
+                    helper.assertTrue(ChallengePayloadHandlers.leaderboard(player,
+                            new RequestLeaderboardPayload(pos, "adder")), "demande refusée après une pause");
+                })
+                .thenIdle(1) // le serveur n'envoie les paquets d'un tick qu'à la fin de ce tick
+                .thenExecute(() -> {
+                    helper.assertValueEqual(rankingsSent(player), List.of("adder", "alu", "adder"), "après une pause");
+                    leave(helper, player);
+                })
+                .thenSucceed();
+    }
+
+    /** @return les défis dont ce joueur a reçu le classement, dans l'ordre */
+    private static List<String> rankingsSent(ServerPlayer player) {
+        return sent(player, LeaderboardPayload.class).stream().map(payload -> payload.view().challenge()).toList();
     }
 
     /** Mauvais genre de plan, ou essai déjà en cours : le joueur reçoit la raison. */

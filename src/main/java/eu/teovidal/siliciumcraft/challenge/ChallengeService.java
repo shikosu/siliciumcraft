@@ -17,7 +17,9 @@ import eu.teovidal.siliciumcraft.sim.challenge.Measures;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -88,7 +90,11 @@ public final class ChallengeService {
         int experience = progress.hasPassed(challenge) ? 0 : challenge.experience();
         progress = progress.with(challenge, passed.measures());
         player.setData(ModAttachments.CHALLENGES, progress);
-        player.giveExperiencePoints(experience);
+        if (experience > 0) {
+            player.setData(ModAttachments.CHALLENGE_EXPERIENCE_OWED,
+                    player.getData(ModAttachments.CHALLENGE_EXPERIENCE_OWED) + experience);
+            payExperience(player);
+        }
 
         Milestone.CHALLENGE_PASSED.reachedBy(player);
         if (passed.measures().beats(challenge.reference())) {
@@ -100,6 +106,23 @@ public final class ChallengeService {
         boolean copied = ChallengeRegistry.get(player.server)
                 .submit(challenge, player, passed.measures(), passed.signature()).copied();
         return new ChallengeOutcome.Passed(passed.measures(), before, copied, experience);
+    }
+
+    /**
+     * Verse au joueur l'expérience qui lui est due, s'il est en vie. L'essai dure quelques secondes : s'il est mort
+     * entre-temps, elle tomberait avec son corps, et ce défi n'en donne qu'une fois.
+     */
+    private static void payExperience(Player player) {
+        int owed = player.getExistingData(ModAttachments.CHALLENGE_EXPERIENCE_OWED).orElse(0);
+        if (owed > 0 && player.isAlive()) {
+            player.removeData(ModAttachments.CHALLENGE_EXPERIENCE_OWED);
+            player.giveExperiencePoints(owed);
+        }
+    }
+
+    /** Un joueur mort qui se déconnecte revient mort : il passe toujours par ici. */
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        payExperience(event.getEntity());
     }
 
     private static void refuse(ServerPlayer player, Challenge challenge, NotStarted.Reason reason) {

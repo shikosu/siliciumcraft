@@ -61,6 +61,14 @@ final class MockPlayers {
                 cookie.clientInformation()), cookie);
     }
 
+    /** Le même joueur se déconnecte, puis revient : il est relu de sa sauvegarde. */
+    static ServerPlayer rejoin(GameTestHelper helper, ServerPlayer player) {
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(player.getGameProfile(), false);
+        return enter(helper, new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), cookie.gameProfile(),
+                cookie.clientInformation()), cookie);
+    }
+
     private static CommonListenerCookie cookie() {
         return CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), NAME), false);
     }

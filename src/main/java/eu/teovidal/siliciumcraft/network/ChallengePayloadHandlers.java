@@ -2,14 +2,13 @@ package eu.teovidal.siliciumcraft.network;
 
 import java.util.Optional;
 
-import eu.teovidal.siliciumcraft.challenge.ChallengeRegistry;
 import eu.teovidal.siliciumcraft.challenge.ChallengeService;
+import eu.teovidal.siliciumcraft.challenge.LeaderboardRequests;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.sim.challenge.Challenge;
 import eu.teovidal.siliciumcraft.sim.challenge.ChallengeCatalog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Réception, côté serveur, des paquets du banc de défis. */
@@ -41,15 +40,18 @@ public final class ChallengePayloadHandlers {
 
     static void leaderboard(RequestLeaderboardPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            leaderboard(player, payload).ifPresent(answer -> PacketDistributor.sendToPlayer(player, answer));
+            leaderboard(player, payload);
         }
     }
 
-    /** @return le classement demandé ; vide si le paquet est ignoré */
-    public static Optional<LeaderboardPayload> leaderboard(ServerPlayer player, RequestLeaderboardPayload payload) {
-        return ChallengeCatalog.find(payload.challenge()).filter(challenge -> mayUse(player, payload.pos()))
-                .map(challenge -> new LeaderboardPayload(
-                        ChallengeRegistry.get(player.server).view(challenge, player)));
+    /** @return faux si le paquet est ignoré : banc hors de portée ou défi inconnu */
+    public static boolean leaderboard(ServerPlayer player, RequestLeaderboardPayload payload) {
+        Optional<Challenge> challenge = ChallengeCatalog.find(payload.challenge());
+        if (challenge.isEmpty() || !mayUse(player, payload.pos())) {
+            return false;
+        }
+        LeaderboardRequests.ask(player, challenge.get());
+        return true;
     }
 
     private static boolean mayUse(ServerPlayer player, BlockPos pos) {
