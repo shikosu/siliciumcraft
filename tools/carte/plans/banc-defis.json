@@ -1,0 +1,7 @@
+{
+  "title": "Banc de défis",
+  "blocks": [
+    {"at": [0, 0, 0], "id": "minecraft:chest", "facing": "south", "fill": [[0, "@banc_additionneur"], [1, "@banc_passe_bas"], [2, "@banc_tension"], [3, "@banc_passe_bas_rate"]]},
+    {"at": [2, 0, 0], "id": "siliciumcraft:challenge_bench", "facing": "south"}
+  ]
+}

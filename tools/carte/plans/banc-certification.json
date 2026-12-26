@@ -1,0 +1,11 @@
+{
+  "title": "Banc de certification",
+  "blocks": [
+    {"at": [0, 0, 1], "id": "siliciumcraft:certification_bench", "facing": "south"},
+    {"at": [2, 0, 1], "id": "minecraft:chest", "facing": "south", "fill": [[0, "@banc_cpu"], [1, "@banc_cpu_rate"]]},
+    {"at": [0, 0, 0], "id": "siliciumcraft:power_cable", "to": [1, 0, 0]},
+    {"at": [2, 0, 0], "id": "siliciumcraft:circuit_breaker", "facing": "east", "rating": 16},
+    {"at": [3, 0, 0], "id": "siliciumcraft:power_cable"},
+    {"at": [4, 0, 0], "id": "siliciumcraft:combustion_generator", "facing": "east", "volts": 24, "fill": [[0, "minecraft:coal*64"]]}
+  ]
+}
