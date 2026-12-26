@@ -1,0 +1,31 @@
+{
+  "title": "Protection : le disjoncteur saute, le câble reste",
+  "blocks": [
+    {"at": [0, 1, 5], "id": "siliciumcraft:combustion_generator", "facing": "south", "volts": 12, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [0, 1, 4], "id": "siliciumcraft:copper_cable"},
+    {"at": [0, 1, 3], "id": "siliciumcraft:circuit_breaker", "facing": "north", "rating": 6},
+    {"at": [0, 1, 0], "id": "siliciumcraft:copper_cable", "to": [0, 1, 2]},
+    {"at": [1, 1, 0], "id": "siliciumcraft:contactor", "facing": "east"},
+    {"at": [2, 1, 0], "id": "siliciumcraft:copper_cable", "to": [9, 1, 0]},
+    {"at": [1, 1, 1], "id": "minecraft:lever", "props": {"face": "floor"}},
+    {"at": [-1, 1, 0], "id": "siliciumcraft:lamp"},
+    {"at": [-1, 1, 1], "id": "siliciumcraft:lamp"},
+    {"at": [-1, 1, 2], "id": "siliciumcraft:lamp"},
+    {"at": [2, 1, -1], "id": "siliciumcraft:lamp"},
+    {"at": [2, 1, 1], "id": "siliciumcraft:lamp"},
+    {"at": [3, 1, -1], "id": "siliciumcraft:lamp"},
+    {"at": [3, 1, 1], "id": "siliciumcraft:lamp"},
+    {"at": [4, 1, -1], "id": "siliciumcraft:lamp"},
+    {"at": [4, 1, 1], "id": "siliciumcraft:lamp"},
+    {"at": [5, 1, -1], "id": "siliciumcraft:lamp"},
+    {"at": [5, 1, 1], "id": "siliciumcraft:lamp"},
+    {"at": [6, 1, -1], "id": "siliciumcraft:lamp"},
+    {"at": [6, 1, 1], "id": "siliciumcraft:lamp"},
+    {"at": [7, 1, -1], "id": "siliciumcraft:lamp"},
+    {"at": [7, 1, 1], "id": "siliciumcraft:lamp"},
+    {"at": [8, 1, -1], "id": "siliciumcraft:lamp"},
+    {"at": [8, 1, 1], "id": "siliciumcraft:lamp"},
+    {"at": [9, 1, -1], "id": "siliciumcraft:lamp"},
+    {"at": [9, 1, 1], "id": "siliciumcraft:lamp"}
+  ]
+}

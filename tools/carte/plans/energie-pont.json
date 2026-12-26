@@ -1,0 +1,22 @@
+{
+  "title": "Pont FE : réseau, puis FE, puis réseau",
+  "blocks": [
+    {"at": [0, 1, 1], "id": "siliciumcraft:combustion_generator", "facing": "west", "volts": 12, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [1, 1, 1], "id": "siliciumcraft:copper_cable"},
+    {"at": [2, 1, 1], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 16},
+    {"at": [3, 1, 1], "id": "siliciumcraft:copper_cable"},
+    {"at": [4, 1, 1], "id": "siliciumcraft:grid_to_fe_converter", "facing": "east"},
+    {"at": [5, 1, 1], "id": "siliciumcraft:fe_to_grid_converter", "facing": "east"},
+    {"at": [6, 1, 1], "id": "siliciumcraft:copper_cable", "to": [11, 1, 1]},
+    {"at": [7, 1, 0], "id": "siliciumcraft:lamp"},
+    {"at": [7, 1, 2], "id": "siliciumcraft:lamp"},
+    {"at": [8, 1, 0], "id": "siliciumcraft:lamp"},
+    {"at": [8, 1, 2], "id": "siliciumcraft:lamp"},
+    {"at": [9, 1, 0], "id": "siliciumcraft:lamp"},
+    {"at": [9, 1, 2], "id": "siliciumcraft:lamp"},
+    {"at": [10, 1, 0], "id": "siliciumcraft:lamp"},
+    {"at": [10, 1, 2], "id": "siliciumcraft:lamp"},
+    {"at": [11, 1, 0], "id": "siliciumcraft:lamp"},
+    {"at": [11, 1, 2], "id": "siliciumcraft:lamp"}
+  ]
+}
