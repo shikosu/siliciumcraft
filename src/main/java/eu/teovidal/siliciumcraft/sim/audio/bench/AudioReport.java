@@ -99,6 +99,9 @@ public sealed interface AudioReport {
         /** Un bit ne pèse pas plus que le précédent : son nom, son poids, nom et poids du précédent, en volts. */
         BIT_ORDER,
         /** Un bit fait descendre la sortie : son nom, ce qu'il ajoute, en volts (négatif). */
-        BIT_FALLS
+        BIT_FALLS,
+        // ---- Le schéma, ajouté en fin : l'ordre des raisons passe sur le réseau ----
+        /** Un module de rack ne mesure rien : repère du capteur. */
+        SENSOR
     }
 }

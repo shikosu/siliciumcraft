@@ -37,11 +37,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param supply   alimentation montée sur la carte
  * @param warmth   chauffe des tubes, de 0 à 1 ; négatif sans tube en marche
  * @param burnt    composants partis en fumée depuis sa fabrication
+ * @param lux      lumière mesurée ; vide sans photorésistance
+ * @param celsius  température mesurée ; vide sans thermistance
  */
 public record BoardStatusPayload(BlockPos pos, BoardStatus.State state, String name,
                                  Optional<ErcIssue> defect, double supplyV, double currentA, double powerW,
                                  double speed, long slowdown, List<Port> ports, BoardSupply supply,
-                                 double warmth, List<BurntPart> burnt)
+                                 double warmth, List<BurntPart> burnt,
+                                 Optional<Double> lux, Optional<Double> celsius)
         implements CustomPacketPayload {
 
     /** Une carte a 5 faces de 32 conducteurs, et chacun porte au plus une entrée et une sortie. */
@@ -94,6 +97,9 @@ public record BoardStatusPayload(BlockPos pos, BoardStatus.State state, String n
     private static final StreamCodec<ByteBuf, BoardSupply> SUPPLY =
             CheckedCodecs.enumStream(BoardSupply.class);
 
+    private static final StreamCodec<ByteBuf, Optional<Double>> MEASURE =
+            ByteBufCodecs.optional(ByteBufCodecs.DOUBLE);
+
     /** Trop de champs pour {@code StreamCodec.composite} : on les écrit et relit dans le même ordre. */
     public static final StreamCodec<ByteBuf, BoardStatusPayload> STREAM_CODEC = StreamCodec.of(
             (buffer, status) -> {
@@ -110,13 +116,16 @@ public record BoardStatusPayload(BlockPos pos, BoardStatus.State state, String n
                 SUPPLY.encode(buffer, status.supply);
                 buffer.writeDouble(status.warmth);
                 BurntPart.STREAM_CODEC.encode(buffer, status.burnt);
+                MEASURE.encode(buffer, status.lux);
+                MEASURE.encode(buffer, status.celsius);
             },
             // Java évalue les arguments de gauche à droite : c'est l'ordre de lecture.
             buffer -> new BoardStatusPayload(BlockPos.STREAM_CODEC.decode(buffer), STATE.decode(buffer),
                     NAME.decode(buffer), SchematicCodecs.ISSUES_STREAM.decode(buffer).stream().findFirst(),
                     buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
                     ByteBufCodecs.VAR_LONG.decode(buffer), PORTS.decode(buffer), SUPPLY.decode(buffer),
-                    buffer.readDouble(), BurntPart.STREAM_CODEC.decode(buffer)));
+                    buffer.readDouble(), BurntPart.STREAM_CODEC.decode(buffer), MEASURE.decode(buffer),
+                    MEASURE.decode(buffer)));
 
     public BoardStatusPayload {
         defect = defect.flatMap(issue -> SchematicCodecs.truncated(List.of(issue)).stream().findFirst());

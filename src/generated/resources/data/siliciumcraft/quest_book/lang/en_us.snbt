@@ -15,6 +15,10 @@
         "Boards, components and chips by the batch"
     ],
     chapter.22B9EF723C379B25.title: "The Factory",
+    chapter.292BAE2003E83184.chapter_subtitle: [
+        "Show what your circuits compute"
+    ],
+    chapter.292BAE2003E83184.title: "Displays",
     chapter.2EC80033500E8DDB.chapter_subtitle: [
         "A switch moved by a coil"
     ],
@@ -93,7 +97,7 @@
     ],
     quest.062F202C70E953C8.title: "Era 2: Vacuum Tubes",
     quest.064EEA515CBCA957.quest_desc: [
-        "Put the terminal against the chassis, by any side except its screen. Hold a program tape and click it: write in assembly, or import a compiled file.",
+        "Put the terminal against the chassis, by any side except its screen. Hold a program tape and click it: write in assembly, or import a compiled file. The editor's Examples button opens ready-made programs, and the import screen writes a C kit for your own compiler.",
         "",
         "Your first program can be three instructions long: load 0xF0000010 into a register, load the letter A into another, store it. That address is the screen.",
         "",
@@ -112,6 +116,14 @@
         "Click it to match the voltage of the line: 12, 24 or 48 V."
     ],
     quest.082E762C272D1582.title: "Rainy-Day Volts",
+    quest.09593FEFD892551C.quest_desc: [
+        "Matrices placed side by side make one screen, without borders. One power cable and one bus behind any of them serve all.",
+        "",
+        "Click each one to give it its number, from 0 to 15, then pick it with conductors 12 to 15. Four make 16 by 16 dots.",
+        "",
+        "&aSneak and click to go back one number."
+    ],
+    quest.09593FEFD892551C.title: "A Screen",
     quest.0B8DFA0DF8D2BF99.quest_desc: [
         "It moves items between chests, belts and machines, up to 3 blocks away. Teach it with the pendant: click the arm, where to take, where to put.",
         "",
@@ -271,6 +283,16 @@
         "A jack is a plug that links two modules: one copper wire, one iron nugget and one paper give 2."
     ],
     quest.24B71F3AAF709790.title: "Ears and Plugs",
+    quest.24E11AEACBD47E7D.quest_desc: [
+        "The display knows nothing about numbers: build the BCD to 7-segment decoder in the logic editor. Four bits in, seven segments out.",
+        "",
+        "Segments to light, bit 0 being a, in hexadecimal: 0 is 3F, 1 is 06, 2 is 5B, 3 is 4F, 4 is 66, 5 is 6D, 6 is 7D, 7 is 07, 8 is 7F, 9 is 6F.",
+        "",
+        "&6A ROM does the same job with the table as its content.",
+        "",
+        "&cA floating or conflicting conductor counts as 0."
+    ],
+    quest.24E11AEACBD47E7D.title: "The Decoder",
     quest.258C31A41D1E9871.quest_desc: [
         "A speck of dust is larger than a transistor. Close the machines in an airtight room and put a filter in the ceiling: it blows inside, and is powered from outside in 24 V.",
         "",
@@ -344,7 +366,7 @@
     quest.2CFEC4EC55CE516B.quest_desc: [
         "Five cards in, power on: the processor reads its first instruction at address 0, and your letter appears.",
         "",
-        "If nothing happens, the terminal can pause the program, run it step by step and show the registers.",
+        "If nothing happens, open the terminal's Debugger: it shows the instructions, the registers and the memory, sets breakpoints and runs step by step.",
         "",
         "&6This processor is a gift. The next one will be yours."
     ],
@@ -357,6 +379,14 @@
         "The processor has more than 40 pins: it goes in a QFP package."
     ],
     quest.2DD3BF338E01F8AE.title: "Nine Chips",
+    quest.2E59DC695C0F441F.quest_desc: [
+        "A photoresistor conducts better in the light: 1 MΩ in the dark, about 160 Ω in full daylight. An NTC thermistor conducts better when warm: 10 kΩ at 25 °C.",
+        "",
+        "Neither gives a voltage. Put a 10 kΩ resistor in series between VCC and ground, and take the output in the middle: that is a voltage divider.",
+        "",
+        "&aIn the editor, set the light or the temperature of the part to try your circuit. On a placed board, the part measures the world around it."
+    ],
+    quest.2E59DC695C0F441F.title: "Sensing the World",
     quest.2F212D66D4C8A702.quest_desc: [
         "A big relay for cables: a redstone signal closes the line, no signal opens it.",
         "",
@@ -453,6 +483,16 @@
         "All go into the electronics editor: stable supplies, comparators, filters, amplifiers."
     ],
     quest.3ECD14CCC9278828.title: "Neither 0 nor 1",
+    quest.3F61F6DFA6484FD8.quest_desc: [
+        "The matrix keeps each of its 8 rows in a latch. On a 16-conductor bus: 0 to 7 the dots of a row, 8 to 10 the row number, 11 write, 12 to 15 the matrix number.",
+        "",
+        "While write is 1, the chosen row copies the data at every tick. At 0, the image holds. A counter and a ROM on the same board draw a picture in 8 ticks. On separate boards, each board between them delays the data by a tick.",
+        "",
+        "&aRow 0 is at the top, bit 7 on the left.",
+        "",
+        "&cWithout power for 1 second, the image is lost."
+    ],
+    quest.3F61F6DFA6484FD8.title: "64 Dots",
     quest.3FED2A8B511B5040.quest_desc: [
         "It empties a glass bulb and seals it. With no air left, electrons can fly from one wire to another.",
         "",
@@ -549,6 +589,14 @@
         "A layer is processed as fast for 25 wafers as for one. And the pod keeps the dust out: a lot gains one ISO class over the room."
     ],
     quest.4DDE69D6EBEF4CF4.title: "Chips by the Lot",
+    quest.4F022D117C43D0A4.quest_desc: [
+        "A 7-segment display takes 8 LEDs and a resistor. Feed it 12 V and a bus on any face but the front.",
+        "",
+        "It reads a, b, c, d, e, f, g and the point, from conductor 0. Click it to start from 8, 16 or 24: a 32-conductor bus drives four digits.",
+        "",
+        "&aDisplays placed side by side share one power cable and one bus."
+    ],
+    quest.4F022D117C43D0A4.title: "One Digit",
     quest.4F619BE0A5DB4ACA.quest_desc: [
         "Two copper ingots and some paper in the wire drawer make a 6 mm² cable: with four times the copper section, it loses four times less and carries 40 A.",
         "",
@@ -782,6 +830,12 @@
         "Gas grows the oxides, bone meal and clay dope, copper makes the tracks."
     ],
     quest.666ECFCC9D01C515.title: "Shopping for a Wafer",
+    quest.668143CEB6A12477.quest_desc: [
+        'Select an output in the editor and choose "8-bit ADC": it becomes an analog to digital converter on 8 wires.',
+        "",
+        "code = 256 × V / Vref, rounded down, from 0 to 255, twenty times per second. Vref is 5 V, or the grid voltage on a relay board. An 8-bit bus cable carries it to a logic board or to a processor."
+    ],
+    quest.668143CEB6A12477.title: "From Volts to Numbers",
     quest.6807FE9FF794575B.quest_desc: [
         "A placing machine cannot pick from a heap. The reel winder puts loose components on a tape, 256 per reel, one kind at a time.",
         "",
@@ -988,11 +1042,13 @@
     task.392D5CC98427EDA4.title: "Have a computer run a program",
     task.3AAC78319AAF3B10.title: "Run a program on a processor drawn gate by gate",
     task.4A0513FAE03A0841.title: "Wire a logic gate and have it accepted by the test bench",
+    task.4AC43236A1BA1433.title: "Got it: click here",
     task.4FD7879B56EE8B3E.title: "Got it: click here",
     task.53949E08271AE5E4.title: "Wire a sound circuit and have it accepted by the test bench",
     task.541D5D954C7B6D00.title: "Got it: click here",
     task.567BFBE3F7D8D232.title: "Got it: click here",
     task.57AAB80022D1B89C.title: "Wait for the tubes of a board to get hot",
+    task.5A3C565D0D5984C5.title: "Got it: click here",
     task.5C3DFBBCAF852B8A.title: "Hear a relay click on one of your boards",
     task.5EBB27FDB532B695.title: "Light a lamp through copper cables",
     task.621E65B2BE5B1C48.title: "Invent a latch or a flip-flop",

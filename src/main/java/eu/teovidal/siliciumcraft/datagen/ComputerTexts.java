@@ -101,6 +101,7 @@ final class ComputerTexts {
             new Text(CHASSIS + "stop.store_fault", "Write to an unwritable address", "Écriture impossible à cette adresse"),
             new Text(CHASSIS + "stop.ecall", "ECALL: program ended", "ECALL : programme terminé"),
             new Text(CHASSIS + "stop.ebreak", "EBREAK: breakpoint", "EBREAK : point d'arrêt"),
+            new Text(CHASSIS + "stop.breakpoint", "Debugger breakpoint", "Point d'arrêt du débogueur"),
             new Text(CHASSIS + "pc", "pc = %s", "pc = %s"),
             new Text(CHASSIS + "clock", "Clock: %s", "Horloge : %s"),
             new Text(CHASSIS + "memory", "ROM: %s · RAM: %s", "ROM : %s · RAM : %s"),

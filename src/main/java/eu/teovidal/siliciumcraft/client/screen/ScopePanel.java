@@ -1,12 +1,17 @@
 package eu.teovidal.siliciumcraft.client.screen;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
@@ -45,6 +50,8 @@ final class ScopePanel {
     private static final int DIM_TEXT = 0xFF9098A4;
     private static final int TRIGGER = 0xFFFF9C40;
     private static final int CURSOR = 0xFFFFFFFF;
+    /** Trait sous l'onglet ouvert et sous un réglage en marche. */
+    private static final int ACTIVE = 0xFFFFD84A;
     private static final int TEXT_BACKGROUND = 0xC0101418;
     private static final int SELECTED_BACKGROUND = 0xE0303C48;
     /** Divisions verticales : 3 au-dessus de zéro, 3 au-dessous. */
@@ -65,8 +72,8 @@ final class ScopePanel {
     private static final double LEVEL_STEP = 0.2;
     /** Étendue de l'axe des décibels. */
     private static final double DB_SPAN = 80.0;
-    /** En dessous de cette part du pic, une raie ne compte pas pour cadrer l'axe des fréquences : −60 dB. */
-    private static final double SIGNIFICANT = 1.0e-3;
+    /** En dessous de cette part du pic, une raie ne compte pas pour cadrer l'axe des fréquences : −40 dB. */
+    private static final double SIGNIFICANT = 1.0e-2;
     private static final int MIN_SHOWN_BINS = 20;
 
     private enum Tab { BASE, TRIGGER, VIEW }
@@ -78,6 +85,8 @@ final class ScopePanel {
     private final int[] shown = new int[SchematicLimits.MAX_PROBES];
     private final Map<Tab, List<AbstractWidget>> widgets = new EnumMap<>(Tab.class);
     private final List<Runnable> labels = new ArrayList<>();
+    /** Boutons à souligner, tant que leur condition est vraie. */
+    private final Map<Button, BooleanSupplier> marks = new LinkedHashMap<>();
     private final double[] cursors = {0.3, 0.7};
     private Tab tab = Tab.BASE;
     private View view = View.TIME;
@@ -136,6 +145,7 @@ final class ScopePanel {
     int init(Consumer<Button> add, Runnable faster, Runnable slower, Runnable restart, Runnable resize) {
         widgets.clear();
         labels.clear();
+        marks.clear();
         for (Tab each : Tab.values()) {
             widgets.put(each, new ArrayList<>());
         }
@@ -146,7 +156,7 @@ final class ScopePanel {
         int next = left;
         for (Tab each : Tab.values()) {
             String key = "tab." + each.name().toLowerCase(Locale.ROOT);
-            button(add, null, next, top, 34, () -> text(key), key, () -> tab = each);
+            marks.put(button(add, null, next, top, 34, () -> text(key), key, () -> tab = each), () -> tab == each);
             next += 35;
         }
         button(add, null, x + width - 14, top, 12, () -> Component.literal(large ? "⤓" : "⤒"), "resize",
@@ -190,9 +200,10 @@ final class ScopePanel {
 
         button(add, Tab.VIEW, left, row, 30, () -> text("view." + view.name().toLowerCase(Locale.ROOT)), "view",
                 () -> view = next(View.values(), view));
-        button(add, Tab.VIEW, left + 31, row, 30, () -> text("measures"), "measures",
-                () -> measuresOn = !measuresOn);
-        button(add, Tab.VIEW, left + 62, row, 30, () -> text("cursors"), "cursors", () -> cursorsOn = !cursorsOn);
+        marks.put(button(add, Tab.VIEW, left + 31, row, 30, () -> text("measures"), "measures",
+                () -> measuresOn = !measuresOn), () -> measuresOn);
+        marks.put(button(add, Tab.VIEW, left + 62, row, 30, () -> text("cursors"), "cursors",
+                () -> cursorsOn = !cursorsOn), () -> cursorsOn);
         Button source = button(add, Tab.VIEW, left + 93, row, 36,
                 () -> Component.literal("X:").append(channelName(xChannel)), "x_channel",
                 () -> xChannel = (xChannel + 1) % Math.max(1, channels));
@@ -292,8 +303,9 @@ final class ScopePanel {
         return y + HEADER;
     }
 
+    /** Largeur d'une case de la légende : quatre par ligne au plus, davantage de place avec moins de voies. */
     private int cellWidth() {
-        return (width - 8) / SchematicLimits.MAX_PROBES;
+        return (width - 8) / Math.max(2, channels);
     }
 
     /** Un clic choisit une voie dans la légende, ou prend le curseur le plus proche. */
@@ -382,6 +394,12 @@ final class ScopePanel {
         last = capture.filter(c -> c.channels() == probeCount).orElse(ScopeCapture.EMPTY);
         updateScales(last);
         refreshButtons();
+        marks.forEach((button, on) -> {
+            if (button.visible && on.getAsBoolean()) {
+                graphics.fill(button.getX() + 1, button.getBottom() - 1, button.getRight() - 1, button.getBottom() + 1,
+                        ACTIVE);
+            }
+        });
 
         double left = plotLeft() * guiScale;
         double right = plotRight() * guiScale;
@@ -579,8 +597,7 @@ final class ScopePanel {
     private void legend(GuiGraphics graphics, Font font, Locale locale) {
         int top = y + HEADER + 2;
         for (int i = 0; i < last.channels(); i++) {
-            String value = (i + 1) + " " + quantity(last.last(i), unit(i), locale);
-            line(graphics, font, Component.literal(font.plainSubstrByWidth(value, cellWidth() - 3)),
+            line(graphics, font, Component.literal(legendValue(font, i, locale)),
                     x + 4 + i * cellWidth(), top, CHANNEL_COLORS[i], i == selected);
         }
         if (selected >= last.channels()) {
@@ -589,11 +606,33 @@ final class ScopePanel {
         String range = SiValue.format(scale(shown[selected])) + unit(selected) + "/div";
         if (view == View.XY) {
             range = "X " + SiValue.format(scale(shown[xChannel])) + unit(xChannel) + "  Y " + range;
+        } else if (view == View.FFT) { // le calibre ne sert pas ici ; l'axe a ses propres graduations
+            range = decibels ? "0 dB = 1 " + unit(selected) : unit(selected);
         }
         line(graphics, font, Component.literal(range), x + 4, top + LINE, CHANNEL_COLORS[selected], false);
         Component state = text("state." + last.state().name().toLowerCase(Locale.ROOT));
-        line(graphics, font, state, x + width - 8 - font.width(state), top + LINE,
+        int scaleRoom = view == View.FFT ? font.width("-100") + 4 : 0; // graduations de l'axe vertical
+        line(graphics, font, state, x + width - 8 - scaleRoom - font.width(state), top + LINE,
                 last.state() == ScopeCapture.State.ROLL ? DIM_TEXT : TRIGGER, false);
+    }
+
+    /**
+     * La valeur d'une voie dans sa case. Trop longue, elle perd des chiffres, puis son unité : un nombre
+     * coupé au milieu se lirait comme un autre nombre.
+     */
+    private String legendValue(Font font, int channel, Locale locale) {
+        String name = (channel + 1) + " ";
+        double value = last.last(channel);
+        String unit = unit(channel);
+        int room = cellWidth() - 5;
+        String text = name + quantity(value, unit, locale);
+        for (int digits = 2; digits > 0 && font.width(text) > room; digits--) {
+            text = name + (Double.isFinite(value)
+                    ? SiValue.format(new BigDecimal(value).round(new MathContext(digits)).doubleValue())
+                            .replace('.', DecimalFormatSymbols.getInstance(locale).getDecimalSeparator()) + unit
+                    : "—");
+        }
+        return font.width(text) > room ? Integer.toString(channel + 1) : text;
     }
 
     /** Mesures et curseurs, en bas de l'écran de l'oscilloscope. */

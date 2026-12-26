@@ -30,6 +30,10 @@ final class ComputerStateTag {
     private static final String REDSTONE = "redstone";
     private static final String RECEIVED = "received";
 
+    /** Absents des sauvegardes sans débogueur. */
+    private static final String BREAKPOINTS = "breakpoints";
+    private static final String STEP_OVER = "step_over";
+
     private ComputerStateTag() {
         // Classe utilitaire : pas d'instance.
     }
@@ -55,6 +59,11 @@ final class ComputerStateTag {
         tag.putIntArray(GPIO_DIRECTIONS, state.devices().directions());
         tag.putIntArray(REDSTONE, state.devices().redstone());
         tag.putByteArray(RECEIVED, state.devices().received());
+        if (!state.debug().breakpoints().isEmpty()) {
+            tag.putIntArray(BREAKPOINTS, state.debug().breakpoints());
+        }
+        state.debug().stepOver().ifPresent(over -> tag.putIntArray(STEP_OVER,
+                new int[] {over.returnAddress(), over.stackPointer()}));
         return tag;
     }
 
@@ -74,7 +83,14 @@ final class ComputerStateTag {
                 tag.getInt(STOP_VALUE), tag.getBoolean(PAUSED), tag.getLong(CYCLES), tag.getLong(CREDIT),
                 tag.getLong(REMAINDER), pages,
                 new Peripherals.State(ints(tag, GPIO_OUT), ints(tag, GPIO_DIRECTIONS), ints(tag, REDSTONE),
-                        received));
+                        received),
+                debug(tag));
+    }
+
+    private static ComputerState.Debug debug(CompoundTag tag) {
+        int[] over = tag.getIntArray(STEP_OVER);
+        return new ComputerState.Debug(ints(tag, BREAKPOINTS),
+                over.length == 2 ? Optional.of(new ComputerState.StepOver(over[0], over[1])) : Optional.empty());
     }
 
     private static List<Integer> ints(CompoundTag tag, String key) {

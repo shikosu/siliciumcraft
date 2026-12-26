@@ -99,9 +99,42 @@ Bloc accolé au châssis par n'importe quelle face sauf l'avant. Écran de **80 
 - **Séquences ANSI** : `ESC[l;cH` place le curseur, `ESC[nA` à `ESC[nD` le déplacent, `ESC[J` et `ESC[K` effacent, `ESC[…m` règle le gras (1), l'inversion (7) et les 8 couleurs (30 à 37). Les autres sont lues et ignorées.
 - **Texte en UTF-8** : une lettre accentuée fait donc deux octets, à l'écran comme au clavier.
 - **Clavier** : Entrée envoie `\n` ; les flèches envoient `ESC[A` à `ESC[D`.
-- **Débogage** : `pc`, registres, cause de l'arrêt, pause, pas à pas, reset.
+- **Débogage** : `pc`, registres, cause de l'arrêt, pause, pas à pas, reset, et le débogueur ci-dessous.
 
 Pour programmer, on tient une **bande perforée** : le terminal ouvre l'éditeur ou importe un fichier, le serveur assemble lui-même le texte et range le programme sur la bande, puis le graveur de ROM le copie dans une carte ROM.
+
+### Arrêts : EBREAK, ECALL et fautes
+
+| Arrêt | « Marche » | « Pas à pas » |
+| --- | --- | --- |
+| `ebreak` | reprend à l'instruction suivante (`pc + 4`), registres et mémoire intacts | avance `pc` sur l'instruction suivante, sans rien d'autre |
+| point d'arrêt du débogueur | exécute l'instruction et continue | exécute l'instruction |
+| `ecall` (programme terminé) et fautes | sans effet : RESET | sans effet : RESET |
+
+### Débogueur
+
+Bouton « Débogueur » du terminal. Comme l'écran, ce qu'on y regarde est commun à tous les joueurs ; seuls ceux qui l'ont ouvert reçoivent des données, 5 fois par seconde.
+
+- **Code** : 16 instructions autour de `pc` (la molette parcourt, sans sortir du début de la zone ; « Suivre pc » y revient, comme à la réouverture du débogueur par un joueur seul) et les 32 registres ; ceux qui viennent de changer sont en orange. Un programme assemblé en jeu montre ses étiquettes.
+- **Points d'arrêt** : 4 au plus, par un clic sur une instruction, ou en tapant une étiquette ou une adresse hexadécimale. L'arrêt a lieu **avant** l'instruction. Les adresses posées sont affichées, et un clic y mène ; un cinquième point ou une étiquette inconnue est signalé. RESET les garde ; changer une carte les efface. Ils sont sauvegardés avec l'ordinateur.
+- **Continuer, Pause, Pas à pas, Passer** : « Passer » exécute un appel (`jal` ou `jalr` avec retour dans `ra` ou `t0`) d'un bloc et se met en pause au retour, reconnu à l'adresse et à la pile (une récursion s'arrête au bon niveau). Pour un retour dans `t0` (`__riscv_save_N`, qui réserve de la pile), seule l'adresse compte.
+- **Mémoire** : 256 octets de ROM ou de RAM à partir d'une adresse choisie, en hexadécimal et en texte. Les périphériques n'y sont pas.
+
+Sans point d'arrêt, la boucle d'exécution est celle d'avant (6,6 ns par instruction, mesuré). Avec un point d'arrêt posé, une seconde boucle vérifie `pc` avant chaque instruction (environ 7,4 à 7,9 ns). Le saut des boucles d'attente reste actif dans les deux : il ne saute que la répétition d'un tour entier déjà vérifié.
+
+Les étiquettes voyagent à part du programme : un fichier facultatif (1024 étiquettes de 31 caractères au plus) désigné par la bande, puis par la carte ROM. Un programme importé n'en a pas.
+
+### Programmes d'exemple
+
+L'éditeur de programme a un bouton « Exemples » : Bonjour, Clignotant, Chenillard, Entrée, Échecs et Cube 3D (`src/main/resources/assets/siliciumcraft/programs/`). Chacun est assemblé et exécuté par un test.
+
+**À régler avant une publication** : les originaux NASM dont les échecs et le cube sont des portages (`chess.asm`, `cube_mv.asm`) n'indiquent ni auteur ni licence.
+
+### Kit C
+
+Écran « Importer », bouton « Kit C » : écrit `siliciumcraft/programs/c-kit/` (démarrage `crt0.s`, script d'édition de liens, `siliciumcraft.h`, `runtime.c`, `main.c`, `Makefile`, notices en français et en anglais). Un fichier présent n'est jamais écrasé. `make` (GCC) ou `make CLANG=1` (Clang et lld) produit `main.elf` et le copie dans le dossier lu par « Importer ».
+
+`runtime.c` fournit la multiplication, la division 32 bits et `memcpy`, `memset`, `memmove`, `memcmp` : RV32I n'a ni multiplication ni division. La division 64 bits et les nombres à virgule ne sont pas fournis. Le binaire de test `src/test/resources/ckit/main.elf` vient de Clang 22 et lld ; la chaîne GCC n'a pas été essayée.
 
 ## CPU conçu par le joueur : la certification
 

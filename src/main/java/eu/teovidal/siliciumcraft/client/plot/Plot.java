@@ -14,6 +14,9 @@ import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
  */
 public record Plot(double left, double top, double right, double bottom, PlotAxis x, PlotAxis y) {
 
+    /** Fond des graduations : elles restent lisibles par-dessus une courbe. */
+    private static final int LABEL_BACKGROUND = 0xC0101418;
+
     /** @return l'abscisse d'une valeur, en pixels */
     public double pixelX(double value) {
         return left + x.fraction(value) * (right - left - 1);
@@ -51,6 +54,7 @@ public record Plot(double left, double top, double right, double bottom, PlotAxi
             double width = painter.textWidth(text, scale);
             double start = Math.clamp(pixelX(tick) - width / 2, left, Math.max(left, right - width));
             if (start >= free) {
+                painter.rect(start - scale, bottom - 10 * scale, start + width + scale, bottom, LABEL_BACKGROUND);
                 painter.textAt(text, start, bottom - 9 * scale, scale, color);
                 free = start + width + 3 * scale;
             }
@@ -59,7 +63,9 @@ public record Plot(double left, double top, double right, double bottom, PlotAxi
             String text = yText.apply(tick);
             double row = pixelY(tick) - 4 * scale;
             if (row >= top && row <= bottom - 19 * scale) { // la ligne du bas est celle des abscisses
-                painter.textAt(text, right - painter.textWidth(text, scale) - scale, row, scale, color);
+                double start = right - painter.textWidth(text, scale) - scale;
+                painter.rect(start - scale, row - scale, right, row + 8 * scale, LABEL_BACKGROUND);
+                painter.textAt(text, start, row, scale, color);
             }
         }
     }

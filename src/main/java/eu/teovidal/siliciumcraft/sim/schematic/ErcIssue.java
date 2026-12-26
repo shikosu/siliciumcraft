@@ -80,7 +80,10 @@ public record ErcIssue(Code code, GridPoint at, String detail, String path) {
         NO_HEATER(Severity.ERROR),
         // ---- Audio ----
         /** Rail négatif sur un schéma qui n'est pas de la technologie « audio » : la carte n'en fabrique pas. */
-        NO_NEGATIVE_RAIL(Severity.ERROR);
+        NO_NEGATIVE_RAIL(Severity.ERROR),
+        // ---- Capteurs ----
+        /** Le banc ne mesure pas l'ambiance : une porte ne peut pas contenir de capteur. */
+        SENSOR_ON_BENCH(Severity.ERROR);
 
         private final Severity severity;
 

@@ -157,6 +157,10 @@ public final class CircuitExtractor {
 
     /** Un relais, un tube, ou une technologie sans portes : le banc n'en tire rien. */
     private static void requireTransistors(SchematicDesign design) {
+        design.parts().stream().filter(part -> SensorParts.isSensor(part.kind())).findFirst().ifPresent(sensor -> {
+            throw new ErcException(new ErcIssue(Code.SENSOR_ON_BENCH, new GridPoint(sensor.x(), sensor.y()),
+                    sensor.ref()));
+        });
         Optional<Part> other = design.parts().stream()
                 .filter(part -> part.kind().equals("relay") || ComponentCatalog.isTube(part.kind()))
                 .findFirst();

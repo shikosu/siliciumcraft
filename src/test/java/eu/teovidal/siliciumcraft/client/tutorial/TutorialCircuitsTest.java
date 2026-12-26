@@ -23,6 +23,11 @@ import eu.teovidal.siliciumcraft.sim.logicsheet.LogicValidator;
 import eu.teovidal.siliciumcraft.sim.logicsheet.SheetCompiler;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
+import eu.teovidal.siliciumcraft.client.tutorial.TutorialCircuits.LightSensor;
+import eu.teovidal.siliciumcraft.sim.board.BoardPort;
+import eu.teovidal.siliciumcraft.sim.schematic.DesignValidator;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcChecker;
+import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 
 /** Les circuits montrés dans les tutoriels passent dans les vrais moteurs : le joueur peut les recopier. */
 class TutorialCircuitsTest {
@@ -56,6 +61,16 @@ class TutorialCircuitsTest {
                         a + " + " + b);
             }
         }
+    }
+
+    @Test
+    @DisplayName("Le capteur de lumière du tutoriel est un montage sans défaut, sur 8 bits")
+    void lightSensorIsSound() {
+        SchematicDesign design = LightSensor.design();
+
+        assertEquals(List.of(), DesignValidator.validate(design));
+        assertEquals(List.of(), ErcChecker.check(design));
+        assertEquals(List.of(new BoardPort("Y", 8, false)), BoardPort.of(design));
     }
 
     private static long read(LogicSession session, CompiledLogic logic, LogicDesign design, String ref) {

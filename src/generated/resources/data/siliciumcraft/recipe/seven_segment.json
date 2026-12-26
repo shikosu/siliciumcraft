@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "L": {
+      "item": "siliciumcraft:led"
+    },
+    "R": {
+      "item": "siliciumcraft:resistor"
+    }
+  },
+  "pattern": [
+    "LLL",
+    "LRL",
+    "LLL"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:seven_segment"
+  }
+}

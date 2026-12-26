@@ -312,6 +312,12 @@ public class AudioRackBlockEntity extends GridDeviceBlockEntity implements Audio
                 && block.connectsToSignals(getBlockState(), side);
     }
 
+    /** Le rack lit le bus sans rien y piloter (D146). */
+    @Override
+    public boolean drives() {
+        return false;
+    }
+
     @Override
     public BusWord signalOut(Direction side) {
         return BusWord.NONE;

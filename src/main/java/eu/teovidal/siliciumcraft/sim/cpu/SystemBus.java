@@ -64,6 +64,17 @@ public final class SystemBus implements CpuBus {
         throw new CpuTrap(fault, address);
     }
 
+    /** @return vrai si cette adresse est en mémoire morte ou vive, qui se lisent sans effet */
+    boolean isMapped(int address) {
+        return Integer.compareUnsigned(address - MemoryMap.RAM, ram.bytes()) < 0
+                || Integer.compareUnsigned(address, romBytes) < 0;
+    }
+
+    /** @return le mot à cette adresse, multiple de 4 et {@link #isMapped mappée}, pour le débogueur */
+    int peek(int address) {
+        return readMemory(address, Cause.LOAD_FAULT);
+    }
+
     @Override
     public void store(int address, int value, int byteEnable) {
         activity++;

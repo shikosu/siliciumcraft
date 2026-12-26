@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "S": {
+      "item": "siliciumcraft:raw_silicon"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    " G ",
+    " S ",
+    "W W"
+  ],
+  "result": {
+    "count": 4,
+    "id": "siliciumcraft:ldr"
+  }
+}

@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import com.mojang.serialization.Codec;
 
+import eu.teovidal.siliciumcraft.block.display.DisplayWalls;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
@@ -38,6 +39,10 @@ public final class ModAttachments {
     /** Cartes en service dans un monde ; comme les réseaux, elles s'inscrivent en se chargeant. */
     public static final Supplier<AttachmentType<BoardManager>> BOARD_MANAGER =
             ATTACHMENT_TYPES.register("board_manager", () -> AttachmentType.builder(BoardManager::new).build());
+
+    /** Panneaux d'afficheurs d'un monde ; non sauvegardés. */
+    public static final Supplier<AttachmentType<DisplayWalls>> DISPLAY_WALLS =
+            ATTACHMENT_TYPES.register("display_walls", () -> AttachmentType.builder(() -> new DisplayWalls()).build());
 
     /** Salles blanches d'un monde ; les filtres s'inscrivent en se chargeant. */
     public static final Supplier<AttachmentType<CleanRoomManager>> CLEAN_ROOM_MANAGER =

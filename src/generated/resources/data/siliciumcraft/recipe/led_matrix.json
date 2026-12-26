@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "L": {
+      "item": "siliciumcraft:led"
+    },
+    "N": {
+      "item": "siliciumcraft:nmos"
+    },
+    "R": {
+      "item": "siliciumcraft:resistor"
+    }
+  },
+  "pattern": [
+    "LLL",
+    "NRN",
+    "LLL"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:led_matrix"
+  }
+}
