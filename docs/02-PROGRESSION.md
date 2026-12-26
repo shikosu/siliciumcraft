@@ -46,6 +46,10 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 | 4 · CI | Régulateur 5 V et AOP ; AOP audio et OTA ; quartz et puces (éditeur logique) | 5 V ; ±12 V sur la carte (audio) | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
 | 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |
 
+## Afficheurs
+
+L'afficheur 7 segments (8 DEL, 1 résistance) et la matrice 8×8 (6 DEL, 2 NMOS, 1 résistance) s'ouvrent avec la DEL, en ère 3, et les portes logiques. Ils demandent 12 V et donnent une raison de construire un décodeur et un registre (`08-MONDE.md`). Ils ont leur chapitre de quêtes, « Afficheurs », dans le groupe « À côté ».
+
 ## Branche audio
 
 Le synthé modulaire (`15-AUDIO.md`) est une branche **facultative** : aucune ère n'en dépend. Chaque pièce arrive à son ère, et les semi-conducteurs sortent des machines du mod (D151, D152) :
