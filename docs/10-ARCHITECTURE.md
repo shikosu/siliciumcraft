@@ -52,6 +52,9 @@ eu.teovidal.siliciumcraft
 │   ├── grid/                     GridSolver (réseau d'énergie du monde)
 │   ├── audio/                    son à partir des circuits (phase 9) : écoute de l'éditeur, banc audio,
 │   │                             moteur rapide à 48 kHz, montages d'exemple
+│   ├── scope/, dsp/              oscilloscope (acquisition, déclenchement, mesures) et FFT
+│   ├── curves/                   diagramme de Bode et courbes I-V : réglages, calcul interruptible
+│   ├── display/                  afficheur 7 segments et matrice de LED : courant, luminosité
 │   ├── challenge/                défis notés : bancs, mesures, empreinte d'un circuit, classement ;
 │   │                             reference/ dessine la solution de référence de chacun
 │   └── industry/                 Belt (pièces d'un convoyeur), ArmPose (cinématique du bras),

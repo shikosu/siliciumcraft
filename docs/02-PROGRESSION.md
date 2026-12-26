@@ -76,13 +76,14 @@ L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre 
 
 ## Livre de quêtes
 
-Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 125 quêtes en douze chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
+Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 132 quêtes en treize chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
 
 | Chapitres | Contenu |
 | --- | --- |
 | Par où commencer | La carte du mod : une étape par ère, de la première lampe au processeur dessiné. Chaque étape renvoie au chapitre qui la détaille |
 | Un par étape | Courant, cartes, relais, tubes, transistors, portes, puces, ordinateur : objet par objet, avec la tension et la puissance de chaque machine |
 | Le synthé modulaire | À côté des ères : du premier haut-parleur au séquenceur |
+| Les afficheurs | À côté des ères : des 7 segments à la matrice |
 | Les défis | À côté des ères : le banc de défis, ses mesures et son classement |
 | L'usine | De l'atelier à la production en série |
 
@@ -96,7 +97,7 @@ Sans FTB Quests, l'arbre des progrès guide seul le joueur.
 
 ## Tutoriels en jeu
 
-Chaque bloc a au moins un **tutoriel animé** : une petite scène en 3D qui se monte toute seule, avec le courant qui circule, les mesures du multimètre et des textes courts (D86). Il y en a 41, rangés en six rayons : énergie, conception, composants, cartes, silicium, ordinateur.
+Chaque bloc a au moins un **tutoriel animé** : une petite scène en 3D qui se monte toute seule, avec le courant qui circule, les mesures du multimètre et des textes courts (D86). Il y en a 71, rangés en sept rayons : énergie, conception, composants, cartes, silicium, ordinateur, industrie.
 
 | Pour ouvrir | Geste |
 | --- | --- |

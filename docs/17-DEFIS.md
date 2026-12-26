@@ -4,12 +4,6 @@ Après « mon processeur », le jeu n'avait plus de but. Le **banc de défis** e
 
 Décisions : D176 à D180 (`13-DECISIONS.md`). Les défis ne bloquent rien et ne donnent aucun objet.
 
-À ajouter au tableau des documents de `CLAUDE.md` :
-
-| Sujet | Fichier |
-| --- | --- |
-| Défis notés et classement | `docs/17-DEFIS.md` |
-
 Où trouver le code :
 
 | Fichier | Contenu |
