@@ -1,0 +1,34 @@
+{
+  "parent": "siliciumcraft:battery",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:circuit_breaker"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.breaker.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:circuit_breaker"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.breaker.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

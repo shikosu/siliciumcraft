@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": {
+      "item": "siliciumcraft:inductor"
+    },
+    "C": {
+      "item": "siliciumcraft:copper_cable"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "T": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ]
+  },
+  "pattern": [
+    "BTB",
+    "CIC",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:conveyor_motor"
+  }
+}

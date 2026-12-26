@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "siliciumcraft:robotic_arm"
+    },
+    "C": {
+      "item": "siliciumcraft:chip"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "V": {
+      "item": "siliciumcraft:conveyor"
+    }
+  },
+  "pattern": [
+    "GAG",
+    "HCH",
+    "VIV"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:inserter"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "IBI",
+    "PPP",
+    "IWI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:clean_room_filter"
+  }
+}

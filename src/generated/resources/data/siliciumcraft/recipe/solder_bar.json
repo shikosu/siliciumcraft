@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "III",
+    " W "
+  ],
+  "result": {
+    "count": 16,
+    "id": "siliciumcraft:solder_bar"
+  }
+}

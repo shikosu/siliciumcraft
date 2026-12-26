@@ -1,0 +1,124 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "siliciumcraft:block/line_panel",
+    "semi_rail": "siliciumcraft:block/semi_rail",
+    "semi_rail_web": "siliciumcraft:block/semi_rail_web",
+    "semi_rail_yellow": "siliciumcraft:block/semi_rail_yellow",
+    "semi_rail_copper": "siliciumcraft:block/semi_rail_copper"
+  },
+  "elements": [
+    {
+      "from": [4, 15, 4],
+      "to": [12, 16, 12],
+      "faces": {
+        "north": {
+          "uv": [4, 0, 12, 1],
+          "texture": "#semi_rail"
+        },
+        "south": {
+          "uv": [4, 0, 12, 1],
+          "texture": "#semi_rail"
+        },
+        "east": {
+          "uv": [4, 0, 12, 1],
+          "texture": "#semi_rail"
+        },
+        "west": {
+          "uv": [4, 0, 12, 1],
+          "texture": "#semi_rail"
+        },
+        "up": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#semi_rail"
+        },
+        "down": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#semi_rail"
+        }
+      }
+    },
+    {
+      "from": [4, 11, 4],
+      "to": [12, 12, 12],
+      "faces": {
+        "north": {
+          "uv": [4, 4, 12, 5],
+          "texture": "#semi_rail_yellow"
+        },
+        "south": {
+          "uv": [4, 4, 12, 5],
+          "texture": "#semi_rail_yellow"
+        },
+        "east": {
+          "uv": [4, 4, 12, 5],
+          "texture": "#semi_rail_yellow"
+        },
+        "west": {
+          "uv": [4, 4, 12, 5],
+          "texture": "#semi_rail_yellow"
+        },
+        "up": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#semi_rail"
+        },
+        "down": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#semi_rail"
+        }
+      }
+    },
+    {
+      "from": [6.5, 12, 6.5],
+      "to": [9.5, 15, 9.5],
+      "faces": {
+        "north": {
+          "uv": [6.5, 1, 9.5, 4],
+          "texture": "#semi_rail_web"
+        },
+        "south": {
+          "uv": [6.5, 1, 9.5, 4],
+          "texture": "#semi_rail_web"
+        },
+        "east": {
+          "uv": [6.5, 1, 9.5, 4],
+          "texture": "#semi_rail_web"
+        },
+        "west": {
+          "uv": [6.5, 1, 9.5, 4],
+          "texture": "#semi_rail_web"
+        }
+      }
+    },
+    {
+      "from": [6.25, 13, 6.25],
+      "to": [9.75, 13.75, 9.75],
+      "faces": {
+        "north": {
+          "uv": [6.25, 2.25, 9.75, 3],
+          "texture": "#semi_rail_copper"
+        },
+        "south": {
+          "uv": [6.25, 2.25, 9.75, 3],
+          "texture": "#semi_rail_copper"
+        },
+        "east": {
+          "uv": [6.25, 2.25, 9.75, 3],
+          "texture": "#semi_rail_copper"
+        },
+        "west": {
+          "uv": [6.25, 2.25, 9.75, 3],
+          "texture": "#semi_rail_copper"
+        },
+        "up": {
+          "uv": [6.25, 6.25, 9.75, 9.75],
+          "texture": "#semi_rail_copper"
+        },
+        "down": {
+          "uv": [6.25, 6.25, 9.75, 9.75],
+          "texture": "#semi_rail_copper"
+        }
+      }
+    }
+  ]
+}

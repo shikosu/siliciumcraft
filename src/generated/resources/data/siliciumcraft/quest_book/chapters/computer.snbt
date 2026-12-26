@@ -1,0 +1,382 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "computer",
+    group: "5A70BF4004C8E9F9",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:chassis"
+    },
+    id: "6C729E8F9694147B",
+    order_index: 8,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "225BBCC67869E453",
+                "14F252DE75402FF8"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:invention_sheet"
+            },
+            id: "560AB21C7B145594",
+            rewards: [
+                {
+                    id: "74DE728E399F4163",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:reference_cpu",
+                    criterion: "",
+                    id: "6ABD2E0AE956B22E",
+                    type: "advancement"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "560AB21C7B145594"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:chip"
+            },
+            id: "2DD3BF338E01F8AE",
+            rewards: [
+                {
+                    id: "4980E9A03C8A902F",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 9L,
+                    id: "248AA480BC1BA134",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:chip"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "70780A74617D2CA8",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:qfp_package"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "2DD3BF338E01F8AE",
+                "0CE834A5A5EC650C",
+                "5FE606E55EE321D8",
+                "0FF1B5D72213BACE",
+                "78A2BF0AF3D8AE38"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:cpu_card"
+            },
+            id: "295F31C90CBF9C33",
+            rewards: [
+                {
+                    id: "6A207DB21924DC60",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "78F327017B0B4CC8",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:cpu_card"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "502E3E035241D04C",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:ram_card"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "43F60A816D5974D1",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:rom_card"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "3B1C370FB91B872F",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:power_card"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "0A7DAF0C3104BCF4",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:io_card"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "560AB21C7B145594",
+                "0FF1B5D72213BACE"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:chassis"
+            },
+            id: "10B9534DB8056FE2",
+            rewards: [
+                {
+                    id: "25F854BCD590AA8D",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "17848CBC0FEAA321",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:chassis"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.5d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "10B9534DB8056FE2"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:terminal"
+            },
+            id: "064EEA515CBCA957",
+            rewards: [
+                {
+                    id: "4ECC92D300652CE0",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "3BE14B6EB770D87B",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:terminal"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "38DDE5728A2318BC",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:program_tape"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 6.5d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "295F31C90CBF9C33"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:rom_burner"
+            },
+            id: "7920B5C98263769E",
+            rewards: [
+                {
+                    id: "5F02946180214F85",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "1F5BC85F022B3ABF",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:rom_burner"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 6.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "7920B5C98263769E",
+                "064EEA515CBCA957"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:chassis"
+            },
+            id: "2CFEC4EC55CE516B",
+            rewards: [
+                {
+                    id: "0E40142B71CB5C19",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:computer",
+                    criterion: "",
+                    id: "392D5CC98427EDA4",
+                    type: "advancement"
+                }
+            ],
+            x: 9.0d,
+            y: 1.0d
+        },
+        {
+            dependencies: [
+                "2CFEC4EC55CE516B"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:logic_plan"
+            },
+            id: "5351D69108836421",
+            rewards: [],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "2E999BECA475B487",
+                    type: "checkmark"
+                }
+            ],
+            x: 11.5d,
+            y: 1.0d
+        },
+        {
+            dependencies: [
+                "5351D69108836421"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:certification_bench"
+            },
+            id: "3175EE809BA8442A",
+            rewards: [
+                {
+                    id: "001F912C30CF569A",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "3D04F08D7BE0FC3F",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:certification_bench"
+                    },
+                    type: "item"
+                },
+                {
+                    advancement: "siliciumcraft:cpu_certified",
+                    criterion: "",
+                    id: "3544EADBBD5580EB",
+                    type: "advancement"
+                }
+            ],
+            x: 13.5d,
+            y: 1.0d
+        },
+        {
+            dependencies: [
+                "3175EE809BA8442A"
+            ],
+            icon: {
+                count: 1,
+                id: "minecraft:nether_star"
+            },
+            id: "12E462D22F78186C",
+            rewards: [
+                {
+                    id: "4B503045698ED29A",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:own_cpu",
+                    criterion: "",
+                    id: "09F791036B447CBD",
+                    type: "advancement"
+                }
+            ],
+            x: 16.0d,
+            y: 1.0d
+        }
+    ]
+}

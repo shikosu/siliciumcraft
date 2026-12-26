@@ -36,7 +36,7 @@ displayName="${mod_name}" #mandatory
 #displayURL="https://change.me.to.your.mods.homepage.example.invalid/" #optional
 
 # A file name (in the root of the mod JAR) containing a logo for display
-#logoFile="examplemod.png" #optional
+#logoFile="siliciumcraft.png" #optional
 
 # A text field displayed in the mod UI
 #credits="" #optional
@@ -46,7 +46,7 @@ displayName="${mod_name}" #mandatory
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Example mod description.
+SiliciumCraft : réinventez l'électronique en survie, du relais jusqu'à un processeur RISC-V RV32I.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
@@ -91,3 +91,27 @@ Example mod description.
 # stop your mod loading on the server for example.
 #[features.${mod_id}]
 #openGLVersion="[3.2,)"
+
+# JEI est facultatif : sans lui, le mod marche, mais ses recettes de machine ne se consultent pas en jeu.
+[[dependencies.${mod_id}]]
+    modId="jei"
+    type="optional"
+    versionRange="[${jei_min_version},)"
+    ordering="NONE"
+    side="CLIENT"
+
+# FTB Quests est facultatif : s'il est là, le mod lui donne son livre de quêtes.
+[[dependencies.${mod_id}]]
+    modId="ftbquests"
+    type="optional"
+    versionRange="[${ftb_quests_min_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+# Ponder joue les tutoriels animés. Il est embarqué dans notre jar (jarJar), avec Flywheel qu'il réclame lui-même.
+[[dependencies.${mod_id}]]
+    modId="ponder"
+    type="required"
+    versionRange="[${ponder_version},)"
+    ordering="AFTER"
+    side="CLIENT"

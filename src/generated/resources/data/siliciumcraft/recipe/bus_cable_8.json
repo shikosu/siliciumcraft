@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "siliciumcraft:signal_cable"
+    },
+    {
+      "item": "siliciumcraft:signal_cable"
+    },
+    {
+      "item": "siliciumcraft:signal_cable"
+    },
+    {
+      "item": "siliciumcraft:signal_cable"
+    },
+    {
+      "item": "siliciumcraft:signal_cable"
+    },
+    {
+      "item": "siliciumcraft:signal_cable"
+    },
+    {
+      "item": "siliciumcraft:signal_cable"
+    },
+    {
+      "item": "siliciumcraft:signal_cable"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:bus_cable_8"
+  }
+}

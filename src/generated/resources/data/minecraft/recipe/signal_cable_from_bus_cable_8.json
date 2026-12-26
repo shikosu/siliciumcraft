@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "siliciumcraft:bus_cable_8"
+    }
+  ],
+  "result": {
+    "count": 8,
+    "id": "siliciumcraft:signal_cable"
+  }
+}

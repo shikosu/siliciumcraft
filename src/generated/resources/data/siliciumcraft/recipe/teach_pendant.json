@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": {
+      "item": "minecraft:stone_button"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "S": {
+      "item": "siliciumcraft:signal_cable"
+    },
+    "T": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ]
+  },
+  "pattern": [
+    "GB",
+    "TB",
+    "SI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:teach_pendant"
+  }
+}

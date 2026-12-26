@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "siliciumcraft:aluminium_ingots"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "siliciumcraft:copper_wire"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "siliciumcraft:capacitor_polarized"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "J": {
+      "item": "siliciumcraft:jack"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "S": {
+      "item": "siliciumcraft:speaker"
+    }
+  },
+  "pattern": [
+    "PPP",
+    "PSP",
+    "PJP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:audio_speaker"
+  }
+}

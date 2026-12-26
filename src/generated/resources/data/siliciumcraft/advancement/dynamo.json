@@ -1,0 +1,34 @@
+{
+  "parent": "siliciumcraft:root",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:hand_crank_dynamo"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.dynamo.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:hand_crank_dynamo"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.dynamo.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

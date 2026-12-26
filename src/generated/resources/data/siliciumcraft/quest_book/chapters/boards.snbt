@@ -1,0 +1,324 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "boards",
+    group: "5A70BF4004C8E9F9",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:pcb"
+    },
+    id: "096DEFCF70273945",
+    order_index: 2,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "4DD7A4BC6D0DEE04"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:electronic_workbench"
+            },
+            id: "65E929F81FA99A18",
+            rewards: [
+                {
+                    id: "50980DC975F2F506",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 2L,
+                    id: "5735A8E1D00E8D44",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:resistor"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "651E89217A1B1337",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:electronic_workbench"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "65E929F81FA99A18"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:schematic_plan"
+            },
+            id: "60A4C6F339894347",
+            rewards: [
+                {
+                    id: "27F29B2DCCAB8577",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "616FA80244638ECF",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:schematic_plan"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "65E929F81FA99A18",
+                "4FEDAD90A5A0DDBF"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:laminating_press"
+            },
+            id: "1E366CD89CF2941E",
+            rewards: [
+                {
+                    id: "1F3C5EDA99A55B70",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "539479530DC06AB3",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:laminate"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "4CD06BDF72582C65",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:laminating_press"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "49B62E222C846765",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:copper_clad"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "1E366CD89CF2941E",
+                "60A4C6F339894347"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:etching_station"
+            },
+            id: "2AAF5C2A88E0D94A",
+            rewards: [
+                {
+                    id: "092200FA0C6352D1",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "2CE123FC378961AB",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:etching_station"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "660E9E59B4F3F232",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:etched_board"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 6.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "2AAF5C2A88E0D94A"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:cnc_drill"
+            },
+            id: "5BBFE602F523E66B",
+            rewards: [
+                {
+                    id: "2FA23B0F2D3A0C57",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "509059D8B19D09E6",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:cnc_drill"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "50EBC0B27734996F",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:drilled_board"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 8.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "5BBFE602F523E66B"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:soldering_station"
+            },
+            id: "70D501AFF3763697",
+            rewards: [
+                {
+                    id: "1E76BCCEFC573BD6",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "2CB05EA51F74BFCF",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:soldering_station"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "5BDC73F104463485",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:pcb"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 10.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "70D501AFF3763697"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:pcb"
+            },
+            id: "52D100A03A0EA6CB",
+            rewards: [
+                {
+                    id: "0D463BD5E1DB8D9F",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:board_running",
+                    criterion: "",
+                    id: "02E2A2E1D9AC2DF0",
+                    type: "advancement"
+                }
+            ],
+            x: 12.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "52D100A03A0EA6CB"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:signal_cable"
+            },
+            id: "0FF1B5D72213BACE",
+            rewards: [
+                {
+                    id: "6B7AFD3F2470B863",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "22F6E3CEE9A65E20",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:signal_cable"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 12.0d,
+            y: 2.0d
+        }
+    ]
+}

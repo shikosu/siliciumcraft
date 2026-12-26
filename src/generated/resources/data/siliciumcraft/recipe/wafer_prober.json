@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "siliciumcraft:robotic_arm"
+    },
+    "C": {
+      "item": "siliciumcraft:chip"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "T": {
+      "item": "siliciumcraft:chip_tester"
+    }
+  },
+  "pattern": [
+    "GCG",
+    "ITI",
+    "IAI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:wafer_prober"
+  }
+}

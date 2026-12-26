@@ -1,0 +1,73 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "iron": "siliciumcraft:block/machine_iron",
+    "black": "siliciumcraft:block/machine_black",
+    "particle": "siliciumcraft:block/machine_iron",
+    "belt": "siliciumcraft:block/conveyor_belt_running"
+  },
+  "elements": [
+    {
+      "from": [0, 11, 0],
+      "to": [1, 12, 16],
+      "faces": {
+        "up": {
+          "uv": [0, 0, 1, 16],
+          "texture": "#iron"
+        },
+        "north": {
+          "uv": [0, 0, 1, 1],
+          "texture": "#black"
+        },
+        "south": {
+          "uv": [0, 0, 1, 1],
+          "texture": "#black"
+        },
+        "west": {
+          "uv": [0, 0, 16, 1],
+          "texture": "#black"
+        }
+      }
+    },
+    {
+      "from": [1, 11, 0],
+      "to": [15, 12, 16],
+      "faces": {
+        "up": {
+          "uv": [1, 0, 15, 16],
+          "texture": "#belt"
+        },
+        "north": {
+          "uv": [0, 0, 14, 1],
+          "texture": "#black"
+        },
+        "south": {
+          "uv": [0, 0, 14, 1],
+          "texture": "#black"
+        }
+      }
+    },
+    {
+      "from": [15, 11, 0],
+      "to": [16, 12, 16],
+      "faces": {
+        "up": {
+          "uv": [15, 0, 16, 16],
+          "texture": "#iron"
+        },
+        "north": {
+          "uv": [0, 0, 1, 1],
+          "texture": "#black"
+        },
+        "south": {
+          "uv": [0, 0, 1, 1],
+          "texture": "#black"
+        },
+        "east": {
+          "uv": [0, 0, 16, 1],
+          "texture": "#black"
+        }
+      }
+    }
+  ]
+}

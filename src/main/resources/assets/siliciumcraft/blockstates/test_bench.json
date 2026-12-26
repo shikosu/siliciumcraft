@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliciumcraft:block/test_bench"
+    },
+    "facing=east": {
+      "model": "siliciumcraft:block/test_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliciumcraft:block/test_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliciumcraft:block/test_bench",
+      "y": 270
+    }
+  }
+}

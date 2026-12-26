@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": {
+      "item": "siliciumcraft:power_cable"
+    },
+    "F": {
+      "item": "minecraft:blast_furnace"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "M": {
+      "item": "siliciumcraft:conveyor_motor"
+    },
+    "T": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ],
+    "V": {
+      "item": "siliciumcraft:conveyor"
+    }
+  },
+  "pattern": [
+    "CTC",
+    "VFV",
+    "IMI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:reflow_oven"
+  }
+}

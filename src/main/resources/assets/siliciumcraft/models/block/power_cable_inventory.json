@@ -1,0 +1,146 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "siliciumcraft:block/power_cable",
+    "cable": "siliciumcraft:block/power_cable",
+    "joint": "siliciumcraft:block/power_cable_joint",
+    "end": "siliciumcraft:block/power_cable_end"
+  },
+  "elements": [
+    {
+      "from": [3, 4, 0],
+      "to": [4, 12, 16],
+      "faces": {
+        "west": {
+          "uv": [16, 1, 0, 9],
+          "texture": "#cable"
+        },
+        "up": {
+          "uv": [0, 1, 16, 0],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [16, 9, 0, 10],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "north": {
+          "uv": [9, 1, 10, 9],
+          "texture": "#end"
+        },
+        "south": {
+          "uv": [0, 1, 1, 9],
+          "texture": "#end"
+        }
+      }
+    },
+    {
+      "from": [4, 3, 0],
+      "to": [12, 13, 16],
+      "faces": {
+        "west": {
+          "uv": [16, 0, 0, 10],
+          "texture": "#cable"
+        },
+        "east": {
+          "uv": [16, 0, 0, 10],
+          "texture": "#cable"
+        },
+        "up": {
+          "uv": [0, 9, 16, 1],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [16, 1, 0, 9],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "north": {
+          "uv": [1, 0, 9, 10],
+          "texture": "#end"
+        },
+        "south": {
+          "uv": [1, 0, 9, 10],
+          "texture": "#end"
+        }
+      }
+    },
+    {
+      "from": [12, 4, 0],
+      "to": [13, 12, 16],
+      "faces": {
+        "east": {
+          "uv": [16, 1, 0, 9],
+          "texture": "#cable"
+        },
+        "up": {
+          "uv": [0, 10, 16, 9],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [16, 0, 0, 1],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "north": {
+          "uv": [0, 1, 1, 9],
+          "texture": "#end"
+        },
+        "south": {
+          "uv": [9, 1, 10, 9],
+          "texture": "#end"
+        }
+      }
+    },
+    {
+      "from": [2.5, 2.5, 2.5],
+      "to": [13.5, 13.5, 13.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 11, 11],
+          "texture": "#joint"
+        },
+        "south": {
+          "uv": [0, 0, 11, 11],
+          "texture": "#joint"
+        },
+        "east": {
+          "uv": [0, 0, 11, 11],
+          "texture": "#joint"
+        },
+        "west": {
+          "uv": [0, 0, 11, 11],
+          "texture": "#joint"
+        },
+        "up": {
+          "uv": [0, 0, 11, 11],
+          "texture": "#joint"
+        },
+        "down": {
+          "uv": [0, 0, 11, 11],
+          "texture": "#joint"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.64, 0.64, 0.64]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 3, 0],
+      "scale": [0.35, 0.35, 0.35]
+    },
+    "fixed": {
+      "rotation": [0, 90, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.75, 0.75, 0.75]
+    }
+  }
+}

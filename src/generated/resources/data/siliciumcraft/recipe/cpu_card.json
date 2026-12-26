@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "L": {
+      "item": "siliciumcraft:copper_wire"
+    },
+    "M": {
+      "item": "siliciumcraft:quartz_crystal"
+    },
+    "P": {
+      "item": "siliciumcraft:copper_clad"
+    },
+    "R": {
+      "item": "siliciumcraft:resistor"
+    }
+  },
+  "pattern": [
+    "LMR",
+    " P "
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:cpu_card"
+  }
+}

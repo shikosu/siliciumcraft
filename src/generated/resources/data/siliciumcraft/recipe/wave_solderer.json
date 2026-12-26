@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": {
+      "item": "minecraft:cauldron"
+    },
+    "C": {
+      "item": "siliciumcraft:power_cable"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "M": {
+      "item": "siliciumcraft:conveyor_motor"
+    },
+    "T": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ],
+    "V": {
+      "item": "siliciumcraft:conveyor"
+    }
+  },
+  "pattern": [
+    "CTC",
+    "VBV",
+    "IMI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:wave_solderer"
+  }
+}

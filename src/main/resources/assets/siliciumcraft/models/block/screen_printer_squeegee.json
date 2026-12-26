@@ -1,0 +1,129 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "siliciumcraft:block/line_panel",
+    "steel": "siliciumcraft:block/machine_steel",
+    "black": "siliciumcraft:block/machine_black",
+    "brass": "siliciumcraft:block/machine_brass",
+    "solder_paste_gray": "siliciumcraft:block/solder_paste_gray"
+  },
+  "elements": [
+    {
+      "from": [3.25, 0, 7],
+      "to": [12.75, 0.75, 7.75],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 9.5, 0.75],
+          "texture": "#solder_paste_gray"
+        },
+        "south": {
+          "uv": [0, 0, 9.5, 0.75],
+          "texture": "#solder_paste_gray"
+        },
+        "east": {
+          "uv": [0, 0, 0.75, 0.75],
+          "texture": "#solder_paste_gray"
+        },
+        "west": {
+          "uv": [0, 0, 0.75, 0.75],
+          "texture": "#solder_paste_gray"
+        },
+        "up": {
+          "uv": [0, 0, 9.5, 0.75],
+          "texture": "#solder_paste_gray"
+        },
+        "down": {
+          "uv": [0, 0, 9.5, 0.75],
+          "texture": "#solder_paste_gray"
+        }
+      }
+    },
+    {
+      "from": [3, 0, 7.75],
+      "to": [13, 1, 8.25],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 10, 1],
+          "texture": "#steel"
+        },
+        "south": {
+          "uv": [0, 0, 10, 1],
+          "texture": "#steel"
+        },
+        "east": {
+          "uv": [0, 0, 0.5, 1],
+          "texture": "#steel"
+        },
+        "west": {
+          "uv": [0, 0, 0.5, 1],
+          "texture": "#steel"
+        },
+        "up": {
+          "uv": [0, 0, 10, 0.5],
+          "texture": "#steel"
+        },
+        "down": {
+          "uv": [0, 0, 10, 0.5],
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [3, 1, 7.5],
+      "to": [13, 1.75, 9],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 10, 0.75],
+          "texture": "#black"
+        },
+        "south": {
+          "uv": [0, 0, 10, 0.75],
+          "texture": "#black"
+        },
+        "east": {
+          "uv": [0, 0, 1.5, 0.75],
+          "texture": "#black"
+        },
+        "west": {
+          "uv": [0, 0, 1.5, 0.75],
+          "texture": "#black"
+        },
+        "up": {
+          "uv": [0, 0, 10, 1.5],
+          "texture": "#black"
+        },
+        "down": {
+          "uv": [0, 0, 10, 1.5],
+          "texture": "#black"
+        }
+      }
+    },
+    {
+      "from": [6.5, 1.25, 7.25],
+      "to": [9.5, 1.5, 7.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 3, 0.25],
+          "texture": "#brass"
+        },
+        "east": {
+          "uv": [0, 0, 0.25, 0.25],
+          "texture": "#brass"
+        },
+        "west": {
+          "uv": [0, 0, 0.25, 0.25],
+          "texture": "#brass"
+        },
+        "up": {
+          "uv": [0, 0, 3, 0.25],
+          "texture": "#brass"
+        },
+        "down": {
+          "uv": [0, 0, 3, 0.25],
+          "texture": "#brass"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

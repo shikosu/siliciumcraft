@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "siliciumcraft:block/signal_cable",
+    "cable": "siliciumcraft:block/signal_cable",
+    "joint": "siliciumcraft:block/signal_cable_joint",
+    "end": "siliciumcraft:block/signal_cable_end"
+  },
+  "elements": [
+    {
+      "from": [6, 6, 0],
+      "to": [10, 10, 6],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 4, 4],
+          "texture": "#end",
+          "cullface": "north"
+        },
+        "up": {
+          "uv": [0, 4, 6, 0],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [6, 0, 0, 4],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "east": {
+          "uv": [6, 0, 0, 4],
+          "texture": "#cable"
+        },
+        "west": {
+          "uv": [16, 0, 10, 4],
+          "texture": "#cable"
+        }
+      }
+    }
+  ]
+}

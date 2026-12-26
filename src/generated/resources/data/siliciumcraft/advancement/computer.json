@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:chassis",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "computer_running"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.computer.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:terminal"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.computer.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_cnc_drill": {
+      "conditions": {
+        "items": [
+          {
+            "items": "siliciumcraft:cnc_drill"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "siliciumcraft:spindle_drill"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_cnc_drill"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "siliciumcraft:spindle_drill"
+    ]
+  }
+}

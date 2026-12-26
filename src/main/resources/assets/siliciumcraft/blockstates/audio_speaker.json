@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "siliciumcraft:block/audio_speaker"
+    },
+    "facing=east": {
+      "model": "siliciumcraft:block/audio_speaker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "siliciumcraft:block/audio_speaker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "siliciumcraft:block/audio_speaker",
+      "y": 270
+    }
+  }
+}

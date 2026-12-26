@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "K": {
+      "item": "minecraft:dried_kelp"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    "WWW",
+    " K ",
+    "WWW"
+  ],
+  "result": {
+    "count": 4,
+    "id": "siliciumcraft:dip_package"
+  }
+}

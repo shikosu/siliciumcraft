@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "item": "siliciumcraft:robotic_arm"
+    },
+    "C": {
+      "item": "siliciumcraft:chip"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "M": {
+      "item": "siliciumcraft:conveyor_motor"
+    },
+    "S": {
+      "tag": "c:strings"
+    }
+  },
+  "pattern": [
+    "ICI",
+    "MAM",
+    "SIS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:hoist_dock"
+  }
+}

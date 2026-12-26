@@ -1,0 +1,89 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "siliciumcraft:block/copper_cable",
+    "cable": "siliciumcraft:block/copper_cable",
+    "joint": "siliciumcraft:block/copper_cable_joint"
+  },
+  "elements": [
+    {
+      "from": [5, 5, 0],
+      "to": [11, 11, 16],
+      "faces": {
+        "north": {
+          "uv": [8, 0, 14, 6],
+          "texture": "#joint"
+        },
+        "south": {
+          "uv": [8, 0, 14, 6],
+          "texture": "#joint"
+        },
+        "up": {
+          "uv": [0, 6, 16, 0],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "east": {
+          "uv": [16, 6, 0, 12],
+          "texture": "#cable"
+        },
+        "down": {
+          "uv": [16, 0, 0, 6],
+          "texture": "#cable",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [16, 6, 0, 12],
+          "texture": "#cable"
+        }
+      }
+    },
+    {
+      "from": [4.5, 4.5, 4.5],
+      "to": [11.5, 11.5, 11.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 7, 7],
+          "texture": "#joint"
+        },
+        "south": {
+          "uv": [0, 0, 7, 7],
+          "texture": "#joint"
+        },
+        "east": {
+          "uv": [0, 0, 7, 7],
+          "texture": "#joint"
+        },
+        "west": {
+          "uv": [0, 0, 7, 7],
+          "texture": "#joint"
+        },
+        "up": {
+          "uv": [0, 0, 7, 7],
+          "texture": "#joint"
+        },
+        "down": {
+          "uv": [0, 0, 7, 7],
+          "texture": "#joint"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.85, 0.85, 0.85]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 3, 0],
+      "scale": [0.35, 0.35, 0.35]
+    },
+    "fixed": {
+      "rotation": [0, 90, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.75, 0.75, 0.75]
+    }
+  }
+}

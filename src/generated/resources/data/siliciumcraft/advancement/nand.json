@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:gate",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "nand_invented"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.nand.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:nmos"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.nand.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

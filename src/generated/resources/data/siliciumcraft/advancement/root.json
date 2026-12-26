@@ -1,0 +1,35 @@
+{
+  "criteria": {
+    "done": {
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:copper_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "siliciumcraft:textures/gui/advancements/circuit.png",
+    "description": {
+      "translate": "advancements.siliciumcraft.root.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:pcb"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "advancements.siliciumcraft.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

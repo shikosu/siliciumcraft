@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:chip",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "reference_cpu"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.siliciumcraft.reference_cpu.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:macro_plan"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.reference_cpu.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

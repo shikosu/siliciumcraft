@@ -1,0 +1,407 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "power",
+    group: "5A70BF4004C8E9F9",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:hand_crank_dynamo"
+    },
+    id: "7FC9D14B233B28A5",
+    order_index: 1,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "45F9845E2F10D96A"
+            ],
+            icon: {
+                count: 1,
+                id: "minecraft:copper_ingot"
+            },
+            id: "40648DB1B8156E38",
+            rewards: [
+                {
+                    id: "2EF1F00012544FD2",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 3L,
+                    id: "5BCECB66F626836E",
+                    item: {
+                        count: 1,
+                        id: "minecraft:copper_ingot"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 7L,
+                    id: "256A77431F217A49",
+                    item: {
+                        count: 1,
+                        id: "minecraft:iron_ingot"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "121D9F657DB1DE57",
+                    item: {
+                        count: 1,
+                        id: "minecraft:redstone"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 2L,
+                    id: "2C35E9B4DD8FAA2F",
+                    item: {
+                        count: 1,
+                        id: "minecraft:paper"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 3L,
+                    id: "647A9878548B9C69",
+                    item: {
+                        count: 1,
+                        id: "minecraft:glass"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "1F9E4FD9446AE783",
+                    item: {
+                        count: 1,
+                        id: "minecraft:charcoal"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "5847864EA605CA57",
+                    item: {
+                        count: 1,
+                        id: "minecraft:stick"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "40648DB1B8156E38"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:copper_wire"
+            },
+            id: "1216EA39010959A5",
+            rewards: [
+                {
+                    id: "32640F25EC015A50",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 6L,
+                    id: "4C86D3F3F7A45072",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:copper_wire"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 2.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "1216EA39010959A5"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:hand_crank_dynamo"
+            },
+            id: "5C8F54C18E6B4273",
+            rewards: [
+                {
+                    id: "62833C0D656FD718",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "7EABD9632F5D2D00",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:hand_crank_dynamo"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.0d,
+            y: -1.0d
+        },
+        {
+            dependencies: [
+                "1216EA39010959A5"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:copper_cable"
+            },
+            id: "519380DDFA225949",
+            rewards: [
+                {
+                    id: "5053B87DB253FCE5",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "04DF33BF1A52BC92",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:copper_cable"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.0d,
+            y: 1.0d
+        },
+        {
+            dependencies: [
+                "5C8F54C18E6B4273",
+                "519380DDFA225949"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:lamp"
+            },
+            id: "4DD7A4BC6D0DEE04",
+            rewards: [
+                {
+                    id: "690CFD92A2232A12",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "02B92215C9B94287",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:lamp"
+                    },
+                    type: "item"
+                },
+                {
+                    advancement: "siliciumcraft:lamp",
+                    criterion: "",
+                    id: "68C928DC9CF0B5C8",
+                    type: "advancement"
+                }
+            ],
+            x: 6.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "4DD7A4BC6D0DEE04"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:multimeter"
+            },
+            id: "16F190EA4A20646A",
+            rewards: [
+                {
+                    id: "6DFCE2086EADE85D",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "19E4E5BC8A33ED33",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:resistor"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "4332AC6701652C76",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:multimeter"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 8.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "16F190EA4A20646A"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:combustion_generator"
+            },
+            id: "4FEDAD90A5A0DDBF",
+            rewards: [
+                {
+                    id: "29DF24CB24A5533C",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "631AEDCA767A8917",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:combustion_generator"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 10.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "16F190EA4A20646A"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:wire_drawer"
+            },
+            id: "42590D8EFF8B3A94",
+            rewards: [
+                {
+                    id: "3D68D2661F2B6E66",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "5E9C56EFA4E4F4FF",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:wire_drawer"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 8.0d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "42590D8EFF8B3A94",
+                "4FEDAD90A5A0DDBF"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:power_cable"
+            },
+            id: "4F619BE0A5DB4ACA",
+            rewards: [
+                {
+                    id: "00E9C8C3E2F0C588",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "3D385398C0F36C20",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:power_cable"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 10.0d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "4FEDAD90A5A0DDBF"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:fe_to_grid_converter"
+            },
+            id: "10D90F40C4787253",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "74485560BA5583DC",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "14E02416EF06F8C8",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:fe_to_grid_converter"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 12.0d,
+            y: 0.0d
+        }
+    ]
+}

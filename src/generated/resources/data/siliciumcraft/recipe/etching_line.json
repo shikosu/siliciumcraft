@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": {
+      "item": "siliciumcraft:chip"
+    },
+    "E": {
+      "item": "siliciumcraft:etching_station"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "M": {
+      "item": "siliciumcraft:conveyor_motor"
+    },
+    "V": {
+      "item": "siliciumcraft:conveyor"
+    }
+  },
+  "pattern": [
+    "GCG",
+    "VEV",
+    "IMI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:etching_line"
+  }
+}

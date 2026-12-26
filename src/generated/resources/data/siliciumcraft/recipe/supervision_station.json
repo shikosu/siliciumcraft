@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": {
+      "item": "siliciumcraft:chip"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "S": {
+      "item": "siliciumcraft:signal_cable"
+    },
+    "T": {
+      "item": "siliciumcraft:terminal"
+    }
+  },
+  "pattern": [
+    "GTG",
+    "SCS",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:supervision_station"
+  }
+}

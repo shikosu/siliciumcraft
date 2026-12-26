@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "siliciumcraft:jack"
+    },
+    {
+      "item": "siliciumcraft:jack"
+    },
+    {
+      "item": "siliciumcraft:copper_wire"
+    },
+    {
+      "item": "siliciumcraft:copper_wire"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:audio_cable"
+  }
+}

@@ -1,0 +1,431 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "synth",
+    group: "230B44E8AD95776E",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:audio_rack"
+    },
+    id: "3491E5FCFAD2E6BC",
+    order_index: 9,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "5FE606E55EE321D8"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:speaker"
+            },
+            id: "24B71F3AAF709790",
+            rewards: [
+                {
+                    id: "3F9D360634B51DF2",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "636EC4A12DF2B0B9",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:speaker"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 2L,
+                    id: "13CBC5AB4FF3C347",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:jack"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: -1.0d
+        },
+        {
+            dependencies: [
+                "701BBA111FD16396"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:capacitor_polarized"
+            },
+            id: "4F8B43F5D94CEC4E",
+            rewards: [
+                {
+                    id: "52C689AD991CC312",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "0C684D53FCEDAC90",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:aluminium_ingot"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 4L,
+                    id: "1A4D685CB6D4E5A8",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:capacitor_polarized"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 1.0d
+        },
+        {
+            dependencies: [
+                "24B71F3AAF709790",
+                "4F8B43F5D94CEC4E",
+                "77BD8F1ABA0CE636"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:schematic_plan"
+            },
+            id: "459815DCA9B8C1BF",
+            rewards: [],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "13E144FECD3FC992",
+                    type: "checkmark"
+                }
+            ],
+            x: 2.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "459815DCA9B8C1BF",
+                "65C616F4497E9644"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:jfet_n"
+            },
+            id: "033F6946E6D948A6",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "6010661A3398BCDF",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "5DEC7EB7D1654270",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:jfet_n"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.0d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "459815DCA9B8C1BF",
+                "225BBCC67869E453"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:ota"
+            },
+            id: "6EB568EF7DB28570",
+            rewards: [
+                {
+                    id: "308E7971AA334CFC",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "2D096D00417DD7F6",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:op_amp_audio"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "2DCA1B5C0C8D6654",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:ota"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 4.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "6EB568EF7DB28570"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:invention_sheet"
+            },
+            id: "29265251107D005D",
+            rewards: [
+                {
+                    id: "5494D19FE4A849D2",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:synth_module",
+                    criterion: "",
+                    id: "53949E08271AE5E4",
+                    type: "advancement"
+                }
+            ],
+            x: 6.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "29265251107D005D",
+                "52D100A03A0EA6CB",
+                "00E6FD81F6D2C1B0"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:rack_module"
+            },
+            id: "7699C9A3A1B8A7D8",
+            rewards: [
+                {
+                    id: "6D251E59EA4ECD9A",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "0D4596D43659A08D",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:audio_rack"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "7A41CF6B01B6A061",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:rack_module"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 8.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "7699C9A3A1B8A7D8"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:audio_speaker"
+            },
+            id: "697BEF68DB885357",
+            rewards: [
+                {
+                    id: "3A2A30CA68F3ACC7",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "46AA443148900E93",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:audio_speaker"
+                    },
+                    type: "item"
+                },
+                {
+                    count: 1L,
+                    id: "741BA89DD9C5D700",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:audio_cable"
+                    },
+                    type: "item"
+                },
+                {
+                    advancement: "siliciumcraft:synth_rack",
+                    criterion: "",
+                    id: "0C2FD2973DB20241",
+                    type: "advancement"
+                }
+            ],
+            x: 10.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "697BEF68DB885357"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:pcb"
+            },
+            id: "786E2033C9BE1C2F",
+            rewards: [
+                {
+                    id: "7206C88CAFD30A73",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 4L,
+                    id: "678264FDBB79A5F6",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:rack_module"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 12.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "786E2033C9BE1C2F"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:audio_keyboard"
+            },
+            id: "6FD2741F96E79F00",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "0A3C197A85E4E73C",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "5F1949E1F66C51B0",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:audio_keyboard"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 13.5d,
+            y: -1.5d
+        },
+        {
+            dependencies: [
+                "786E2033C9BE1C2F"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:resistor"
+            },
+            id: "73C6E70C4F8F2172",
+            rewards: [],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "4FD7879B56EE8B3E",
+                    type: "checkmark"
+                }
+            ],
+            x: 14.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "73C6E70C4F8F2172",
+                "78A2BF0AF3D8AE38"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:logic_plan"
+            },
+            id: "46D4067929C895B8",
+            rewards: [
+                {
+                    id: "700DE62752C6B6DC",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:synth_sequencer",
+                    criterion: "",
+                    id: "09BB88E68F74D7D4",
+                    type: "advancement"
+                }
+            ],
+            x: 16.0d,
+            y: 0.0d
+        }
+    ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "L": {
+      "tag": "c:leathers"
+    },
+    "N": {
+      "tag": "c:nuggets/iron"
+    }
+  },
+  "pattern": [
+    "LLL",
+    "NNN",
+    "I I"
+  ],
+  "result": {
+    "count": 8,
+    "id": "siliciumcraft:conveyor"
+  }
+}

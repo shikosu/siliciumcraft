@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "D": {
+      "item": "siliciumcraft:cnc_drill"
+    },
+    "M": {
+      "item": "siliciumcraft:conveyor_motor"
+    },
+    "P": {
+      "item": "minecraft:polished_granite"
+    },
+    "T": [
+      {
+        "item": "siliciumcraft:npn"
+      },
+      {
+        "item": "siliciumcraft:nmos"
+      }
+    ],
+    "V": {
+      "item": "siliciumcraft:conveyor"
+    }
+  },
+  "pattern": [
+    "MTM",
+    "VDV",
+    "PPP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "siliciumcraft:spindle_drill"
+  }
+}

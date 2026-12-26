@@ -1,0 +1,5 @@
+# Ka : 0 = éclairé par le jeu, 1 = émissif (règle « emissive_ambient » de NeoForge)
+newmtl dynamo
+Ka 0 0 0
+Kd 1 1 1
+map_Kd #dynamo
