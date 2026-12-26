@@ -77,7 +77,7 @@ public final class BoardPayloadHandlers {
         return new BoardStatusPayload(pcb.getBlockPos(), state, design.map(BoardDesign::name).orElse(""),
                 pcb.defect(), pcb.voltageV(), Math.abs(pcb.currentA()),
                 state.isRunning() ? pcb.powerW() : 0.0, state.isRunning() ? pcb.speed() : 1.0,
-                pcb.slowdown(), ports, pcb.supply(), state.isRunning() ? pcb.warmth() : -1.0);
+                pcb.slowdown(), ports, pcb.supply(), state.isRunning() ? pcb.warmth() : -1.0, pcb.burntParts());
     }
 
     private static BoardStatusPayload.Port port(PcbBlockEntity pcb, BoardPort port, PinSlot slot) {

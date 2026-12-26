@@ -6,13 +6,16 @@ import java.util.Set;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.ChassisBlockEntity;
+import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
 import eu.teovidal.siliciumcraft.progression.Invention;
 import eu.teovidal.siliciumcraft.progression.MacroPlans;
 import eu.teovidal.siliciumcraft.progression.Milestone;
 import eu.teovidal.siliciumcraft.progression.MilestoneTrigger;
 import eu.teovidal.siliciumcraft.progression.PlayerInventions;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
+import eu.teovidal.siliciumcraft.registry.ModDataComponents;
 import eu.teovidal.siliciumcraft.registry.ModItems;
+import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.logic.GateSpecs;
 import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.silicon.MacroKind;
@@ -112,6 +115,17 @@ public final class MilestoneGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(!hasDone(far, "board_running") && !hasDone(far, "part_burnt"),
                             "joueur trop loin récompensé");
+                    PcbBlockEntity card = helper.getBlockEntity(ALONE);
+                    helper.assertTrue(!card.burntParts().isEmpty(), "la carte ne dit pas ce qui a grillé");
+                    var inDesign = ((BoardDesign.Analog) card.design().orElseThrow()).design().parts();
+                    helper.assertTrue(card.burntParts().stream().noneMatch(burnt -> inDesign.stream()
+                            .anyMatch(part -> part.ref().equals(burnt.ref()))), "composant grillé encore au plan");
+                    helper.assertValueEqual(card.collectComponents().get(ModDataComponents.BURNT_PARTS.get()),
+                            card.burntParts(), "trace gardée par la carte ramassée");
+                    var saved = card.saveWithoutMetadata(helper.getLevel().registryAccess());
+                    var copy = new PcbBlockEntity(card.getBlockPos(), card.getBlockState());
+                    copy.loadWithComponents(saved, helper.getLevel().registryAccess());
+                    helper.assertValueEqual(copy.burntParts(), card.burntParts(), "trace relue du monde");
                     helper.getLevel().getServer().getPlayerList().remove(near);
                     helper.getLevel().getServer().getPlayerList().remove(far);
                 })
