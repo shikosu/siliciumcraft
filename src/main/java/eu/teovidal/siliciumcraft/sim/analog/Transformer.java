@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -140,6 +141,34 @@ public record Transformer(Node p1, Node p2, Node s1, Node s2, double primaryV, d
     @Override
     public Transformer withState(double newMagnetizingA) {
         return new Transformer(p1, p2, s1, s2, primaryV, secondaryV, newMagnetizingA);
+    }
+
+    /** En continu, e est nul : il ne reste que les deux fils, sans aucun couplage. */
+    @Override
+    public List<Resistor> steady() {
+        return List.of(new Resistor(p1, p2, primaryOhm()), new Resistor(s1, s2, secondaryOhm()));
+    }
+
+    /** e = 0 donne iₘ = i1 + n·i2 */
+    @Override
+    public Transformer settled(Solution solution) {
+        return withState(primaryVoltageV(solution) / primaryOhm()
+                + ratio() * secondaryVoltageV(solution) / secondaryOhm());
+    }
+
+    /** Le biporte de la Javadoc de la classe, où h/Lm devient l'admittance 1/(jω·Lm). */
+    @Override
+    public void stampAc(AcSystem system) {
+        double n = ratio();
+        double r1 = primaryOhm();
+        double r2 = secondaryOhm();
+        Complex core = new Complex(1.0 / ironOhm(), -1.0 / (system.radPerS() * magnetizingH()));
+        Complex total = core.plus(new Complex(1.0 / r1 + n * n / r2, 0.0));
+        Complex transfer = total.inverse().times(-n / (r1 * r2));
+        system.stampAdmittance(p1, p2, core.plus(new Complex(n * n / r2, 0.0)).dividedBy(total).times(1.0 / r1));
+        system.stampAdmittance(s1, s2, core.plus(new Complex(1.0 / r1, 0.0)).dividedBy(total).times(1.0 / r2));
+        system.stampTransadmittance(p1, p2, s1, s2, transfer);
+        system.stampTransadmittance(s1, s2, p1, p2, transfer);
     }
 
     /** Pertes cuivre et fer, avec iₘ déjà à la fin du pas. */
