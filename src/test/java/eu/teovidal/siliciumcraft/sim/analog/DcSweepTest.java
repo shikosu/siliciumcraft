@@ -236,17 +236,25 @@ class DcSweepTest {
         for (int i = 0; i < families.length; i++) {
             families[i] = 1.0e4 + i;
         }
-        DcSweep.Result huge = DcSweep.run(circuit, new DcSweep.Request(source, new SweepAxis(-4.0, 4.0, 1_000), out)
-                .withRoundTrip().withFamily(SweepVariable.resistance(3), families));
+        // Le pire cas : l'entrée change de signe à chaque point, et chaque point est un basculement à refaire.
+        int[] calls = {0};
+        SweepVariable flipping = (components, value) -> source.set(components, calls[0]++ / 2 % 2 == 0 ? 4.0 : -4.0);
+        int[] iterations = {0};
+        DcSweep.Result huge = DcSweep.run(circuit.nodeCount(), circuit.components(), new DcSweep.Request(flipping,
+                new SweepAxis(-4.0, 4.0, SweepAxis.MAX_POINTS), out).withRoundTrip()
+                .withFamily(SweepVariable.resistance(3), families), () -> iterations[0]++);
+        assertTrue(huge.truncated());
+        assertEquals(DcSweep.MAX_ITERATIONS + 1, iterations[0]);
         assertEquals(DcSweep.MAX_CURVES, huge.curves().size());
         int blanks = 0;
         for (DcSweep.Curve curve : huge.curves()) {
-            for (int i = 0; i < 1_000; i++) {
+            for (int i = 0; i < SweepAxis.MAX_POINTS; i++) {
                 blanks += (Double.isNaN(curve.forward()[0][i]) ? 1 : 0) + (Double.isNaN(curve.back()[0][i]) ? 1 : 0);
             }
         }
         assertEquals(huge.missing(), blanks);
-        assertEquals(huge.truncated(), blanks > 0);
+        assertFalse(Double.isNaN(huge.curves().getFirst().forward()[0][0]));
+        assertTrue(Double.isNaN(huge.curves().getLast().back()[0][0]));
 
         SweepAxis axis = new SweepAxis(-4.0, 4.0, 11);
         assertThrows(CancellationException.class, () -> DcSweep.run(circuit.nodeCount(), circuit.components(),
