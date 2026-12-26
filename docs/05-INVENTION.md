@@ -55,7 +55,7 @@ Le résultat est un item : la fiche d'invention. Elle contient le nom de la port
 
 Une fiche peut aussi décrire un **module audio** (oscillateur, filtre, ampli commandé, enveloppe, convertisseur) : un plan de technologie « Audio » passe au même banc, qui mesure le module au lieu d'une table de vérité (voir `15-AUDIO.md` §6). Elle porte alors les mesures et le schéma, et ne s'apprend pas.
 
-Un joueur peut inventer **plusieurs versions** d'une même porte (une NAND rapide mais gourmande, une autre lente mais sobre) et choisir laquelle utiliser dans chaque design.
+Un joueur peut inventer **plusieurs versions** d'une même porte (une NAND rapide mais gourmande, une autre lente mais sobre) et choisir laquelle utiliser dans chaque design. Le banc de défis (`17-DEFIS.md`) mesure un plan logique avec ces portes : une meilleure porte y fait gagner des places.
 
 ## Familles technologiques
 

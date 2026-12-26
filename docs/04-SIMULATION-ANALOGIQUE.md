@@ -330,6 +330,7 @@ Quand la simulation ne suit pas le temps réel :
 | TR-2 | Inverseur CMOS chargé | t_pd | 5 % vs LTspice |
 | TR-3 | Multivibrateur astable, 47 kΩ et 10 µF (`tr3-astable.asc`) | Période : 0,6796 s | 1 % vs LTspice |
 | TR-4 | LC 0,1 H et 1 mF sans perte | Amplitude après 100 périodes | 1 % vs calcul exact |
+| CH-1 | Astable à deux NPN de 1 kHz (`ch1-astable-1khz.asc`), par le banc de défis (`17-DEFIS.md`) | Fréquence à 4,5 V : 984,25 Hz ; puissance à 5,5 V : 17,12 mW | 0,05 % et 1 % vs LTspice |
 
 Les fichiers `.asc` LTspice de référence vont dans `src/test/resources/ltspice/`. L'analyse en petits signaux et le balayage continu ont leurs propres tableaux, §10 et §11.
 

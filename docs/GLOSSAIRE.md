@@ -4,6 +4,7 @@
 | --- | --- |
 | **1 V/octave** | Norme de hauteur d'un synthé : 1 V de plus double la fréquence. |
 | **Banc audio** | Essai d'un module de synthé avec le solveur MNA ; il mesure ses défauts (phase 9, étape 2). |
+| **Banc de défis** | Bloc qui mesure un plan contre un cahier des charges, avec records et classement (`17-DEFIS.md`) |
 | **BlockEntity** | Objet attaché à un bloc qui stocke des données et peut exécuter du code à chaque tick (NeoForge/Minecraft). |
 | **BOM** | *Bill of Materials* : liste des composants d'un design, consommée à l'assemblage. |
 | **Capability** | Mécanisme NeoForge pour exposer une fonction (par ex. stockage d'énergie FE) sur un bloc ou un item. |
