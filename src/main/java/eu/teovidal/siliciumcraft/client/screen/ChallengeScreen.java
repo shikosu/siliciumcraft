@@ -54,10 +54,10 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
     // ---- Disposition, en pixels d'interface : tout tient dans 320 × 240, la plus petite fenêtre du jeu ----------
     private static final int MAX_WIDTH = 392;
     private static final int PANEL_HEIGHT = 230;
-    private static final int PADDING = 8;
+    private static final int PADDING = 5;
     private static final int LINE = 10;
     private static final int LIST_Y = 22;
-    private static final int LIST_WIDTH = 116;
+    private static final int LIST_WIDTH = 118;
     /** Une ligne de la liste : 17 défis au plus dans la hauteur de la fenêtre. */
     private static final int LIST_ROW = 12;
     private static final int LEVEL_MARK = 3;
@@ -69,8 +69,11 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
     private static final int PAGE_HEIGHT = FOOTER_Y - PAGE_Y - 4;
     private static final int ARROW_WIDTH = 12;
     private static final int SUBMIT_WIDTH = 60;
-    /** Largeur d'une colonne de nombres : « 8,90 MHz ». */
-    private static final int COLUMN = 46;
+    /** Place des intitulés d'un tableau : « Puissance » est le plus long. */
+    private static final int LABEL_ROOM = 50;
+    /** Un nombre comme « 8,90 MHz » fait 42 pixels ; au-delà de cette largeur, les colonnes s'éloignent trop. */
+    private static final int MAX_COLUMN = 56;
+    private static final int VALUE_ROOM = 46;
     private static final int SCROLLBAR = 2;
     private static final int SCROLL_STEP = 10;
     private static final int GAP = 5;
@@ -506,9 +509,10 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
             @Override
             public void draw(GuiGraphics graphics, int x, int y) {
                 graphics.drawString(font, cells.getFirst().text(), x, y, cells.getFirst().color(), false);
+                int column = Math.min(MAX_COLUMN, (textWidth() - LABEL_ROOM) / (cells.size() - 1));
                 for (int i = 1; i < cells.size(); i++) {
                     Cell cell = cells.get(i);
-                    int right = x + textWidth() - (cells.size() - 1 - i) * COLUMN;
+                    int right = x + textWidth() - (cells.size() - 1 - i) * column;
                     graphics.drawString(font, cell.text(), right - font.width(cell.text()), y, cell.color(), false);
                 }
             }
@@ -545,7 +549,7 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
         private final int color;
 
         RankRow(String name, String value, String date, int color) {
-            int room = textWidth() - font.width(date) - COLUMN - GAP;
+            int room = textWidth() - font.width(date) - VALUE_ROOM - GAP;
             this.name = font.width(name) <= room ? name : font.plainSubstrByWidth(name, room - font.width("…")) + "…";
             this.value = value;
             this.date = date;

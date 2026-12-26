@@ -91,8 +91,8 @@ final class ChallengeTexts {
             screen("submit", "Try it", "Essayer"),
             screen("submit.tip", "The bench tries the plan. Nothing is consumed: neither the plan nor any part.",
                     "Le banc essaie le plan. Rien n'est consommé : ni le plan, ni les composants."),
-            screen("no_plan.logic", "No logic plan in your inventory", "Aucun plan logique sur vous"),
-            screen("no_plan.schematic", "No electronic plan in your inventory", "Aucun plan électronique sur vous"),
+            screen("no_plan.logic", "No logic plan on you", "Aucun plan logique sur vous"),
+            screen("no_plan.schematic", "No electronic plan on you", "Aucun plan électronique"),
 
             screen("plan.combinational", "Logic plan, without memory.", "Plan logique, sans mémoire."),
             screen("plan.sequential", "Logic plan. CLK drives the D flip-flops directly; no latches.",

@@ -870,7 +870,7 @@
   "screen.siliciumcraft.challenges.metric.rejection": "Coupure",
   "screen.siliciumcraft.challenges.metric.rejection.help": "affaiblissement de ce que le filtre doit arrêter",
   "screen.siliciumcraft.challenges.no_plan.logic": "Aucun plan logique sur vous",
-  "screen.siliciumcraft.challenges.no_plan.schematic": "Aucun plan électronique sur vous",
+  "screen.siliciumcraft.challenges.no_plan.schematic": "Aucun plan électronique",
   "screen.siliciumcraft.challenges.no_result": "Choisissez un plan ci-dessous, puis essayez-le.",
   "screen.siliciumcraft.challenges.not_found": "%s : impossible à mesurer",
   "screen.siliciumcraft.challenges.not_started.busy": "Votre essai précédent n'est pas fini",
