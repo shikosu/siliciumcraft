@@ -34,6 +34,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicEditor;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits;
 import eu.teovidal.siliciumcraft.sim.schematic.SensorParts;
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.schematic.Technology;
 import eu.teovidal.siliciumcraft.sim.schematic.TimeBase;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -411,10 +412,20 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private void nextFamily() {
         Technology[] all = Technology.values();
         editor.setFamily(all[(technology().ordinal() + 1) % all.length].name());
+        shownPart = null; // l'infobulle du convertisseur dit la référence de la technologie
     }
 
     private Technology technology() {
         return Technology.of(editor.design());
+    }
+
+    /** @return la référence du convertisseur : la tension d'un « 1 » sur une carte de cette technologie */
+    private static Component referenceName(Technology technology) {
+        BoardSupply supply = technology.supply();
+        return supply == BoardSupply.RELAY_12V
+                ? Component.translatable("screen.siliciumcraft.editor.vref_grid")
+                : Component.literal(EngineeringFormat.format(supply.signalV(supply.nominalV()), "V",
+                        InventionReportScreen.locale()));
     }
 
     /** « CMOS », « TTL » et « RTL » ne se traduisent pas. */
@@ -512,9 +523,13 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                             editor.singlePart().ifPresent(selected -> editor.cycle(selected, param));
                             setFocused(null);
                             refresh();
+                            if (param == ComponentCatalog.ADC) {
+                                warnMovedPins();
+                            }
                         }).bounds(x, y + 10, PROPERTIES_WIDTH - 8, 14).build());
                 if (param == ComponentCatalog.ADC) {
-                    state.setTooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.editor.tip.adc")));
+                    state.setTooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.editor.tip.adc",
+                            referenceName(technology()))));
                 }
                 propertyWidgets.add(state);
             } else {

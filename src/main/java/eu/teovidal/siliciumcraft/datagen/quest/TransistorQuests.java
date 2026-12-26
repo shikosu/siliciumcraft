@@ -168,14 +168,16 @@ final class TransistorQuests {
                         Select an output in the editor and choose "8-bit ADC": it becomes an analog to digital
                         converter on 8 wires.
 
-                        code = 256 × V / 5 V, rounded down, from 0 to 255, twenty times per second. An 8-bit bus cable
-                        carries it to a logic board or to a processor.
+                        code = 256 × V / Vref, rounded down, from 0 to 255, twenty times per second. Vref is 5 V, or the
+                        grid voltage on a relay board. An 8-bit bus cable carries it to a logic board or to a
+                        processor.
                         """, """
                         Choisissez une sortie dans l'éditeur et mettez-la sur « CAN 8 bits » : elle devient un
                         convertisseur analogique-numérique sur 8 fils.
 
-                        code = 256 × V / 5 V, arrondi par défaut, de 0 à 255, vingt fois par seconde. Un câble bus
-                        8 bits le porte à une carte logique ou à un processeur.
+                        code = 256 × V / Vref, arrondi par défaut, de 0 à 255, vingt fois par seconde. Vref vaut 5 V,
+                        ou la tension du réseau sur une carte à relais. Un câble bus 8 bits le porte à une carte
+                        logique ou à un processeur.
                         """)));
     }
 }

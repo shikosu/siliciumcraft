@@ -9,16 +9,25 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.block.PcbBlockEntity;
 import eu.teovidal.siliciumcraft.board.AmbientReader;
 import eu.teovidal.siliciumcraft.board.BoardManager;
+import eu.teovidal.siliciumcraft.network.BoardPayloadHandlers;
+import eu.teovidal.siliciumcraft.network.BoardStatusPayload;
+import eu.teovidal.siliciumcraft.network.WatchBoardPayload;
 import eu.teovidal.siliciumcraft.registry.ModBlocks;
 import eu.teovidal.siliciumcraft.sim.board.BoardDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SensorParts;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
+
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -67,6 +76,18 @@ public final class SensorGameTests {
         helper.assertTrue(code(helper) == wanted, when + " : code " + code(helper) + " au lieu de " + wanted);
     }
 
+    /** L'état envoyé à l'écran, après un aller-retour dans son codec. */
+    private static BoardStatusPayload status(GameTestHelper helper) {
+        ServerPlayer player = MockPlayers.join(helper);
+        player.moveTo(helper.absolutePos(BOARD).above().getCenter());
+        BoardStatusPayload sent = BoardPayloadHandlers
+                .watch(player, new WatchBoardPayload(helper.absolutePos(BOARD))).orElseThrow();
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        ByteBuf buffer = Unpooled.buffer();
+        BoardStatusPayload.STREAM_CODEC.encode(buffer, sent);
+        return BoardStatusPayload.STREAM_CODEC.decode(buffer);
+    }
+
     /** Remplit de pierre tout l'air autour de la carte : plus aucune lumière ne l'atteint. */
     private static void bury(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 6, 3, 5)) {
@@ -88,6 +109,9 @@ public final class SensorGameTests {
                     helper.assertTrue(light >= 12, "il fait trop sombre pour l'essai : " + light);
                     byDay[0] = expected(SensorParts.ldrOhm(1.0e4, AmbientReader.luxOfLight(light)));
                     assertCode(helper, byDay[0], "en plein jour");
+                    BoardStatusPayload status = status(helper);
+                    helper.assertTrue(status.lux().equals(Optional.of(AmbientReader.luxOfLight(light)))
+                            && status.celsius().isEmpty(), "mesures envoyées à l'écran : " + status);
                     bury(helper);
                 })
                 .thenIdle(40)

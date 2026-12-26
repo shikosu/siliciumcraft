@@ -47,7 +47,8 @@ class BoardPayloadTest {
         return new BoardStatusPayload(POS, BoardStatus.State.REFUSED, "ALU",
                 Optional.of(new ErcIssue(ErcIssue.Code.BAD_CIRCUIT, new GridPoint(2, -3), "R1")), 12.0, 7.0e-3,
                 1.0e-2, 0.5, 1_000_000_000L, ports, BoardSupply.TUBE_250V, 0.54,
-                List.of(new BurntPart("resistor", "R3"), new BurntPart("npn", "Q1")));
+                List.of(new BurntPart("resistor", "R3"), new BurntPart("npn", "Q1")),
+                Optional.of(250.0), Optional.empty());
     }
 
     @Test

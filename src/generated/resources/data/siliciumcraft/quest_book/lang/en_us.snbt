@@ -783,7 +783,7 @@
     quest.668143CEB6A12477.quest_desc: [
         'Select an output in the editor and choose "8-bit ADC": it becomes an analog to digital converter on 8 wires.',
         "",
-        "code = 256 × V / 5 V, rounded down, from 0 to 255, twenty times per second. An 8-bit bus cable carries it to a logic board or to a processor."
+        "code = 256 × V / Vref, rounded down, from 0 to 255, twenty times per second. Vref is 5 V, or the grid voltage on a relay board. An 8-bit bus cable carries it to a logic board or to a processor."
     ],
     quest.668143CEB6A12477.title: "From Volts to Numbers",
     quest.6807FE9FF794575B.quest_desc: [

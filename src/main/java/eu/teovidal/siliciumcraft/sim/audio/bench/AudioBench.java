@@ -8,7 +8,9 @@ import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.audio.bench.AudioReport.Reason;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
 import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
+import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
+import eu.teovidal.siliciumcraft.sim.schematic.SensorParts;
 import eu.teovidal.siliciumcraft.sim.schematic.Technology;
 
 /**
@@ -37,6 +39,11 @@ public final class AudioBench {
     public static AudioReport test(SchematicDesign design) {
         if (Technology.of(design) != Technology.AUDIO) {
             return new AudioReport.Rejected(Reason.NOT_AUDIO, List.of());
+        }
+        for (Part part : design.parts()) {
+            if (SensorParts.isSensor(part.kind())) {
+                return new AudioReport.Rejected(Reason.SENSOR, List.of(part.ref()));
+            }
         }
         TestBoard board = null;
         try {

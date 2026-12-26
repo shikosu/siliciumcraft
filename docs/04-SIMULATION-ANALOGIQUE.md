@@ -267,10 +267,12 @@ Les réglages « lumière » et « température » d'un capteur ne servent qu'à
 Une sortie réglée sur « CAN 8 bits » occupe 8 conducteurs. Une fois par tick (20 échantillons/s), à la fin du calcul :
 
 ```
-code = ⌊256 · V / Vref⌋, borné de 0 à 255
+code = ⌊256 · V / Vref + 0,01⌋, borné de 0 à 255
 ```
 
-Vref est la tension d'un « 1 » de la carte : VCC (5 V) sur une carte logique, 5 V sur une carte à tubes ou audio, comme pour les autres broches. La conversion est donc **ratiométrique** : un pont alimenté par VCC donne le même code si VCC baisse. Les conversions sont parfaites : ni bruit, ni erreur d'un LSB.
+Vref est la tension d'un « 1 » de la carte : VCC (5 V) sur une carte logique, la tension du réseau (12 V nominaux) sur une carte à relais, 5 V sur une carte à tubes ou audio, comme pour les autres broches. L'infobulle du réglage l'affiche. La conversion est donc **ratiométrique** : un pont alimenté par VCC donne le même code si VCC baisse. Les conversions sont parfaites : ni bruit, ni erreur d'un LSB. La marge de 0,01 LSB compense l'isolement de 1 GΩ des nœuds : deux résistances égales donnent bien 128.
+
+Le réglage ne se coche pas d'un double-clic, et décoché il ne laisse rien dans le plan. Une sortie élargie se replace sans pousser les broches voisines ; si une broche change de face, l'éditeur le dit.
 
 ## 6. Coût de calcul : la contrainte principale
 

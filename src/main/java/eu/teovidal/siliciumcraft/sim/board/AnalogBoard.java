@@ -93,6 +93,11 @@ public final class AnalogBoard implements Board {
     private static final double SENSOR_STEP = SENSOR_STEP_PERCENT / 100.0;
     /** Nombre de codes d'un convertisseur 8 bits. */
     private static final int ADC_CODES = 1 << ComponentCatalog.ADC_BITS;
+    /**
+     * Marge ajoutée avant l'arrondi, en LSB. L'isolement d'un nœud à la masse (1 GΩ) tire une tension à peine sous
+     * sa valeur : sans elle, un pont de deux résistances égales donnerait 127 au lieu de 128.
+     */
+    private static final double ADC_MARGIN_LSB = 0.01;
 
     private record InputPin(int index, Node node, BoardFace face, int rank) {
     }
@@ -560,10 +565,10 @@ public final class AnalogBoard implements Board {
 
     /**
      * @param ratio tension mesurée divisée par la référence (la tension logique de la carte)
-     * @return ⌊256 · ratio⌋, borné de 0 à 255
+     * @return ⌊256 · ratio⌋, borné de 0 à 255, à {@link #ADC_MARGIN_LSB} près
      */
     private static int adcCode(double ratio) {
-        return (int) Math.clamp(Math.floor(ADC_CODES * ratio), 0.0, ADC_CODES - 1.0);
+        return (int) Math.clamp(Math.floor(ADC_CODES * ratio + ADC_MARGIN_LSB), 0.0, ADC_CODES - 1.0);
     }
 
     @Override

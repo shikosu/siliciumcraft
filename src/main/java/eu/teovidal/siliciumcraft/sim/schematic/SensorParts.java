@@ -99,6 +99,16 @@ public final class SensorParts {
         };
     }
 
+    /**
+     * Créneau de lecture d'une carte : il change une fois par période, à un tick qui dépend de sa place, pour que
+     * des cartes chargées ensemble ne lisent pas le monde au même tick.
+     *
+     * @param positionHash un nombre propre à la position de la carte
+     */
+    public static long readingSlot(long gameTime, int positionHash, int periodTicks) {
+        return Math.floorDiv(gameTime + Math.floorMod(positionHash, periodTicks), periodTicks);
+    }
+
     /** @return vrai pour un composant dont la résistance dépend de l'ambiance */
     public static boolean isSensor(String kindId) {
         return kindId.equals(LDR) || kindId.equals(THERMISTOR);

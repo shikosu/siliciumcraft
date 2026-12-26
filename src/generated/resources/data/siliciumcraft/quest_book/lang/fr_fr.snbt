@@ -783,7 +783,7 @@
     quest.668143CEB6A12477.quest_desc: [
         "Choisissez une sortie dans l'éditeur et mettez-la sur « CAN 8 bits » : elle devient un convertisseur analogique-numérique sur 8 fils.",
         "",
-        "code = 256 × V / 5 V, arrondi par défaut, de 0 à 255, vingt fois par seconde. Un câble bus 8 bits le porte à une carte logique ou à un processeur."
+        "code = 256 × V / Vref, arrondi par défaut, de 0 à 255, vingt fois par seconde. Vref vaut 5 V, ou la tension du réseau sur une carte à relais. Un câble bus 8 bits le porte à une carte logique ou à un processeur."
     ],
     quest.668143CEB6A12477.title: "Des volts aux nombres",
     quest.6807FE9FF794575B.quest_desc: [

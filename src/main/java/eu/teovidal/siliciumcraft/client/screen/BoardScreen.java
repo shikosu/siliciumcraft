@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.client.screen;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -190,6 +191,7 @@ public class BoardScreen extends Screen {
         drawState(graphics);
         drawMeasures(graphics);
         drawWarmth(graphics);
+        drawAmbient(graphics);
         drawSlowdown(graphics);
         drawBurnt(graphics, mouseX, mouseY);
         drawPorts(graphics);
@@ -254,6 +256,17 @@ public class BoardScreen extends Screen {
         boolean late = percent < 100;
         text(graphics, late ? Component.translatable("screen.siliciumcraft.board.late", speed) : speed, PADDING,
                 SPEED_Y, late ? WARNING : TEXT);
+    }
+
+    /** « Lumière : 250 lx · 22 °C », à droite de la ligne de vitesse d'une carte à capteurs. */
+    private void drawAmbient(GuiGraphics graphics) {
+        List<String> measures = new ArrayList<>();
+        status.lux().ifPresent(lux -> measures.add(
+                Component.translatable("screen.siliciumcraft.board.light", measure(lux, "lx")).getString()));
+        status.celsius().ifPresent(celsius -> measures.add(Component.translatable(
+                "screen.siliciumcraft.board.temperature", Long.toString(Math.round(celsius))).getString()));
+        String line = String.join(" · ", measures);
+        text(graphics, line, PANEL_WIDTH - PADDING - font.width(line), SPEED_Y, TEXT);
     }
 
     /** « Chauffe : 54 % », à droite de la ligne d'alimentation d'une carte à tubes. */

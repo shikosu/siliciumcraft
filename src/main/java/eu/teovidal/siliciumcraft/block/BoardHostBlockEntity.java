@@ -26,6 +26,7 @@ import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.board.LogicBoard;
 import eu.teovidal.siliciumcraft.sim.schematic.Ambient;
+import eu.teovidal.siliciumcraft.sim.schematic.SensorParts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -79,7 +80,10 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity impleme
     /** Dernière ambiance lue ; {@code null} pour la relire au prochain calcul. */
     @Nullable
     private Ambient ambient;
-    private long ambientTick;
+    private long ambientSlot;
+    /** Grandeurs qu'un capteur de la carte lit : l'écran n'affiche que celles-là. */
+    private boolean readsLight;
+    private boolean readsTemperature;
 
     /** {@code null} tant que la carte n'est pas prête. */
     @Nullable
@@ -299,18 +303,29 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity impleme
 
     /** Donne aux capteurs ce qui entoure le bloc. Une carte sans capteur ne lit rien. */
     private void senseAmbient() {
-        boolean light = board.sensesLight();
-        boolean temperature = board.sensesTemperature();
-        if (!light && !temperature) {
+        readsLight = board.sensesLight();
+        readsTemperature = board.sensesTemperature();
+        if (!readsLight && !readsTemperature) {
             return;
         }
-        long now = level.getGameTime();
-        if (ambient == null || now - ambientTick >= AMBIENT_PERIOD_TICKS) {
-            ambientTick = now;
-            ambient = new Ambient(light ? AmbientReader.lux(level, worldPosition) : UNREAD_LX,
-                    temperature ? AmbientReader.celsius(level, worldPosition) : UNREAD_C);
+        long slot = SensorParts.readingSlot(level.getGameTime(), worldPosition.hashCode(), AMBIENT_PERIOD_TICKS);
+        if (ambient == null || slot != ambientSlot) {
+            ambientSlot = slot;
+            ambient = new Ambient(readsLight ? AmbientReader.lux(level, worldPosition) : UNREAD_LX,
+                    readsTemperature ? AmbientReader.celsius(level, worldPosition) : UNREAD_C);
         }
         board.setAmbient(ambient);
+    }
+
+    /** @return la lumière mesurée, en lux ; vide si aucun capteur de la carte ne la lit */
+    public Optional<Double> sensedLux() {
+        return board != null && ambient != null && readsLight ? Optional.of(ambient.lux()) : Optional.empty();
+    }
+
+    /** @return la température mesurée, en °C ; vide si aucun capteur de la carte ne la lit */
+    public Optional<Double> sensedCelsius() {
+        return board != null && ambient != null && readsTemperature ? Optional.of(ambient.celsius())
+                : Optional.empty();
     }
 
     /** Même lecture qu'un répéteur : le signal du bloc voisin, ou la poudre même mal orientée. */

@@ -137,6 +137,36 @@ class SensorBoardTest {
     }
 
     @Test
+    @DisplayName("Plein jour : 252 sur une carte 5 V, 251 sur une carte à relais (rappel de 1 MΩ sur ses nœuds)")
+    void daylightCodeOnBothSupplies() {
+        for (String family : List.of("CMOS", "RELAY")) {
+            SchematicDesign base = divider("ldr", Map.of("lux", 1.0e4), true);
+            BoardDesign.Analog design = board(new SchematicDesign("jour", family, base.parts(), base.wires(),
+                    base.probes()));
+            AnalogBoard board = start(design);
+            if (family.equals("RELAY")) {
+                board.setVcc(12.0);
+            }
+            run(board);
+            assertEquals(family.equals("RELAY") ? 251 : 252, code(board, design), family);
+        }
+    }
+
+    @Test
+    @DisplayName("Cartes voisines : elles ne lisent pas le monde au même tick, chacune une fois par période")
+    void readingsAreStaggered() {
+        for (int hash : new int[] {0, 1, -7}) {
+            int changes = 0;
+            for (long tick = 1; tick <= 100; tick++) {
+                changes += SensorParts.readingSlot(tick, hash, 10) != SensorParts.readingSlot(tick - 1, hash, 10)
+                        ? 1 : 0;
+            }
+            assertEquals(10, changes);
+        }
+        assertTrue(SensorParts.readingSlot(9, 1, 10) != SensorParts.readingSlot(9, 0, 10));
+    }
+
+    @Test
     @DisplayName("Sans capteur ni 8 bits : une broche, un conducteur, comme avant")
     void plainBoardsAreUnchanged() {
         SchematicDesign design = divider("resistor", Map.of("ohms", 1.0e3), false);
@@ -159,7 +189,7 @@ class SensorBoardTest {
         AnalogBoard board = compiled.start(design.pinout());
         board.setVcc(VCC);
         run(board);
-        assertEquals(128, code(board, design), 1);
+        assertEquals(128, code(board, design));
         AnalogBoard resumed = (AnalogBoard) compiled.resume(design.pinout(), board.save());
         resumed.setVcc(VCC);
         resumed.setAmbient(new Ambient(0.0, 25.0));
