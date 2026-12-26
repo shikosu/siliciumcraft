@@ -80,6 +80,34 @@ final class TransistorQuests {
 
                         > Gardez-en quelques-uns : les machines des chapitres suivants en demandent.
                         """),
+                Quest.at(4.5, -2, "curves", ModItems.ELECTRONIC_WORKBENCH).detour()
+                        .title("The Portrait of a Transistor", "Le portrait d'un transistor")
+                        .after("npn", "boards.workbench").read()
+                        .text("""
+                        The curves of a transistor tell more than any sentence: its collector current against its
+                        voltage, one curve per base current.
+
+                        On an electronic plan: emitter to ground, a DC source on the collector, and a 50 µA current
+                        source into the base. Then open Curves, under the sheet. In Family, click the first button:
+                        the five curves appear.
+
+                        Where they lie flat, the transistor amplifies. On the left, where they fall together, it is
+                        a closed switch.
+
+                        > Next to it, Bode shows what a filter or an amplifier does at each frequency.
+                        """, """
+                        Les courbes d'un transistor en disent plus qu'une phrase : son courant de collecteur selon
+                        sa tension, une courbe par courant de base.
+
+                        Sur un plan électronique : l'émetteur à la masse, une source continue au collecteur, et une
+                        source de courant de 50 µA vers la base. Ouvrez alors Courbes, sous la feuille. Dans Famille,
+                        cliquez sur le premier bouton : les cinq courbes apparaissent.
+
+                        Là où elles sont plates, le transistor amplifie. À gauche, où elles tombent ensemble, c'est
+                        un interrupteur fermé.
+
+                        > Juste à côté, Bode montre ce que fait un filtre ou un ampli à chaque fréquence.
+                        """),
                 Quest.at(7, 0, "mosfets", ModItems.NMOS).milestone().title("The CMOS Pair", "Le couple CMOS")
                         .after("npn").own(ModItems.NMOS, 4).own(ModItems.PMOS, 4)
                         .text("""

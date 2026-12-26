@@ -281,6 +281,7 @@ Relais et tubes, mesurés en 2026-12 sur le même PC : au repos, une carte coût
 - **Sondes** : tension d'un nœud, courant d'une branche.
 - **Oscilloscope** : 2 à 4 voies, base de temps réglable, déclenchement, mesures, curseurs, XY et FFT (§8.1).
 - **Réglages en direct** : interrupteurs, potentiomètres et valeurs agissent sur la simulation en cours (§8.2).
+- **Bode et courbes** : gain et phase selon la fréquence, ou réseau de caractéristiques, à la place de l'oscilloscope (§8.3).
 - **ERC** (contrôle des règles électriques) : nœud flottant, source de tension en court-circuit, broche non connectée. Sur une carte audio : rail ±12 V en court-circuit ; ailleurs : VEE refusé.
 - **Mise en garde** : composant hors de ses limites (puissance, V_max) → il grille en simulation, et donc aussi dans le monde.
 
@@ -302,6 +303,33 @@ f = nombre de périodes / durée        rapport cyclique = temps au-dessus du mi
 ### 8.2 Réglages en direct
 
 Si seuls des réglages changent (valeurs, interrupteur, niveau d'une entrée, sondes, base de temps), la simulation continue : les composants modifiés sont remplacés (`AdaptiveSolver.replace`) avec la tension du condensateur, le courant de la bobine, la position du relais ou la chaleur du filament d'avant. Changer C garde sa **tension** (et non sa charge, contrairement à un vrai condensateur variable). Ajouter, retirer ou déplacer un composant ou un fil relance à t = 0, comme le bouton ↻. Une source sinusoïdale dont on change la fréquence garde son angle : sa phase est reportée, il n'y a pas de saut.
+
+### 8.3 Bode et courbes
+
+Trois onglets, posés sur le bas de la feuille, choisissent l'instrument : **Oscillo**, **Bode**, **Courbes** (décision D181). Rien n'est calculé pour un onglet fermé. Les choix et les calculs sont dans `sim.curves`, les analyses au §10 et au §11 ; l'écran ne fait que dessiner.
+
+Chaque bouton de choix passe au suivant, mais **le composant sélectionné sur la feuille passe devant** : avec trente résistances, on sélectionne la bonne, puis on clique sur le bouton.
+
+| Choix | D'office |
+| --- | --- |
+| Entrée (Bode) | Un sinus ou un jack ; sinon une entrée, une source continue, l'alimentation, une boucle |
+| Sortie (Bode), Y (Courbes) | La première sonde qui n'est pas posée sur la source elle-même. Sans sonde, Courbes montre le courant de ce qui varie, sauf si c'est déjà un courant |
+| Fréquences | 10 Hz à 1 MHz |
+| Ce qui varie | La première source de tension, de 0 à sa valeur, ou d'une crête à l'autre ; une résistance, de R/10 à 10·R, en logarithmique ; un potentiomètre, d'un bout à l'autre |
+| Famille | Aucune, puis la source de courant d'abord ; 2, 3, 5 ou 8 courbes |
+| Aller et retour | Oui : une hystérésis se voit sans la chercher. Le retour est plus sombre |
+
+- **Courant d'un composant** : l'extracteur ajoute un ampèremètre de 0 V, invisible, au collecteur ou au drain d'un transistor, à la sortie d'un circuit intégré, à la première broche ailleurs. Positif, il entre dans le composant ; pour une source, positif veut dire débité.
+- **Gain de boucle** : un ampèremètre posé dans le retour, « + » vers la sortie de l'ampli, est proposé comme entrée « Boucle ». La sortie n'a alors rien à choisir.
+- **Unité du gain** : dB pour un rapport de deux tensions ; dB(Ω) ou dB(S) entre une tension et un courant. La fréquence de gain unité n'y a pas de sens : elle n'est pas montrée.
+
+**Point de départ** (décision D182) : l'analyse part de l'état affiché par la simulation. Une bascule est donc analysée du côté où elle est, et « 2 états » le rappelle. L'alimentation est prise établie, à sa valeur nominale : la haute tension d'une carte à tubes met 2 ms à monter. Un sinus est pris à sa moyenne.
+
+**Calcul** : sur son propre fil. Une autre demande, une modification du dessin, un autre onglet ou la fermeture de l'écran l'interrompent avant la résolution suivante. Au-delà de 250 ms, l'avancement s'affiche et ↻ devient ✕, qui abandonne. La courbe suit le dessin toute seule ; après une bascule venue de la simulation, c'est ↻ qui la refait.
+
+**Refus**, dits à la place de la courbe avec quoi faire : circuit qui oscille (et sa fréquence, si elle est connue), équilibre qui ne tient pas, circuit sans solution, entrée qui n'arrive pas en sortie, sonde dans le vide.
+
+Le bouton **?** de Bode n'apparaît que si le schéma contient un transistor ou un AOP : il dit ce que leur modèle ne montre pas (§10).
 
 ### Quand un composant grille
 
@@ -335,7 +363,7 @@ Les fichiers `.asc` LTspice de référence vont dans `src/test/resources/ltspice
 
 ## 10. Analyse en petits signaux (phase 10)
 
-L'équivalent du « .ac » de SPICE : le diagramme de Bode d'un montage (`SmallSignalAnalysis`, décision D169). L'écran viendra ensuite ; seul le moteur existe.
+L'équivalent du « .ac » de SPICE : le diagramme de Bode d'un montage (`SmallSignalAnalysis`, décision D169). L'écran est décrit au §8.3.
 
 ### Équation
 
@@ -405,7 +433,7 @@ La réponse est celle des **modèles** du mod. Elle est approchée pour :
 | Relais | Armature immobile : elle ne bouge que pour un grand signal |
 | Condensateur polarisé | ESR constante, pas d'inductance |
 | Haut-parleur, buzzer | Résistances pures : pas de résonance mécanique |
-| Sources variables | Figées à t = 0 : valeur moyenne d'un sinus, niveau bas d'un créneau |
+| Sources variables | Figées : un sinus à sa moyenne, un créneau à son niveau de départ. L'éditeur prend l'alimentation à sa valeur nominale |
 
 ### Validation
 
@@ -464,7 +492,7 @@ Mesures du 2026-12-26, un cœur du PC de développement, JDK 21, code déjà cha
 | 40 étages, 123 nœuds | 49 à 57 ms | 25 à 28 ms | 116 ms (201 points) |
 | VCO, 22 nœuds : refusé | 143 ms | — | — |
 
-Un balayage qui épuise ses 200 000 itérations prendrait environ 40 s à 123 nœuds (extrapolé). L'écran devra donc calculer hors du fil de rendu et interrompre un calcul devenu inutile.
+Un balayage qui épuise ses 200 000 itérations prendrait environ 40 s à 123 nœuds (extrapolé). L'écran calcule donc hors du fil de rendu, montre l'avancement et sait abandonner (§8.3).
 
 ## Références
 

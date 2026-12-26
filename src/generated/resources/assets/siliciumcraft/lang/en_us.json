@@ -1536,6 +1536,7 @@
   "siliciumcraft.ponder.electronic_workbench.text_3": "The simulator runs live. Here input A is at 0 V: the top transistor pulls Y up to 5 V.",
   "siliciumcraft.ponder.electronic_workbench.text_4": "A at 5 V: the bottom one conducts, and Y falls to 0 V. This circuit is an inverter.",
   "siliciumcraft.ponder.electronic_workbench.text_5": "Press P to place a probe: it reads the voltage of a wire.",
+  "siliciumcraft.ponder.electronic_workbench.text_6": "Tabs under the sheet show it over time (Scope), by frequency (Bode), or as a DC curve (Curves).",
   "siliciumcraft.ponder.etching_line.header": "Etching without stopping",
   "siliciumcraft.ponder.etching_line.text_1": "The etching line turns copper-clad panels into etched ones, one after the other.",
   "siliciumcraft.ponder.etching_line.text_2": "Power plug behind the entry: %s V, %s W.",

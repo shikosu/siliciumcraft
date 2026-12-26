@@ -1536,6 +1536,7 @@
   "siliciumcraft.ponder.electronic_workbench.text_3": "Le simulateur tourne en direct. Ici, l'entrée A est à 0 V : le transistor du haut tire Y à 5 V.",
   "siliciumcraft.ponder.electronic_workbench.text_4": "A à 5 V : celui du bas conduit, et Y tombe à 0 V. Ce circuit est un inverseur.",
   "siliciumcraft.ponder.electronic_workbench.text_5": "Appuyez sur P pour poser une sonde : elle mesure la tension d'un fil.",
+  "siliciumcraft.ponder.electronic_workbench.text_6": "Sous la feuille, des onglets la montrent dans le temps (Oscillo), en fréquence (Bode) ou en courbe.",
   "siliciumcraft.ponder.etching_line.header": "Graver sans s'arrêter",
   "siliciumcraft.ponder.etching_line.text_1": "La ligne de gravure transforme les panneaux cuivrés en panneaux gravés, à la suite.",
   "siliciumcraft.ponder.etching_line.text_2": "Prise derrière l'entrée : %s V, %s W.",
