@@ -121,25 +121,45 @@ class CurveHonestyTest {
     }
 
     @Test
-    @DisplayName("Pas de coupure quand le plateau est hors de la plage ; à 1 % près quand il y est")
-    void cutoffNeedsItsPlateau() {
+    @DisplayName("La coupure ne dépend pas de la plage : le plateau est cherché au-delà ; hors de la plage, aucune")
+    void cutoffDoesNotDependOnTheRange() {
         double cutoffHz = 1.0 / (2.0 * Math.PI * 1.0e-4);
-        for (double[] range : new double[][] {{1.0e3, 1.0e6}, {2.0e4, 2.0e6}, {300.0, 1.0e6}}) {
-            BodeMeasures measures = Bench.bode(lowPass(1.0e-7), from(range[0], range[1])).measures();
-            assertFalse(measures.plateau(), "à partir de " + range[0] + " Hz");
-            assertEquals(List.of(), measures.cutoffs());
-        }
-        BodeMeasures rising = Bench.bode(highPass(), from(10.0, 500.0)).measures();
-        assertFalse(rising.plateau());
-        assertEquals(List.of(), rising.cutoffs());
-
-        for (double startHz : new double[] {1.0e-3, 10.0, 100.0, 150.0}) {
+        for (double startHz : new double[] {1.0e-3, 10.0, 100.0, 150.0, 300.0, 1.0e3, 1.5e3}) {
             BodeMeasures measures = Bench.bode(lowPass(1.0e-7), from(startHz, 1.0e6)).measures();
-            assertTrue(measures.plateau(), "à partir de " + startHz + " Hz");
-            assertEquals(cutoffHz, measures.cutoffs().getFirst().hertz(), 0.01 * cutoffHz);
+            assertFalse(measures.missesPlateau(), "à partir de " + startHz + " Hz");
+            assertEquals(0.0, measures.plateauDb(), 0.01);
+            assertEquals(1, measures.cutoffs().size());
+            assertEquals(cutoffHz, measures.cutoffs().getFirst().hertz(), 1.0e-3 * cutoffHz);
         }
-        BodeMeasures high = Bench.bode(highPass(), from(10.0, 2.0e4)).measures();
-        assertEquals(cutoffHz, high.cutoffs().getFirst().hertz(), 0.01 * cutoffHz);
+        for (double stopHz : new double[] {1.7e3, 5.0e3, 2.0e4, 1.0e6}) {
+            BodeMeasures measures = Bench.bode(highPass(), from(10.0, stopHz)).measures();
+            assertEquals(1, measures.cutoffs().size(), "jusqu'à " + stopHz + " Hz");
+            assertEquals(cutoffHz, measures.cutoffs().getFirst().hertz(), 1.0e-3 * cutoffHz);
+        }
+
+        for (BodeMeasures outside : List.of(Bench.bode(lowPass(1.0e-7), from(2.0e4, 2.0e6)).measures(),
+                Bench.bode(highPass(), from(10.0, 500.0)).measures())) {
+            assertTrue(outside.missesPlateau());
+            assertEquals(List.of(), outside.cutoffs());
+        }
+    }
+
+    @Test
+    @DisplayName("Un sommet au-delà de la plage sert de référence ; un gain qui monte sans fin n'en a pas")
+    void plateauBeyondTheRange() {
+        SchematicDesign resonant = new Bench("CMOS").add("sine_source", "V1", Map.of(), "IN", "0")
+                .resistor("R1", 100.0, "IN", "X").add("inductor", "L1", Map.of("henries", 1.0e-2), "X", "OUT")
+                .add("capacitor", "C1", Map.of("farads", 1.0e-6), "OUT", "0").probe("OUT").design();
+        double whole = Bench.bode(resonant, from(10.0, 1.0e5)).measures().cutoffs().getLast().hertz();
+        BodeMeasures falling = Bench.bode(resonant, from(1.7e3, 1.0e5)).measures();
+        assertEquals(whole, falling.cutoffs().getLast().hertz(), 1.0e-3 * whole);
+
+        SchematicDesign differentiator = new Bench("CMOS").add("current_source", "I1", Map.of("amps", 1.0e-3), "OUT", "0")
+                .add("inductor", "L1", Map.of("henries", 1.0e-3), "OUT", "0").probe("OUT").design();
+        BodeMeasures endless = Bench.bode(differentiator, new BodeSettings()).measures();
+        assertTrue(Double.isNaN(endless.plateauDb()));
+        assertTrue(endless.missesPlateau());
+        assertEquals(List.of(), endless.cutoffs());
     }
 
     @Test

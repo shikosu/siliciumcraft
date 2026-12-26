@@ -178,6 +178,21 @@ public record Plot(double left, double top, double right, double bottom, PlotAxi
     }
 
     /**
+     * Une courbe qui sort par le bas longerait le bord de la zone, comme un plateau. Celle-ci s'y arrête.
+     *
+     * @return les mêmes ordonnées, NaN là où un point et ses deux voisins sont sous {@code min}
+     */
+    public static double[] croppedBelow(double[] ys, double min) {
+        double[] cropped = ys.clone();
+        for (int i = 0; i < ys.length; i++) {
+            if (Math.max(ys[i], Math.max(ys[Math.max(i - 1, 0)], ys[Math.min(i + 1, ys.length - 1)])) < min) {
+                cropped[i] = Double.NaN;
+            }
+        }
+        return cropped;
+    }
+
+    /**
      * Courbe quelconque (mode XY), point après point. Un segment qui sort de la zone est ramené au bord.
      *
      * @param width épaisseur du trait, en pixels
