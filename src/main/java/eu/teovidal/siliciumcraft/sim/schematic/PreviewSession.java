@@ -26,6 +26,7 @@ import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
 import eu.teovidal.siliciumcraft.sim.analog.Triode;
 import eu.teovidal.siliciumcraft.sim.analog.VacuumDiode;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
+import eu.teovidal.siliciumcraft.sim.analog.Waveform;
 import eu.teovidal.siliciumcraft.sim.scope.Acquisition;
 import eu.teovidal.siliciumcraft.sim.scope.SampleBuffer;
 import eu.teovidal.siliciumcraft.sim.scope.ScopeCapture;
@@ -106,7 +107,14 @@ public final class PreviewSession implements AutoCloseable {
         if (running == null || running.isDone() || !active.accepts(circuit)) {
             return false;
         }
-        active.pending.set(new Setup(revision, circuit, List.copyOf(probes), timeBase));
+        Setup next = new Setup(revision, circuit, List.copyOf(probes), timeBase);
+        Setup waiting;
+        do {
+            waiting = active.pending.get();
+            if (waiting == CLOSED) {
+                return false; // la simulation vient de s'arrêter : personne ne lirait ce changement
+            }
+        } while (!active.pending.compareAndSet(waiting, next));
         return true;
     }
 
@@ -132,6 +140,9 @@ public final class PreviewSession implements AutoCloseable {
         executor.shutdownNow();
     }
 
+    /** Marque d'une simulation terminée, dans la case des changements en attente. */
+    private static final Setup CLOSED = new Setup(0, null, null, null);
+
     /** Ce que demande l'éditeur à la simulation. */
     private record Setup(int revision, ExtractedCircuit circuit, List<GridPoint> probes, TimeBase timeBase) {
     }
@@ -140,7 +151,7 @@ public final class PreviewSession implements AutoCloseable {
     private final class Run {
         /** Forme du circuit, fixée au départ : lue par le fil de l'écran. */
         private final ExtractedCircuit original;
-        /** Changement demandé par l'écran, pas encore appliqué. */
+        /** Changement demandé par l'écran, pas encore appliqué ; {@link #CLOSED} une fois la simulation finie. */
         private final AtomicReference<Setup> pending = new AtomicReference<>();
         private final StepResult result = new StepResult();
         private final Acquisition acquisition = new Acquisition();
@@ -178,12 +189,21 @@ public final class PreviewSession implements AutoCloseable {
         }
 
         void loop() {
+            try {
+                simulate();
+            } finally {
+                pending.set(CLOSED);
+            }
+        }
+
+        private void simulate() {
             ExtractedCircuit circuit = setup.circuit();
             this.stress = new StressMonitor(circuit.ratings(), heatWindowS(setup.timeBase()));
             this.solver = new AdaptiveSolver(circuit.circuit().nodeCount(), circuit.circuit().components(),
                     setup.timeBase().timeStepS());
             resetMemory();
             if (circuit.circuit().components().isEmpty()) {
+                pending.set(CLOSED);
                 publish(0.0, 0.0, null, Optional.empty());
                 return;
             }
@@ -197,19 +217,24 @@ public final class PreviewSession implements AutoCloseable {
                     Thread.currentThread().interrupt(); // arrêt demandé : rien à signaler
                     return;
                 } catch (SingularMatrixException failure) {
-                    if (pending.get() == null) {
-                        publish(solver.timeS(), 0.0, result.solution(),
-                                Optional.of(setup.circuit().explain(failure)));
+                    if (stop(setup.circuit().explain(failure))) {
                         return;
                     }
                 } catch (NonConvergenceException failure) {
-                    if (pending.get() == null) {
-                        publish(solver.timeS(), 0.0, result.solution(),
-                                Optional.of(setup.circuit().explain(failure)));
+                    if (stop(setup.circuit().explain(failure))) {
                         return;
                     }
                 }
             }
+        }
+
+        /** @return {@code true} si la panne arrête la simulation : aucun changement n'attend */
+        private boolean stop(ErcIssue issue) {
+            if (!pending.compareAndSet(null, CLOSED)) {
+                return false;
+            }
+            publish(solver.timeS(), 0.0, result.solution(), Optional.of(issue));
+            return true;
         }
 
         private void run() throws InterruptedException {
@@ -239,6 +264,9 @@ public final class PreviewSession implements AutoCloseable {
                 double simulatedS = solver.timeS() - publishedS;
                 // La simulation est au ralenti, pas la chaleur.
                 stress.hold(Math.max(0.0, elapsedS - simulatedS));
+                if (stress.destroyed().isPresent()) {
+                    pending.set(CLOSED); // avant la photo : l'écran qui la lit ne doit plus rien confier ici
+                }
                 publish(solver.timeS(), simulatedS / elapsedS, result.solution(), Optional.empty());
                 if (stress.destroyed().isPresent()) {
                     return; // l'éditeur retire le composant et relance la simulation
@@ -256,12 +284,14 @@ public final class PreviewSession implements AutoCloseable {
             for (int i = 0; i < circuit.origins().size(); i++) {
                 // Un composant inchangé garde tout son état, point de fonctionnement compris.
                 if (!old.origins().get(i).equals(circuit.origins().get(i))) {
-                    solver.replace(i, carried(solver.components().get(i), circuit.circuit().components().get(i)));
+                    solver.replace(i, carried(solver.components().get(i), circuit.circuit().components().get(i),
+                            solver.timeS()));
                 }
             }
             boolean base = !setup.timeBase().equals(changed.timeBase());
             boolean probes = !setup.probes().equals(changed.probes());
-            if (parts) {
+            // La fenêtre de mesure de la charge dépend aussi de la base de temps.
+            if (parts || base) {
                 stress.rerate(circuit.ratings(), heatWindowS(changed.timeBase()));
             }
             setup = changed;
@@ -273,17 +303,6 @@ public final class PreviewSession implements AutoCloseable {
             } else {
                 resetChannels(); // un ampèremètre a pu être reconstruit
             }
-        }
-
-        private static Component carried(Component old, Component fresh) {
-            Component next = fresh;
-            if (next instanceof EvolvingComponent evolving && old instanceof EvolvingComponent before) {
-                next = evolving.withMemory(before.memory());
-            }
-            if (next instanceof ReactiveComponent reactive && old instanceof ReactiveComponent before) {
-                next = reactive.withState(before.state());
-            }
-            return next;
         }
 
         private void resetChannels() {
@@ -304,6 +323,8 @@ public final class PreviewSession implements AutoCloseable {
             point = new double[channels.size()];
             sampleOriginS = solver.timeS();
             samples = 0;
+            // Le réglage d'abord : un monocoup est ainsi armé à cette date, et non à la première photo.
+            acquisition.configure(trigger, solver.timeS());
             acquisition.reset(solver.timeS());
         }
 
@@ -377,6 +398,25 @@ public final class PreviewSession implements AutoCloseable {
             return destroyed.isEmpty() ? Optional.empty() : Optional.of(new PreviewSnapshot.Burn(
                     setup.circuit().origins().get(destroyed.getAsInt()), stress.worst(destroyed.getAsInt())));
         }
+    }
+
+    /**
+     * Le composant neuf, dans l'état de l'ancien : tension d'un condensateur, courant d'une bobine, armature
+     * d'un relais, chaleur d'un filament, phase d'un sinus.
+     */
+    static Component carried(Component old, Component fresh, double timeS) {
+        Component next = fresh;
+        if (next instanceof EvolvingComponent evolving && old instanceof EvolvingComponent before) {
+            next = evolving.withMemory(before.memory());
+        }
+        if (next instanceof ReactiveComponent reactive && old instanceof ReactiveComponent before) {
+            next = reactive.withState(before.state());
+        }
+        if (next instanceof VoltageSource source && source.waveform() instanceof Waveform.Sine sine
+                && old instanceof VoltageSource before && before.waveform() instanceof Waveform.Sine previous) {
+            next = new VoltageSource(source.plus(), source.minus(), sine.continuing(previous, timeS));
+        }
+        return next;
     }
 
     private static double heatWindowS(TimeBase timeBase) {

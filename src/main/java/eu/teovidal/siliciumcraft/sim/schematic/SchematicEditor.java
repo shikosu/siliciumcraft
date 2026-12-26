@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.function.UnaryOperator;
 
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -299,7 +300,12 @@ public final class SchematicEditor implements SheetEditing {
      * @return {@code false} si ce composant n'est plus sur le schéma
      */
     public boolean burn(Part part) {
-        int index = design().parts().indexOf(part);
+        // Sans les valeurs : un réglage a pu changer pendant que la simulation le voyait griller.
+        int index = IntStream.range(0, design().parts().size()).filter(i -> {
+            Part each = design().parts().get(i);
+            return each.kind().equals(part.kind()) && each.ref().equals(part.ref()) && each.x() == part.x()
+                    && each.y() == part.y();
+        }).findFirst().orElse(-1);
         if (index < 0) {
             return false;
         }

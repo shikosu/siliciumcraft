@@ -20,6 +20,7 @@ import eu.teovidal.siliciumcraft.sim.logic.GateType;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue.Code;
 import eu.teovidal.siliciumcraft.sim.scope.Measurements;
 import eu.teovidal.siliciumcraft.sim.scope.ScopeCapture;
+import eu.teovidal.siliciumcraft.sim.scope.TriggerSettings;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 import eu.teovidal.siliciumcraft.sim.sheet.WireSegment;
@@ -189,6 +190,60 @@ class SchematicTest {
         moved.set(2, moved.get(2).movedBy(1, 0));
         assertTrue(!SchematicEditor.sameLayout(base, base.withParts(moved)));
         assertTrue(!SchematicEditor.sameLayout(base, divider()));
+    }
+
+    /* V1 (5 V) sur une résistance de 1/4 W. */
+    private static SchematicDesign load(double ohms) {
+        return design(List.of(
+                part("dc_source", "V1", 0, 2),
+                part("ground", "GND", 0, 4),
+                part("resistor", "R1", 3, 0, Map.of("ohms", ohms)),
+                part("ground", "GND", 5, 0)),
+                List.of(new WireSegment(0, 0, 1, 0)));
+    }
+
+    @Test
+    @DisplayName("Claquage : une simulation arrêtée refuse les réglages")
+    void burntSessionRefusesAdjustments() throws InterruptedException {
+        SchematicDesign overload = load(2.5); // 10 W
+        try (PreviewSession session = new PreviewSession()) {
+            session.start(1, CircuitExtractor.forPreview(overload), List.of(), TimeBase.DEFAULT);
+            await(session, s -> s.burn().isPresent());
+            assertTrue(!adjust(session, 2, load(2.6), TimeBase.DEFAULT));
+        }
+    }
+
+    @Test
+    @DisplayName("Claquage : changer tôt la base de temps n'empêche pas de griller")
+    void timeBaseChangeKeepsHeating() throws InterruptedException {
+        SchematicDesign overload = load(25.0); // 1 W : grille en 10 s environ
+        try (PreviewSession session = new PreviewSession()) {
+            session.start(1, CircuitExtractor.forPreview(overload), List.of(), TimeBase.DEFAULT);
+            Thread.sleep(300);
+            assertTrue(adjust(session, 2, overload, new TimeBase(9))); // 1 µs/div
+            long deadlineNs = System.nanoTime() + 30_000_000_000L;
+            while (session.latest().burn().isEmpty() && System.nanoTime() < deadlineNs) {
+                Thread.sleep(20);
+            }
+            assertEquals("R1", session.latest().burn().orElseThrow().part().ref());
+        }
+    }
+
+    @Test
+    @DisplayName("Monocoup : le front du démarrage est pris, au premier départ comme après une relance")
+    void singleShotCatchesTheStartup() throws InterruptedException {
+        SchematicDesign fast = charge(50.0, 5.0); // τ = 50 µs
+        TriggerSettings single = TriggerSettings.DEFAULT.withMode(TriggerSettings.Mode.SINGLE).withLevel(2.5);
+        try (PreviewSession session = new PreviewSession()) {
+            for (int revision = 1; revision <= 2; revision++) {
+                session.setTrigger(revision == 1 ? single : single.rearmed());
+                session.start(revision, CircuitExtractor.forPreview(fast), fast.probes(), TimeBase.DEFAULT);
+                int wanted = revision;
+                ScopeCapture scope = await(session, s -> s.revision() == wanted
+                        && s.scope().state() == ScopeCapture.State.STOPPED).scope();
+                assertEquals(50.0e-6 * Math.log(2.0), scope.triggerS(), 3.0e-6);
+            }
+        }
     }
 
     @Test

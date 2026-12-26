@@ -220,6 +220,18 @@ class SchematicEditorTest {
     }
 
     @Test
+    @DisplayName("Composant grillé : retrouvé même si sa valeur a changé entre-temps")
+    void burntPartIsFoundAfterATurn() {
+        SchematicEditor editor = new SchematicEditor(SchematicDesign.EMPTY);
+        editor.place("potentiometer", new GridPoint(0, 0), Orientation.R0);
+        Part before = editor.design().parts().getFirst();
+        editor.setValue(0, ComponentCatalog.POSITION, 0.55);
+
+        assertTrue(editor.burn(before));
+        assertEquals(java.util.List.of(), editor.design().parts());
+    }
+
+    @Test
     @DisplayName("Composant grillé : retiré seul, sélection conservée, annulable")
     void burntPartIsRemoved() {
         SchematicEditor editor = new SchematicEditor(SchematicDesign.EMPTY);

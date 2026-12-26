@@ -297,11 +297,11 @@ moyenne = (1/T)·∫ v dt        efficace = √((1/T)·∫ v² dt)
 f = nombre de périodes / durée        rapport cyclique = temps au-dessus du milieu / durée
 ```
 
-**Spectre** (`Spectrum`). L'écran est rééchantillonné sur N = 4096 points réguliers (interpolation linéaire), la moyenne retirée, puis fenêtre de Hann `w_n = 0,5 − 0,5·cos(2πn/N)` et FFT (`sim.dsp.Fft`, commune avec l'audio). L'amplitude crête de la raie k vaut `2·|X_k| / Σw_n` ; Δf = 1/durée et la plus haute fréquence 2048·Δf. Un sinus qui tombe entre deux raies s'y lit jusqu'à 1,4 dB trop bas (et s'étale sur les voisines).
+**Spectre** (`Spectrum`). L'écran est rééchantillonné sur N = 4096 points réguliers (interpolation linéaire), la moyenne retirée, puis fenêtre de Hann `w_n = 0,5 − 0,5·cos(2πn/N)` et FFT (`sim.dsp.Fft`, commune avec l'audio). L'amplitude crête de la raie k vaut `2·|X_k| / Σw_n` ; Δf = 1/durée et la plus haute fréquence montrée 1000·Δf : la mémoire ne garantit que 2000 points par écran. L'interpolation linéaire abaisse le haut de cette plage (−12 % à 400·Δf, −1,8 dB à 500·Δf). Un sinus qui tombe entre deux raies s'y lit jusqu'à 1,4 dB trop bas (et s'étale sur les voisines).
 
 ### 8.2 Réglages en direct
 
-Si seuls des réglages changent (valeurs, interrupteur, niveau d'une entrée, sondes, base de temps), la simulation continue : les composants modifiés sont remplacés (`AdaptiveSolver.replace`) avec la tension du condensateur, le courant de la bobine, la position du relais ou la chaleur du filament d'avant. Changer C garde sa **tension** (et non sa charge, contrairement à un vrai condensateur variable). Ajouter, retirer ou déplacer un composant ou un fil relance à t = 0, comme le bouton ↻. Limite : changer la fréquence d'une source sinusoïdale fait un saut de phase.
+Si seuls des réglages changent (valeurs, interrupteur, niveau d'une entrée, sondes, base de temps), la simulation continue : les composants modifiés sont remplacés (`AdaptiveSolver.replace`) avec la tension du condensateur, le courant de la bobine, la position du relais ou la chaleur du filament d'avant. Changer C garde sa **tension** (et non sa charge, contrairement à un vrai condensateur variable). Ajouter, retirer ou déplacer un composant ou un fil relance à t = 0, comme le bouton ↻. Une source sinusoïdale dont on change la fréquence garde son angle : sa phase est reportée, il n'y a pas de saut.
 
 ### Quand un composant grille
 
