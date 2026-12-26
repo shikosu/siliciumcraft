@@ -271,11 +271,12 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         fields.clear();
         shownKey = null;
 
-        addNameBox(LogicLimits.MAX_NAME_LENGTH, editor.sheet().name());
-        int x = addHistoryButtons(addToolButtons(92));
-        upButton = button(x + 4, 16, Component.literal("↑"), "screen.siliciumcraft.logic.up",
+        addNameBox(ToolbarLayout.logic(width), LogicLimits.MAX_NAME_LENGTH, editor.sheet().name());
+        addToolButtons();
+        addHistoryButtons();
+        upButton = button(ToolbarLayout.Slot.UP, Component.literal("↑"), "screen.siliciumcraft.logic.up",
                 editor::up);
-        addPinoutButton(x + 24);
+        addPinoutButton();
 
         int bar = canvasBottom() + 3;
         playButton = barButton(PALETTE_WIDTH + 3, bar, 18, "||", "screen.siliciumcraft.logic.play",

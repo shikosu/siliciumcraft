@@ -168,14 +168,14 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         fields.clear();
         shownPart = null;
 
-        addNameBox(SchematicLimits.MAX_NAME_LENGTH, editor.design().name());
-
-        familyButton = button(92, 36, technologyName(technology()),
+        addNameBox(ToolbarLayout.electronic(width), SchematicLimits.MAX_NAME_LENGTH, editor.design().name());
+        familyButton = button(ToolbarLayout.Slot.FAMILY, technologyName(technology()),
                 "screen.siliciumcraft.editor.tip.family", this::nextFamily);
-        int x = addToolButtons(132);
-        probeButton = button(x, 38, Component.translatable("screen.siliciumcraft.editor.probe"),
+        addToolButtons();
+        probeButton = button(ToolbarLayout.Slot.PROBE, Component.translatable("screen.siliciumcraft.editor.probe"),
                 "screen.siliciumcraft.editor.tip.probe", () -> setTool(Tool.PROBE));
-        addPinoutButton(addHistoryButtons(x + 42) + 4);
+        addHistoryButtons();
+        addPinoutButton();
 
         int scopeHeight = scopeHeight();
         scope.setBounds(PALETTE_WIDTH, height - STATUS - scopeHeight,

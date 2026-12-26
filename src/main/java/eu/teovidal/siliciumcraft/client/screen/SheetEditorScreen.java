@@ -10,6 +10,7 @@ import org.lwjgl.glfw.GLFW;
 
 import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
 import eu.teovidal.siliciumcraft.client.canvas.Viewport;
+import eu.teovidal.siliciumcraft.client.screen.ToolbarLayout.Slot;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.board.PinoutEditor;
@@ -108,6 +109,7 @@ public abstract class SheetEditorScreen<D> extends Screen {
     protected boolean closeConfirmed;
 
     // ---- Widgets --------------------------------------------------------------------
+    private ToolbarLayout toolbar;
     protected EditBox nameBox;
     private Button selectButton;
     private Button wireButton;
@@ -276,9 +278,9 @@ public abstract class SheetEditorScreen<D> extends Screen {
     // ---- Brochage --------------------------------------------------------------------
 
     /** Ajoute le bouton « Broches ». */
-    protected void addPinoutButton(int x) {
-        button(x, 48, Component.translatable("screen.siliciumcraft.pinout.button"),
-                "screen.siliciumcraft.pinout.button_tip", this::openPinout);
+    protected void addPinoutButton() {
+        button(Slot.PINOUT, Component.translatable(toolbar.isCompact() ? "screen.siliciumcraft.pinout.button_short"
+                : "screen.siliciumcraft.pinout.button"), "screen.siliciumcraft.pinout.button_tip", this::openPinout);
     }
 
     private void openPinout() {
@@ -300,11 +302,16 @@ public abstract class SheetEditorScreen<D> extends Screen {
         return false;
     }
 
-    protected void addNameBox(int maxLength, String value) {
-        nameBox = new EditBox(font, 4, 3, 84, 14,
+    /** Commence la barre d'outils par le champ du nom. */
+    protected void addNameBox(ToolbarLayout layout, int maxLength, String value) {
+        toolbar = layout;
+        ToolbarLayout.Place place = layout.at(Slot.NAME);
+        nameBox = new EditBox(font, place.left(), 3, place.width(), 14,
                 Component.translatable("screen.siliciumcraft.editor.name"));
         nameBox.setMaxLength(maxLength);
-        nameBox.setHint(Component.translatable("screen.siliciumcraft.editor.name"));
+        // L'invite n'est pas coupée au bord du champ.
+        nameBox.setHint(Component.translatable(layout.isCompact() ? "screen.siliciumcraft.editor.name_short"
+                : "screen.siliciumcraft.editor.name"));
         showName(value);
         addRenderableWidget(nameBox);
     }
@@ -315,35 +322,32 @@ public abstract class SheetEditorScreen<D> extends Screen {
         nameBox.moveCursorToStart(false);
     }
 
-    protected Button button(int x, int w, Component label, String tooltipKey, Runnable action) {
-        return button(x, w, label, Component.translatable(tooltipKey), action);
-    }
-
-    private Button button(int x, int w, Component label, Component tooltip, Runnable action) {
+    /** Ajoute un bouton à sa place dans la barre d'outils. */
+    protected Button button(Slot slot, Component label, String tooltipKey, Runnable action) {
+        ToolbarLayout.Place place = toolbar.at(slot);
         return addRenderableWidget(Button.builder(label, pressed -> {
             action.run();
             refresh();
-        }).bounds(x, 2, w, 16).tooltip(Tooltip.create(tooltip)).build());
+        }).bounds(place.left(), 2, place.width(), 16).tooltip(Tooltip.create(Component.translatable(tooltipKey)))
+                .build());
     }
 
-    /** Ajoute « Sél. » et « Fil ». @return l'abscisse du bouton suivant */
-    protected int addToolButtons(int x) {
-        selectButton = button(x, 30, Component.translatable("screen.siliciumcraft.editor.select"),
+    /** Ajoute « Sél. » et « Fil ». */
+    protected void addToolButtons() {
+        selectButton = button(Slot.SELECT, Component.translatable("screen.siliciumcraft.editor.select"),
                 "screen.siliciumcraft.editor.tip.select", () -> setTool(Tool.SELECT));
-        wireButton = button(x + 31, 30, Component.translatable("screen.siliciumcraft.editor.wire"),
+        wireButton = button(Slot.WIRE, Component.translatable("screen.siliciumcraft.editor.wire"),
                 "screen.siliciumcraft.editor.tip.wire", () -> setTool(Tool.WIRE));
-        return x + 62;
     }
 
-    /** Ajoute annuler, refaire et « Enregistrer ». @return l'abscisse qui suit « refaire » */
-    protected int addHistoryButtons(int x) {
-        undoButton = button(x, 16, Component.literal("↶"), "screen.siliciumcraft.editor.tip.undo",
+    /** Ajoute annuler, refaire et « Enregistrer ». */
+    protected void addHistoryButtons() {
+        undoButton = button(Slot.UNDO, Component.literal("↶"), "screen.siliciumcraft.editor.tip.undo",
                 this::undo);
-        redoButton = button(x + 17, 16, Component.literal("↷"), "screen.siliciumcraft.editor.tip.redo",
+        redoButton = button(Slot.REDO, Component.literal("↷"), "screen.siliciumcraft.editor.tip.redo",
                 this::redo);
-        button(width - 76, 72, Component.translatable("screen.siliciumcraft.editor.save"),
-                "screen.siliciumcraft.editor.tip.save", this::save);
-        return x + 34;
+        button(Slot.SAVE, Component.translatable(toolbar.isCompact() ? "screen.siliciumcraft.editor.save_short"
+                : "screen.siliciumcraft.editor.save"), "screen.siliciumcraft.editor.tip.save", this::save);
     }
 
     protected void updateHistoryButtons() {
