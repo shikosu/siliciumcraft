@@ -36,4 +36,23 @@ public sealed interface NonlinearComponent extends Component permits Diode, Mosf
      * @return écart absolu, en volts
      */
     double linearizationErrorV(Solution solution);
+
+    /** Plafond de {@link #linearizedAt} ; une jonction partie de 0 V arrive en une dizaine de fois. */
+    int MAX_LINEARIZATIONS = 100;
+
+    /**
+     * Le composant au point de fonctionnement de cette solution, même loin du sien : {@link #linearize} n'avance que
+     * d'un pas limité, on la répète donc jusqu'à y être.
+     *
+     * @return un composant identique, dont la tangente est prise au bon endroit, ou au plus près si le plafond est
+     *         atteint
+     */
+    default NonlinearComponent linearizedAt(Solution solution) {
+        NonlinearComponent component = this;
+        for (int i = 0; i < MAX_LINEARIZATIONS
+                && component.linearizationErrorV(solution) >= MnaSolver.NEWTON_TOLERANCE_V; i++) {
+            component = component.linearize(solution);
+        }
+        return component;
+    }
 }

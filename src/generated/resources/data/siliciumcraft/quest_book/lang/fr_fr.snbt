@@ -144,6 +144,16 @@
         "Mettez un buzzer aux bornes de la bobine : vous l'entendez. Voilà votre premier oscillateur."
     ],
     quest.0D622ED13C236E22.title: "Une sonnette",
+    quest.0DD810FC701D5702.quest_desc: [
+        "Les courbes d'un transistor en disent plus qu'une phrase : son courant de collecteur selon sa tension, une courbe par courant de base.",
+        "",
+        "Sur un plan électronique : l'émetteur à la masse, une source continue au collecteur, et une source de courant de 50 µA vers la base. Ouvrez alors Courbes, sous la feuille. Dans Famille, cliquez sur le premier bouton : les cinq courbes apparaissent.",
+        "",
+        "Là où elles sont plates, le transistor amplifie. À gauche, où elles tombent ensemble, c'est un interrupteur fermé.",
+        "",
+        "&6Juste à côté, Bode montre ce que fait un filtre ou un ampli à chaque fréquence."
+    ],
+    quest.0DD810FC701D5702.title: "Le portrait d'un transistor",
     quest.0E6BDB99E227CD3B.quest_desc: [
         "Il grave, dope ou métallise le lot insolé, et voilà une couche de faite. Gardez-y les quatre matières : gaz, les deux dopants, fil de cuivre.",
         "",
@@ -1023,6 +1033,7 @@
     task.133DD1399995117A.title: "Câblez une porte logique et faites-la accepter par le banc de test",
     task.13E144FECD3FC992.title: "Compris : cliquez ici",
     task.1AF2D744C33348A0.title: "Fabriquez un régulateur 5 V, un AOP ou un OTA",
+    task.2362C5E82845A4B1.title: "Compris : cliquez ici",
     task.28193ACE0B409535.title: "Entendez un relais claquer sur l'une de vos cartes",
     task.2A1EBBC27D8857E9.title: "Obtenez une puce testée et mise en boîtier",
     task.2E999BECA475B487.title: "Compris : cliquez ici",

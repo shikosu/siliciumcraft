@@ -169,6 +169,29 @@
         },
         {
             dependencies: [
+                "77BD8F1ABA0CE636",
+                "65E929F81FA99A18"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:electronic_workbench"
+            },
+            id: "0DD810FC701D5702",
+            optional: 1b,
+            rewards: [],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "2362C5E82845A4B1",
+                    type: "checkmark"
+                }
+            ],
+            x: 4.5d,
+            y: -2.0d
+        },
+        {
+            dependencies: [
                 "77BD8F1ABA0CE636"
             ],
             icon: {

@@ -32,7 +32,8 @@ public record SweepAxis(double from, double to, int points, boolean logarithmic)
         this(from, to, points, false);
     }
 
-    double[] values() {
+    /** @return les valeurs, dans l'ordre de l'aller, extrémités comprises */
+    public double[] values() {
         double[] values = new double[points];
         for (int i = 0; i < points; i++) {
             double share = (double) i / (points - 1);

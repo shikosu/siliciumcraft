@@ -72,7 +72,7 @@ L'onglet **SiliciumCraft** de l'écran des progrès (touche L) montre cet ordre 
 
 ## Livre de quêtes
 
-Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 118 quêtes en onze chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
+Avec **FTB Quests** installé, le mod fournit un livre de quêtes (D116) : 119 quêtes en onze chapitres, en français et en anglais. Il répond à trois questions : par quoi commencer, où l'on va, et par quel chemin.
 
 | Chapitres | Contenu |
 | --- | --- |

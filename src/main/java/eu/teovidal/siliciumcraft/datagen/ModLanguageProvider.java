@@ -100,6 +100,7 @@ class ModLanguageProvider extends LanguageProvider {
         addScreenTexts(ScreenTexts.MACHINE);
         addScreenTexts(ScreenTexts.EDITOR);
         addScreenTexts(ScreenTexts.SCOPE);
+        addScreenTexts(CurveTexts.ALL);
         addScreenTexts(ScreenTexts.REPORT);
         addScreenTexts(ProgramTexts.all());
         addScreenTexts(ScreenTexts.LOGIC);

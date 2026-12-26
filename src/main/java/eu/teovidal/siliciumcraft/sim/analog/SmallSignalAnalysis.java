@@ -37,6 +37,13 @@ public final class SmallSignalAnalysis {
     private static final double SLOPE_DECADES = 0.01;
     /** Deux gains plus proches que ceci sont égaux, en décibels : un plateau commence à sa première fréquence. */
     private static final double SAME_GAIN_DB = 1.0e-6;
+    /**
+     * Un gain qui penche moins que ceci au bord de la plage y a atteint son plateau, en décibels par décade. Pour un
+     * premier ordre, la coupure mesurée depuis ce bord est alors juste à 1 % près.
+     */
+    private static final double PLATEAU_DB_PER_DEC = 0.2;
+    /** Un gain ne franchit 0 dB que s'il est d'abord monté plus haut que ceci, en décibels : 1, arrondi, n'y suffit pas. */
+    private static final double ABOVE_UNITY_DB = 0.1;
     /** Perte à la coupure, en décibels : la moitié de la puissance. */
     private static final double CUTOFF_DB = 10.0 * Math.log10(2.0);
 
@@ -191,13 +198,25 @@ public final class SmallSignalAnalysis {
             refine(samples, next, output, reference, MAX_DEPTH, budget);
             samples.add(next);
         }
-        double[] phaseDeg = new double[samples.size()];
-        phaseDeg[0] = startPhaseDeg(samples.getFirst().gain);
-        for (int i = 1; i < phaseDeg.length; i++) {
-            phaseDeg[i] = phaseDeg[i - 1] + samples.get(i).turnFrom(samples.get(i - 1));
-        }
         return new BodeCurve(samples.stream().mapToDouble(Sample::hertz).toArray(),
-                samples.stream().mapToDouble(Sample::decibels).toArray(), phaseDeg);
+                samples.stream().mapToDouble(Sample::decibels).toArray(), unfolded(samples));
+    }
+
+    /** @return la phase de chaque point, au plus près de celle du point d'avant ; NaN là où la sortie est nulle */
+    private static double[] unfolded(List<Sample> samples) {
+        double[] phaseDeg = new double[samples.size()];
+        int before = -1; // dernier point qui a une phase
+        for (int i = 0; i < phaseDeg.length; i++) {
+            Sample sample = samples.get(i);
+            if (!(sample.gain.magnitude() > 0.0)) {
+                phaseDeg[i] = Double.NaN;
+                continue;
+            }
+            phaseDeg[i] = before < 0 ? angleDeg(sample.gain)
+                    : phaseDeg[before] + sample.turnFrom(samples.get(before));
+            before = i;
+        }
+        return phaseDeg;
     }
 
     private double[] withResonances(FrequencyGrid grid) {
@@ -228,19 +247,31 @@ public final class SmallSignalAnalysis {
         refine(samples, next, output, reference, depth - 1, budget);
     }
 
-    /** −180° et +180° sont le même angle, et un arrondi choisit entre les deux : un montage inverseur part de +180°. */
-    private static double startPhaseDeg(Complex gain) {
-        if (!(gain.magnitude() > 0.0)) {
-            return 0.0;
-        }
+    /**
+     * @return l'angle dans ]−180°, +180°]. −180° et +180° sont le même angle, et un arrondi choisit entre les deux : un
+     *         montage inverseur part de +180°
+     */
+    private static double angleDeg(Complex gain) {
         double degrees = Math.toDegrees(gain.angle());
         return degrees < -180.0 + 1.0e-6 ? degrees + 360.0 : degrees;
     }
 
     // ---- Mesures -------------------------------------------------------------------------
 
-    /** Mesure une courbe tracée par {@link #sweep} avec les mêmes sondes. */
+    /** Comme {@link #measure(BodeCurve, Probe, Probe, boolean)}, pour un gain compté avant la soustraction. */
     public BodeMeasures measure(BodeCurve curve, Probe output, Probe reference) {
+        return measure(curve, output, reference, false);
+    }
+
+    /**
+     * Mesure une courbe tracée par {@link #sweep} avec les mêmes sondes.
+     *
+     * @param returned pour une boucle à contre-réaction de gain T, ce que compare la courbe : vrai si c'est un signal et
+     *                 ce qui en revient après un tour complet, donc −T, comme de part et d'autre d'une source en série
+     *                 dans le retour ; faux si c'est T, mesuré avant la soustraction. Sert à la marge de phase : elle
+     *                 ne se devine pas d'après la courbe, dont le début dépend de la plage
+     */
+    public BodeMeasures measure(BodeCurve curve, Probe output, Probe reference, boolean returned) {
         double[] gain = curve.gainDb();
         double[] hertz = curve.hertz();
         int last = curve.size() - 1;
@@ -259,38 +290,41 @@ public final class SmallSignalAnalysis {
             topDb = gain[top];
         }
 
+        double ratio = Math.pow(10.0, SLOPE_DECADES);
+        double startSlope = slope(gain[0], gainAt(hertz[0] * ratio, output, reference));
+        double endSlope = slope(gainAt(hertz[last] / ratio, output, reference), gain[last]);
+        boolean plateau = !(top == 0 && Math.abs(startSlope) > PLATEAU_DB_PER_DEC
+                || top == last && Math.abs(endSlope) > PLATEAU_DB_PER_DEC);
+
         double levelDb = topDb - CUTOFF_DB;
         List<BodeMeasures.Cutoff> cutoffs = new ArrayList<>();
         Optional<BodeMeasures.UnityGain> unity = Optional.empty();
+        double crestDb = Double.NEGATIVE_INFINITY; // gain maximal depuis le dernier passage de 0 dB
         for (int i = 0; i < last; i++) {
-            if (gain[i] < levelDb != gain[i + 1] < levelDb && cutoffs.size() < BodeMeasures.MAX_CUTOFFS) {
+            if (plateau && gain[i] < levelDb != gain[i + 1] < levelDb
+                    && cutoffs.size() < BodeMeasures.MAX_CUTOFFS) {
                 cutoffs.add(new BodeMeasures.Cutoff(crossing(hertz[i], hertz[i + 1], levelDb, output, reference),
                         gain[i] < levelDb));
             }
+            crestDb = Math.max(crestDb, gain[i]);
             if (gain[i] >= 0.0 && gain[i + 1] < 0.0) {
-                double unityHz = crossing(hertz[i], hertz[i + 1], 0.0, output, reference);
-                Sample before = new Sample(hertz[i], transfer(hertz[i], output, reference));
-                Sample at = new Sample(unityHz, transfer(unityHz, output, reference));
-                unity = Optional.of(new BodeMeasures.UnityGain(unityHz,
-                        phaseMarginDeg(curve.phaseDeg()[0], curve.phaseDeg()[i] + at.turnFrom(before))));
+                if (crestDb > ABOVE_UNITY_DB) {
+                    double unityHz = crossing(hertz[i], hertz[i + 1], 0.0, output, reference);
+                    // La boucle fermée oscille quand le signal revient tel quel : −T = 1. La marge est l'angle qui
+                    // sépare −T de 1, soit 180° + arg T.
+                    Complex around = transfer(unityHz, output, reference).times(returned ? 1.0 : -1.0);
+                    unity = Optional.of(new BodeMeasures.UnityGain(unityHz, angleDeg(around)));
+                }
+                crestDb = Double.NEGATIVE_INFINITY;
             }
         }
-        double ratio = Math.pow(10.0, SLOPE_DECADES);
-        double startSlope = (gainAt(hertz[0] * ratio, output, reference) - gain[0]) / SLOPE_DECADES;
-        double endSlope = (gain[last] - gainAt(hertz[last] / ratio, output, reference)) / SLOPE_DECADES;
-        return new BodeMeasures(topDb, topHz, cutoffs, startSlope, endSlope, unity);
+        return new BodeMeasures(topDb, topHz, plateau, cutoffs, startSlope, endSlope, unity);
     }
 
-    /**
-     * Une boucle fermée oscille quand le signal revient avec le même signe : à −180° du point de départ d'une boucle
-     * à contre-réaction. Selon l'endroit où on la mesure, elle part de 0° (retour compté avant la soustraction) ou de
-     * 180° (après). Un intégrateur retire déjà 90° au départ : l'un part alors de −90°, l'autre de +90°.
-     */
-    private static double phaseMarginDeg(double startDeg, double unityDeg) {
-        if (startDeg > 45.0) {
-            return unityDeg;
-        }
-        return startDeg > -135.0 ? 180.0 + unityDeg : 360.0 + unityDeg;
+    /** @return la pente entre deux gains à {@link #SLOPE_DECADES} l'un de l'autre ; NaN si l'un est au plancher */
+    private static double slope(double beforeDb, double afterDb) {
+        return beforeDb > BodeCurve.FLOOR_DB && afterDb > BodeCurve.FLOOR_DB ? (afterDb - beforeDb) / SLOPE_DECADES
+                : Double.NaN;
     }
 
     private double gainAt(double hertz, Probe output, Probe reference) {

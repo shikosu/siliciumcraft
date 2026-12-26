@@ -9,6 +9,12 @@ public record Complex(double re, double im) {
     public static final Complex ZERO = new Complex(0.0, 0.0);
     public static final Complex ONE = new Complex(1.0, 0.0);
 
+    /** @return e^(re + j·im) */
+    public static Complex exp(double re, double im) {
+        double magnitude = Math.exp(re);
+        return new Complex(magnitude * Math.cos(im), magnitude * Math.sin(im));
+    }
+
     public Complex plus(Complex other) {
         return new Complex(re + other.re, im + other.im);
     }
@@ -38,6 +44,10 @@ public record Complex(double re, double im) {
         double ratio = other.re / other.im;
         double scale = other.re * ratio + other.im;
         return new Complex((re * ratio + im) / scale, (im * ratio - re) / scale);
+    }
+
+    public Complex conjugate() {
+        return new Complex(re, -im);
     }
 
     /** @return 1 / z */

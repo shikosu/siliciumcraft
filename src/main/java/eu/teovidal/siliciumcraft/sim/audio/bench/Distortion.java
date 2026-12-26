@@ -3,6 +3,7 @@ package eu.teovidal.siliciumcraft.sim.audio.bench;
 import java.util.ArrayList;
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.sim.analog.Complex;
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.Waveform;
 import eu.teovidal.siliciumcraft.sim.audio.ListenedSignal;
@@ -73,7 +74,7 @@ final class Distortion {
         double inputPhase = 2.0 * Math.PI * hz * fromS - Math.PI / 2.0; // sin x = cos(x − π/2)
         List<Harmonic> harmonics = new ArrayList<>(AudioModule.MAX_HARMONICS);
         for (int k = 1; k <= AudioModule.MAX_HARMONICS; k++) {
-            Phasor harmonic = trial.output().harmonic(k, fromS, periodS);
+            Complex harmonic = trial.output().harmonic(k, fromS, periodS);
             double angle = k == 1 ? phase - inputPhase : harmonic.angle() - k * phase;
             harmonics.add(new Harmonic(harmonic.magnitude() / LEVEL_V, Harmonic.wrapped(angle)));
         }

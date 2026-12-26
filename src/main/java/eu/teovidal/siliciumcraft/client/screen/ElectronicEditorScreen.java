@@ -19,6 +19,9 @@ import eu.teovidal.siliciumcraft.sim.analog.Ratings;
 import eu.teovidal.siliciumcraft.sim.audio.example.ModuleExample;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
+import eu.teovidal.siliciumcraft.sim.curves.CurveCalculation;
+import eu.teovidal.siliciumcraft.sim.curves.CurveRequest;
+import eu.teovidal.siliciumcraft.sim.curves.CurveSession;
 import eu.teovidal.siliciumcraft.sim.schematic.AudioParts;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
@@ -62,6 +65,10 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     // ---- Disposition, en pixels d'interface ------------------------------------------
     /** Hauteur d'une ligne de légende, sur le haut de la feuille. */
     private static final int LEGEND_LINE = 13;
+    /** Onglets qui choisissent l'instrument, posés sur le bas de la feuille. */
+    private static final int INSTRUMENT_TAB_HEIGHT = 12;
+    /** Largeur d'une infobulle, celle des boutons du jeu. */
+    private static final int TOOLTIP_WIDTH = 170;
     /** Hauteur laissée à la feuille quand l'oscilloscope est agrandi. */
     private static final int SMALL_CANVAS = 60;
     /** Un cran de molette tourne un potentiomètre de cette part de sa course. */
@@ -93,13 +100,22 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     /** Au-delà de ce multiple de la limite, la valeur exacte n'a plus de sens (sans unité). */
     private static final double ABSURD_RATIO = 1.0e3;
 
+    /** Ce que montre le bas de l'écran. */
+    private enum Instrument { SCOPE, BODE, SWEEP }
+
     private record ValueField(ParamSpec param, EditBox box, String initial) {
     }
 
     private final SchematicEditor editor;
     private final ScopePanel scope = new ScopePanel();
     private final ListenControl listening = new ListenControl(this::say);
+    private final BodePanel bode = new BodePanel(new CurveEditor());
+    private final SweepPanel sweep = new SweepPanel(new CurveEditor());
+    private Instrument instrument = Instrument.SCOPE;
+    /** Taille des panneaux de courbes ; l'oscilloscope retient la sienne. */
+    private boolean curvesLarge;
     private PreviewSession session;
+    private CurveSession curves;
     private TimeBase timeBase = TimeBase.DEFAULT;
     private boolean framed;
 
@@ -124,7 +140,10 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     // ---- Widgets --------------------------------------------------------------------
     private Button familyButton;
     private Button probeButton;
+    /** Absent quand le bas de l'écran montre autre chose que l'oscilloscope : {@code null}. */
     private Button listenButton;
+    /** Oscilloscope, Bode, courbes : posés sur le bas de la feuille, donc dessinés après elle. */
+    private final List<Button> instrumentTabs = new ArrayList<>();
     /** Proposé tant que la feuille audio est vide : il ne recouvre donc jamais un dessin. */
     private Button examplesButton;
     private final List<AbstractWidget> propertyWidgets = new ArrayList<>();
@@ -152,6 +171,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     @Override
     public void added() {
         session = new PreviewSession();
+        curves = new CurveSession();
         analysed = null; // relance la simulation
     }
 
@@ -160,6 +180,11 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         if (session != null) {
             session.close();
             session = null;
+        }
+        if (curves != null) {
+            curvePanel().ifPresent(CurvePanel::suspend); // un calcul inachevé sera refait au retour
+            curves.close();
+            curves = null;
         }
         listening.close();
     }
@@ -170,25 +195,21 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         fields.clear();
         shownPart = null;
 
-        addNameBox(SchematicLimits.MAX_NAME_LENGTH, editor.design().name());
-
-        familyButton = button(92, 36, technologyName(technology()),
+        addNameBox(ToolbarLayout.electronic(width), SchematicLimits.MAX_NAME_LENGTH, editor.design().name());
+        familyButton = button(ToolbarLayout.Slot.FAMILY, technologyName(technology()),
                 "screen.siliciumcraft.editor.tip.family", this::nextFamily);
-        int x = addToolButtons(132);
-        probeButton = button(x, 38, Component.translatable("screen.siliciumcraft.editor.probe"),
+        addToolButtons();
+        probeButton = button(ToolbarLayout.Slot.PROBE, Component.translatable("screen.siliciumcraft.editor.probe"),
                 "screen.siliciumcraft.editor.tip.probe", () -> setTool(Tool.PROBE));
-        addPinoutButton(addHistoryButtons(x + 42) + 4);
+        addHistoryButtons();
+        addPinoutButton();
 
-        int scopeHeight = scopeHeight();
-        scope.setBounds(PALETTE_WIDTH, height - STATUS - scopeHeight,
-                width - PALETTE_WIDTH - PROPERTIES_WIDTH, scopeHeight);
-        int listenLeft = scope.init(this::addRenderableWidget,
-                () -> changeTimeBase(timeBase.faster()), () -> changeTimeBase(timeBase.slower()),
-                this::restart, () -> {
-                    commitFields();
-                    rebuildWidgets();
-                });
-        addListenButton(listenLeft, height - STATUS - scopeHeight + 15);
+        curvePanel().ifPresentOrElse(panel -> {
+            listenButton = null;
+            panel.setBounds(PALETTE_WIDTH, canvasBottom(), canvasRight() - PALETTE_WIDTH, instrumentHeight());
+            panel.init(font, this::addRenderableWidget);
+        }, this::initScope);
+        addInstrumentTabs();
         addExamplesButton();
 
         if (!framed) {
@@ -198,8 +219,123 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         refresh();
     }
 
-    private int scopeHeight() {
-        return scope.large() ? height - STATUS - TOP - SMALL_CANVAS : Math.clamp(height * 36 / 100, 84, 180);
+    private void initScope() {
+        scope.setBounds(PALETTE_WIDTH, canvasBottom(), canvasRight() - PALETTE_WIDTH, instrumentHeight());
+        int listenLeft = scope.init(this::addRenderableWidget,
+                () -> changeTimeBase(timeBase.faster()), () -> changeTimeBase(timeBase.slower()),
+                this::restart, this::rebuild);
+        addListenButton(listenLeft, canvasBottom() + 15);
+    }
+
+    /** Refait les boutons après un changement de taille ou d'instrument. */
+    private void rebuild() {
+        commitFields();
+        rebuildWidgets();
+    }
+
+    private int instrumentHeight() {
+        boolean large = instrument == Instrument.SCOPE ? scope.large() : curvesLarge;
+        return large ? height - STATUS - TOP - SMALL_CANVAS : Math.clamp(height * 36 / 100, 84, 180);
+    }
+
+    // ---- Bode et courbes ----------------------------------------------------------------
+
+    /** @return le panneau de courbes affiché ; vide quand c'est l'oscilloscope */
+    private Optional<CurvePanel> curvePanel() {
+        return switch (instrument) {
+            case SCOPE -> Optional.empty();
+            case BODE -> Optional.of(bode);
+            case SWEEP -> Optional.of(sweep);
+        };
+    }
+
+    private void addInstrumentTabs() {
+        instrumentTabs.clear();
+        int left = PALETTE_WIDTH + 2;
+        for (Instrument each : Instrument.values()) {
+            String name = each.name().toLowerCase(Locale.ROOT);
+            Component label = Component.translatable("screen.siliciumcraft.curve.instrument." + name);
+            Button tab = addWidget(Button.builder(label, pressed -> show(each))
+                    .bounds(left, canvasBottom() - INSTRUMENT_TAB_HEIGHT, font.width(label) + 8, INSTRUMENT_TAB_HEIGHT)
+                    .tooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.curve.tip.instrument." + name)))
+                    .build());
+            instrumentTabs.add(tab);
+            left += tab.getWidth() + 1;
+        }
+    }
+
+    private void show(Instrument next) {
+        commitFields();
+        listening.stop(); // son bouton d'arrêt disparaît avec l'oscilloscope
+        curvePanel().ifPresentOrElse(CurvePanel::suspend, () -> curvesLarge = scope.large());
+        instrument = next;
+        rebuildWidgets();
+    }
+
+    /** Dessine les onglets des instruments par-dessus la feuille ; celui qu'on voit est souligné. */
+    private void drawInstrumentTabs(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        for (Button tab : instrumentTabs) {
+            tab.render(graphics, mouseX, mouseY, partialTick);
+        }
+        Button active = instrumentTabs.get(instrument.ordinal());
+        graphics.fill(active.getX() + 1, canvasBottom() - 1, active.getX() + active.getWidth() - 1, canvasBottom() + 1,
+                SELECTION);
+    }
+
+    @Override
+    protected int footerHeight() {
+        return INSTRUMENT_TAB_HEIGHT;
+    }
+
+    /** L'éditeur vu par les panneaux de courbes. */
+    private final class CurveEditor implements CurvePanel.Editor {
+
+        @Override
+        public SchematicDesign design() {
+            return analysed == null ? editor.design() : analysed;
+        }
+
+        @Override
+        public boolean hasErrors() {
+            return ElectronicEditorScreen.this.hasErrors();
+        }
+
+        @Override
+        public boolean isSimulated() {
+            return snapshot().isPresent();
+        }
+
+        @Override
+        public Optional<Part> selection() {
+            OptionalInt index = editor.singlePart();
+            return index.isPresent() ? Optional.of(editor.design().parts().get(index.getAsInt())) : Optional.empty();
+        }
+
+        @Override
+        public CurveCalculation calculation(CurveRequest request) {
+            return new CurveCalculation(design(), request, circuit -> session.inPresentState(circuit, runRevision));
+        }
+
+        @Override
+        public CurveSession session() {
+            return curves;
+        }
+
+        @Override
+        public void say(Component text, int color) {
+            ElectronicEditorScreen.this.say(text, color);
+        }
+
+        @Override
+        public boolean large() {
+            return curvesLarge;
+        }
+
+        @Override
+        public void toggleLarge() {
+            curvesLarge = !curvesLarge;
+            rebuild();
+        }
     }
 
     private void changeTimeBase(TimeBase next) {
@@ -260,7 +396,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
     @Override
     protected int canvasBottom() {
-        return height - STATUS - scopeHeight();
+        return height - STATUS - instrumentHeight();
     }
 
     @Override
@@ -373,6 +509,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     @Override
     public void tick() {
         listening.tick();
+        curvePanel().ifPresent(CurvePanel::tick);
         burning.removeIf(BurnEffect::isOver);
         if (Util.getMillis() < burnsFromMs) {
             return;
@@ -483,6 +620,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     /** Applique le nom et les valeurs saisis ; une valeur illisible ou hors bornes est signalée. */
     @Override
     protected void commitFields() {
+        curvePanel().ifPresent(CurvePanel::commit);
         if (!nameBox.getValue().equals(editor.design().name())) {
             editor.setName(nameBox.getValue());
         }
@@ -590,6 +728,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     protected void revertFields() {
         shownPart = null;
         nameBox.setValue(editor.design().name());
+        curvePanel().ifPresent(CurvePanel::revert);
     }
 
     // ---- Souris -----------------------------------------------------------------------
@@ -619,8 +758,16 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     @Override
     protected void clickPanel(double mouseX, double mouseY) {
         if (!clickPalette(mouseX, mouseY)) {
-            scope.click(mouseX, mouseY);
+            curvePanel().ifPresentOrElse(panel -> panel.click(mouseX, mouseY), () -> scope.click(mouseX, mouseY));
         }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        curvePanel().ifPresent(panel -> panel.pressed(mouseX, mouseY));
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        curvePanel().ifPresent(panel -> panel.pressed(Double.NaN, Double.NaN));
+        return handled;
     }
 
     private boolean clickPalette(double mouseX, double mouseY) {
@@ -663,12 +810,14 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        return scope.drag(mouseX) || super.mouseDragged(mouseX, mouseY, button, dx, dy);
+        return curvePanel().map(panel -> panel.drag(mouseX, mouseY)).orElseGet(() -> scope.drag(mouseX))
+                || super.mouseDragged(mouseX, mouseY, button, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         scope.release();
+        curvePanel().ifPresent(CurvePanel::release);
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
@@ -726,7 +875,9 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        listenButton.setMessage(listening.label(font, listenButton.getWidth()));
+        if (listenButton != null) {
+            listenButton.setMessage(listening.label(font, listenButton.getWidth()));
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
         CanvasPainter painter = new CanvasPainter(graphics, font, guiScale());
         if (session != null) {
@@ -741,12 +892,16 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         drawSupply(graphics, drawVoltageKey(graphics, photo, volts));
         examplesButton.render(graphics, mouseX, mouseY, partialTick);
         graphics.disableScissor();
+        drawInstrumentTabs(graphics, mouseX, mouseY, partialTick);
 
         drawPalette(graphics, painter);
         drawProperties(graphics);
-        scope.render(graphics, font, painter, guiScale(), editor.design().probes().size(),
-                photo.map(PreviewSnapshot::scope), timeBase, InventionReportScreen.locale());
-        drawScopeHeader(graphics, photo);
+        Locale locale = InventionReportScreen.locale();
+        curvePanel().ifPresentOrElse(panel -> panel.render(graphics, font, painter, guiScale(), locale), () -> {
+            scope.render(graphics, font, painter, guiScale(), editor.design().probes().size(),
+                    photo.map(PreviewSnapshot::scope), timeBase, locale);
+            drawScopeHeader(graphics, photo);
+        });
         drawStatus(graphics, found);
         drawToolMarker(graphics);
 
@@ -754,8 +909,16 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         if (cell >= 0) {
             graphics.renderTooltip(font, Component.translatable(
                     "part.siliciumcraft." + ComponentCatalog.all().get(cell).id()), mouseX, mouseY);
-        } else if (!hover.isEmpty() && drag == Drag.NONE) {
+        } else if (!hover.isEmpty() && drag == Drag.NONE
+                && instrumentTabs.stream().noneMatch(tab -> tab.isMouseOver(mouseX, mouseY))) {
             graphics.renderComponentTooltip(font, hover, mouseX, mouseY);
+        } else {
+            List<Component> reading = curvePanel().map(panel -> panel.tooltip(mouseX, mouseY, locale))
+                    .orElse(List.of());
+            if (!reading.isEmpty()) {
+                graphics.renderTooltip(font, reading.stream()
+                        .flatMap(line -> font.split(line, TOOLTIP_WIDTH).stream()).toList(), mouseX, mouseY);
+            }
         }
     }
 
