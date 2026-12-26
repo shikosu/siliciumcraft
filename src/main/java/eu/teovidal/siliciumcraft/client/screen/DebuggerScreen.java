@@ -106,7 +106,11 @@ public class DebuggerScreen extends TerminalChildScreen {
         target = new EditBox(font, 4, y + 1, width - 232, 16, text("target"));
         target.setMaxLength(DebuggerPayload.MAX_TARGET_LENGTH);
         target.setValue(typed);
-        target.setHint(text("target"));
+        // Le jeu ne coupe pas une aide trop longue : elle déborderait sur le bouton voisin.
+        String hint = text("target").getString();
+        int room = target.getInnerWidth();
+        target.setHint(Component.literal(font.width(hint) <= room ? hint
+                : font.plainSubstrByWidth(hint, room - font.width("…")) + "…"));
         addRenderableWidget(target);
         addRenderableWidget(Button.builder(text("go"), button -> go()).bounds(width - 224, y, 54, 18).build());
         addRenderableWidget(Button.builder(text("breakpoint"), button -> toggleTyped())

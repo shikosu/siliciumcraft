@@ -16,7 +16,6 @@ class ProgramExamplesScreen extends TerminalChildScreen {
     private static final int ROW = 24;
     private static final int TOP = 28;
     private static final int TEXT = 0xFFE0E4EA;
-    private static final int DIM_TEXT = 0xFF9098A4;
     private static final int TITLE = 0xFFFFD54A;
 
     private final ProgramEditorScreen editor;
@@ -58,8 +57,7 @@ class ProgramExamplesScreen extends TerminalChildScreen {
             List<FormattedCharSequence> lines =
                     font.split(Component.translatable(key(examples[i]) + ".help"), width - 124);
             for (int line = 0; line < Math.min(2, lines.size()); line++) {
-                graphics.drawString(font, lines.get(line), 116, TOP + i * ROW + 1 + line * 10,
-                        line == 0 ? TEXT : DIM_TEXT, false);
+                graphics.drawString(font, lines.get(line), 116, TOP + i * ROW + 1 + line * 10, TEXT, true);
             }
         }
     }
