@@ -51,4 +51,11 @@ public record Part(String kind, int x, int y, Orientation orientation, String re
         changed.put(param.key(), value);
         return new Part(kind, x, y, orientation, ref, changed);
     }
+
+    /** @return le composant sans ce réglage : il reprend sa valeur par défaut */
+    public Part withoutValue(ParamSpec param) {
+        Map<String, Double> changed = new HashMap<>(values);
+        changed.remove(param.key());
+        return new Part(kind, x, y, orientation, ref, changed);
+    }
 }

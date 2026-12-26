@@ -53,6 +53,8 @@ final class AudioTexts {
                     "Le circuit est trop grand pour une carte (%1$s) : simplifiez-le");
             case TUBE -> new ScreenTexts.Text(key, "%1$s: an audio board cannot heat a tube. Remove it",
                     "%1$s : une carte audio ne chauffe pas les tubes. Retirez ce composant");
+            case SENSOR -> new ScreenTexts.Text(key, "%1$s: a rack module cannot measure anything. Remove the sensor",
+                    "%1$s : un module de rack ne mesure rien. Retirez le capteur");
             case NO_OUTPUT -> new ScreenTexts.Text(key, "No output jack: add one and choose its signal",
                     "Aucun jack de sortie : ajoutez-en un et choisissez son signal");
             case SEVERAL_OUTPUTS -> new ScreenTexts.Text(key,

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "tag": "siliciumcraft:aluminium_ingots"
+    },
+    "C": {
+      "item": "minecraft:clay_ball"
+    },
+    "N": {
+      "tag": "c:nuggets/iron"
+    },
+    "W": {
+      "item": "siliciumcraft:copper_wire"
+    }
+  },
+  "pattern": [
+    " N ",
+    " AC",
+    "W W"
+  ],
+  "result": {
+    "count": 4,
+    "id": "siliciumcraft:thermistor"
+  }
+}

@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.sim.board;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,19 @@ public record Pinout(Map<String, PinSlot> slots) {
             return true;
         }
 
+        /** Replace un port qui ne tient plus à son rang : sur sa face d'avant d'abord, sinon ailleurs. */
+        Optional<PinSlot> place(BoardPort port, PinSlot former) {
+            if (former != null) {
+                for (int rank = 0; rank + port.width() <= PinSlot.CONDUCTORS; rank++) {
+                    PinSlot slot = new PinSlot(former.face(), rank);
+                    if ((used(former.face()) & slot.mask(port.width())) == 0) {
+                        return reserve(port, slot);
+                    }
+                }
+            }
+            return place(port);
+        }
+
         /** Place automatiquement un port, sans jamais superposer une entrée et une sortie. */
         Optional<PinSlot> place(BoardPort port) {
             List<BoardFace> faces = port.input() ? INPUT_FACES : OUTPUT_FACES;
@@ -85,7 +99,8 @@ public record Pinout(Map<String, PinSlot> slots) {
 
     /**
      * Adapte le brochage à un circuit : les emplacements qui conviennent toujours sont gardés, les
-     * autres ports sont placés automatiquement.
+     * autres ports sont placés automatiquement. Les ports les plus étroits gardent leur place en premier :
+     * une sortie élargie à 8 bits se déplace, et non ses voisines.
      *
      * @return vide si les ports ne tiennent pas sur les faces d'une carte
      */
@@ -94,7 +109,7 @@ public record Pinout(Map<String, PinSlot> slots) {
         Map<String, PinSlot> placed = new TreeMap<>();
         List<BoardPort> inputs = new ArrayList<>();
         List<BoardPort> outputs = new ArrayList<>();
-        for (BoardPort port : ports) {
+        for (BoardPort port : ports.stream().sorted(Comparator.comparingInt(BoardPort::width)).toList()) {
             PinSlot slot = slots.get(port.name());
             if (slot != null && occupancy.claim(port, slot)) {
                 placed.put(port.name(), slot);
@@ -106,7 +121,7 @@ public record Pinout(Map<String, PinSlot> slots) {
         for (int i = 0; i < Math.max(inputs.size(), outputs.size()); i++) {
             for (List<BoardPort> waiting : List.of(inputs, outputs)) {
                 if (i < waiting.size()) {
-                    Optional<PinSlot> slot = occupancy.place(waiting.get(i));
+                    Optional<PinSlot> slot = occupancy.place(waiting.get(i), slots.get(waiting.get(i).name()));
                     if (slot.isEmpty()) {
                         return Optional.empty();
                     }
@@ -115,6 +130,21 @@ public record Pinout(Map<String, PinSlot> slots) {
             }
         }
         return Optional.of(new Pinout(placed));
+    }
+
+    /** @return les ports de ce brochage que {@code next} met sur une autre face, par nom */
+    public List<String> changedFaces(Pinout next) {
+        return slots.entrySet().stream()
+                .filter(entry -> next.slots.containsKey(entry.getKey())
+                        && next.slots.get(entry.getKey()).face() != entry.getValue().face())
+                .map(Map.Entry::getKey).toList();
+    }
+
+    /** @return ce brochage, complété et corrigé par les emplacements de {@code over} */
+    public Pinout overlaid(Pinout over) {
+        Map<String, PinSlot> merged = new TreeMap<>(slots);
+        merged.putAll(over.slots);
+        return new Pinout(merged);
     }
 
     public Pinout with(String port, PinSlot slot) {

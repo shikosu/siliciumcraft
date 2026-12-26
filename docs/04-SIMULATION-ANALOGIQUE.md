@@ -239,6 +239,41 @@ La sortie ne monte donc pas jusqu'à V+ : sous 5 V, un comparateur donne 3,65 V.
 | Haut-parleur | Résistance de 8 Ω, 1 W |
 | Jack | 1 kΩ et générateur d'essai (entrée), ou 100 kΩ (sortie) |
 
+### Capteurs (phase 10)
+
+Pour le solveur, un capteur est une résistance ordinaire (`SensorParts`), que la carte remplace quand l'ambiance change.
+
+```
+Photorésistance :  R = min(100·R10, R10 · (E / 10 lx)^(−γ))        γ = 0,6
+Thermistance CTN : R = R25 · exp(B · (1/T − 1/298,15 K))           B = 3950 K, T en kelvins
+```
+
+| Pièce | Valeurs par défaut et limites | Source |
+| --- | --- | --- |
+| LDR GL5528 | R10 = 10 kΩ (fiche : 10 à 20 kΩ), 1 MΩ dans le noir, 100 mW, 150 V | Senba, « GL55 Series CdS Photoresistor Manual », p. 1 et 2 |
+| CTN MF52-103 | R25 = 10 kΩ, B = 3950 K, 50 mW, −40 à +125 °C | Fiche générique de la série MF52 |
+
+| Grandeur (R10 = R25 = 10 kΩ) | R |
+| --- | --- |
+| Noir, 1 lx, 100 lx, 10 000 lx | 1 MΩ, 40 kΩ, 2,5 kΩ, 158 Ω |
+| 0 °C, 25 °C, 100 °C | 33,6 kΩ, 10 kΩ, 698 Ω |
+
+Non modélisés : l'auto-échauffement de la CTN (2 mW/°C), le temps de réponse de la LDR (20 à 30 ms, plus court qu'un tick), sa dépendance à la couleur.
+
+Les réglages « lumière » et « température » d'un capteur ne servent qu'à l'aperçu. Une carte posée reçoit une `Ambient(lux, °C)` du jeu, comme elle reçoit VCC. Elle ne remplace un capteur que si sa résistance a varié de plus de 1 % (moins d'un code du CAN) : sinon elle reste endormie. Sans capteur, rien n'est lu ni recalculé.
+
+### Sortie numérisée (CAN 8 bits)
+
+Une sortie réglée sur « CAN 8 bits » occupe 8 conducteurs. Une fois par tick (20 échantillons/s), à la fin du calcul :
+
+```
+code = ⌊256 · V / Vref + 0,01⌋, borné de 0 à 255
+```
+
+Vref est la tension d'un « 1 » de la carte : VCC (5 V) sur une carte logique, la tension du réseau (12 V nominaux) sur une carte à relais, 5 V sur une carte à tubes ou audio, comme pour les autres broches. L'infobulle du réglage l'affiche. La conversion est donc **ratiométrique** : un pont alimenté par VCC donne le même code si VCC baisse. Les conversions sont parfaites : ni bruit, ni erreur d'un LSB. La marge de 0,01 LSB compense l'isolement de 1 GΩ des nœuds : deux résistances égales donnent bien 128.
+
+Le réglage ne se coche pas d'un double-clic, et décoché il ne laisse rien dans le plan. Une sortie élargie se replace sans pousser les broches voisines ; si une broche change de face, l'éditeur le dit.
+
 ## 6. Coût de calcul : la contrainte principale
 
 Une constante de temps RC de 1 kΩ × 1 µF vaut 1 ms : il faut Δt ≤ 100 µs, soit environ **500 pas par tick** de 50 ms. Pour n = 100 nœuds, une LU dense coûte ~n³/3 ≈ 3·10⁵ opérations. Avec 3 itérations de Newton par pas, cela fait de l'ordre de **5·10⁸ opérations par tick et par carte**. C'est beaucoup trop.
@@ -272,7 +307,7 @@ Relais et tubes, mesurés en 2026-12 sur le même PC : au repos, une carte coût
 | 0 · Électricité | Sources, interrupteur, résistance, voltmètre, ampèremètre (dynamo, câble et lampe sont des blocs du monde) |
 | 1 · Relais | Bobine, relais inverseur (COM, NC, NO), condensateur, buzzer |
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension |
-| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre |
+| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre, photorésistance, thermistance CTN |
 | 4 · CI | Régulateur 5 V et AOP. Le quartz et les puces sont dans l'éditeur **logique** |
 | Audio | Ère 3 : condensateur polarisé, rail VEE. Ère 4 : AOP audio, OTA. Jacks, haut-parleur et JFET : ère à préciser |
 

@@ -10,6 +10,7 @@ import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.board.AmbientReader;
 import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.board.SignalDevice;
 import eu.teovidal.siliciumcraft.board.SignalNetworks;
@@ -24,6 +25,8 @@ import eu.teovidal.siliciumcraft.sim.board.BoardStep;
 import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.board.BusWord;
 import eu.teovidal.siliciumcraft.sim.board.LogicBoard;
+import eu.teovidal.siliciumcraft.sim.schematic.Ambient;
+import eu.teovidal.siliciumcraft.sim.schematic.SensorParts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -54,6 +57,11 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity impleme
     private static final String SLOWDOWN_KEY = "slowdown";
     private static final List<String> RUNNING_KEYS = List.of(STATE_KEY, REDSTONE_KEY, BUS_KEY, LOAD_KEY);
 
+    /** Les capteurs relisent le monde deux fois par seconde : la lumière et la chaleur changent lentement. */
+    private static final int AMBIENT_PERIOD_TICKS = 10;
+    /** Ambiance donnée à une grandeur qu'aucun capteur ne mesure : elle n'est pas lue dans le monde. */
+    private static final double UNREAD_LX = 0.0;
+    private static final double UNREAD_C = 25.0;
     /** La consommation est mesurée une fois par seconde, au même tick pour toutes les cartes. */
     private static final int POWER_PERIOD_TICKS = 20;
     /** Écart de résistance en dessous duquel le réseau n'est pas recalculé (sans unité). */
@@ -68,6 +76,14 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity impleme
      * fonctionnait attend donc le courant pendant 5 s avant de se croire coupée.
      */
     private static final int WAKE_UP_TICKS = 100;
+
+    /** Dernière ambiance lue ; {@code null} pour la relire au prochain calcul. */
+    @Nullable
+    private Ambient ambient;
+    private long ambientSlot;
+    /** Grandeurs qu'un capteur de la carte lit : l'écran n'affiche que celles-là. */
+    private boolean readsLight;
+    private boolean readsTemperature;
 
     /** {@code null} tant que la carte n'est pas prête. */
     @Nullable
@@ -237,6 +253,7 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity impleme
             breakDown(bug);
         }
         savedState = null;
+        ambient = null;
     }
 
     private Board resume(Supplier<Board> fresh, Function<BoardState, Board> resume) {
@@ -280,7 +297,35 @@ public abstract class BoardHostBlockEntity extends GridDeviceBlockEntity impleme
             conflictsHigh += Integer.bitCount(busOut[face.ordinal()].high() & others.low());
             conflictsLow += Integer.bitCount(busOut[face.ordinal()].low() & others.high());
         }
+        senseAmbient();
         beforeStep(board);
+    }
+
+    /** Donne aux capteurs ce qui entoure le bloc. Une carte sans capteur ne lit rien. */
+    private void senseAmbient() {
+        readsLight = board.sensesLight();
+        readsTemperature = board.sensesTemperature();
+        if (!readsLight && !readsTemperature) {
+            return;
+        }
+        long slot = SensorParts.readingSlot(level.getGameTime(), worldPosition.hashCode(), AMBIENT_PERIOD_TICKS);
+        if (ambient == null || slot != ambientSlot) {
+            ambientSlot = slot;
+            ambient = new Ambient(readsLight ? AmbientReader.lux(level, worldPosition) : UNREAD_LX,
+                    readsTemperature ? AmbientReader.celsius(level, worldPosition) : UNREAD_C);
+        }
+        board.setAmbient(ambient);
+    }
+
+    /** @return la lumière mesurée, en lux ; vide si aucun capteur de la carte ne la lit */
+    public Optional<Double> sensedLux() {
+        return board != null && ambient != null && readsLight ? Optional.of(ambient.lux()) : Optional.empty();
+    }
+
+    /** @return la température mesurée, en °C ; vide si aucun capteur de la carte ne la lit */
+    public Optional<Double> sensedCelsius() {
+        return board != null && ambient != null && readsTemperature ? Optional.of(ambient.celsius())
+                : Optional.empty();
     }
 
     /** Même lecture qu'un répéteur : le signal du bloc voisin, ou la poudre même mal orientée. */

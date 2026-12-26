@@ -46,6 +46,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PMOS);
                         output.accept(ModItems.JFET_N);
                         output.accept(ModItems.JFET_P);
+                        output.accept(ModItems.LDR);
+                        output.accept(ModItems.THERMISTOR);
                         output.accept(ModItems.BATTERY);
                         output.accept(ModItems.COIL_WINDER);
                         output.accept(ModItems.VACUUM_PUMP);
