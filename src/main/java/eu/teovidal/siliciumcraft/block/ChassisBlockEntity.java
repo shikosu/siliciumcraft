@@ -3,9 +3,12 @@ package eu.teovidal.siliciumcraft.block;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Queue;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
@@ -27,6 +30,10 @@ import eu.teovidal.siliciumcraft.sim.computer.CertificateLookup;
 import eu.teovidal.siliciumcraft.sim.computer.ComputerAssembler;
 import eu.teovidal.siliciumcraft.sim.cpu.Computer;
 import eu.teovidal.siliciumcraft.sim.cpu.ComputerSpec;
+import eu.teovidal.siliciumcraft.sim.cpu.DebugView;
+import eu.teovidal.siliciumcraft.sim.cpu.MemoryMap;
+import eu.teovidal.siliciumcraft.sim.cpu.Rv32Encoding;
+import eu.teovidal.siliciumcraft.sim.cpu.asm.SymbolTable;
 import eu.teovidal.siliciumcraft.sim.cpu.Monitor;
 import eu.teovidal.siliciumcraft.sim.cpu.Peripherals;
 import eu.teovidal.siliciumcraft.sim.cpu.RomImage;
@@ -57,11 +64,13 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * il n'est pas en cours de calcul : à sa création, dans {@link #beforeStep} et dans {@link #afterStep}. Ce que
  * le terminal envoie attend dans une file ; ce qu'il lit est la dernière photo ({@link Monitor}).
  */
-public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHost, MenuProvider {
+public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHost, HostDebugger, MenuProvider {
 
     public static final int SLOTS = 6;
     /** Commandes du terminal en attente du prochain calcul, au plus. */
     private static final int MAX_CONTROLS = 8;
+    /** Points d'arrêt à poser ou retirer en attente, au plus. */
+    private static final int MAX_TOGGLES = 8;
     /**
      * Le programme d'un châssis n'est lu qu'au démarrage : on le signale utilisé toutes les 10 minutes, sinon
      * le quota du joueur l'effacerait en premier.
@@ -101,6 +110,15 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     private final byte[] keys = new byte[Peripherals.RX_BYTES];
     private int keyCount;
     private final Queue<Computer.Control> controls = new ArrayDeque<>();
+    // Débogueur : la vue demandée et la dernière lecture. Rien n'est sauvegardé ici, les points d'arrêt
+    // sont dans l'état de l'ordinateur.
+    private final Queue<Integer> toggles = new ArrayDeque<>();
+    private SymbolTable symbols = SymbolTable.EMPTY;
+    private OptionalInt debugCode = OptionalInt.empty();
+    private int debugMemory = MemoryMap.RAM;
+    private boolean debugRequested;
+    @Nullable
+    private Snapshot debugSnapshot;
 
     public ChassisBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CHASSIS.get(), pos, state);
@@ -144,6 +162,8 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
         // La position décale les châssis entre eux : ils ne consultent pas tous le disque au même tick.
         if (Math.floorMod(level.getGameTime() + worldPosition.hashCode(), PROGRAM_USE_TICKS) == 0) {
             mountedProgram().ifPresent(BlobStore.get(((ServerLevel) level).getServer())::contains);
+            Optional.ofNullable(romCard().get(ModDataComponents.SYMBOLS))
+                    .ifPresent(BlobStore.get(((ServerLevel) level).getServer())::contains);
         }
         super.prepare();
     }
@@ -184,6 +204,11 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
         programBytes = 0;
         keyCount = 0;
         controls.clear();
+        toggles.clear();
+        symbols = SymbolTable.EMPTY;
+        debugCode = OptionalInt.empty();
+        debugRequested = false;
+        debugSnapshot = null;
         forgetBoard();
     }
 
@@ -219,6 +244,7 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     /** @return le programme de la carte ROM, ou une mémoire effacée avec la raison dans {@link #program} */
     private RomImage readProgram() {
         programBytes = 0;
+        symbols = SymbolTable.EMPTY;
         ItemStack card = romCard();
         if (card.isEmpty()) {
             program = ProgramState.NONE;
@@ -241,6 +267,9 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
             return RomImage.EMPTY;
         }
         program = ProgramState.LOADED;
+        symbols = Optional.ofNullable(card.get(ModDataComponents.SYMBOLS))
+                .flatMap(BlobStore.get(((ServerLevel) level).getServer())::read)
+                .flatMap(SymbolTable::decode).orElse(SymbolTable.EMPTY);
         programBytes = data.get().length;
         return RomImage.of(data.get());
     }
@@ -256,9 +285,13 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     @Override
     protected void beforeStep(Board ready) {
         Computer computer = ((ComputerBoard) ready).computer();
-        if (keyCount > 0 || !controls.isEmpty()) {
+        if (keyCount > 0 || !controls.isEmpty() || !toggles.isEmpty()) {
             computer.devices().receive(Arrays.copyOf(keys, keyCount));
             keyCount = 0;
+            // Les points d'arrêt d'abord : « poser puis Marche », dans le même tick, doit s'arrêter.
+            for (Integer address = toggles.poll(); address != null; address = toggles.poll()) {
+                computer.toggleBreakpoint(address);
+            }
             for (Computer.Control control = controls.poll(); control != null; control = controls.poll()) {
                 computer.control(control);
             }
@@ -284,6 +317,10 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     protected void afterStep(Board computed) {
         Computer computer = ((ComputerBoard) computed).computer();
         monitor = computer.monitor();
+        if (debugRequested) {
+            debugRequested = false;
+            debugSnapshot = snapshot(computer);
+        }
         byte[] sent = computer.devices().takeSent();
         if (sent.length == 0) {
             return;
@@ -313,6 +350,55 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
         if (isWorkable() && controls.size() < MAX_CONTROLS) {
             controls.add(control);
         }
+    }
+
+    @Override
+    public Optional<HostDebugger> debugger() {
+        return Optional.of(this);
+    }
+
+    @Override
+    public void toggleBreakpoint(int address) {
+        if (isWorkable() && toggles.size() < MAX_TOGGLES) {
+            toggles.add(address);
+        }
+    }
+
+    @Override
+    public void showCode(OptionalInt address) {
+        debugCode = address;
+    }
+
+    @Override
+    public void showMemory(int address) {
+        debugMemory = address;
+    }
+
+    @Override
+    public OptionalInt resolve(String target) {
+        return symbols.resolve(target);
+    }
+
+    @Override
+    public Optional<Snapshot> read() {
+        debugRequested = true;
+        return isWorkable() ? Optional.ofNullable(debugSnapshot) : Optional.empty();
+    }
+
+    /** À n'appeler qu'entre deux calculs. */
+    private Snapshot snapshot(Computer computer) {
+        DebugView view = computer.debugView(debugCode, debugMemory);
+        Set<Integer> named = new LinkedHashSet<>(view.breakpoints());
+        for (int i = 0; i < view.code().size(); i++) {
+            int address = view.codeStart() + 4 * i;
+            named.add(address);
+            Rv32Encoding.target(view.code().get(i), address).ifPresent(named::add);
+        }
+        List<SymbolTable.Entry> labels = named.stream()
+                .flatMap(address -> symbols.nameAt(address).stream()
+                        .map(name -> new SymbolTable.Entry(address, name)))
+                .toList();
+        return new Snapshot(view, labels, debugCode.isEmpty());
     }
 
     @Override

@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetworking {
 
     /** Version du protocole : à changer si le format d'un paquet change. */
-    private static final String PROTOCOL = "10";
+    private static final String PROTOCOL = "11";
 
     private ModNetworking() {
         // Classe utilitaire : pas d'instance.
@@ -49,6 +49,8 @@ public final class ModNetworking {
                 (payload, context) -> TerminalClientHandlers.output(payload));
         registrar.playToClient(ComputerStatusPayload.TYPE, ComputerStatusPayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.status(payload));
+        registrar.playToClient(DebugStatePayload.TYPE, DebugStatePayload.STREAM_CODEC,
+                (payload, context) -> TerminalClientHandlers.debugState(payload));
         registrar.playToClient(SourceTextPayload.TYPE, SourceTextPayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.sourceText(payload));
         registrar.playToClient(UploadResultPayload.TYPE, UploadResultPayload.STREAM_CODEC,

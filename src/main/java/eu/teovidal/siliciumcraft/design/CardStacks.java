@@ -49,6 +49,7 @@ public final class CardStacks {
         ItemStack blank = card.copyWithCount(1);
         blank.remove(DataComponents.CONTAINER);
         blank.remove(ModDataComponents.PROGRAM);
+        blank.remove(ModDataComponents.SYMBOLS);
         return blank;
     }
 

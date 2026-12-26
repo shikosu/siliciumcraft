@@ -1,5 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.cpu;
 
+import java.util.OptionalInt;
+
 /**
  * Champs d'une instruction RV32I. Source : RISC-V Instruction Set Manual, volume I, chapitre « RV32I Base
  * Integer Instruction Set », figures des formats R, I, S, B, U et J.
@@ -62,6 +64,15 @@ public final class Rv32Encoding {
 
     public static int funct7(int word) {
         return word >>> 25;
+    }
+
+    /** @return la cible d'un saut ou d'un branchement écrite dans l'instruction, si elle en a une */
+    public static OptionalInt target(int word, int pc) {
+        return switch (opcode(word)) {
+            case JAL -> OptionalInt.of(pc + immJ(word));
+            case BRANCH -> OptionalInt.of(pc + immB(word));
+            default -> OptionalInt.empty();
+        };
     }
 
     /** Format I : imm[11:0] = bits 31 à 20. */

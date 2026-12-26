@@ -5,6 +5,7 @@ import java.util.Optional;
 import eu.teovidal.siliciumcraft.client.screen.TerminalChildScreen;
 import eu.teovidal.siliciumcraft.client.screen.TerminalScreen;
 import eu.teovidal.siliciumcraft.network.ComputerStatusPayload;
+import eu.teovidal.siliciumcraft.network.DebugStatePayload;
 import eu.teovidal.siliciumcraft.network.SourceTextPayload;
 import eu.teovidal.siliciumcraft.network.TerminalOutputPayload;
 import eu.teovidal.siliciumcraft.network.TerminalSnapshotPayload;
@@ -47,6 +48,10 @@ public final class TerminalClientHandlers {
 
     public static void status(ComputerStatusPayload payload) {
         terminal(payload.pos()).ifPresent(screen -> screen.status(payload));
+    }
+
+    public static void debugState(DebugStatePayload payload) {
+        terminal(payload.pos()).ifPresent(screen -> screen.debugState(payload.state()));
     }
 
     public static void sourceText(SourceTextPayload payload) {

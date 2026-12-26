@@ -126,6 +126,15 @@ public final class ModDataComponents {
                     .persistent(BlobRef.CODEC)
                     .networkSynchronized(BlobRef.STREAM_CODEC));
 
+    /**
+     * Étiquettes du programme, pour le débogueur ; facultatives. Le contenu est dans le {@code BlobStore}, au
+     * format de {@code SymbolTable}.
+     */
+    public static final Supplier<DataComponentType<BlobRef>> SYMBOLS =
+            COMPONENTS.registerComponentType("symbols", builder -> builder
+                    .persistent(BlobRef.CODEC)
+                    .networkSynchronized(BlobRef.STREAM_CODEC));
+
     /** Mémoire ou processeur de référence : sur un plan de puce, puis sur les puces qui en sortent. */
     public static final Supplier<DataComponentType<MacroSpec>> MACRO =
             COMPONENTS.registerComponentType("macro", builder -> builder

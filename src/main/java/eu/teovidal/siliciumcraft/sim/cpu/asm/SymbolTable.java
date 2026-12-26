@@ -72,6 +72,26 @@ public record SymbolTable(List<Entry> entries) {
         return entries.stream().filter(entry -> entry.name().equals(name)).mapToInt(Entry::address).findFirst();
     }
 
+    /**
+     * Ce qu'un joueur tape dans le débogueur : une étiquette, sinon une adresse en hexadécimal
+     * ({@code 1000_0000}, {@code 0x40}). L'étiquette d'abord : « add » est aussi un nombre hexadécimal.
+     */
+    public OptionalInt resolve(String target) {
+        String text = target.strip();
+        OptionalInt label = addressOf(text);
+        if (label.isPresent()) {
+            return label;
+        }
+        String digits = text.replace("_", "");
+        if (digits.startsWith("0x") || digits.startsWith("0X")) {
+            digits = digits.substring(2);
+        }
+        if (!digits.matches("[0-9a-fA-F]{1,8}")) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(Integer.parseUnsignedInt(digits, 16));
+    }
+
     public byte[] encode() {
         List<byte[]> names = new ArrayList<>(entries.size());
         int size = HEADER_BYTES;

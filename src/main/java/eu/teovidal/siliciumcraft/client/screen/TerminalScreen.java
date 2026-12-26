@@ -15,6 +15,7 @@ import java.util.Optional;
 import org.lwjgl.glfw.GLFW;
 
 import eu.teovidal.siliciumcraft.block.ChassisStatus;
+import eu.teovidal.siliciumcraft.block.HostDebugger;
 import eu.teovidal.siliciumcraft.block.TerminalBlockEntity;
 import eu.teovidal.siliciumcraft.client.ProgramDraft;
 import eu.teovidal.siliciumcraft.client.ProgramFolder;
@@ -88,7 +89,7 @@ public class TerminalScreen extends Screen {
     private static final int[] BRIGHT_INKS = {0xFF909090, 0xFFFF6E6E, 0xFF55F090, 0xFFFFF060, 0xFF70AAFF,
             0xFFFF80FF, 0xFF60E8FF, 0xFFFFFFFF, 0xFFFFFFFF};
 
-    private static final List<String> REGISTER_NAMES = List.of("zero", "ra", "sp", "gp", "tp", "t0", "t1",
+    static final List<String> REGISTER_NAMES = List.of("zero", "ra", "sp", "gp", "tp", "t0", "t1",
             "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "s2", "s3", "s4", "s5", "s6",
             "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6");
 
@@ -98,6 +99,11 @@ public class TerminalScreen extends Screen {
     private final BlockPos pos;
     private TerminalBuffer screen = new TerminalBuffer();
     private ComputerStatusPayload status;
+    /** Registres que le dernier changement d'état a modifiés : un bit par registre. */
+    private int changedRegisters;
+    private Monitor lastMonitor;
+    private HostDebugger.Snapshot debugState;
+    private Button debuggerButton;
     private final ArrayDeque<Byte> keys = new ArrayDeque<>();
     private UploadSender upload;
     private int unanswered;
@@ -137,6 +143,38 @@ public class TerminalScreen extends Screen {
 
     public void status(ComputerStatusPayload received) {
         status = received;
+        received.monitor().ifPresent(this::compare);
+    }
+
+    /** Un état répété ne change rien : après un pas, la mise en évidence reste. */
+    private void compare(Monitor monitor) {
+        if (lastMonitor != null && (monitor.pc() != lastMonitor.pc()
+                || !monitor.registers().equals(lastMonitor.registers()))) {
+            changedRegisters = 0;
+            for (int i = 0; i < REGISTER_NAMES.size(); i++) {
+                if (!monitor.registers().get(i).equals(lastMonitor.registers().get(i))) {
+                    changedRegisters |= 1 << i;
+                }
+            }
+        }
+        lastMonitor = monitor;
+    }
+
+    boolean changed(int register) {
+        return (changedRegisters & 1 << register) != 0;
+    }
+
+    Optional<Monitor> monitor() {
+        return status == null ? Optional.empty() : status.monitor();
+    }
+
+    public void debugState(HostDebugger.Snapshot received) {
+        debugState = received;
+    }
+
+    /** @return ce que montre le débogueur ; vide tant que rien n'est arrivé, ou sans ordinateur */
+    Optional<HostDebugger.Snapshot> debugState() {
+        return monitor().isPresent() ? Optional.ofNullable(debugState) : Optional.empty();
     }
 
     public void openEditor(SourceTextPayload source) {
@@ -449,12 +487,19 @@ public class TerminalScreen extends Screen {
             }).bounds(x, height - 20, buttonWidth, 18).build()));
             x += buttonWidth + GAP;
         }
+        Component debug = Component.translatable("screen.siliciumcraft.terminal.debugger");
+        int debugWidth = font.width(debug) + 8;
+        debuggerButton = addRenderableWidget(Button.builder(debug, button -> {
+            debugState = null;
+            minecraft.setScreen(new DebuggerScreen(this));
+        }).bounds(width - MARGIN - debugWidth, 1, debugWidth, 13).build());
         computerButtons = buttons.subList(0, controls.length);
         tapeButtons = buttons.subList(controls.length + 1, buttons.size());
         updateButtons();
     }
 
     private void updateButtons() {
+        debuggerButton.active = status != null && status.connected();
         for (Button button : computerButtons) {
             button.active = status != null && status.connected();
         }
@@ -521,7 +566,8 @@ public class TerminalScreen extends Screen {
         graphics.drawString(font, message, MARGIN + font.width(title) + 10, 4, messageColor, false);
         if (upload != null) {
             String percent = upload.percent() + " %";
-            graphics.drawString(font, percent, width - MARGIN - font.width(percent), 4, DIM_TEXT, false);
+            graphics.drawString(font, percent, debuggerButton.getX() - MARGIN - font.width(percent), 4, DIM_TEXT,
+                    false);
         }
         Layout layout = layout();
         drawTerminal(graphics, layout);
@@ -603,7 +649,7 @@ public class TerminalScreen extends Screen {
         graphics.drawString(font, content, MARGIN, y, color, false);
     }
 
-    private static String hex(int value) {
+    static String hex(int value) {
         return String.format(Locale.ROOT, "%08X", value);
     }
 
@@ -621,7 +667,8 @@ public class TerminalScreen extends Screen {
                 int top = y + i % rows * rowHeight;
                 MonoText.draw(graphics, font, REGISTER_NAMES.get(i), left, top, DIM_TEXT);
                 String value = monitor.isPresent() ? hex(monitor.get().registers().get(i)) : "--------";
-                MonoText.draw(graphics, font, value, left + 5 * MonoText.CELL_WIDTH, top, TEXT);
+                MonoText.draw(graphics, font, value, left + 5 * MonoText.CELL_WIDTH, top,
+                        changed(i) ? WARNING : TEXT);
             }
         });
     }
