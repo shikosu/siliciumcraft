@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 class WaveformTest {
 
     private static final double TOLERANCE_V = 1.0e-9;
+    private static final double TOLERANCE_S = 1.0e-9;
 
     @Test
     @DisplayName("Sinus 50 Hz : 0, crête, 0, -crête à chaque quart de période")
@@ -35,6 +36,21 @@ class WaveformTest {
         assertEquals(3.0, pulse.voltsAt(9.0), TOLERANCE_V, "milieu de la descente");
         assertEquals(1.0, pulse.voltsAt(11.5), TOLERANCE_V, "palier bas");
         assertEquals(3.0, pulse.voltsAt(13.0), TOLERANCE_V, "2e période, milieu de la montée");
+    }
+
+    @Test
+    @DisplayName("Prochain coin d'une impulsion : retard, montée, palier, descente, période suivante")
+    void pulseCorners() {
+        Waveform pulse = new Waveform.Pulse(1.0, 5.0, 2.0, 2.0, 4.0, 3.0, 10.0); // coins à 2, 4, 7, 11, 12, 14…
+
+        assertEquals(2.0, pulse.nextCornerS(0.0), TOLERANCE_S);
+        assertEquals(2.0, pulse.nextCornerS(2.0), TOLERANCE_S, "un coin atteint n'est plus à venir");
+        assertEquals(1.0, pulse.nextCornerS(6.0), TOLERANCE_S);
+        assertEquals(4.0, pulse.nextCornerS(7.0), TOLERANCE_S);
+        assertEquals(1.0, pulse.nextCornerS(11.0), TOLERANCE_S);
+        assertEquals(2.0, pulse.nextCornerS(12.0), TOLERANCE_S, "2e période");
+        assertEquals(2.0, pulse.nextCornerS(Math.nextDown(12.0)), TOLERANCE_S, "à un arrondi près, il est atteint");
+        assertEquals(Double.POSITIVE_INFINITY, new Waveform.Sine(0.0, 1.0, 50.0).nextCornerS(0.0));
     }
 
     @Test

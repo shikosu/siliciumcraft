@@ -20,7 +20,7 @@ SiliciumCraft est un mod de progression survie. Le joueur ne craft pas des « pu
 - **Éditeur logique** : portes inventées, bus, sous-circuits réutilisables, analyse temporelle et fréquence maximale.
 - **Fabrication** : PCB, puis chaîne silicium en six étapes (Czochralski, wafers, photolithographie…), avec un rendement qui dépend de la surface de la puce.
 - **Processeur** : un CPU RV32I de référence, et la possibilité de faire certifier le tien.
-- **Énergie** : réseau en volts et ampères, câbles résistifs, fusibles, et pont vers le FE.
+- **Énergie** : réseau en volts et ampères, câbles résistifs, disjoncteur, et pont vers le FE.
 
 ## Documentation
 

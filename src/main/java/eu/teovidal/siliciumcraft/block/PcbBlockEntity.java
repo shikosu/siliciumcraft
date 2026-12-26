@@ -11,6 +11,7 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
 import eu.teovidal.siliciumcraft.design.BoardCodecs;
 import eu.teovidal.siliciumcraft.design.BoardStacks;
+import eu.teovidal.siliciumcraft.design.BurntPart;
 import eu.teovidal.siliciumcraft.design.LogicCodecs;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.progression.Milestone;
@@ -51,6 +52,7 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     private static final String LOGIC_KEY = "logic";
     private static final String SCHEMATIC_KEY = "schematic";
     private static final String PINOUT_KEY = "pinout";
+    private static final String BURNT_KEY = "burnt_parts";
     private static final List<String> DESIGN_KEYS = List.of(LOGIC_KEY, SCHEMATIC_KEY, PINOUT_KEY);
 
     private static final double NO_TUBE = -1.0;
@@ -71,6 +73,8 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     /** Plan que cette version du mod ne sait pas lire : réécrit tel quel, jamais effacé. */
     @Nullable
     private CompoundTag unreadableDesign;
+    /** Composants partis en fumée depuis la fabrication de cette carte. */
+    private List<BurntPart> burntParts = List.of();
     /** Recopiée après chaque calcul : la carte elle-même peut être sur un autre fil. */
     private double warmth = NO_TUBE;
     private long lastClickTick = -CLICK_PERIOD_TICKS;
@@ -189,6 +193,7 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     private void removeBurnt(List<Part> burnt) {
         design = design.without(burnt);
         fingerprint = design.fingerprint();
+        burntParts = BurntPart.append(burntParts, burnt);
         markChunkUnsaved();
         Milestone.PART_BURNT.reachedAt(level, worldPosition);
         if (level instanceof ServerLevel serverLevel) {
@@ -210,6 +215,11 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
 
     public Optional<ErcIssue> defect() {
         return Optional.ofNullable(defect);
+    }
+
+    /** @return les composants partis en fumée, du plus ancien au plus récent */
+    public List<BurntPart> burntParts() {
+        return burntParts;
     }
 
     private void setDesign(@Nullable BoardDesign newDesign) {
@@ -235,6 +245,7 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
         super.applyImplicitComponents(input);
         setDesign(BoardStacks.assemble(input.get(ModDataComponents.LOGIC),
                 input.get(ModDataComponents.SCHEMATIC), input.get(ModDataComponents.PINOUT)).orElse(null));
+        burntParts = input.getOrDefault(ModDataComponents.BURNT_PARTS, List.of());
     }
 
     @Override
@@ -248,6 +259,9 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
             }
         }
         components.set(ModDataComponents.PINOUT, design.pinout());
+        if (!burntParts.isEmpty()) {
+            components.set(ModDataComponents.BURNT_PARTS, burntParts);
+        }
     }
 
     /** Le plan est déjà dans les components. */
@@ -256,6 +270,7 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
     public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
         DESIGN_KEYS.forEach(tag::remove);
+        tag.remove(BURNT_KEY);
     }
 
     // ---- Sauvegarde -------------------------------------------------------------------------
@@ -276,6 +291,9 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
         } else if (unreadableDesign != null) {
             tag.merge(unreadableDesign);
         }
+        if (!burntParts.isEmpty()) {
+            tag.put(BURNT_KEY, BurntPart.CODEC.encodeStart(ops, burntParts).getOrThrow());
+        }
     }
 
     @Override
@@ -290,6 +308,8 @@ public class PcbBlockEntity extends BoardHostBlockEntity {
             DESIGN_KEYS.stream().filter(tag::contains)
                     .forEach(key -> unreadableDesign.put(key, tag.get(key).copy()));
         }
+        List<BurntPart> savedBurnt = read(BurntPart.CODEC, ops, tag, BURNT_KEY);
+        burntParts = savedBurnt == null ? List.of() : savedBurnt;
         super.loadAdditional(tag, registries);
     }
 
