@@ -183,7 +183,7 @@ final class DessinsCapteurs {
      * <pre>
      *   quartz 20 Hz ─► compteur de 5 bits q4…q0, vidé tant que RUN vaut 0
      *      q2 q1 q0  numéro de la ligne : 8 lignes en 8 ticks, donc une image toutes les 0,4 s
-     *                 (mesuré en jeu : 4 images en 40 ticks, départ compris)
+     *                 (mesuré en jeu : 4 images en 40 à 48 ticks, départ compris)
      *      q4 q3     décalage t du motif : 4 images, puis il recommence
      * </pre>
      *

@@ -128,7 +128,8 @@ public final class CarteUsines {
 
     private static final Map<String, Integer> CASES = cases();
     /** Contenus qui ne s'usent pas : un seul exemplaire dans le coffre de recharge. */
-    private static final Set<String> DURABLES = Set.of("plan", "stencil", "masks", "chipplan");
+    private static final Set<String> DURABLES = Set.of("plan", "stencil", "masks", "chipplan", "plan_ram",
+            "contact_aligner");
 
     /** Un montage posé : coin du plan dans le monde et rectangle occupé au sol, en cases du monde. */
     private record Site(String id, JsonObject fiche, JsonObject plan, BlockPos origine, int minX, int maxX, int minZ,
@@ -501,25 +502,34 @@ public final class CarteUsines {
         }
     }
 
-    /** De quoi recommencer : deux fois les matières du plan, une fois les plans et pochoirs, et du charbon. */
+    /** De quoi recommencer : deux fois les matières du plan, une fois ce qui ne s'use pas, et du charbon s'il en faut. */
     private static List<ItemStack> recharge(Site site) {
         List<ItemStack> list = new ArrayList<>();
+        boolean fuel = false;
         if (site.fiche().has("plus")) {
             site.fiche().getAsJsonArray("plus").forEach(spec -> list.add(stack(spec.getAsString())));
         }
-        list.add(new ItemStack(Blocks.COAL_BLOCK, 64));
         for (JsonElement element : site.plan().getAsJsonArray("blocks")) {
             JsonObject block = element.getAsJsonObject();
-            if (!block.has("fill") || block.get("id").getAsString().equals("siliciumcraft:combustion_generator")) {
+            if (block.get("id").getAsString().equals("siliciumcraft:combustion_generator")) {
+                fuel = true;
+                continue;
+            }
+            if (!block.has("fill")) {
                 continue;
             }
             for (JsonElement entry : block.getAsJsonArray("fill")) {
                 String spec = entry.getAsJsonArray().get(1).getAsString();
-                boolean lasting = spec.startsWith("@") && DURABLES.contains(spec.substring(1).split("[:*]")[0]);
+                String name = spec.startsWith("@") ? spec.substring(1).split("[:*]")[0]
+                        : spec.substring(spec.indexOf(':') + 1).split("\\*")[0];
+                boolean lasting = DURABLES.contains(name);
                 for (int i = 0; i < (lasting ? 1 : RECHARGES); i++) {
                     list.add(stack(spec));
                 }
             }
+        }
+        if (fuel) {
+            list.addFirst(new ItemStack(Blocks.COAL_BLOCK, 64));
         }
         return list;
     }
@@ -529,40 +539,48 @@ public final class CarteUsines {
     private static final int GALERIE_PAS = 5;
     private static final int GALERIE_COLONNES = 18;
     private static final double ECHELLE_TABLEAU = 0.75;
-    /** Hauteur d'une ligne d'un texte flottant à l'échelle 1, en blocs. */
-    private static final double LIGNE_DE_TEXTE = 0.25;
     /** Du centre de l'accueil au centre de chaque moitié du tableau. */
-    private static final double DEMI_TABLEAU_X = 6.0;
+    private static final double DEMI_TABLEAU_X = 11.0;
+    private static final double TABLEAU_Z = 9.0;
+    /** Chaque moitié est tournée vers le point d'arrivée, en degrés. */
+    private static final float ANGLE_TABLEAU = 45;
 
     /** Tableau des superficies, face au point d'arrivée. */
     private static void accueil(ServerLevel level) throws IOException {
         List<Site> sorted = new ArrayList<>(SITES);
         sorted.sort(java.util.Comparator.comparingInt(Site::aire).reversed());
-        // Un nouveau joueur arrive tourné vers le sud : le tableau lui fait face, les usines sont dans son dos.
-        double z = 11.5;
+        // Un nouveau joueur arrive tourné vers le sud : le mode d'emploi lui fait face, les usines sont dans son dos.
         int half = (sorted.size() + 1) / 2;
         int total = sorted.stream().mapToInt(Site::aire).sum();
-        tableau(level, DEMI_TABLEAU_X, z, sorted.subList(0, half), "");
-        tableau(level, -DEMI_TABLEAU_X, z, sorted.subList(half, sorted.size()), "§b§lTotal\n§b§l" + total + " m²");
-        double top = AIR_Y + 0.6 + (half + 3) * LIGNE_DE_TEXTE * ECHELLE_TABLEAU;
-        texte(level, 0.5, top + 0.6, z, 180, 0, 1.6, "fixed", "center", 500, 0xE0102030, Component.literal(
+        tableau(level, DEMI_TABLEAU_X, 180 - ANGLE_TABLEAU, sorted.subList(0, half), "");
+        tableau(level, -DEMI_TABLEAU_X, 180 + ANGLE_TABLEAU, sorted.subList(half, sorted.size()),
+                "§b§lTotal\n§b§l" + total + " m²");
+        double z = 10.5;
+        texte(level, 0.5, AIR_Y + 4.4, z, 180, 0, 1.4, "fixed", "center", 500, 0xE0102030, Component.literal(
                 "§6§l" + lire("carte.json").get("titre").getAsString() + "\n§f" + sorted.size()
                         + " montages · 1 case du damier = 1 bloc = 1 m²"));
-        texte(level, 15.5, AIR_Y + 1.2, z - 3, 145, 0, 0.8, "fixed", "left", 260, 0xE0102030, Component.literal(
-                "§6§lMode d'emploi§r\n§e1.§f Tout est éteint : ferme les disjoncteurs d'un montage, s'il en a, pour le démarrer."
+        texte(level, 3.4, AIR_Y + 1.0, z, 180, 0, 0.8, "fixed", "left", 210, 0xE0102030, Component.literal(
+                "§6§lMode d'emploi§r"
+                        + "\n§e1.§f Tout est éteint : ferme les disjoncteurs d'un montage, s'il en a, pour le démarrer."
                         + "\n§e2.§f Suis le panneau à gauche de chaque montage."
-                        + "\n§e3.§f Le tonneau au pied du panneau contient deux recharges complètes."
+                        + "\n§e3.§f Le tonneau au pied du panneau contient de quoi recommencer."
                         + "\n§e4.§f Double-saut pour voler : les surfaces se lisent mieux d'en haut."));
-        StringBuilder rows = new StringBuilder("§6§lDemi-tour : les montages sont derrière toi§r");
+        StringBuilder rows = new StringBuilder("§6§lDemi-tour : tout est derrière toi§r");
         for (int i = 0; i < TITRES.size(); i++) {
-            rows.append("\n§e").append(i + 1).append(i == 0 ? "re" : "e").append(" rangée :§f ").append(TITRES.get(i));
+            int last = i;
+            while (last + 1 < TITRES.size() && TITRES.get(last + 1).equals(TITRES.get(i))) {
+                last++;
+            }
+            rows.append("\n§e").append(i + 1).append(i == 0 ? "re" : "e").append(last > i ? " et " + (last + 1) + "e" : "")
+                    .append(" :§f ").append(TITRES.get(i));
+            i = last;
         }
-        texte(level, -14.5, AIR_Y + 1.2, z - 3, -145, 0, 0.8, "fixed", "left", 260, 0xE0102030,
+        texte(level, -2.4, AIR_Y + 1.0, z, 180, 0, 0.8, "fixed", "left", 210, 0xE0102030,
                 Component.literal(rows.append("\n§eAu fond :§f chaque bloc du mod, seul").toString()));
     }
 
-    /** Une moitié du tableau d'accueil, centrée sur x ; {@code foot} finit la colonne des aires, sur deux lignes. */
-    private static void tableau(ServerLevel level, double x, double z, List<Site> sites, String foot) {
+    /** Une moitié du tableau d'accueil, tournée vers le joueur ; {@code foot} finit la colonne des aires. */
+    private static void tableau(ServerLevel level, double x, float yaw, List<Site> sites, String foot) {
         StringBuilder names = new StringBuilder("§6§lMontage");
         StringBuilder sizes = new StringBuilder("§6§lEmprise");
         StringBuilder areas = new StringBuilder("§6§lAire");
@@ -573,7 +591,10 @@ public final class CarteUsines {
             areas.append("\n§e").append(site.aire()).append(" m²");
             heights.append("\n§f").append(site.hauteur()).append(site.hauteur() == 1 ? " bloc" : " blocs");
         }
-        double[] offset = {3.4, 0.0, -2.2, -4.4};
+        double[] offset = {2.6, -0.4, -2.0, -3.6};
+        // Vecteur qui va vers la gauche du lecteur.
+        double leftX = -Math.cos(Math.toRadians(yaw));
+        double leftZ = -Math.sin(Math.toRadians(yaw));
         StringBuilder[] columns = {names, sizes, areas, heights};
         for (int i = 0; i < columns.length; i++) {
             // Le texte grandit vers le haut : des lignes vides gardent les titres des deux moitiés à la même hauteur.
@@ -585,8 +606,9 @@ public final class CarteUsines {
             for (int line = lines + end.length; line < (SITES.size() + 1) / 2 + 3; line++) {
                 columns[i].append("\n ");
             }
-            texte(level, x + 0.5 + offset[i], AIR_Y + 0.6, z, 180, 0, ECHELLE_TABLEAU, "fixed",
-                    i == 0 ? "left" : "center", 400, 0xE0102030, Component.literal(columns[i].toString()));
+            texte(level, x + 0.5 + leftX * offset[i], AIR_Y + 0.6, TABLEAU_Z + leftZ * offset[i], yaw, 0,
+                    ECHELLE_TABLEAU, "fixed", i == 0 ? "left" : "center", 400, 0xE0102030,
+                    Component.literal(columns[i].toString()));
         }
     }
 

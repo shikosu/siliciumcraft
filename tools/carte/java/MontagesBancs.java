@@ -503,8 +503,8 @@ final class MontagesBancs implements FamilleDeMontages {
             }
             case 6 -> {
                 BenchReportPayload report = last(player, BenchReportPayload.class).orElseThrow();
-                if (report.report().orElse(null) instanceof InventionReport.Accepted) {
-                    proof.note("la NON ratée a été acceptée");
+                if (!(report.report().orElse(null) instanceof InventionReport.Rejected)) {
+                    proof.note("la NON ratée devait être refusée : " + report);
                     proof.step = -1;
                     return;
                 }
@@ -607,9 +607,8 @@ final class MontagesBancs implements FamilleDeMontages {
                     pause(proof);
                     return;
                 }
-                BenchStatus wanted = proof.step == 1 ? BenchStatus.CERTIFIED : BenchStatus.REFUSED;
-                boolean good = proof.step == 1 ? bench.status() == BenchStatus.CERTIFIED
-                        : bench.status() == BenchStatus.REFUSED || bench.status() == BenchStatus.FAILED;
+                BenchStatus wanted = proof.step == 1 ? BenchStatus.CERTIFIED : BenchStatus.FAILED;
+                boolean good = bench.status() == wanted;
                 proof.note(format("%s (voulu %s) en %.1f s", bench.status(), wanted, seconds(proof)));
                 if (!good) {
                     proof.note(String.valueOf(bench.verdict()));

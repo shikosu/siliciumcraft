@@ -107,6 +107,15 @@ class CleanRoomTest {
         assertEquals(2, scan(cables(new Pos(4, 2, 2), new Pos(4, 2, 3))).leaks());
         // Un faisceau continue dehors, encore entouré de câbles : c'est toujours la même sortie.
         assertEquals(1, scan(cables(new Pos(4, 2, 2), new Pos(5, 2, 2), new Pos(6, 2, 2))).leaks());
+        // Un seul trou dans la paroi, puis une ligne enterrée qui ressort à deux endroits : l'air passe par un trou.
+        Box branched = cables(new Pos(4, 2, 2), new Pos(5, 2, 1), new Pos(5, 2, 2), new Pos(5, 2, 3));
+        branched.changes.put(new Pos(6, 2, 2), Cell.WALL);
+        for (int y : new int[] {1, 3}) {
+            for (int z = 1; z <= 3; z++) {
+                branched.changes.put(new Pos(5, y, z), Cell.WALL);
+            }
+        }
+        assertEquals(1, scan(branched).leaks());
         // Il bute sur un bloc plein derrière la paroi : rien ne passe.
         Box plugged = cables(new Pos(4, 2, 2));
         plugged.changes.put(new Pos(5, 2, 2), Cell.WALL);
@@ -119,8 +128,15 @@ class CleanRoomTest {
     }
 
     @Test
-    @DisplayName("Un câble enterré sans fin : le suivi s'arrête et compte une fuite")
+    @DisplayName("Un câble ou une nappe enterrés sans fin : le suivi s'arrête et compte une fuite")
     void endlessBuriedCable() {
+        for (boolean sheet : new boolean[] {false, true}) {
+            assertEquals(1, buriedLeaks(sheet), sheet ? "nappe" : "câble");
+        }
+    }
+
+    /** @return les fuites d'une salle percée une seule fois, vers un câble ou une nappe de câbles sans fin */
+    private static int buriedLeaks(boolean sheet) {
         int[] reads = {0};
         RoomScanner.Probe buried = new RoomScanner.Probe() {
             @Override
@@ -128,7 +144,8 @@ class CleanRoomTest {
                 reads[0]++;
                 boolean inside = Math.min(pos.x(), Math.min(pos.y(), pos.z())) >= 1
                         && Math.max(pos.x(), Math.max(pos.y(), pos.z())) <= 3;
-                return inside ? Cell.AIR : pos.x() > 3 && pos.y() == 2 && pos.z() == 2 ? Cell.POROUS : Cell.WALL;
+                boolean cable = pos.y() == 2 && (pos.x() > 3 && pos.z() == 2 || sheet && pos.x() > 4);
+                return inside ? Cell.AIR : cable ? Cell.POROUS : Cell.WALL;
             }
 
             @Override
@@ -142,7 +159,7 @@ class CleanRoomTest {
             assertTrue(reads[0] < 8 * RoomScanner.MAX_CELLS, "le suivi ne finit pas");
         }
         assertEquals(Result.ENCLOSED, scanner.result());
-        assertEquals(1, scanner.leaks());
+        return scanner.leaks();
     }
 
     @Test

@@ -71,8 +71,6 @@ public final class RoomScanner {
     /** Câble entouré de blocs, dont on lit les voisines une à une. */
     private static final class Conduit {
         private final Pos pos;
-        /** Câbles entourés de blocs qui le prolongent. */
-        private final List<Pos> next = new ArrayList<>();
         private int side;
         private boolean leadsOut;
 
@@ -85,9 +83,16 @@ public final class RoomScanner {
     private final ArrayDeque<Visit> pending = new ArrayDeque<>();
     /** Portes dont il reste à lire l'autre côté. */
     private final ArrayDeque<Doorway> pendingDoors = new ArrayDeque<>();
-    /** Câbles à suivre jusqu'à l'air libre, une fois le volume connu. */
-    private final ArrayDeque<Conduit> conduits = new ArrayDeque<>();
-    private int followed;
+    /** Câbles entourés de blocs qui touchent l'air de la salle : on les suit une fois le volume connu. */
+    private final Set<Pos> inlets = new HashSet<>();
+    private final ArrayDeque<Pos> pendingInlets = new ArrayDeque<>();
+    /** Groupe de câbles reliés en cours de lecture : cases à lire, entrées et sorties déjà comptées. */
+    private final ArrayDeque<Conduit> group = new ArrayDeque<>();
+    private final Set<Pos> traced = new HashSet<>();
+    private int groupInlets;
+    private int groupOutlets;
+    /** Entrées des groupes déjà lus en entier. */
+    private int settledInlets;
     private final Set<Pos> seen = new HashSet<>();
     private final Set<Pos> volume = new LinkedHashSet<>();
     private final List<Doorway> doorways = new ArrayList<>();
@@ -114,8 +119,10 @@ public final class RoomScanner {
             } else if (!pendingDoors.isEmpty()) {
                 read++;
                 lookBehind(probe, pendingDoors.poll());
-            } else if (!conduits.isEmpty()) {
-                read += follow(probe, conduits.peek());
+            } else if (!group.isEmpty()) {
+                read += follow(probe, group.peek());
+            } else if (!pendingInlets.isEmpty()) {
+                trace(pendingInlets.poll());
             } else {
                 // Une porte qui donne sur la pièce elle-même n'échange rien.
                 doorways.removeIf(doorway -> volume.contains(doorway.far()));
@@ -133,7 +140,8 @@ public final class RoomScanner {
         } else if (cell != Cell.AIR && pos.equals(start)) {
             result = Result.BLOCKED;
         } else if (cell == Cell.POROUS) {
-            conduits.add(new Conduit(pos));
+            inlets.add(pos);
+            pendingInlets.add(pos);
         } else if (cell == Cell.DOOR || cell == Cell.OPEN_DOOR) {
             Pos from = visit.from();
             pendingDoors.add(new Doorway(pos, new Pos(2 * pos.x() - from.x(), 2 * pos.y() - from.y(),
@@ -161,40 +169,55 @@ public final class RoomScanner {
         }
     }
 
+    private void trace(Pos cable) {
+        if (traced.add(cable)) {
+            group.add(new Conduit(cable));
+        }
+    }
+
     /**
-     * Lit la voisine suivante d'un câble entouré de blocs. S'il touche de l'air qui n'est pas celui de la salle, il
-     * fuit et on s'arrête là ; sinon on passe aux câbles qui le prolongent. Un câble posé au sol sous une machine ne
-     * mène nulle part : il ne fuit pas.
+     * Lit la voisine suivante d'un câble entouré de blocs. L'air passe d'un bout à l'autre d'un groupe de câbles
+     * reliés : il n'y a pas plus de fuites que d'entrées dans la salle, ni que de sorties dehors. Un câble posé au sol
+     * sous une machine ne mène nulle part et ne fuit pas ; un trou vers une ligne qui se ramifie compte une fois.
      *
      * @return le nombre de cases lues : 0 ou 1
      */
     private int follow(Probe probe, Conduit conduit) {
         if (conduit.side == SIDES.length) {
-            conduits.poll();
-            if (conduit.leadsOut) {
-                leaks++;
-            } else if (++followed == MAX_CELLS) {
-                // Un câble enterré peut être très long : au-delà, on le compte comme une fuite.
-                leaks += conduits.size() + (conduit.next.isEmpty() ? 0 : 1);
-                conduits.clear();
-            } else {
-                conduit.next.stream().filter(seen::add).forEach(pos -> conduits.add(new Conduit(pos)));
-            }
+            group.poll();
+            settle(conduit);
             return 0;
         }
         int[] side = SIDES[conduit.side++];
         Pos pos = new Pos(conduit.pos.x() + side[0], conduit.pos.y() + side[1], conduit.pos.z() + side[2]);
-        if (volume.contains(pos)) {
+        if (volume.contains(pos) || traced.contains(pos)) {
             return 0;
         }
         switch (probe.cell(pos)) {
             case AIR, UNLOADED -> conduit.leadsOut = true;
-            case POROUS -> conduit.next.add(pos);
+            case POROUS -> trace(pos);
             case WALL, DOOR, OPEN_DOOR -> {
                 // Une porte échange de l'air pour son compte.
             }
         }
         return 1;
+    }
+
+    /** Compte un câble lu en entier, puis son groupe si c'était le dernier. */
+    private void settle(Conduit conduit) {
+        groupInlets += inlets.contains(conduit.pos) ? 1 : 0;
+        groupOutlets += conduit.leadsOut ? 1 : 0;
+        if (group.isEmpty()) {
+            leaks += Math.min(groupInlets, groupOutlets);
+            settledInlets += groupInlets;
+            groupInlets = 0;
+            groupOutlets = 0;
+        } else if (traced.size() > MAX_CELLS) {
+            // Des câbles enterrés peuvent aller très loin : au-delà, chaque entrée qui reste compte comme une fuite.
+            leaks += inlets.size() - settledInlets;
+            group.clear();
+            pendingInlets.clear();
+        }
     }
 
     private void lookBehind(Probe probe, Doorway doorway) {

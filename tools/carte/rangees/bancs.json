@@ -125,9 +125,9 @@
     "nom": "Banc de défis",
     "texte": [
      "Prends les 4 plans du coffre : rien à inventer ni à fabriquer.",
-     "Clic droit sur le Banc de défis, choisis le défi, puis « Essayer ».",
-     "Additionneur 1 bit, Filtre passe-bas, Référence 3,3 V. Attendu : Réussi, en 1 s.",
-     "Filtre passe-bas avec « trop lent ». Attendu : Raté, avec la mesure fautive."
+     "Clic droit sur le Banc de défis. Choisis le défi à gauche, son plan avec < et >, puis « Essayer ».",
+     "Additionneur 1 bit (plan Additionneur complet), Filtre passe-bas, Référence 3,3 V. Attendu : Réussi, en 1 s.",
+     "Reprends Filtre passe-bas avec le plan « Passe-bas trop lent ». Attendu : Raté, avec la mesure fautive."
     ],
     "repere": [
      [

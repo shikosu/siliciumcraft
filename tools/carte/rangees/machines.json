@@ -44,7 +44,8 @@
      "Ferme les deux disjoncteurs (clic droit, main vide).",
      "Le graveur copie la bande sur la carte ROM : attends 10 s.",
      "Ouvre le bras et appuie sur « Cycle » : il monte la ROM dans le châssis.",
-     "Ouvre le terminal. Attendu : « Bonjour ! Hello! », puis ce que tu tapes."
+     "Ouvre le terminal. Attendu : « Bonjour ! Hello! », puis ce que tu tapes.",
+     "Pour recommencer : reprends la ROM dans le châssis, mets-en une vierge (tonneau) dans le graveur."
     ],
     "repere": [
      [[0, 1, 0], "Graveur de ROM"],
