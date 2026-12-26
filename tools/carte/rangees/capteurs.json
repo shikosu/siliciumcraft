@@ -30,7 +30,7 @@
     "nom": "Flèche de chantier à DEL",
     "texte": [
      "Ferme le disjoncteur (clic droit, main vide).",
-     "Lève le levier RUN. Attendu : les flèches défilent vers la gauche, 4 images en 2 s environ.",
+     "Lève le levier RUN. Attendu : les flèches défilent vers la gauche, 4 images en 2 à 2,5 s.",
      "Lève le levier SENS. Attendu : elles se retournent et partent vers la droite.",
      "Baisse RUN. Attendu : l'image se fige.",
      "Une seule carte, sans processeur : 32 portes dessinent une ligne par tick, 8 lignes par image."
