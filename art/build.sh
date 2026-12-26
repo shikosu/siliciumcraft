@@ -36,6 +36,7 @@ python3 make_block_textures_phase12.py
 python3 make_block_textures_phase13.py
 python3 make_block_textures_phase14.py
 python3 make_block_textures_phase15.py
+python3 make_block_textures_challenges.py
 python3 make_block_textures_displays.py
 python3 make_models.py
 python3 make_models_phase5.py
@@ -49,6 +50,7 @@ python3 make_models_phase12.py
 python3 make_models_phase13.py
 python3 make_models_phase14.py
 python3 make_models_phase15.py
+python3 make_models_challenges.py
 python3 make_models_displays.py
 blender_run make_obj.py | grep make_obj
 python3 make_sounds.py

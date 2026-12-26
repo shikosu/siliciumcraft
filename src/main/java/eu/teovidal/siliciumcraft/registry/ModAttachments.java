@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
 import eu.teovidal.siliciumcraft.block.display.DisplayWalls;
 import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.board.BoardManager;
+import eu.teovidal.siliciumcraft.challenge.PlayerChallenges;
 import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
 import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.energy.GridManager;
@@ -68,6 +69,26 @@ public final class ModAttachments {
                     .serialize(PlayerInventions.CODEC)
                     .copyOnDeath()
                     .sync((holder, to) -> holder == to, PlayerInventions.STREAM_CODEC)
+                    .build());
+
+    /**
+     * Défis réussis par un joueur et ses records : sauvegardés avec lui, gardés à sa mort. Son client les reçoit du banc
+     * de défis, à l'ouverture et après chaque essai.
+     */
+    public static final Supplier<AttachmentType<PlayerChallenges>> CHALLENGES =
+            ATTACHMENT_TYPES.register("challenges", () -> AttachmentType.builder(() -> PlayerChallenges.EMPTY)
+                    .serialize(PlayerChallenges.CODEC)
+                    .copyOnDeath()
+                    .build());
+
+    /**
+     * Expérience gagnée au banc de défis et pas encore versée, en points : celle d'un joueur mort pendant l'essai, qui
+     * la perdrait avec son corps. Sauvegardée avec lui, et reprise à sa réapparition.
+     */
+    public static final Supplier<AttachmentType<Integer>> CHALLENGE_EXPERIENCE_OWED =
+            ATTACHMENT_TYPES.register("challenge_experience_owed", () -> AttachmentType.builder(() -> 0)
+                    .serialize(Codec.INT)
+                    .copyOnDeath()
                     .build());
 
     /** Vrai une fois que le livre de quêtes a été montré à ce joueur ; sauvegardé, et gardé à sa mort. */

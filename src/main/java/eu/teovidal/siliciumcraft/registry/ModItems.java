@@ -237,6 +237,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ROM_BURNER = ITEMS.registerSimpleBlockItem(ModBlocks.ROM_BURNER);
     public static final DeferredItem<BlockItem> CERTIFICATION_BENCH =
             ITEMS.registerSimpleBlockItem(ModBlocks.CERTIFICATION_BENCH);
+    public static final DeferredItem<BlockItem> CHALLENGE_BENCH =
+            ITEMS.registerSimpleBlockItem(ModBlocks.CHALLENGE_BENCH);
     public static final DeferredItem<CardItem> POWER_CARD = card("power_card", CardKind.POWER);
     public static final DeferredItem<CardItem> CPU_CARD = card("cpu_card", CardKind.CPU);
     public static final DeferredItem<CardItem> RAM_CARD = card("ram_card", CardKind.RAM);

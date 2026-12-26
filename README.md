@@ -2,7 +2,7 @@
 
 > Réinvente l'électronique dans Minecraft, du premier relais jusqu'à ton propre processeur RISC-V.
 
-**Minecraft 1.21.1 · NeoForge · Java 21** — statut : *phases 0 à 9 codées, équilibrage en survie à faire*
+**Minecraft 1.21.1 · NeoForge · Java 21** — statut : *phases 0 à 10 codées, équilibrage en survie à faire*
 
 ## Le concept
 
@@ -15,11 +15,12 @@ SiliciumCraft est un mod de progression survie. Le joueur ne craft pas des « pu
                                            └─ 1re porte inventée → éditeur logique débloqué
 ```
 
-- **Éditeur électronique** : schéma de composants discrets, simulé en DC et en transitoire (analyse nodale modifiée, comme SPICE), avec sondes et oscilloscope.
+- **Éditeur électronique** : schéma de composants discrets, simulé en DC et en transitoire (analyse nodale modifiée, comme SPICE), avec sondes, oscilloscope, diagramme de Bode et courbes I-V.
 - **Invention** : une porte NAND n'existe que lorsque tu l'as câblée avec des transistors et qu'un banc de test a validé sa table de vérité. Ses caractéristiques (temps de propagation, consommation) sont celles de *ton* circuit.
 - **Éditeur logique** : portes inventées, bus, sous-circuits réutilisables, analyse temporelle et fréquence maximale.
 - **Fabrication** : PCB, puis chaîne silicium en six étapes (Czochralski, wafers, photolithographie…), avec un rendement qui dépend de la surface de la puce.
-- **Processeur** : un CPU RV32I de référence, et la possibilité de faire certifier le tien.
+- **Processeur** : un CPU RV32I de référence, et la possibilité de faire certifier le tien. Programmes en assembleur ou en C, avec un débogueur.
+- **Défis** : seize cahiers des charges mesurés sur un banc, avec un classement par serveur.
 - **Énergie** : réseau en volts et ampères, câbles résistifs, disjoncteur, et pont vers le FE.
 
 ## Documentation
@@ -40,6 +41,10 @@ SiliciumCraft est un mod de progression survie. Le joueur ne craft pas des « pu
 | [docs/11-SETUP.md](docs/11-SETUP.md) | Environnement de développement |
 | [docs/12-ROADMAP.md](docs/12-ROADMAP.md) | Feuille de route |
 | [docs/13-DECISIONS.md](docs/13-DECISIONS.md) | Journal des décisions, questions ouvertes |
+| [docs/14-INDUSTRIE.md](docs/14-INDUSTRIE.md) | Production à la chaîne |
+| [docs/15-AUDIO.md](docs/15-AUDIO.md) | Audio analogique, synthé modulaire |
+| [docs/16-MODULES-AUDIO.md](docs/16-MODULES-AUDIO.md) | Montages de modules à OTA et JFET |
+| [docs/17-DEFIS.md](docs/17-DEFIS.md) | Défis notés et classement |
 | [docs/GLOSSAIRE.md](docs/GLOSSAIRE.md) | Glossaire |
 
 ## Démarrage rapide (développement)

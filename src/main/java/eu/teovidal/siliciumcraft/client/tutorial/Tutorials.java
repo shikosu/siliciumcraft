@@ -10,6 +10,7 @@ public final class Tutorials {
             ComponentTutorials.all(), AudioTutorials.all(), DisplayTutorials.all(), BoardTutorials.all(),
             SensorTutorials.all(), IndustryTutorials.all(), AssemblyTutorials.all(),
             SiliconTutorials.all(), LotTutorials.all(), ComputerTutorials.all(),
+            ChallengeTutorials.all(),
             // En dernier : elle vaut pour toutes les machines, et se lit après la leur.
             List.of(MachineTutorials.automation())).flatMap(List::stream).toList();
 

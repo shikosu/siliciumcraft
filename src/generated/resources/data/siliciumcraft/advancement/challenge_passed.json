@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:workbench",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "challenge_passed"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.challenge_passed.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "siliciumcraft:challenge_bench"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.challenge_passed.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

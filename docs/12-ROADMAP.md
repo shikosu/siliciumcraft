@@ -123,14 +123,15 @@ Conception : `15-AUDIO.md`. Branche facultative : rien n'en dépend. Il est prop
 Choix et idées laissées de côté : D159.
 
 - [x] Défauts : trace des composants grillés, impulsions courtes (D160)
-- [ ] Reprise du processeur après EBREAK
-- [ ] Capteurs analogiques (photorésistance, CTN) et CAN 8 bits
-- [ ] Afficheurs : 7 segments, matrice de LED
-- [ ] Oscilloscope : déclenchement, mesures, curseurs, XY, FFT ; réglages pendant la simulation
-- [ ] Analyse en petits signaux (Bode) et balayage DC (courbes I-V)
-- [ ] Kit C et programmes d'exemple
-- [ ] Débogueur
-- [ ] Défis notés et classement
+- [x] Reprise du processeur après EBREAK (D172)
+- [x] Capteurs analogiques (photorésistance, CTN) et CAN 8 bits
+- [x] Afficheurs : 7 segments, matrice de LED
+- [x] Oscilloscope : déclenchement, mesures, curseurs, XY, FFT ; réglages pendant la simulation
+- [x] Analyse en petits signaux (Bode) et balayage DC (courbes I-V) : `04` §8.3, §10 et §11
+- [x] Kit C et programmes d'exemple. Reste à essayer le `Makefile` du kit avec un vrai GCC RISC-V
+- [x] Débogueur
+- [x] Défis notés et classement : `17-DEFIS.md`
+- [ ] Essai en survie, et avec plusieurs vrais joueurs : classement, débogueur partagé
 
 ## Avant une publication
 

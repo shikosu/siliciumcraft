@@ -97,6 +97,7 @@ SHEETS = {
                                "wafer_pod_closed__inventaire"],
     "moving_parts_phase12": ["spindle_drill_gantry__vue", "spindle_drill_gantry__face",
                              "spindle_drill_gantry__course", "spindle_drill_gantry__course_basse"],
+    "challenge_bench": [f"challenge_bench__{view}" for view in ("avant", "face", "inventaire", "arriere")],
     "moving_parts_phase11": ["inserter_head__vue", "inserter_head__face", "inserter_head__course",
                              "inserter_head__course_basse"],
 }

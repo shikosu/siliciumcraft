@@ -52,6 +52,11 @@ eu.teovidal.siliciumcraft
 │   ├── grid/                     GridSolver (réseau d'énergie du monde)
 │   ├── audio/                    son à partir des circuits (phase 9) : écoute de l'éditeur, banc audio,
 │   │                             moteur rapide à 48 kHz, montages d'exemple
+│   ├── scope/, dsp/              oscilloscope (acquisition, déclenchement, mesures) et FFT
+│   ├── curves/                   diagramme de Bode et courbes I-V : réglages, calcul interruptible
+│   ├── display/                  afficheur 7 segments et matrice de LED : courant, luminosité
+│   ├── challenge/                défis notés : bancs, mesures, empreinte d'un circuit, classement ;
+│   │                             reference/ dessine la solution de référence de chacun
 │   └── industry/                 Belt (pièces d'un convoyeur), ArmPose (cinématique du bras),
 │                                 ControlPins (connecteur RUN, SEL, READY…), PanelLayout, SolderHeater,
 │                                 ProductionOrder (commande de N cartes), HoistTrip (trajet du chariot),
@@ -70,6 +75,7 @@ eu.teovidal.siliciumcraft
 ├── fabrication/                  MachineProcess : ce que fait chaque machine ; MachineRecipes : le
 │                                 catalogue de leurs recettes, calculé en les faisant tourner
 ├── certification/                registre des processeurs certifiés (SavedData), fil de calcul des essais
+├── challenge/                    essais du banc de défis, classements (SavedData), carnet du joueur
 ├── cleanroom/                    CleanRoomManager, détection des pièces et état de l'air
 ├── energy/                       GridNetwork, pont FE (IEnergyStorage)
 ├── progression/                  inventions par joueur (data attachments), ères
@@ -128,7 +134,7 @@ FTB Quests lit le livre dans `config/ftbquests/quests`, et le réécrit à sa fa
 | Serveur | Cartes analogiques dans le monde | Fil dédié (`BackgroundBoards`), 25 ms par tick ; résultat publié au tick suivant (D40) |
 | Serveur | Ordinateurs dans le monde | Fil dédié (`BackgroundBoards`), 4 millions d'instructions par tick, réglable (D59) |
 | Serveur | Compilation d'un plan en carte | Fil dédié (`BoardCompiler`) |
-| Serveur | Banc d'invention, banc de certification (calcul long) | Pool de fils dédié ; résultat rapatrié sur le fil serveur |
+| Serveur | Banc d'invention, banc de certification, banc de défis (calcul long) | Pool de fils dédié ; résultat rapatrié sur le fil serveur |
 | Serveur | Assemblage d'un texte source | Fil dédié (`PlayerTaskQueue`), un travail à la fois par joueur |
 | Client | Aperçu de simulation dans l'éditeur | Fil dédié ; l'écran lit le dernier instantané |
 | Client | Écoute d'un schéma (phase 9, en cours) | Fil à part ; le son est joué quand le calcul est fini |

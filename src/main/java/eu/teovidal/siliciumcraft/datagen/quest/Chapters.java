@@ -14,6 +14,6 @@ final class Chapters {
         return List.of(StartQuests.chapter(), PowerQuests.chapter(), BoardQuests.chapter(), RelayQuests.chapter(),
                 TubeQuests.chapter(), TransistorQuests.chapter(), GateQuests.chapter(), ChipQuests.chapter(),
                 ComputerQuests.chapter(), SynthQuests.chapter(), DisplayQuests.chapter(),
-                FactoryQuests.chapter());
+                ChallengeQuests.chapter(), FactoryQuests.chapter());
     }
 }

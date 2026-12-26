@@ -193,7 +193,20 @@ final class ModAdvancements implements AdvancementProvider.AdvancementGenerator 
                 new Step("own_cpu", "cpu_certified", ModItems.CPU_CARD, CHALLENGE,
                         reached(Milestone.OWN_CPU_RUNNING), "From Copper to Code", "Du cuivre au code",
                         "Run a program on a processor drawn gate by gate",
-                        "Exécutez un programme sur un processeur dessiné porte par porte"));
+                        "Exécutez un programme sur un processeur dessiné porte par porte"),
+
+                // ---- Défis notés ----
+                new Step("challenge_passed", "workbench", ModItems.CHALLENGE_BENCH, GOAL,
+                        reached(Milestone.CHALLENGE_PASSED), "Up to Spec", "Dans les clous",
+                        "Have a circuit accepted by the challenge bench",
+                        "Faites accepter un circuit par le banc de défis"),
+                new Step("reference_beaten", "challenge_passed", Items.TARGET, GOAL,
+                        reached(Milestone.REFERENCE_BEATEN), "Better Than the Book", "Mieux que le corrigé",
+                        "Beat the reference circuit of a challenge on one measure",
+                        "Battez le circuit de référence d'un défi sur une mesure"),
+                new Step("all_challenges", "reference_beaten", Items.DIAMOND, CHALLENGE,
+                        reached(Milestone.ALL_CHALLENGES), "Nothing Left to Prove", "Plus rien à prouver",
+                        "Pass every challenge of the bench", "Réussissez tous les défis du banc"));
     }
 
     @Override

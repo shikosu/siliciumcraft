@@ -41,7 +41,12 @@ public enum Milestone implements StringRepresentable {
     /** Un rack alimenté joue un module relié à sa sortie, sur un haut-parleur au moins. */
     RACK_PLAYING,
     /** Ce rack joue, et le bus ouvre une porte de façade reliée par un cordon. */
-    SEQUENCER_PLAYING;
+    SEQUENCER_PLAYING,
+    /** Le banc de défis accepte un plan. */
+    CHALLENGE_PASSED,
+    /** Un plan mesure mieux que celui de référence, sur une grandeur au moins. */
+    REFERENCE_BEATEN,
+    ALL_CHALLENGES;
 
     public static final Codec<Milestone> CODEC = StringRepresentable.fromEnum(Milestone::values);
 

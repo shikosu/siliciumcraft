@@ -1,0 +1,30 @@
+{
+  "parent": "siliciumcraft:reference_beaten",
+  "criteria": {
+    "done": {
+      "conditions": {
+        "milestone": "all_challenges"
+      },
+      "trigger": "siliciumcraft:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.siliciumcraft.all_challenges.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:diamond"
+    },
+    "title": {
+      "translate": "advancements.siliciumcraft.all_challenges.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
