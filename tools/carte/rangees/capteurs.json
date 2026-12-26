@@ -1,3 +1,79 @@
 {
- "rangees": []
+ "rangees": [
+  [
+   {
+    "plan": "veilleuse",
+    "nom": "Veilleuse automatique",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Clique le petit panneau « la nuit ». Attendu : la lampe s'allume en moins d'une seconde.",
+     "Clique « le jour ». Attendu : elle s'éteint en moins d'une seconde.",
+     "La carte allume sous 15 lx et n'éteint qu'au-dessus de 72 lx : la lampe, qui lui donne 10 lx, ne la trompe pas."
+    ],
+    "repere": [[[6, 1, 1], "Photorésistance"]]
+   },
+   {
+    "plan": "thermometre",
+    "nom": "Thermomètre numérique",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Attendu : « 21°C », la température d'ici vue par la thermistance CTN.",
+     "Pose un bloc du tonneau devant la carte, au repère. Attendu, en une demi-seconde : magma 51°C, glace compactée 6°C, feu de camp 61°C.",
+     "Casse le bloc. Attendu : retour à « 21°C ».",
+     "La carte envoie un code de 8 bits, l'ordinateur le change en degrés. Son programme est sur la bande du tonneau."
+    ],
+    "plus": ["minecraft:magma_block*4", "minecraft:packed_ice*4", "minecraft:campfire*1", "@bande:thermometre"],
+    "repere": [[[4, 1, 2], "Pose le bloc ici"]]
+   },
+   {
+    "plan": "fleche",
+    "nom": "Flèche de chantier à DEL",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Lève le levier RUN. Attendu : les flèches défilent vers la gauche, 4 images en 2 s environ.",
+     "Lève le levier SENS. Attendu : elles se retournent et partent vers la droite.",
+     "Baisse RUN. Attendu : l'image se fige.",
+     "Une seule carte, sans processeur : 32 portes dessinent une ligne par tick, 8 lignes par image."
+    ],
+    "repere": [[[3, 1, 1], "RUN"], [[4, 1, 2], "SENS"]]
+   }
+  ],
+  [
+   {
+    "plan": "clignotants",
+    "nom": "Ordinateurs : clignotant et chenillard",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "À gauche, programme blink.s. Attendu : la lampe s'allume et s'éteint 2 fois par seconde.",
+     "À droite, programme chaser.s. Attendu : les lampes s'allument une à une, à droite, à gauche, devant, dessus, en 1 s le tour.",
+     "Le contacteur coupe net le courant de la lampe ; une lampe de redstone met 0,2 s à s'éteindre."
+    ]
+   },
+   {
+    "plan": "bonjour",
+    "nom": "Ordinateur : bonjour et débogueur",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Clique le terminal, main vide, et tape des lettres. Attendu : « Bonjour ! », puis chaque lettre répétée.",
+     "Clique « Débogueur », écris envoyer dans le champ du bas, puis « Point d'arrêt » et « Retour ».",
+     "Tape A. Attendu : « Arrêt : Point d'arrêt », le A n'est pas encore à l'écran.",
+     "Clique « Pas à pas ». Attendu : pc avance de 4, une instruction.",
+     "Clique « Marche ». Attendu : le A s'affiche ; la lettre suivante s'arrêtera de nouveau."
+    ],
+    "repere": [[[4, 1, 1], "Terminal"]]
+   },
+   {
+    "plan": "entree",
+    "nom": "Ordinateur : lire une entrée",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Clique le terminal, main vide : programme input.s, il affiche 00. Échap pour sortir.",
+     "Lève un seul levier. Attendu : la lampe s'allume et le terminal affiche 15, 13 ou 11.",
+     "Baisse-le. Attendu : 00, et la lampe s'éteint.",
+     "Plus le levier est loin du châssis, plus le nombre est petit : la redstone perd 1 par bloc."
+    ],
+    "repere": [[[6, 2, 1], "Terminal"]]
+   }
+  ]
+ ]
 }

@@ -1,0 +1,17 @@
+{
+  "name": "entree",
+  "title": "Ordinateur : lire une entrée",
+  "blocks": [
+    {"at": [0, 1, 1], "id": "siliciumcraft:combustion_generator", "facing": "south", "volts": 12, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [0, 1, 0], "id": "siliciumcraft:copper_cable"},
+    {"at": [1, 1, 0], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 6},
+    {"at": [2, 1, 0], "id": "siliciumcraft:copper_cable", "to": [6, 1, 0]},
+    {"at": [1, 1, 1], "id": "minecraft:redstone_wire", "to": [5, 1, 1]},
+    {"at": [1, 1, 2], "id": "minecraft:lever", "facing": "south", "props": {"face": "floor"}},
+    {"at": [3, 1, 2], "id": "minecraft:lever", "facing": "south", "props": {"face": "floor"}},
+    {"at": [5, 1, 2], "id": "minecraft:lever", "facing": "south", "props": {"face": "floor"}},
+    {"at": [6, 1, 1], "id": "siliciumcraft:chassis", "facing": "south", "ordinateur": "input"},
+    {"at": [6, 2, 1], "id": "siliciumcraft:terminal", "facing": "south"},
+    {"at": [7, 1, 1], "id": "minecraft:redstone_lamp"}
+  ]
+}
