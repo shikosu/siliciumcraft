@@ -8,8 +8,8 @@
     "texte": [
      "Ferme le disjoncteur (clic droit, main vide).",
      "Le tri part tout seul : condensateurs vers le fond, résistances tout droit.",
-     "Ouvre le bras : chaque appui sur « Cycle » porte jusqu'à 16 objets.",
-     "Attendu : 16 + 16 pièces rangées en 8 s environ."
+     "Au bout du tapis, le capteur optique voit la pièce et donne RUN au bras, qui la range.",
+     "Attendu : 16 + 16 pièces rangées en 7 s environ."
     ],
     "repere": [
      [
@@ -18,7 +18,7 @@
        1,
        1
       ],
-      "Bras : bouton Cycle"
+      "Bras : RUN donné par le capteur"
      ]
     ]
    },
