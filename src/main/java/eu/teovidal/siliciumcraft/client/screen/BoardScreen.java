@@ -32,7 +32,8 @@ public class BoardScreen extends Screen {
     private static final double REACH_MARGIN = 4.0;
 
     // ---- Disposition, en pixels d'interface (pensée pour 427 × 240) ------------------
-    private static final int PANEL_WIDTH = 344;
+    /** Largeur voulue ; un écran de 320 pixels en laisse un peu moins. */
+    private static final int MAX_PANEL_WIDTH = 344;
     private static final int PANEL_HEIGHT = 228;
     private static final int PADDING = 8;
     private static final int LINE = 11;
@@ -71,6 +72,7 @@ public class BoardScreen extends Screen {
     private long requested;
     private int ticks;
     private int scroll;
+    private int panelWidth;
     private int left;
     private int top;
     private Button minusButton;
@@ -93,7 +95,8 @@ public class BoardScreen extends Screen {
 
     @Override
     protected void init() {
-        left = (width - PANEL_WIDTH) / 2;
+        panelWidth = Math.min(MAX_PANEL_WIDTH, width - 2);
+        left = (width - panelWidth) / 2;
         top = (height - PANEL_HEIGHT) / 2;
         minusButton = addRenderableWidget(Button.builder(Component.literal("−"), b -> step(false))
                 .bounds(left + MINUS_X, top + SLOWDOWN_Y, BUTTON, BUTTON)
@@ -104,7 +107,7 @@ public class BoardScreen extends Screen {
                 .tooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.board.more_slow")))
                 .build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-                .bounds(left + PANEL_WIDTH - PADDING - 50, top + 4, 50, BUTTON).build());
+                .bounds(left + panelWidth - PADDING - 50, top + 4, 50, BUTTON).build());
         updateButtons();
         watch();
     }
@@ -175,8 +178,8 @@ public class BoardScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(left - 1, top - 1, left + PANEL_WIDTH + 1, top + PANEL_HEIGHT + 1, EDGE);
-        graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, PANEL);
+        graphics.fill(left - 1, top - 1, left + panelWidth + 1, top + PANEL_HEIGHT + 1, EDGE);
+        graphics.fill(left, top, left + panelWidth, top + PANEL_HEIGHT, PANEL);
     }
 
     @Override
@@ -234,7 +237,7 @@ public class BoardScreen extends Screen {
             case RUNNING -> OK;
         };
         // Un défaut de plan peut être long : deux lignes.
-        List<FormattedCharSequence> lines = font.split(state, PANEL_WIDTH - 2 * PADDING);
+        List<FormattedCharSequence> lines = font.split(state, panelWidth - 2 * PADDING);
         for (int i = 0; i < Math.min(2, lines.size()); i++) {
             graphics.drawString(font, lines.get(i), left + PADDING, top + STATE_Y + i * LINE, color, false);
         }
@@ -266,7 +269,7 @@ public class BoardScreen extends Screen {
         status.celsius().ifPresent(celsius -> measures.add(Component.translatable(
                 "screen.siliciumcraft.board.temperature", Long.toString(Math.round(celsius))).getString()));
         String line = String.join(" · ", measures);
-        text(graphics, line, PANEL_WIDTH - PADDING - font.width(line), SPEED_Y, TEXT);
+        text(graphics, line, panelWidth - PADDING - font.width(line), SPEED_Y, TEXT);
     }
 
     /** « Chauffe : 54 % », à droite de la ligne d'alimentation d'une carte à tubes. */
@@ -276,7 +279,7 @@ public class BoardScreen extends Screen {
         }
         int percent = (int) Math.round(status.warmth() * 100.0);
         Component warmth = Component.translatable("screen.siliciumcraft.board.warmth", percent);
-        text(graphics, warmth, PANEL_WIDTH - PADDING - font.width(warmth), SUPPLY_Y,
+        text(graphics, warmth, panelWidth - PADDING - font.width(warmth), SUPPLY_Y,
                 percent < 100 ? WARNING : TEXT);
     }
 
@@ -306,7 +309,7 @@ public class BoardScreen extends Screen {
         Component full = Component.translatable("screen.siliciumcraft.board.burnt",
                 BurntPart.describe(status.burnt()));
         int y = HEADER_Y - 3;
-        int room = PANEL_WIDTH - 2 * PADDING;
+        int room = panelWidth - 2 * PADDING;
         boolean cut = font.width(full) > room;
         text(graphics, cut ? font.plainSubstrByWidth(full.getString(), room - font.width("…")) + "…"
                 : full.getString(), PADDING, y, ERROR);
@@ -317,7 +320,7 @@ public class BoardScreen extends Screen {
     }
 
     private void drawPorts(GuiGraphics graphics) {
-        graphics.fill(left + PADDING, top + headerY() - 3, left + PANEL_WIDTH - PADDING, top + headerY() - 2, EDGE);
+        graphics.fill(left + PADDING, top + headerY() - 3, left + panelWidth - PADDING, top + headerY() - 2, EDGE);
         String header = "screen.siliciumcraft.board.column.";
         text(graphics, Component.translatable(header + "port"), NAME_X, headerY(), DIM_TEXT);
         text(graphics, Component.translatable(header + "direction"), DIRECTION_X, headerY(), DIM_TEXT);
@@ -337,7 +340,7 @@ public class BoardScreen extends Screen {
         if (ports.size() > portRows()) { // barre de défilement
             int track = portRows() * PORT_ROW;
             int from = top + portsY() + track * scroll / ports.size();
-            graphics.fill(left + PANEL_WIDTH - 4, from, left + PANEL_WIDTH - 2,
+            graphics.fill(left + panelWidth - 4, from, left + panelWidth - 2,
                     from + track * portRows() / ports.size(), DIM_TEXT);
         }
     }
