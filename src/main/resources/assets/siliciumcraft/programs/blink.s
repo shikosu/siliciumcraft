@@ -1,8 +1,10 @@
-# Clignotant : la face DROITE du châssis s'allume et s'éteint deux fois par seconde.
-# Blinker: the RIGHT face of the chassis turns on and off twice a second.
+# Clignotant : la face DROITE du châssis s'allume et s'éteint une fois par seconde.
+# Blinker: the RIGHT face of the chassis turns on and off once a second.
 #
 # Une lampe de redstone posée à droite, ou la broche 0 d'un bus, montre le signal.
 # A redstone lamp on the right, or pin 0 of a bus, shows the signal.
+# Plus vite, la lampe semblerait fixe : elle met un cinquième de seconde à s'éteindre.
+# Any faster and the lamp would look steady: it takes a fifth of a second to go dark.
 # Matériel / hardware : alimentation, processeur, ROM, entrées-sorties.
 
 .equ ES,        0xF0000000    # carte d'entrées-sorties / I/O card
@@ -17,7 +19,7 @@ debut:
     li   t0, 1
     sw   t0, DIR(s0)          # broche 0 en sortie / pin 0 is an output
     lw   s1, FREQUENCE(s0)
-    srli s1, s1, 2            # un quart de seconde / a quarter of a second
+    srli s1, s1, 1            # une demi-seconde / half a second
     li   s2, 0                # état : 0 ou 1 / state
 
 boucle:

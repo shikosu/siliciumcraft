@@ -59,10 +59,10 @@ class ExampleProgramTest {
     }
 
     @Test
-    @DisplayName("Clignotant : deux périodes par seconde sur la face droite")
-    void blinkTogglesFourTimesASecond() {
+    @DisplayName("Clignotant : une période par seconde sur la face droite")
+    void blinkTogglesTwiceASecond() {
         Computer computer = computer(ExampleProgram.BLINK);
-        assertEquals(List.of(15, 0, 15, 0, 15), changes(computer, 22, 0));
+        assertEquals(List.of(15, 0, 15, 0, 15), changes(computer, 42, 0));
     }
 
     @Test

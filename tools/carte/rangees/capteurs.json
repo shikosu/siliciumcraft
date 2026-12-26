@@ -44,9 +44,9 @@
     "nom": "Ordinateurs : clignotant et chenillard",
     "texte": [
      "Ferme le disjoncteur (clic droit, main vide).",
-     "À gauche, programme blink.s. Attendu : la lampe s'allume et s'éteint 2 fois par seconde.",
+     "À gauche, programme blink.s. Attendu : la lampe s'allume et s'éteint une fois par seconde.",
      "À droite, programme chaser.s. Attendu : les lampes s'allument une à une, à droite, à gauche, devant, dessus, en 1 s le tour.",
-     "Le contacteur coupe net le courant de la lampe ; une lampe de redstone met 0,2 s à s'éteindre."
+     "À gauche, la redstone du châssis commande un contacteur, qui coupe le 12 V de la lampe."
     ]
    },
    {

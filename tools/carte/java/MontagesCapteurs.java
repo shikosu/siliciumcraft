@@ -445,8 +445,8 @@ final class MontagesCapteurs implements FamilleDeMontages {
 
     // ---- Clignotant et chenillard ---------------------------------------------------------------------------------
 
-    /** Un quart de seconde, la durée d'un pas des deux programmes, en ticks. */
-    private static final int PAS_TICKS = 5;
+    /** Une demi-seconde, la durée d'un état du clignotant, en ticks. */
+    private static final int PAS_TICKS = 10;
     private static final int PAS_SUIVIS = 12;
 
     /**
