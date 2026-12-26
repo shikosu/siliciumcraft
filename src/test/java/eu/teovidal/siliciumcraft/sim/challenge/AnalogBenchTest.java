@@ -142,7 +142,7 @@ class AnalogBenchTest {
                 .part("inductor", "L1", Map.of("henrys", tunedHenrys(1.0e4, 1.0e-7)), "OUT", "M")
                 .capacitor("C1", 1.0e-7, "M", "GND")));
         assertEquals(Check.GAIN, failure.check());
-        assertEquals("f = 1000000 Hz", failure.condition());
+        assertEquals("f = 1 MHz", failure.condition());
         assertTrue(failure.value() > -0.2, failure.toString());
     }
 

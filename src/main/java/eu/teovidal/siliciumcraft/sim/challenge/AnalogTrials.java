@@ -57,7 +57,10 @@ final class AnalogTrials {
     }
 
     private static String hertz(double value) {
-        return "f = " + number(value) + " Hz";
+        if (value >= 1.0e6) {
+            return "f = " + number(value / 1.0e6) + " MHz";
+        }
+        return value >= 1.0e3 ? "f = " + number(value / 1.0e3) + " kHz" : "f = " + number(value) + " Hz";
     }
 
     private static String milliamps(double amps) {
