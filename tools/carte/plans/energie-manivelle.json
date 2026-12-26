@@ -1,0 +1,9 @@
+{
+  "title": "Premier courant : dynamo, câble, lampe",
+  "blocks": [
+    {"at": [0, 1, 3], "id": "siliciumcraft:hand_crank_dynamo", "facing": "south"},
+    {"at": [0, 1, 1], "id": "siliciumcraft:copper_cable", "to": [0, 1, 2]},
+    {"at": [1, 1, 1], "id": "siliciumcraft:copper_cable", "to": [2, 1, 1]},
+    {"at": [3, 1, 1], "id": "siliciumcraft:lamp"}
+  ]
+}
