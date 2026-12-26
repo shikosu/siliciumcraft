@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.design.BurntPart;
 import eu.teovidal.siliciumcraft.design.CheckedCodecs;
 import eu.teovidal.siliciumcraft.design.SchematicCodecs;
 import eu.teovidal.siliciumcraft.sim.board.BoardFace;
@@ -35,11 +36,12 @@ import net.minecraft.resources.ResourceLocation;
  * @param ports    entrées et sorties, avec leur valeur
  * @param supply   alimentation montée sur la carte
  * @param warmth   chauffe des tubes, de 0 à 1 ; négatif sans tube en marche
+ * @param burnt    composants partis en fumée depuis sa fabrication
  */
 public record BoardStatusPayload(BlockPos pos, BoardStatus.State state, String name,
                                  Optional<ErcIssue> defect, double supplyV, double currentA, double powerW,
                                  double speed, long slowdown, List<Port> ports, BoardSupply supply,
-                                 double warmth)
+                                 double warmth, List<BurntPart> burnt)
         implements CustomPacketPayload {
 
     /** Une carte a 5 faces de 32 conducteurs, et chacun porte au plus une entrée et une sortie. */
@@ -107,17 +109,19 @@ public record BoardStatusPayload(BlockPos pos, BoardStatus.State state, String n
                 PORTS.encode(buffer, status.ports);
                 SUPPLY.encode(buffer, status.supply);
                 buffer.writeDouble(status.warmth);
+                BurntPart.STREAM_CODEC.encode(buffer, status.burnt);
             },
             // Java évalue les arguments de gauche à droite : c'est l'ordre de lecture.
             buffer -> new BoardStatusPayload(BlockPos.STREAM_CODEC.decode(buffer), STATE.decode(buffer),
                     NAME.decode(buffer), SchematicCodecs.ISSUES_STREAM.decode(buffer).stream().findFirst(),
                     buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(),
                     ByteBufCodecs.VAR_LONG.decode(buffer), PORTS.decode(buffer), SUPPLY.decode(buffer),
-                    buffer.readDouble()));
+                    buffer.readDouble(), BurntPart.STREAM_CODEC.decode(buffer)));
 
     public BoardStatusPayload {
         defect = defect.flatMap(issue -> SchematicCodecs.truncated(List.of(issue)).stream().findFirst());
         ports = List.copyOf(ports);
+        burnt = List.copyOf(burnt);
     }
 
     @Override

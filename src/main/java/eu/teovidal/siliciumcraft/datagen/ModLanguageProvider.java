@@ -244,6 +244,7 @@ class ModLanguageProvider extends LanguageProvider {
         text(PcbItem.RELAY_KEY, "Relay board, supplied at 12 V", "Carte à relais, alimentée en 12 V");
         text(PcbItem.TUBE_KEY, "Tube board, 250 V inside: warms up for a few seconds",
                 "Carte à tubes, 250 V à l'intérieur : chauffe quelques secondes");
+        text(PcbItem.BURNT_KEY, "Burnt out: %s", "Grillé : %s");
         text(PcbItem.AUDIO_KEY, "Audio board, supplied at ±12 V", "Carte audio, alimentée en ±12 V");
         text(LogicPlanItem.PARTS_KEY, "Elements: %s", "Éléments : %s");
         text(LogicPlanItem.CHIPS_KEY, "Subcircuits: %s", "Sous-circuits : %s");

@@ -41,6 +41,51 @@ class AdaptiveSolverTest {
     }
 
     @Test
+    @DisplayName("Impulsion de 10 µs après 5 ms de repos : le pas s'arrête sur ses fronts au lieu de l'enjamber")
+    void doesNotJumpOverAShortPulse() {
+        double widthS = 1.0e-5;
+        double edgeS = 1.0e-7;
+        double delayS = 5.0e-3;
+        double tauS = 1.0e-4;
+        Circuit circuit = new Circuit();
+        Node in = circuit.addNode();
+        Node out = circuit.addNode();
+        circuit.add(new VoltageSource(in, Node.GROUND,
+                new Waveform.Pulse(0.0, 5.0, delayS, edgeS, edgeS, widthS, 1.0)));
+        circuit.add(new Resistor(in, out, 1.0e3));
+        circuit.add(new Capacitor(out, Node.GROUND, tauS / 1.0e3));
+        AdaptiveSolver solver = new AdaptiveSolver(circuit.nodeCount(), circuit.components(), TICK_S);
+        AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
+        run(solver, result, delayS + 2.0 * edgeS + widthS);
+        // Les deux fronts de 0,1 µs comptent ensemble pour un front : la charge dure 10,1 µs.
+        double exactV = 5.0 * -Math.expm1(-(widthS + edgeS) / tauS);
+        assertEquals(exactV, result.solution().voltage(out), 0.01 * exactV);
+        assertTrue(result.attempts() < 100, result.attempts() + " résolutions");
+    }
+
+    @Test
+    @DisplayName("Impulsions répétées, sans condensateur : le pas tombe sur chaque front de chaque période")
+    void meetsEveryEdgeOfAPeriodicPulse() {
+        Circuit circuit = new Circuit();
+        Node in = circuit.addNode();
+        circuit.add(new VoltageSource(in, Node.GROUND,
+                new Waveform.Pulse(0.0, 5.0, 0.0, 1.0e-6, 1.0e-6, 1.0e-5, 1.0e-3)));
+        circuit.add(new Resistor(in, Node.GROUND, 1.0e3));
+        AdaptiveSolver solver = new AdaptiveSolver(circuit.nodeCount(), circuit.components(), TICK_S);
+        AdaptiveSolver.StepResult result = new AdaptiveSolver.StepResult();
+        int highs = 0;
+        boolean wasHigh = false;
+        while (TICK_S - solver.timeS() > TICK_S * 1.0e-9) {
+            solver.step(TICK_S - solver.timeS(), result);
+            boolean high = result.solution().voltage(in) > 4.9;
+            highs += high && !wasHigh ? 1 : 0;
+            wasHigh = high;
+        }
+        assertEquals(50, highs);
+        assertTrue(result.attempts() <= 2 * 5 * 50, result.attempts() + " résolutions"); // 4 fronts, plus la marge
+    }
+
+    @Test
     @DisplayName("Au repos, un tick entier ne coûte qu'un pas, soit deux résolutions")
     void restsInOneStep() {
         Circuit circuit = new Circuit();
