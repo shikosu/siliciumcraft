@@ -1,0 +1,57 @@
+{
+ "rangees": [
+  [
+   {
+    "plan": "fil",
+    "nom": "Atelier du fil",
+    "texte": [
+     "Ferme les deux disjoncteurs (clic droit, main vide).",
+     "La tréfileuse tire le fil, la bobineuse en fait des bobines, l'embobineuse les met en ruban.",
+     "Attendu : une bobine de composants pleine (256) dans le dernier coffre, en 1 min 40 environ."
+    ]
+   },
+   {
+    "plan": "composants_actifs",
+    "nom": "Transistors et tubes",
+    "texte": [
+     "Ferme les deux disjoncteurs (clic droit, main vide).",
+     "Four à diffusion : poudre d'os, argile, poudre d'os, silicium et fil.",
+     "Pompe à vide : fiole, grille, pépite de fer, charbon et fil.",
+     "Attendu : 16 transistors NPN et 4 triodes dans les coffres, en 45 s environ."
+    ]
+   },
+   {
+    "plan": "litho_fine",
+    "nom": "Lithographie fine",
+    "texte": [
+     "Ferme les trois disjoncteurs (clic droit, main vide).",
+     "Coffres des testeurs, en 15 s : survole les puces RAM, même plan, trois finesses.",
+     "Coffres des masques, en 2 min : survole-les, photorépéteur 9 masques, scanner 11.",
+     "Attendu : puces de 1 Kio, 8 Kio puis 64 Kio, à l'accès de plus en plus court."
+    ],
+    "repere": [
+     [[0, 1, 0], "Scanner : T3"],
+     [[0, 1, 4], "Photorépéteur : T2"],
+     [[6, 1, 0], "Puces T3"],
+     [[6, 1, 4], "Puces T2"],
+     [[6, 1, 8], "Puces T1"]
+    ]
+   },
+   {
+    "plan": "programmation",
+    "nom": "Poste de programmation",
+    "texte": [
+     "Ferme les deux disjoncteurs (clic droit, main vide).",
+     "Le graveur copie la bande sur la carte ROM : attends 10 s.",
+     "Ouvre le bras et appuie sur « Cycle » : il monte la ROM dans le châssis.",
+     "Ouvre le terminal. Attendu : « Bonjour ! Hello! », puis ce que tu tapes.",
+     "Pour recommencer : reprends la ROM dans le châssis, mets-en une vierge (tonneau) dans le graveur."
+    ],
+    "repere": [
+     [[0, 1, 0], "Graveur de ROM"],
+     [[1, 1, 1], "Bras : bouton Cycle"]
+    ]
+   }
+  ]
+ ]
+}

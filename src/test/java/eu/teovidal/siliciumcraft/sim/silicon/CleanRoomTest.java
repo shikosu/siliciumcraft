@@ -85,6 +85,83 @@ class CleanRoomTest {
         assertEquals(1, scanner.leaks());
     }
 
+    /** Caisse de 3×3×3 où ces cases sont des câbles entourés de blocs. */
+    private static Box cables(Pos... cables) {
+        Box box = new Box(3);
+        for (Pos cable : cables) {
+            box.changes.put(cable, Cell.POROUS);
+        }
+        return box;
+    }
+
+    @Test
+    @DisplayName("Un câble entouré de blocs ne fuit que s'il débouche hors de la salle")
+    void onlyCablesLeadingOutLeak() {
+        // Au sol, sous une machine : toutes ses voisines libres sont dans la salle.
+        RoomScanner floor = scan(cables(new Pos(2, 1, 2)));
+        assertEquals(Result.ENCLOSED, floor.result());
+        assertEquals(0, floor.leaks());
+        // Deux cases à l'intérieur, une dans la paroi : une seule sortie.
+        assertEquals(1, scan(cables(new Pos(2, 2, 2), new Pos(3, 2, 2), new Pos(4, 2, 2))).leaks());
+        // Deux câbles côte à côte dans la paroi : deux sorties.
+        assertEquals(2, scan(cables(new Pos(4, 2, 2), new Pos(4, 2, 3))).leaks());
+        // Un faisceau continue dehors, encore entouré de câbles : c'est toujours la même sortie.
+        assertEquals(1, scan(cables(new Pos(4, 2, 2), new Pos(5, 2, 2), new Pos(6, 2, 2))).leaks());
+        // Un seul trou dans la paroi, puis une ligne enterrée qui ressort à deux endroits : l'air passe par un trou.
+        Box branched = cables(new Pos(4, 2, 2), new Pos(5, 2, 1), new Pos(5, 2, 2), new Pos(5, 2, 3));
+        branched.changes.put(new Pos(6, 2, 2), Cell.WALL);
+        for (int y : new int[] {1, 3}) {
+            for (int z = 1; z <= 3; z++) {
+                branched.changes.put(new Pos(5, y, z), Cell.WALL);
+            }
+        }
+        assertEquals(1, scan(branched).leaks());
+        // Il bute sur un bloc plein derrière la paroi : rien ne passe.
+        Box plugged = cables(new Pos(4, 2, 2));
+        plugged.changes.put(new Pos(5, 2, 2), Cell.WALL);
+        assertEquals(0, scan(plugged).leaks());
+        // Derrière, on ne sait pas : on compte la fuite, sans refuser la salle.
+        Box unknown = cables(new Pos(4, 2, 2));
+        unknown.changes.put(new Pos(5, 2, 2), Cell.UNLOADED);
+        assertEquals(Result.ENCLOSED, scan(unknown).result());
+        assertEquals(1, scan(unknown).leaks());
+    }
+
+    @Test
+    @DisplayName("Un câble ou une nappe enterrés sans fin : le suivi s'arrête et compte une fuite")
+    void endlessBuriedCable() {
+        for (boolean sheet : new boolean[] {false, true}) {
+            assertEquals(1, buriedLeaks(sheet), sheet ? "nappe" : "câble");
+        }
+    }
+
+    /** @return les fuites d'une salle percée une seule fois, vers un câble ou une nappe de câbles sans fin */
+    private static int buriedLeaks(boolean sheet) {
+        int[] reads = {0};
+        RoomScanner.Probe buried = new RoomScanner.Probe() {
+            @Override
+            public Cell cell(Pos pos) {
+                reads[0]++;
+                boolean inside = Math.min(pos.x(), Math.min(pos.y(), pos.z())) >= 1
+                        && Math.max(pos.x(), Math.max(pos.y(), pos.z())) <= 3;
+                boolean cable = pos.y() == 2 && (pos.x() > 3 && pos.z() == 2 || sheet && pos.x() > 4);
+                return inside ? Cell.AIR : cable ? Cell.POROUS : Cell.WALL;
+            }
+
+            @Override
+            public boolean outside(Pos pos) {
+                return false;
+            }
+        };
+        RoomScanner scanner = new RoomScanner(START);
+        while (scanner.result() == Result.SCANNING) {
+            scanner.advance(buried, BUDGET);
+            assertTrue(reads[0] < 8 * RoomScanner.MAX_CELLS, "le suivi ne finit pas");
+        }
+        assertEquals(Result.ENCLOSED, scanner.result());
+        return scanner.leaks();
+    }
+
     @Test
     @DisplayName("Trop grande, non chargée, sortie bouchée")
     void failures() {

@@ -1,0 +1,8 @@
+{
+  "title": "Banc d'invention",
+  "blocks": [
+    {"at": [0, 0, 0], "id": "minecraft:chest", "facing": "south", "fill": [[0, "@banc_non"], [1, "@banc_nand"], [2, "@banc_non_rate"], [3, "@banc_vierge"], [4, "siliciumcraft:schematic_plan"]], "nomenclature": ["banc_non", "banc_non_rate", "banc_nand"]},
+    {"at": [2, 0, 0], "id": "siliciumcraft:test_bench", "facing": "south"},
+    {"at": [4, 0, 0], "id": "siliciumcraft:logic_workbench", "facing": "south"}
+  ]
+}

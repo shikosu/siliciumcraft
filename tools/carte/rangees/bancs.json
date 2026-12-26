@@ -1,0 +1,153 @@
+{
+ "rangees": [
+  [
+   {
+    "plan": "banc-electronique",
+    "nom": "Labo d'électronique",
+    "texte": [
+     "Prends un plan dans le coffre, clique droit avec lui sur l'Établi électronique.",
+     "Filtre RC : onglet « Bode ». Attendu : coupure à 995 Hz.",
+     "Zener : onglet « Courbes ». Attendu : la tension plafonne à 5,3 V.",
+     "Astable : onglet « Oscillo ». Attendu : créneau à 680 Hz environ, en 2 s."
+    ],
+    "repere": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      "Plans"
+     ],
+     [
+      [
+       2,
+       0,
+       0
+      ],
+      "Établi électronique"
+     ]
+    ]
+   },
+   {
+    "plan": "banc-invention",
+    "nom": "Invention des portes",
+    "texte": [
+     "Prends les MOSFET et les plans du coffre.",
+     "Clique sur le Banc de test avec « NON », puis « NAND ». Attendu : Porte inventée, en 2 s, et une fiche chacune.",
+     "Essaie « NON ratée ». Attendu : Invention refusée.",
+     "Clique sur l'Établi logique avec le plan logique : tes portes y sont. Sans invention, il n'en a aucune."
+    ],
+    "repere": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      "1. Coffre"
+     ],
+     [
+      [
+       2,
+       0,
+       0
+      ],
+      "2. Banc de test"
+     ],
+     [
+      [
+       4,
+       0,
+       0
+      ],
+      "3. Établi logique"
+     ]
+    ]
+   },
+   {
+    "plan": "banc-module",
+    "nom": "Module de synthé",
+    "texte": [
+     "Prends le plan et les composants du coffre.",
+     "Clique droit sur le Banc de test avec le plan.",
+     "Attendu : le rapport du module et sa fiche d'invention, en 1 s."
+    ],
+    "repere": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      "1. Coffre"
+     ],
+     [
+      [
+       2,
+       0,
+       0
+      ],
+      "2. Banc de test"
+     ]
+    ]
+   },
+   {
+    "plan": "banc-certification",
+    "nom": "Certification du processeur",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide).",
+     "Ouvre le Banc de certification, main vide.",
+     "Mets-y « Processeur RV32I » (coffre). Attendu : Certifié, en 10 s environ.",
+     "Retire-le, mets « Processeur vide ». Attendu : Essai échoué, aussitôt."
+    ],
+    "repere": [
+     [
+      [
+       0,
+       0,
+       1
+      ],
+      "2. Banc de certification"
+     ],
+     [
+      [
+       2,
+       0,
+       1
+      ],
+      "Processeurs"
+     ]
+    ]
+   },
+   {
+    "plan": "banc-defis",
+    "nom": "Banc de défis",
+    "texte": [
+     "Prends les 4 plans du coffre : rien à inventer ni à fabriquer.",
+     "Clic droit sur le Banc de défis. Choisis le défi à gauche, son plan avec < et >, puis « Essayer ».",
+     "Additionneur 1 bit (plan Additionneur complet), Filtre passe-bas, Référence 3,3 V. Attendu : Réussi, en 1 s.",
+     "Reprends Filtre passe-bas avec le plan « Passe-bas trop lent ». Attendu : Raté, avec la mesure fautive."
+    ],
+    "repere": [
+     [
+      [
+       0,
+       0,
+       0
+      ],
+      "1. Plans"
+     ],
+     [
+      [
+       2,
+       0,
+       0
+      ],
+      "2. Banc de défis"
+     ]
+    ]
+   }
+  ]
+ ]
+}

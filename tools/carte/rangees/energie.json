@@ -1,0 +1,188 @@
+{
+ "rangees": [
+  [
+   {
+    "plan": "energie-manivelle",
+    "nom": "Premier courant",
+    "texte": [
+     "Prends le multimètre dans le tonneau.",
+     "Fais un clic droit sur la dynamo, main vide.",
+     "Aussitôt, fais un clic droit sur la lampe avec le multimètre.",
+     "Attendu : la lampe brille pendant 10 s, à 11,2 V et 0,78 A."
+    ],
+    "plus": [
+     "siliciumcraft:multimeter"
+    ],
+    "repere": [
+     [
+      [
+       0,
+       1,
+       3
+      ],
+      "Manivelle : clic droit"
+     ]
+    ]
+   },
+   {
+    "plan": "energie-pertes",
+    "nom": "Pertes en ligne",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide) : deux rampes de 14 lampes, fil fin à gauche, câble de puissance à droite.",
+     "Fais un clic droit sur la lampe du bout avec le multimètre (tonneau).",
+     "La chute vaut U = R × I : le fil fin a une résistance quatre fois plus grande.",
+     "Attendu : départ 11,8 V ; à gauche 7,5 V, lampes éteintes ; à droite 10,2 V, lampes allumées."
+    ],
+    "plus": [
+     "siliciumcraft:multimeter"
+    ],
+    "repere": [
+     [
+      [
+       8,
+       1,
+       2
+      ],
+      "Bout du fil fin"
+     ],
+     [
+      [
+       21,
+       1,
+       2
+      ],
+      "Bout du câble de puissance"
+     ]
+    ]
+   },
+   {
+    "plan": "energie-protection",
+    "nom": "Protection : disjoncteur 6 A",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide) : trois veilleuses prennent 2,5 A.",
+     "Lève le levier : le contacteur ajoute 16 lampes, soit 14,5 A au total.",
+     "Le disjoncteur est réglé sur 6 A : 14,5 A le font sauter. Le câble, prévu pour 16 A, ne risque rien.",
+     "Pour repartir : baisse le levier, attends 35 s, referme le disjoncteur.",
+     "Attendu : tout s'éteint environ 23 s après le levier, câble intact."
+    ],
+    "plus": [
+     "siliciumcraft:multimeter"
+    ],
+    "repere": [
+     [
+      [
+       1,
+       1,
+       1
+      ],
+      "Surcharge : levier"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "plan": "energie-contacteur",
+    "nom": "Contacteur de puissance",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide), puis lève le levier.",
+     "La carte envoie un petit signal de redstone ; le contacteur coupe les 6,4 A des lampes.",
+     "Baisse le levier pour arrêter.",
+     "Attendu : les 8 lampes clignotent une fois par seconde."
+    ],
+    "plus": [
+     "siliciumcraft:multimeter"
+    ],
+    "repere": [
+     [
+      [
+       2,
+       1,
+       -1
+      ],
+      "Marche : levier"
+     ],
+     [
+      [
+       0,
+       1,
+       -1
+      ],
+      "Contacteur"
+     ]
+    ]
+   },
+   {
+    "plan": "energie-pont",
+    "nom": "Pont FE : aller et retour",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide) et patiente : le tampon FE se remplit d'abord.",
+     "Le courant devient du FE (1 FE = 1 J), puis redevient du courant.",
+     "Fais un clic droit sur chaque convertisseur avec le multimètre (tonneau).",
+     "Attendu : 10 lampes après 10 s ; 114 W pris, 97 W rendus, le reste en pertes (10 %) et en réserve."
+    ],
+    "plus": [
+     "siliciumcraft:multimeter"
+    ],
+    "repere": [
+     [
+      [
+       4,
+       1,
+       1
+      ],
+      "Réseau → FE"
+     ],
+     [
+      [
+       5,
+       1,
+       1
+      ],
+      "FE → réseau"
+     ]
+    ]
+   },
+   {
+    "plan": "energie-bus",
+    "nom": "Bus 8 et 32 bits",
+    "texte": [
+     "Ferme le disjoncteur (clic droit, main vide) : à gauche, une carte écrit un mot de 32 bits sur quatre chiffres.",
+     "Attends 5 s, puis lève le levier de la carte de droite (8 bits).",
+     "Si le chiffre de droite reste noir, baisse le levier et relève-le.",
+     "Un clic droit sur un câble de bus avec le multimètre (tonneau) donne le mot.",
+     "Attendu : « rISC » à gauche ; à droite un serpent qui fait un tour en 6 s."
+    ],
+    "plus": [
+     "siliciumcraft:multimeter"
+    ],
+    "repere": [
+     [
+      [
+       1,
+       1,
+       -2
+      ],
+      "Bus 32 bits"
+     ],
+     [
+      [
+       7,
+       1,
+       -2
+      ],
+      "Bus 8 bits"
+     ],
+     [
+      [
+       7,
+       1,
+       -4
+      ],
+      "Marche : levier"
+     ]
+    ]
+   }
+  ]
+ ]
+}

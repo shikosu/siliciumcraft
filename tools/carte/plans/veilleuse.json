@@ -1,0 +1,17 @@
+{
+  "name": "veilleuse",
+  "title": "Veilleuse automatique",
+  "blocks": [
+    {"at": [0, 1, 1], "id": "siliciumcraft:combustion_generator", "facing": "south", "volts": 12, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [0, 1, 0], "id": "siliciumcraft:copper_cable"},
+    {"at": [1, 1, 0], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 6},
+    {"at": [2, 1, 0], "id": "siliciumcraft:copper_cable", "to": [7, 1, 0]},
+    {"at": [6, 1, 1], "id": "siliciumcraft:pcb", "facing": "south", "design": "veilleuse"},
+    {"at": [7, 1, 1], "id": "siliciumcraft:contactor", "facing": "north"},
+    {"at": [7, 1, 2], "id": "siliciumcraft:copper_cable", "to": [8, 1, 2]},
+    {"at": [9, 1, 2], "id": "siliciumcraft:copper_cable", "to": [9, 4, 2]},
+    {"at": [9, 5, 2], "id": "siliciumcraft:lamp"},
+    {"at": [3, 1, 2], "id": "minecraft:oak_sign", "props": {"rotation": "0"}, "pancarte": ["", "Clic : la nuit"], "commande": "time set midnight"},
+    {"at": [4, 1, 2], "id": "minecraft:oak_sign", "props": {"rotation": "0"}, "pancarte": ["", "Clic : le jour"], "commande": "time set noon"}
+  ]
+}

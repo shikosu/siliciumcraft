@@ -108,6 +108,8 @@ V · dC/dt = S − Q · C          régime permanent : C = S / Q          consta
 
 La classe ISO se lit sur C : 35 200 000 particules ≥ 0,5 µm par m³ pour ISO 9, dix fois moins par classe (ISO 14644-1). Un **sas** n'a pas de règle spéciale : c'est une petite pièce filtrée entre deux portes. Un clic droit sur un filtre donne l'état de sa pièce.
 
+Un câble ne fuit que s'il **débouche hors de la salle**. Au sol sous une machine, ou serré entre d'autres câbles, il est entouré de blocs comme dans une paroi, mais ne mène nulle part : le balayage le suit et ne compte rien. Un seul trou vers une ligne enterrée compte une fois, même si elle ressort à plusieurs endroits (D184).
+
 ## Chaîne PCB : quatre étapes
 
 | # | Étape | Machine | Notes |

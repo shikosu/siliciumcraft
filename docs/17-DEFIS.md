@@ -58,7 +58,7 @@ L'expérience d'un niveau mène un joueur neuf à environ 7, 17 ou 28 niveaux. E
 
 ### Mesures des références
 
-Les références sont des montages de cours, justes et sans astuce. L'écran montre leurs mesures, jamais leur dessin. `ReferencesTest` repasse chacune au banc et compare à cette table, tirée de `ChallengeCatalog`.
+Les références sont des montages de cours, justes et sans astuce. L'écran montre leurs mesures, jamais leur dessin ; seule la carte de démonstration en donne trois à essayer (D185). `ReferencesTest` repasse chacune au banc et compare à cette table, tirée de `ChallengeCatalog`.
 
 | Défi | Pièces | Deuxième mesure | Troisième mesure |
 | --- | --- | --- | --- |

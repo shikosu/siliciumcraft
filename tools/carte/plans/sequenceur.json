@@ -1,0 +1,19 @@
+{
+  "name": "sequenceur",
+  "title": "Le séquenceur",
+  "tension": 12,
+  "blocks": [
+    {"at": [0, 1, 0], "id": "siliciumcraft:combustion_generator", "facing": "south", "volts": 12, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [0, 1, -1], "id": "siliciumcraft:copper_cable"},
+    {"at": [1, 1, -1], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 16},
+    {"at": [2, 1, -1], "id": "siliciumcraft:copper_cable", "to": [5, 1, -1]},
+    {"at": [3, 1, 0], "id": "siliciumcraft:pcb", "facing": "south", "design": "sequenceur"},
+    {"at": [2, 1, 0], "id": "minecraft:lever", "facing": "north", "props": {"face": "floor"}, "role": "RUN"},
+    {"at": [4, 1, 0], "id": "siliciumcraft:bus_cable_16"},
+    {"at": [5, 1, 0], "id": "siliciumcraft:audio_rack", "facing": "south"},
+    {"at": [6, 1, 0], "id": "siliciumcraft:audio_speaker", "facing": "south"}
+  ],
+  "liens": [
+    [[5, 1, 0], [6, 1, 0]]
+  ]
+}

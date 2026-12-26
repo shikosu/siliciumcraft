@@ -1,0 +1,19 @@
+{
+  "name": "clignotants",
+  "title": "Ordinateurs : clignotant et chenillard",
+  "blocks": [
+    {"at": [0, 1, 1], "id": "siliciumcraft:combustion_generator", "facing": "south", "volts": 12, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [0, 1, 0], "id": "siliciumcraft:copper_cable"},
+    {"at": [1, 1, 0], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 6},
+    {"at": [2, 1, 0], "id": "siliciumcraft:copper_cable", "to": [8, 1, 0]},
+    {"at": [3, 1, 1], "id": "siliciumcraft:chassis", "facing": "south", "ordinateur": "blink"},
+    {"at": [4, 1, 1], "id": "siliciumcraft:contactor", "facing": "north"},
+    {"at": [4, 1, 2], "id": "siliciumcraft:copper_cable"},
+    {"at": [5, 1, 2], "id": "siliciumcraft:lamp"},
+    {"at": [8, 1, 1], "id": "siliciumcraft:chassis", "facing": "south", "ordinateur": "chaser"},
+    {"at": [9, 1, 1], "id": "minecraft:redstone_lamp"},
+    {"at": [7, 1, 1], "id": "minecraft:redstone_lamp"},
+    {"at": [8, 1, 2], "id": "minecraft:redstone_lamp"},
+    {"at": [8, 2, 1], "id": "minecraft:redstone_lamp"}
+  ]
+}
