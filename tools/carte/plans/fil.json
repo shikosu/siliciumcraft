@@ -1,0 +1,27 @@
+{
+  "title": "Atelier du fil",
+  "blocks": [
+    {"at": [0, 1, 0], "id": "minecraft:chest", "facing": "south", "fill": [[0, "minecraft:copper_ingot*16"]]},
+    {"at": [1, 1, 0], "id": "siliciumcraft:conveyor", "facing": "east"},
+    {"at": [2, 1, 0], "id": "siliciumcraft:wire_drawer", "facing": "south"},
+    {"at": [3, 1, 0], "id": "siliciumcraft:conveyor", "facing": "east"},
+    {"at": [4, 1, 0], "id": "siliciumcraft:coil_winder", "facing": "south", "fill": [[0, "minecraft:iron_nugget*32"]]},
+    {"at": [5, 1, 0], "id": "siliciumcraft:conveyor", "facing": "east"},
+    {"at": [6, 1, 0], "id": "siliciumcraft:reel_winder", "facing": "north", "fill": [[0, "@reel:inductor*240"]]},
+    {"at": [7, 1, 0], "id": "siliciumcraft:conveyor", "facing": "east"},
+    {"at": [8, 1, 0], "id": "minecraft:chest", "facing": "south", "fill": []},
+    {"at": [1, 1, 1], "id": "siliciumcraft:conveyor_motor", "facing": "north"},
+    {"at": [3, 1, 1], "id": "siliciumcraft:conveyor_motor", "facing": "north"},
+    {"at": [5, 1, 1], "id": "siliciumcraft:conveyor_motor", "facing": "north"},
+    {"at": [7, 1, 1], "id": "siliciumcraft:conveyor_motor", "facing": "north"},
+    {"at": [6, 1, 1], "id": "siliciumcraft:power_cable"},
+    {"at": [1, 1, 2], "id": "siliciumcraft:power_cable", "to": [8, 1, 2]},
+    {"at": [9, 1, 2], "id": "siliciumcraft:circuit_breaker", "facing": "east", "rating": 16},
+    {"at": [10, 1, 2], "id": "siliciumcraft:power_cable"},
+    {"at": [11, 1, 2], "id": "siliciumcraft:combustion_generator", "facing": "east", "volts": 24, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [0, 1, -1], "id": "siliciumcraft:power_cable", "to": [4, 1, -1]},
+    {"at": [-1, 1, -1], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 16},
+    {"at": [-2, 1, -1], "id": "siliciumcraft:power_cable"},
+    {"at": [-3, 1, -1], "id": "siliciumcraft:combustion_generator", "facing": "west", "volts": 12, "fill": [[0, "minecraft:coal*64"]]}
+  ]
+}

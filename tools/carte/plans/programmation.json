@@ -1,0 +1,19 @@
+{
+  "title": "Poste de programmation",
+  "blocks": [
+    {"at": [0, 1, 0], "id": "siliciumcraft:rom_burner", "facing": "north", "fill": [[0, "@rom_vierge"]], "bande": "hello.s"},
+    {"at": [1, 1, 1], "id": "siliciumcraft:robotic_arm", "facing": "north", "moves": [{"pick": [0, 1, 0], "place": [2, 1, 0]}]},
+    {"at": [2, 1, 0], "id": "siliciumcraft:chassis", "facing": "south", "cartes": true},
+    {"at": [3, 1, 0], "id": "siliciumcraft:terminal", "facing": "south"},
+    {"at": [0, 1, 1], "id": "siliciumcraft:power_cable"},
+    {"at": [-1, 1, 2], "id": "siliciumcraft:power_cable", "to": [1, 1, 2]},
+    {"at": [-2, 1, 2], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 16},
+    {"at": [-3, 1, 2], "id": "siliciumcraft:power_cable"},
+    {"at": [-4, 1, 2], "id": "siliciumcraft:combustion_generator", "facing": "west", "volts": 24, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [2, 1, -1], "id": "siliciumcraft:power_cable", "to": [3, 1, -1]},
+    {"at": [4, 1, -1], "id": "siliciumcraft:circuit_breaker", "facing": "east", "rating": 16},
+    {"at": [5, 1, -1], "id": "siliciumcraft:power_cable"},
+    {"at": [6, 1, -1], "id": "siliciumcraft:combustion_generator", "facing": "east", "volts": 12, "fill": [[0, "minecraft:coal*64"]]}
+  ],
+  "auto_cycle": [1, 1, 1]
+}
