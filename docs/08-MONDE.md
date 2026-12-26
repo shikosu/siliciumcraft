@@ -34,6 +34,22 @@ Une carte s'entend aussi : un relais claque quand son armature bouge, un buzzer 
 
 Une carte peut ainsi remplacer un montage redstone entier, et un capteur vanilla (comparateur, capteur de lumière, détecteur) devient une entrée analogique.
 
+## Capteurs et convertisseur 8 bits
+
+Une carte analogique peut porter une **photorésistance** ou une **thermistance** (`04` §5). Elle mesure à la place de son bloc, deux fois par seconde (`AmbientReader`). Une sortie réglée sur « CAN 8 bits » envoie la tension en nombre sur un bus.
+
+**Lumière** : le niveau de lumière du bloc (ciel selon l'heure et le temps, ou torches), de 0 à 15.
+
+| Niveau | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| lux | 0 | 0,1 | 0,2 | 0,5 | 1 | 2 | 5 | 10 | 20 | 50 | 100 | 150 | 250 | 500 | 1 000 | 10 000 |
+
+**Température** : °C = 5 + 20 × température du biome (plaine 21 °C, désert 45 °C, plaine enneigée 5 °C) ; 60 °C dans le Nether ; −0,1 °C par bloc au-dessus de Y = 80. S'ajoutent le bloc le plus chaud et le bloc le plus froid à 2 blocs au plus, leur effet divisé par la distance.
+
+| Bloc | Lave | Feu | Feu de camp allumé | Magma | Four allumé | Glace | Neige |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| °C au contact | +60 | +50 | +40 | +30 | +25 | −15 | −8 |
+
 ## Châssis
 
 Le châssis est un bloc-machine à N emplacements, reliés par un **fond de panier** :
