@@ -25,8 +25,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * qui est déjà en mémoire.
  *
  * <p>Est une paroi : tout bloc plein, et tout bloc du tag {@link #WALLS}. Un bloc non plein (machine,
- * câble) compte comme de l'air, sauf un câble qui traverse une paroi, qui fuit. Les machines des lignes sont
- * des blocs pleins, donc des parois : celles qui craignent la poussière lisent l'air de leurs ports.
+ * câble) compte comme de l'air, sauf un câble entouré de blocs : le balayage le suit, et il fuit s'il mène
+ * dehors. Les machines des lignes sont des blocs pleins, donc des parois : celles qui craignent la poussière
+ * lisent l'air de leurs ports.
  */
 public record WorldProbe(ServerLevel level) implements RoomScanner.Probe {
 
@@ -50,7 +51,7 @@ public record WorldProbe(ServerLevel level) implements RoomScanner.Probe {
                     ? RoomScanner.Cell.OPEN_DOOR : RoomScanner.Cell.DOOR;
         }
         if (isCable(state)) {
-            return crossesWall(pos) ? RoomScanner.Cell.POROUS : RoomScanner.Cell.AIR;
+            return isSurrounded(pos) ? RoomScanner.Cell.POROUS : RoomScanner.Cell.AIR;
         }
         return isWall(chunk, pos, state) ? RoomScanner.Cell.WALL : RoomScanner.Cell.AIR;
     }
@@ -67,10 +68,11 @@ public record WorldProbe(ServerLevel level) implements RoomScanner.Probe {
     }
 
     /**
-     * Un câble traverse une paroi quand, pour un des trois axes, ses quatre voisins perpendiculaires
-     * sont pleins (ou d'autres câbles de la même traversée).
+     * Un câble peut traverser une paroi quand, pour un des trois axes, ses quatre voisins perpendiculaires
+     * sont pleins, ou d'autres câbles. C'est aussi le cas d'un câble posé au sol sous une machine :
+     * {@link RoomScanner} les distingue en cherchant où il débouche.
      */
-    private boolean crossesWall(BlockPos pos) {
+    private boolean isSurrounded(BlockPos pos) {
         for (Direction.Axis axis : Direction.Axis.values()) {
             boolean surrounded = true;
             for (Direction side : Direction.values()) {

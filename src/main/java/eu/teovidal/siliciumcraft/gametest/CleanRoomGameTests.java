@@ -212,6 +212,25 @@ public final class CleanRoomGameTests {
                 .thenSucceed();
     }
 
+    /** Un câble au sol sous un bloc plein est entouré comme dans une paroi, mais il reste dans la salle. */
+    @GameTest(template = GridTestKit.EMPTY, timeoutTicks = 400, skyAccess = true)
+    public static void cablesInsideTheRoomDoNotLeak(GameTestHelper helper) {
+        buildRoom(helper);
+        CleanRoomFilterBlockEntity filter = placeFilter(helper, FILTER, Direction.EAST);
+        BlockPos floor = CENTER.below();
+        for (BlockPos cable : List.of(floor.west(), floor, floor.east())) {
+            helper.setBlock(cable, ModBlocks.NETWORK_CABLE.get());
+        }
+        helper.setBlock(CENTER, Blocks.STONE); // à la place d'une machine de ligne
+        assertCell(helper, floor, RoomScanner.Cell.POROUS);
+        CleanRoomManager rooms = CleanRoomManager.get(helper.getLevel());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(rooms.status(filter).result(),
+                        RoomScanner.Result.ENCLOSED, "salle"))
+                .thenExecute(() -> helper.assertValueEqual(rooms.status(filter).leaks(), 0, "fuites"))
+                .thenSucceed();
+    }
+
     /** Ce que le balayage lit dans le monde : verre, porte, câble posé ou traversant. */
     @GameTest(template = GridTestKit.EMPTY)
     public static void worldCellsAreClassified(GameTestHelper helper) {

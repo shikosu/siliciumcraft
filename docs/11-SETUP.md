@@ -50,9 +50,15 @@ allprojects { afterEvaluate {
 } }
 ```
 
-## FTB Quests
+## Carte de démonstration
 
-`tools/carte/carte.sh generer` bâtit un monde plat de démonstration dans `run/carte/monde` : les usines, les synthés et les ordinateurs, chacun sur un damier d'un mètre, et chaque bloc du mod en galerie. `tools/carte/carte.sh verifier` en fait tourner une copie et compte ce qui sort. Pour y jouer, copier le dossier dans `run/saves/` sous un nouveau nom. L'outil n'entre dans la compilation qu'avec `-Pcarte` : ne pas lancer `build -Pcarte`.
+`tools/carte/carte.sh generer` bâtit un monde plat dans `run/carte/monde` : usines, lithographie, énergie, bus, capteurs, afficheurs, ordinateurs, synthés et bancs de test, chacun sur un damier d'un mètre, et chaque bloc du mod en galerie. `tools/carte/carte.sh verifier` en fait tourner une copie, joue les gestes du joueur et contrôle ce qui sort. Pour y jouer, copier le dossier dans `run/saves/` sous un nouveau nom.
+
+- `CARTE_SEULEMENT=bases,lots` : seulement ces plans, dans les deux modes. `CARTE_PORT=25601` : un autre port, pour en lancer plusieurs.
+- Un plan (`plans/<nom>.json`) dit quoi poser ; sa fiche (`carte.json` ou `rangees/<famille>.json`) donne le panneau. Ce qu'un plan ne sait pas dire s'écrit dans la famille, `java/Montages….java`.
+- L'outil n'entre dans la compilation qu'avec `-Pcarte` : ne pas lancer `build -Pcarte`.
+
+## FTB Quests
 
 Le livre de quêtes (D116) se lit avec **FTB Quests**, facultatif. `runClient` et `runServer` le chargent tout seuls, avec les mods qu'il exige ; les versions sont dans `gradle.properties`. Notre jar n'en contient aucun : leur licence (« All Rights Reserved ») l'interdit.
 

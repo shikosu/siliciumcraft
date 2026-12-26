@@ -34,7 +34,7 @@ public final class RoomScanner {
         /** Porte ou trappe fermée. */
         DOOR,
         OPEN_DOOR,
-        /** Traversée de paroi qui fuit (câble). */
+        /** Câble entouré de blocs : il fuit s'il mène hors de la salle. */
         POROUS,
         /** Chunk non chargé : on ne peut rien dire. */
         UNLOADED
@@ -68,10 +68,26 @@ public final class RoomScanner {
     private record Visit(Pos pos, Pos from) {
     }
 
+    /** Câble entouré de blocs, dont on lit les voisines une à une. */
+    private static final class Conduit {
+        private final Pos pos;
+        /** Câbles entourés de blocs qui le prolongent. */
+        private final List<Pos> next = new ArrayList<>();
+        private int side;
+        private boolean leadsOut;
+
+        Conduit(Pos pos) {
+            this.pos = pos;
+        }
+    }
+
     private final Pos start;
     private final ArrayDeque<Visit> pending = new ArrayDeque<>();
     /** Portes dont il reste à lire l'autre côté. */
     private final ArrayDeque<Doorway> pendingDoors = new ArrayDeque<>();
+    /** Câbles à suivre jusqu'à l'air libre, une fois le volume connu. */
+    private final ArrayDeque<Conduit> conduits = new ArrayDeque<>();
+    private int followed;
     private final Set<Pos> seen = new HashSet<>();
     private final Set<Pos> volume = new LinkedHashSet<>();
     private final List<Doorway> doorways = new ArrayList<>();
@@ -98,6 +114,8 @@ public final class RoomScanner {
             } else if (!pendingDoors.isEmpty()) {
                 read++;
                 lookBehind(probe, pendingDoors.poll());
+            } else if (!conduits.isEmpty()) {
+                read += follow(probe, conduits.peek());
             } else {
                 // Une porte qui donne sur la pièce elle-même n'échange rien.
                 doorways.removeIf(doorway -> volume.contains(doorway.far()));
@@ -115,7 +133,7 @@ public final class RoomScanner {
         } else if (cell != Cell.AIR && pos.equals(start)) {
             result = Result.BLOCKED;
         } else if (cell == Cell.POROUS) {
-            leaks++;
+            conduits.add(new Conduit(pos));
         } else if (cell == Cell.DOOR || cell == Cell.OPEN_DOOR) {
             Pos from = visit.from();
             pendingDoors.add(new Doorway(pos, new Pos(2 * pos.x() - from.x(), 2 * pos.y() - from.y(),
@@ -143,6 +161,42 @@ public final class RoomScanner {
         }
     }
 
+    /**
+     * Lit la voisine suivante d'un câble entouré de blocs. S'il touche de l'air qui n'est pas celui de la salle, il
+     * fuit et on s'arrête là ; sinon on passe aux câbles qui le prolongent. Un câble posé au sol sous une machine ne
+     * mène nulle part : il ne fuit pas.
+     *
+     * @return le nombre de cases lues : 0 ou 1
+     */
+    private int follow(Probe probe, Conduit conduit) {
+        if (conduit.side == SIDES.length) {
+            conduits.poll();
+            if (conduit.leadsOut) {
+                leaks++;
+            } else if (++followed == MAX_CELLS) {
+                // Un câble enterré peut être très long : au-delà, on le compte comme une fuite.
+                leaks += conduits.size() + (conduit.next.isEmpty() ? 0 : 1);
+                conduits.clear();
+            } else {
+                conduit.next.stream().filter(seen::add).forEach(pos -> conduits.add(new Conduit(pos)));
+            }
+            return 0;
+        }
+        int[] side = SIDES[conduit.side++];
+        Pos pos = new Pos(conduit.pos.x() + side[0], conduit.pos.y() + side[1], conduit.pos.z() + side[2]);
+        if (volume.contains(pos)) {
+            return 0;
+        }
+        switch (probe.cell(pos)) {
+            case AIR, UNLOADED -> conduit.leadsOut = true;
+            case POROUS -> conduit.next.add(pos);
+            case WALL, DOOR, OPEN_DOOR -> {
+                // Une porte échange de l'air pour son compte.
+            }
+        }
+        return 1;
+    }
+
     private void lookBehind(Probe probe, Doorway doorway) {
         Cell far = probe.cell(doorway.far());
         if (far == Cell.AIR || far == Cell.POROUS || far == Cell.OPEN_DOOR) {
@@ -167,7 +221,7 @@ public final class RoomScanner {
         return Collections.unmodifiableList(doorways);
     }
 
-    /** @return le nombre de traversées qui fuient */
+    /** @return le nombre de câbles qui percent la paroi ; complet seulement si {@link Result#ENCLOSED} */
     public int leaks() {
         return leaks;
     }
