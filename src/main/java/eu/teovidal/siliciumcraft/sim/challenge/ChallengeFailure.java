@@ -78,7 +78,9 @@ public sealed interface ChallengeFailure {
         /** La sortie n'oscille pas, ou pas régulièrement. */
         NO_OSCILLATION,
         /** La sortie ne bascule jamais dans la plage essayée. */
-        NEVER_SWITCHES
+        NEVER_SWITCHES,
+        /** L'oscillateur vit sur l'énergie rangée dans ses condensateurs et ses bobines : il va s'arrêter. */
+        RUNS_DOWN
     }
 
     /** Grandeur analogique vérifiée. Ajouter à la fin. */

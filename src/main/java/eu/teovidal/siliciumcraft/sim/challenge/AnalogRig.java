@@ -5,14 +5,18 @@ import java.util.List;
 import java.util.concurrent.CancellationException;
 
 import eu.teovidal.siliciumcraft.sim.analog.AdaptiveSolver;
+import eu.teovidal.siliciumcraft.sim.analog.Capacitor;
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
 import eu.teovidal.siliciumcraft.sim.analog.DcSweep;
+import eu.teovidal.siliciumcraft.sim.analog.Inductor;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.OperatingPoint;
 import eu.teovidal.siliciumcraft.sim.analog.Probe;
 import eu.teovidal.siliciumcraft.sim.analog.Ratings;
+import eu.teovidal.siliciumcraft.sim.analog.ReactiveComponent;
+import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.Resistor;
 import eu.teovidal.siliciumcraft.sim.analog.RestPointException;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
@@ -22,6 +26,7 @@ import eu.teovidal.siliciumcraft.sim.analog.Stress;
 import eu.teovidal.siliciumcraft.sim.analog.StressMonitor;
 import eu.teovidal.siliciumcraft.sim.analog.SweepAxis;
 import eu.teovidal.siliciumcraft.sim.analog.SweepVariable;
+import eu.teovidal.siliciumcraft.sim.analog.Transformer;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.analog.Waveform;
 import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
@@ -100,8 +105,20 @@ final class AnalogRig {
      * @param timeS   dates, en secondes
      * @param outputV tension de sortie, en volts
      * @param energyJ énergie fournie par les alimentations depuis le début, en joules
+     * @param storedJ énergie rangée à cette date dans les condensateurs et les bobines du circuit, en joules
      */
-    record Trace(double[] timeS, double[] outputV, double[] energyJ) {
+    record Trace(double[] timeS, double[] outputV, double[] energyJ, double[] storedJ) {
+    }
+
+    /**
+     * Sortie du circuit quand l'entrée monte, puis redescend, lentement.
+     *
+     * @param inputV     tensions d'entrée, croissantes, en volts
+     * @param upV        sortie à chacune d'elles pendant la montée, en volts
+     * @param downV      sortie à chacune d'elles pendant la descente, en volts
+     * @param peakPowerW plus grande puissance fournie par les alimentations en chemin, en watts
+     */
+    record Transfer(double[] inputV, double[] upV, double[] downV, double peakPowerW) {
     }
 
     private final BoardCircuit board;
@@ -141,14 +158,17 @@ final class AnalogRig {
     private List<Component> components(Conditions conditions) {
         List<Component> components = new ArrayList<>(board.circuit().components());
         for (BoardCircuit.Rail rail : board.rails()) {
-            components.set(rail.index(), new VoltageSource(rail.node(), Node.GROUND,
-                    rail.negative() ? -conditions.supplyV() : conditions.supplyV()));
+            components.set(rail.index(), new VoltageSource(rail.node(), Node.GROUND, railV(rail, conditions)));
         }
         components.add(conditions.load().on(output));
         if (input != null) {
             components.add(new VoltageSource(input, Node.GROUND, conditions.input()));
         }
         return components;
+    }
+
+    private static double railV(BoardCircuit.Rail rail, Conditions conditions) {
+        return rail.negative() ? -conditions.supplyV() : conditions.supplyV();
     }
 
     private int nodeCount() {
@@ -210,19 +230,37 @@ final class AnalogRig {
         return new Probe.Voltage(output);
     }
 
-    /** @return la tension de sortie quand l'entrée monte, puis redescend, lentement */
-    DcSweep.Curve inputSweep(Conditions conditions, SweepAxis axis) {
+    /** Fait monter l'entrée, puis la fait redescendre, en laissant à chaque fois le circuit se poser. */
+    Transfer inputSweep(Conditions conditions, SweepAxis axis) {
+        List<Probe> probes = new ArrayList<>(List.of(outputProbe()));
+        board.rails().forEach(rail -> probes.add(new Probe.Current(rail.index())));
         try {
-            DcSweep.Request request = new DcSweep.Request(SweepVariable.source(generatorIndex), axis, outputProbe());
+            DcSweep.Request request = new DcSweep.Request(SweepVariable.source(generatorIndex), axis,
+                    probes.toArray(Probe[]::new));
             DcSweep.Result result = DcSweep.run(nodeCount(), components(conditions), request.withRoundTrip(),
                     this::spendIteration);
             if (result.missing() > 0) {
                 throw new ChallengeException(ChallengeFailure.Rule.NO_REST_POINT, conditions.text());
             }
-            return result.curves().getFirst();
+            DcSweep.Curve curve = result.curves().getFirst();
+            return new Transfer(curve.x(), curve.forward()[0], curve.back()[0],
+                    Math.max(peakPowerW(curve.forward(), conditions), peakPowerW(curve.back(), conditions)));
         } catch (SingularMatrixException failure) {
             throw new ChallengeException(ChallengeFailure.Rule.NO_REST_POINT, conditions.text());
         }
+    }
+
+    /** @param readings relevés d'un balayage : la sortie, puis le courant de chaque rail, compté entrant */
+    private double peakPowerW(double[][] readings, Conditions conditions) {
+        double peakW = 0.0;
+        for (int point = 0; point < readings[0].length; point++) {
+            double totalW = 0.0;
+            for (int i = 0; i < board.rails().size(); i++) {
+                totalW -= railV(board.rails().get(i), conditions) * readings[1 + i][point];
+            }
+            peakW = Math.max(peakW, totalW);
+        }
+        return peakW;
     }
 
     // ---- Transitoire --------------------------------------------------------------------------------
@@ -255,7 +293,8 @@ final class AnalogRig {
                 stress.record(solver.components(), step.solution(), endS);
                 energyJ += middleS * supplyPowerW(solver.components(), step.middle())
                         + endS * supplyPowerW(solver.components(), step.solution());
-                points.add(new double[] {solver.timeS(), step.solution().voltage(output), energyJ});
+                points.add(new double[] {solver.timeS(), step.solution().voltage(output), energyJ,
+                        storedJ(solver.components())});
                 requireSurvival(stress, conditions);
             }
         } catch (SingularMatrixException | NonConvergenceException failure) {
@@ -263,7 +302,27 @@ final class AnalogRig {
         }
         stress.hold(ENDURANCE_S);
         requireSurvival(stress, conditions);
-        return new Trace(column(points, 0), column(points, 1), column(points, 2));
+        return new Trace(column(points, 0), column(points, 1), column(points, 2), column(points, 3));
+    }
+
+    /**
+     * Énergie rangée dans un circuit : ½·C·V² par condensateur, ½·L·I² par bobine. Les capacités des transistors
+     * comptent : sur une carte, ce sont de vrais condensateurs.
+     */
+    private static double storedJ(List<Component> components) {
+        double totalJ = 0.0;
+        for (Component component : components) {
+            if (component instanceof ReactiveComponent reactive) {
+                double size = switch (reactive) {
+                    case Capacitor capacitor -> capacitor.farads();
+                    case Inductor inductor -> inductor.henrys();
+                    case Relay relay -> relay.coilH();
+                    case Transformer transformer -> transformer.magnetizingH();
+                };
+                totalJ += 0.5 * size * reactive.state() * reactive.state();
+            }
+        }
+        return totalJ;
     }
 
     private void requireSurvival(StressMonitor stress, Conditions conditions) {
