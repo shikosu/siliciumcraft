@@ -6,76 +6,88 @@ import java.util.stream.Stream;
 /** Textes du banc de défis : le bloc, les énoncés et l'écran. */
 final class ChallengeTexts {
 
-    /** @param key clé de traduction complète */
+    /**
+     * Un texte. « ~ » y tient la place d'une espace insécable, comme en TeX : Minecraft coupe une ligne à chaque espace
+     * ordinaire, même dans « A + B » ou « 12 V ». En français, la ponctuation double en reçoit une d'office.
+     *
+     * @param key clé de traduction complète
+     */
     record Text(String key, String english, String french) {
+
+        private static final char NO_BREAK_SPACE = '\u00A0';
+
+        Text {
+            english = english.replace('~', NO_BREAK_SPACE);
+            french = french.replaceAll(" (?=[:;!?»])|(?<=«) ", "~").replace('~', NO_BREAK_SPACE);
+        }
     }
 
     /** Énoncés : ils disent tout ce que le banc vérifie, sauf les ports, que l'écran écrit d'après le code. */
     private static final List<Text> GOALS = List.of(
             name("loaded_divider", "Voltage Divider", "Pont diviseur"),
             goal("loaded_divider",
-                    "Make 2.5 V out of the 5 V supply, within 5 %%, while the load draws from 0 to 0.5 mA. Two resistors are enough, if they are well chosen.",
-                    "Tirez 2,5 V de l'alimentation 5 V, à 5 %% près, pendant que la charge prend de 0 à 0,5 mA. Deux résistances suffisent, si elles sont bien choisies."),
+                    "Make 2.5~V out of the 5~V supply, within~5~%%, while the load draws from 0 to 0.5~mA. Two resistors are enough, if they are well chosen.",
+                    "Tirez 2,5~V de l'alimentation 5~V, à~5~%%~près, pendant que la charge prend de 0 à 0,5~mA. Deux résistances suffisent, si elles sont bien choisies."),
             name("full_adder", "Full Adder", "Additionneur 1 bit"),
             goal("full_adder",
-                    "Add three bits. S is the units bit of the sum, COUT is the carry: 1 + 1 + 0 gives S = 0 and COUT = 1.",
-                    "Additionnez trois bits. S est le bit des unités de la somme, COUT la retenue : 1 + 1 + 0 donne S = 0 et COUT = 1."),
+                    "Add three bits. S is the units bit of the sum, COUT is the carry: 1~+~1~+~0 gives S~=~0 and COUT~=~1.",
+                    "Additionnez trois bits. S est le bit des unités de la somme, COUT la retenue : 1~+~1~+~0 donne S~=~0 et COUT~=~1."),
             name("low_pass", "Low-Pass Filter", "Filtre passe-bas"),
             goal("low_pass",
-                    "Let low frequencies through and cut the high ones: 0 dB at 10 Hz (1 dB either way), -3 dB at 1 kHz within 5 %%. The load is 100 kΩ. The bench then measures what is left at 10 kHz.",
-                    "Laissez passer les graves et coupez les aigus : 0 dB à 10 Hz (à 1 dB près), -3 dB à 1 kHz à 5 %% près. La charge vaut 100 kΩ. Le banc mesure ensuite ce qui reste à 10 kHz."),
+                    "Let low frequencies through and cut the high ones: 0~dB at 10~Hz (1~dB~either~way), -3~dB at 1~kHz within~5~%%. The load is 100~kΩ. The bench then measures what is left at 10~kHz.",
+                    "Laissez passer les graves et coupez les aigus : 0~dB à 10~Hz (à~1~dB~près), -3~dB à 1~kHz à~5~%%~près. La charge vaut 100~kΩ. Le banc mesure ensuite ce qui reste à 10~kHz."),
             name("comparator", "4-Bit Comparator", "Comparateur 4 bits"),
             goal("comparator",
-                    "Compare two unsigned numbers from 0 to 15. LT is 1 if A < B, EQ if A = B, GT if A > B.",
-                    "Comparez deux nombres sans signe de 0 à 15. LT vaut 1 si A < B, EQ si A = B, GT si A > B."),
+                    "Compare two unsigned numbers from 0 to 15. LT is 1 if A~<~B, EQ if A~=~B, GT if A~>~B.",
+                    "Comparez deux nombres sans signe de 0 à 15. LT vaut 1 si A~<~B, EQ si A~=~B, GT si A~>~B."),
             name("seven_segments", "Seven Segments", "Sept segments"),
             goal("seven_segments",
                     "Light the segments that draw the digit D, from 0 to 9. SEG bit 0 is segment a, bit 6 is segment g: 1 is 0000110, 6 and 9 keep their tail. Above 9, anything goes.",
                     "Allumez les segments qui dessinent le chiffre D, de 0 à 9. Le bit 0 de SEG est le segment a, le bit 6 le segment g : 1 s'écrit 0000110, le 6 et le 9 ont leur barre. Au-delà de 9, tout est permis."),
             name("schmitt_trigger", "Schmitt Trigger", "Trigger de Schmitt"),
             goal("schmitt_trigger",
-                    "OUT flips when IN rises past 3 V, and flips back only when IN falls below 2 V, each within 5 %%. Inverting or not. Low is under 1 V, high above 3 V, with a 10 kΩ load.",
-                    "OUT bascule quand IN dépasse 3 V en montant, et ne revient que quand IN passe sous 2 V en descendant, à 5 %% près. Inverseur ou non. Niveau bas sous 1 V, haut au-dessus de 3 V, charge de 10 kΩ."),
+                    "OUT flips when IN rises past 3~V, and flips back only when IN falls below 2~V, each within~5~%%. Inverting or not. Low is under 1~V, high above 3~V, with a 10~kΩ load.",
+                    "OUT bascule quand IN dépasse 3~V en montant, et ne revient que quand IN passe sous 2~V en descendant, à~5~%%~près. Inverseur ou non. Niveau bas sous 1~V, haut au-dessus de 3~V, charge de 10~kΩ."),
             name("decade_counter", "Decade Counter", "Compteur décimal"),
             goal("decade_counter",
                     "On each rising edge of CLK: back to 0 if RESET is 1, else one step forward if EN is 1. After 9 comes 0. CO is 1 while Q is 9.",
                     "À chaque front montant de CLK : retour à 0 si RESET vaut 1, sinon un pas en avant si EN vaut 1. Après 9 vient 0. CO vaut 1 tant que Q vaut 9."),
             name("voltage_reference", "3.3 V Reference", "Référence 3,3 V"),
             goal("voltage_reference",
-                    "Hold 3.3 V within 5 %%, while VCC wanders from 9 to 15 V and the load draws from 0 to 5 mA. A divider follows its supply: you need something that does not.",
-                    "Tenez 3,3 V à 5 %% près, alors que VCC varie de 9 à 15 V et que la charge prend de 0 à 5 mA. Un pont diviseur suit son alimentation : il faut une pièce qui ne la suive pas."),
+                    "Hold 3.3~V within~5~%%, while VCC wanders from 9 to 15~V and the load draws from 0 to 5~mA. A divider follows its supply: you need something that does not.",
+                    "Tenez 3,3~V à~5~%%~près, alors que VCC varie de 9 à 15~V et que la charge prend de 0 à 5~mA. Un pont diviseur suit son alimentation : il faut une pièce qui ne la suive pas."),
             name("adder", "8-Bit Adder", "Additionneur 8 bits"),
             goal("adder",
                     "Add two bytes and an incoming carry. COUT is the ninth bit of the sum. Few transistors or a short path: rarely both.",
                     "Additionnez deux octets et une retenue entrante. COUT est le neuvième bit de la somme. Peu de transistors ou un chemin court : rarement les deux."),
             name("amplifier", "Amplifier ×10", "Amplificateur ×10"),
             goal("amplifier",
-                    "Multiply the input by 10 within 5 %%, from 20 Hz to 20 kHz, inverting or not. With 0.5 V in, the 5 V sine coming out has less than 1 %% distortion. The load is 10 kΩ.",
-                    "Multipliez l'entrée par 10 à 5 %% près, de 20 Hz à 20 kHz, inverseur ou non. Avec 0,5 V en entrée, la sinusoïde de 5 V qui sort a moins de 1 %% de distorsion. La charge vaut 10 kΩ."),
+                    "Multiply the input by 10 within~5~%%, from 20~Hz to 20~kHz, inverting or not. With 0.5~V in, the 5~V sine coming out has less than 1~%% distortion. The load is 10~kΩ.",
+                    "Multipliez l'entrée par 10 à~5~%%~près, de 20~Hz à 20~kHz, inverseur ou non. Avec 0,5~V en entrée, la sinusoïde de 5~V qui sort a moins de 1~%% de distorsion. La charge vaut 10~kΩ."),
             name("crc8", "CRC-8", "CRC-8"),
             goal("crc8",
-                    "Sign a stream of bits. On each rising edge, D enters, most significant bit first, into the CRC of polynomial x⁸ + x² + x + 1. RESET puts it back to 0.",
-                    "Signez une suite de bits. À chaque front montant, D entre, bit de poids fort d'abord, dans le CRC de polynôme x⁸ + x² + x + 1. RESET le remet à 0."),
+                    "Sign a stream of bits. On each rising edge, D enters, most significant bit first, into the CRC of polynomial x⁸~+~x²~+~x~+~1. RESET puts it back to 0.",
+                    "Signez une suite de bits. À chaque front montant, D entre, bit de poids fort d'abord, dans le CRC de polynôme x⁸~+~x²~+~x~+~1. RESET le remet à 0."),
             name("oscillator", "1 kHz Oscillator", "Oscillateur 1 kHz"),
             goal("oscillator",
-                    "Oscillate at 1 kHz within 5 %%, at least 2 V peak to peak, while the supply goes from 4.5 to 5.5 V. It must start on its own within 20 ms. The load is 100 kΩ.",
-                    "Oscillez à 1 kHz à 5 %% près, 2 V crête à crête au moins, avec une alimentation de 4,5 à 5,5 V. Le circuit démarre seul en moins de 20 ms. La charge vaut 100 kΩ."),
+                    "Oscillate at 1~kHz within~5~%%, at least 2~V peak to peak, while the supply goes from 4.5 to 5.5~V. It must start on its own within 20~ms. The load is 100~kΩ.",
+                    "Oscillez à 1~kHz à~5~%%~près, 2~V crête à crête au moins, avec une alimentation de 4,5 à 5,5~V. Le circuit démarre seul en moins de 20~ms. La charge vaut 100~kΩ."),
             name("multiplier", "4-Bit Multiplier", "Multiplieur 4 bits"),
             goal("multiplier",
                     "Multiply two unsigned numbers from 0 to 15. P holds the whole product, up to 225.",
                     "Multipliez deux nombres sans signe de 0 à 15. P contient tout le produit, jusqu'à 225."),
             name("band_pass", "Band-Pass Filter", "Filtre passe-bande"),
             goal("band_pass",
-                    "Keep only one note: peak at 1 kHz within 5 %%, quality factor of 10 within 20 %%, 0 dB at the peak (3 dB either way). The load is 100 kΩ. The bench then measures what is left at 100 Hz and 10 kHz.",
-                    "Ne gardez qu'une note : sommet à 1 kHz à 5 %% près, facteur de qualité de 10 à 20 %% près, 0 dB au sommet (à 3 dB près). La charge vaut 100 kΩ. Le banc mesure ensuite ce qui reste à 100 Hz et 10 kHz."),
+                    "Keep only one note: peak at 1~kHz within~5~%%, quality factor of 10 within~20~%%, 0~dB at the peak (3~dB~either~way). The load is 100~kΩ. The bench then measures what is left at 100~Hz and 10~kHz.",
+                    "Ne gardez qu'une note : sommet à 1~kHz à~5~%%~près, facteur de qualité de 10 à~20~%%~près, 0~dB au sommet (à~3~dB~près). La charge vaut 100~kΩ. Le banc mesure ensuite ce qui reste à 100~Hz et 10~kHz."),
             name("serial_receiver", "Serial Receiver", "Récepteur série"),
             goal("serial_receiver",
-                    "Read bytes sent on one wire: RX rests at 1, then a start bit at 0, 8 bits from least to most significant, a stop bit at 1. Each lasts 8 cycles of CLK, give or take 2 %%. For each byte, VALID is 1 for one cycle, with DATA, during the stop bit or the 8 cycles after it. A glitch of one cycle is not a start; a byte without its stop bit is not announced. RESET restarts everything.",
-                    "Lisez des octets envoyés sur un seul fil : RX repose à 1, puis un bit de départ à 0, 8 bits du poids faible au poids fort, un bit d'arrêt à 1. Chacun dure 8 cycles de CLK, à 2 %% près. Pour chaque octet, VALID vaut 1 pendant un cycle, avec DATA, durant le bit d'arrêt ou les 8 cycles suivants. Un parasite d'un cycle n'est pas un départ ; un octet sans bit d'arrêt n'est pas annoncé. RESET relance tout."),
+                    "Read bytes sent on one wire: RX rests at 1, then a start bit at 0, 8~bits from least to most significant, a stop bit at 1. Each lasts 8~cycles of CLK, give or take 2~%%. For each byte, VALID is 1 for one cycle, with DATA, during the stop bit or the 8~cycles after it. A glitch of one cycle is not a start; a byte without its stop bit is not announced. RESET restarts everything.",
+                    "Lisez des octets envoyés sur un seul fil : RX repose à 1, puis un bit de départ à 0, 8~bits du poids faible au poids fort, un bit d'arrêt à 1. Chacun dure 8~cycles de CLK, à~2~%%~près. Pour chaque octet, VALID vaut 1 pendant un cycle, avec DATA, durant le bit d'arrêt ou les 8~cycles suivants. Un parasite d'un cycle n'est pas un départ ; un octet sans bit d'arrêt n'est pas annoncé. RESET relance tout."),
             name("alu", "8-Bit ALU", "UAL 8 bits"),
             goal("alu",
-                    "The heart of a processor. OP chooses Y: 0 is A + B, 1 is A - B, 2 is A AND B, 3 is A OR B, 4 is A XOR B, 5 is 1 if A < B unsigned, else 0. ZERO is 1 when Y is 0. Codes 6 and 7 are free.",
-                    "Le cœur d'un processeur. OP choisit Y : 0 donne A + B, 1 donne A - B, 2 A ET B, 3 A OU B, 4 A OU exclusif B, 5 donne 1 si A < B sans signe, sinon 0. ZERO vaut 1 quand Y vaut 0. Les codes 6 et 7 sont libres."));
+                    "The heart of a processor. OP chooses Y: 0 is A~+~B, 1 is A~-~B, 2 is A~AND~B, 3 is A~OR~B, 4 is A~XOR~B, 5 is 1 if A~<~B unsigned, else 0. ZERO is 1 when Y is 0. Codes 6 and 7 are free.",
+                    "Le cœur d'un processeur. OP choisit Y : 0 donne A~+~B, 1 donne A~-~B, 2~A~ET~B, 3~A~OU~B, 4~A~OU~exclusif~B, 5 donne 1 si A~<~B sans signe, sinon 0. ZERO vaut 1 quand Y vaut 0. Les codes 6 et 7 sont libres."));
 
     private static final List<Text> SCREEN = List.of(
             new Text("block.siliciumcraft.challenge_bench", "Challenge Bench", "Banc de défis"),
@@ -97,10 +109,10 @@ final class ChallengeTexts {
             screen("plan.combinational", "Logic plan, without memory.", "Plan logique, sans mémoire."),
             screen("plan.sequential", "Logic plan. CLK drives the D flip-flops directly; no latches.",
                     "Plan logique. CLK va tout droit aux bascules D ; pas de verrou."),
-            screen("plan.logic_5v", "Electronic plan in 5 V: CMOS, TTL or RTL technology.",
-                    "Plan électronique en 5 V : technologie CMOS, TTL ou RTL."),
-            screen("plan.audio_12v", "Electronic plan in Audio technology: VCC = +12 V, VEE = -12 V.",
-                    "Plan électronique en technologie Audio : VCC = +12 V, VEE = -12 V."),
+            screen("plan.logic_5v", "Electronic plan in 5~V: CMOS, TTL or RTL technology.",
+                    "Plan électronique en 5~V : technologie CMOS, TTL ou RTL."),
+            screen("plan.audio_12v", "Electronic plan in Audio technology: VCC~=~+12~V, VEE~=~-12~V.",
+                    "Plan électronique en technologie Audio : VCC~=~+12~V, VEE~=~-12~V."),
             screen("ports.inputs", "Inputs: %s", "Entrées : %s"),
             screen("ports.outputs", "Outputs: %s", "Sorties : %s"),
             screen("reward", "First success: %s experience points", "Première réussite : %s points d'expérience"),
@@ -109,7 +121,7 @@ final class ChallengeTexts {
             screen("column.obtained", "Yours", "Obtenu"),
             screen("column.reference", "Ref.", "Réf."),
             screen("column.record", "Record", "Record"),
-            screen("column.before", "Record", "Record"),
+            screen("column.before", "Before", "Avant"),
             screen("metric.parts", "Parts", "Pièces"),
             screen("metric.parts.help", "parts to solder; the transistors, for a logic plan",
                     "composants à souder ; les transistors, pour un plan logique"),

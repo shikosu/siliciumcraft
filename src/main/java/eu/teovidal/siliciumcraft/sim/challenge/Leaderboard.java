@@ -47,8 +47,12 @@ public final class Leaderboard {
     public record Known(String signature, UUID author) {
     }
 
-    /** Ligne d'un classement. */
-    public record Row(int rank, String name, double value, long dateMs) {
+    /**
+     * Ligne d'un classement, vue par un joueur.
+     *
+     * @param own vrai si c'est la sienne ; à égalité, le rang ne suffit pas à le dire
+     */
+    public record Row(int rank, String name, double value, long dateMs, boolean own) {
     }
 
     /**
@@ -115,17 +119,30 @@ public final class Leaderboard {
         return entries;
     }
 
-    /** @return les {@code count} premières lignes du classement */
-    public List<Row> top(Metric metric, int count) {
+    /**
+     * Les premières lignes du classement. Si le joueur est à égalité avec la dernière, il y prend sa place : seule la
+     * date l'en séparait, et il a le même rang.
+     *
+     * @param viewer joueur qui regarde
+     */
+    public List<Row> top(Metric metric, int count, UUID viewer) {
         List<Entry> entries = sorted(metric);
         List<Row> rows = new ArrayList<>();
         int rank = 0;
-        for (int i = 0; i < Math.min(count, entries.size()); i++) {
+        for (int i = 0; i < entries.size(); i++) {
             Entry entry = entries.get(i);
             if (i == 0 || entry.value() != entries.get(i - 1).value()) {
                 rank = i + 1;
             }
-            rows.add(new Row(rank, entry.name(), entry.value(), entry.dateMs()));
+            boolean own = entry.player().equals(viewer);
+            Row row = new Row(rank, entry.name(), entry.value(), entry.dateMs(), own);
+            if (i < count) {
+                rows.add(row);
+            } else if (rank > count) {
+                break;
+            } else if (own) {
+                rows.set(count - 1, row);
+            }
         }
         return rows;
     }

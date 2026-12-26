@@ -51,8 +51,8 @@ class LeaderboardTest {
 
         assertEquals(Set.of(Metric.PARTS, Metric.DELAY), board.submit(ADA, "Ada", small, "a", 1).improved());
         assertEquals(Set.of(Metric.DELAY), board.submit(ADA, "Ada", fast, "b", 2).improved());
-        assertEquals(List.of(new Leaderboard.Row(1, "Ada", 40, 1)), board.top(Metric.PARTS, 5));
-        assertEquals(List.of(new Leaderboard.Row(1, "Ada", 3.0e-8, 2)), board.top(Metric.DELAY, 5));
+        assertEquals(List.of(new Leaderboard.Row(1, "Ada", 40, 1, true)), board.top(Metric.PARTS, 5, ADA));
+        assertEquals(List.of(new Leaderboard.Row(1, "Ada", 3.0e-8, 2, true)), board.top(Metric.DELAY, 5, ADA));
     }
 
     @Test
@@ -61,15 +61,44 @@ class LeaderboardTest {
         board.submit(BOB, "Bob", measures(50, 1.0e-8), "b", 20);
         board.submit(ADA, "Ada", measures(50, 2.0e-8), "a", 10);
         board.submit(CLEO, "Cleo", measures(60, 1.5e-8), "c", 5);
-        assertEquals(List.of(new Leaderboard.Row(1, "Ada", 50, 10), new Leaderboard.Row(1, "Bob", 50, 20),
-                new Leaderboard.Row(3, "Cleo", 60, 5)), board.top(Metric.PARTS, 5));
+        assertEquals(List.of(new Leaderboard.Row(1, "Ada", 50, 10, false), new Leaderboard.Row(1, "Bob", 50, 20, true),
+                new Leaderboard.Row(3, "Cleo", 60, 5, false)), board.top(Metric.PARTS, 5, BOB));
         assertEquals(OptionalInt.of(1), board.rank(Metric.PARTS, BOB));
         assertEquals(OptionalInt.of(3), board.rank(Metric.PARTS, CLEO));
         assertEquals(OptionalInt.of(2), board.rank(Metric.DELAY, CLEO));
 
         // Refaire la même valeur ne rajeunit pas un record.
         assertEquals(Set.of(), board.submit(ADA, "Ada", measures(50, 2.0e-8), "a2", 99).improved());
-        assertEquals(10, board.top(Metric.PARTS, 1).getFirst().dateMs());
+        assertEquals(10, board.top(Metric.PARTS, 1, ADA).getFirst().dateMs());
+    }
+
+    @Test
+    @DisplayName("Égalité à la limite du tableau : le joueur y est toujours, et lui seul est marqué")
+    void ownRowAmongTies() {
+        int shown = 5;
+        for (int i = 0; i < shown + 2; i++) {
+            board.submit(new UUID(1, i), "J" + i, measures(50, 1.0e-8), "s" + i, i);
+        }
+        board.submit(CLEO, "Cleo", measures(60, 1.0e-8), "c", 99);
+
+        // Le sixième à égalité remplace le cinquième ; le premier est déjà là.
+        assertEquals(List.of("J0", "J1", "J2", "J3", "J5"), names(shown, new UUID(1, 5)));
+        assertEquals(List.of("J0", "J1", "J2", "J3", "J4"), names(shown, new UUID(1, 0)));
+        for (int i : new int[] {0, 4, 6}) {
+            List<Leaderboard.Row> own = board.top(Metric.PARTS, shown, new UUID(1, i)).stream()
+                    .filter(Leaderboard.Row::own).toList();
+            assertEquals(List.of(new Leaderboard.Row(1, "J" + i, 50, i, true)), own);
+        }
+
+        // Huitième, ou pas classé : le tableau reste celui de tout le monde, sans ligne marquée.
+        for (UUID other : List.of(CLEO, BOB)) {
+            assertEquals(List.of("J0", "J1", "J2", "J3", "J4"), names(shown, other));
+            assertTrue(board.top(Metric.PARTS, shown, other).stream().noneMatch(Leaderboard.Row::own));
+        }
+    }
+
+    private List<String> names(int count, UUID viewer) {
+        return board.top(Metric.PARTS, count, viewer).stream().map(Leaderboard.Row::name).toList();
     }
 
     @Test

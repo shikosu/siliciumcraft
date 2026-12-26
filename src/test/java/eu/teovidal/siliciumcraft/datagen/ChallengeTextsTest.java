@@ -1,12 +1,14 @@
 package eu.teovidal.siliciumcraft.datagen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
@@ -52,5 +54,19 @@ class ChallengeTextsTest {
         Set<String> missing = new TreeSet<>(keys);
         missing.removeAll(ChallengeTexts.ALL.stream().map(ChallengeTexts.Text::key).collect(Collectors.toSet()));
         assertEquals(Set.of(), missing);
+    }
+
+    /** « 12 V » et « A + B » restent d'un seul tenant : l'espace y est insécable. */
+    @Test
+    @DisplayName("Aucune ligne ne peut couper une formule, ni un nombre de son unité")
+    void formulasHoldTogether() {
+        Pattern breakable = Pattern.compile("\\d (%|(ms|mA|dB|[mk]?(V|Hz|Ω))(?!\\w))|[=+<>-] | [=+<>:;!?»]");
+        for (ChallengeTexts.Text text : ChallengeTexts.ALL) {
+            if (text.key().startsWith("challenge.") && !text.key().endsWith(".goal")) {
+                continue; // un nom tient toujours sur une ligne
+            }
+            assertFalse(breakable.matcher(text.french()).find(), text.french());
+            assertFalse(breakable.matcher(text.english()).find(), text.english());
+        }
     }
 }

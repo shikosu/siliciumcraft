@@ -1,6 +1,5 @@
 package eu.teovidal.siliciumcraft.challenge;
 
-
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -17,7 +16,12 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
-/** Écriture des défis : sauvegarde du classement et du carnet, et réseau. */
+/**
+ * Écriture des défis : sauvegarde du classement et du carnet, et réseau.
+ *
+ * <p>{@link PlayerChallenges} a ses propres codecs, faits avec {@link #MEASURES}. Aucun champ d'ici ne doit s'en servir :
+ * chargées l'une par l'autre, l'une des deux classes lirait {@code null} chez l'autre.
+ */
 public final class ChallengeCodecs {
 
     public static final Codec<Metric> METRIC = CheckedCodecs.enumByName(Metric.class);
@@ -45,7 +49,8 @@ public final class ChallengeCodecs {
             Codec.INT.fieldOf("rank").forGetter(Leaderboard.Row::rank),
             Codec.STRING.fieldOf("name").forGetter(Leaderboard.Row::name),
             Codec.DOUBLE.fieldOf("value").forGetter(Leaderboard.Row::value),
-            Codec.LONG.fieldOf("date").forGetter(Leaderboard.Row::dateMs)
+            Codec.LONG.fieldOf("date").forGetter(Leaderboard.Row::dateMs),
+            Codec.BOOL.fieldOf("own").forGetter(Leaderboard.Row::own)
     ).apply(instance, Leaderboard.Row::new));
 
     private static final Codec<LeaderboardView.Board> BOARD = RecordCodecBuilder.create(instance -> instance.group(
@@ -159,8 +164,6 @@ public final class ChallengeCodecs {
 
     public static final StreamCodec<ByteBuf, ChallengeOutcome> OUTCOME_STREAM = ByteBufCodecs.fromCodec(OUTCOME);
     public static final StreamCodec<ByteBuf, LeaderboardView> VIEW_STREAM = ByteBufCodecs.fromCodec(VIEW);
-    public static final StreamCodec<ByteBuf, PlayerChallenges> PLAYER_STREAM =
-            ByteBufCodecs.fromCodec(PlayerChallenges.CODEC);
 
     private ChallengeCodecs() {
         // Classe utilitaire : pas d'instance.

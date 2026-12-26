@@ -23,6 +23,7 @@ import eu.teovidal.siliciumcraft.registry.ModItems;
 import eu.teovidal.siliciumcraft.sim.challenge.Challenge;
 import eu.teovidal.siliciumcraft.sim.challenge.ChallengeCatalog;
 import eu.teovidal.siliciumcraft.sim.challenge.ChallengeFailure;
+import eu.teovidal.siliciumcraft.sim.challenge.Leaderboard;
 import eu.teovidal.siliciumcraft.sim.challenge.Measures;
 import eu.teovidal.siliciumcraft.sim.challenge.Metric;
 import eu.teovidal.siliciumcraft.sim.challenge.reference.AnalogPen;
@@ -31,6 +32,8 @@ import eu.teovidal.siliciumcraft.sim.challenge.reference.References;
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.Technology;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,7 +41,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -47,6 +53,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /**
  * Banc de défis : réussir, échouer, battre son record, copier. Chaque test a son défi à lui : le classement est commun
@@ -91,21 +98,48 @@ public final class ChallengeGameTests {
 
     private static boolean submit(GameTestHelper helper, ServerPlayer player, Challenge challenge, ItemStack plan) {
         player.getInventory().setItem(SLOT, plan);
-        return ChallengePayloadHandlers.submit(player,
-                new SubmitChallengePayload(helper.absolutePos(BENCH), challenge.id(), SLOT));
+        return ChallengePayloadHandlers.submit(player, toServer(player,
+                new SubmitChallengePayload(helper.absolutePos(BENCH), challenge.id(), SLOT)));
     }
 
     private static void assertIdle(GameTestHelper helper, ServerPlayer player) {
         helper.assertTrue(!ChallengeService.QUEUE.isBusy(player), "essai en cours");
     }
 
-    /** @return les paquets de ce type envoyés à ce joueur, du plus ancien au plus récent */
-    private static <T> List<T> sent(ServerPlayer player, Class<T> type) {
+    /**
+     * Le paquet comme le client le reçoit : écrit puis relu avec le codec que le jeu a enregistré pour lui. Le canal des
+     * joueurs de test garde les paquets sans les écrire : un codec cassé n'y paraîtrait pas.
+     */
+    private static <T extends CustomPacketPayload> T toClient(ServerPlayer player, T payload) {
+        RegistryFriendlyByteBuf buffer = buffer(player);
+        ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC.encode(buffer, new ClientboundCustomPayloadPacket(payload));
+        return same(payload, ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC.decode(buffer).payload(), buffer);
+    }
+
+    /** L'inverse : le paquet comme le serveur le reçoit. */
+    private static <T extends CustomPacketPayload> T toServer(ServerPlayer player, T payload) {
+        RegistryFriendlyByteBuf buffer = buffer(player);
+        ServerboundCustomPayloadPacket.STREAM_CODEC.encode(buffer, new ServerboundCustomPayloadPacket(payload));
+        return same(payload, ServerboundCustomPayloadPacket.STREAM_CODEC.decode(buffer).payload(), buffer);
+    }
+
+    private static RegistryFriendlyByteBuf buffer(ServerPlayer player) {
+        return new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess(), ConnectionType.NEOFORGE);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends CustomPacketPayload> T same(T sent, CustomPacketPayload received, ByteBuf buffer) {
+        return sent.equals(received) && !buffer.isReadable() ? (T) received
+                : fail("envoyé : " + sent + ", reçu : " + received);
+    }
+
+    /** @return les paquets de ce type reçus par ce joueur, du plus ancien au plus récent */
+    private static <T extends CustomPacketPayload> List<T> sent(ServerPlayer player, Class<T> type) {
         EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
         return channel.outboundMessages().stream()
                 .filter(ClientboundCustomPayloadPacket.class::isInstance)
                 .map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(type::isInstance).map(type::cast).toList();
+                .filter(type::isInstance).map(type::cast).map(payload -> toClient(player, payload)).toList();
     }
 
     private static ChallengeOutcome lastOutcome(ServerPlayer player) {
@@ -124,6 +158,11 @@ public final class ChallengeGameTests {
     private static LeaderboardView.Board board(ServerPlayer player, Challenge challenge, Metric metric) {
         return ChallengeRegistry.get(player.server).view(challenge, player).boards().stream()
                 .filter(board -> board.metric() == metric).findFirst().orElseThrow();
+    }
+
+    /** @return pour chaque ligne du classement des pièces, si ce joueur la voit comme la sienne */
+    private static List<Boolean> ownRows(ServerPlayer player, Challenge challenge) {
+        return board(player, challenge, Metric.PARTS).top().stream().map(Leaderboard.Row::own).toList();
     }
 
     private static void leave(GameTestHelper helper, ServerPlayer... players) {
@@ -243,6 +282,9 @@ public final class ChallengeGameTests {
                     helper.assertTrue(passed(copier).copied(), "copie non reconnue");
                     helper.assertValueEqual(board(first, challenge, Metric.PARTS).rank(), 1, "rang du premier");
                     helper.assertValueEqual(board(second, challenge, Metric.PARTS).rank(), 1, "rang à égalité");
+                    helper.assertValueEqual(ownRows(first, challenge), List.of(true, false), "ligne du premier");
+                    helper.assertValueEqual(ownRows(second, challenge), List.of(false, true), "ligne du second");
+                    helper.assertValueEqual(ownRows(copier, challenge), List.of(false, false), "ligne de la copie");
                     helper.assertValueEqual(board(copier, challenge, Metric.PARTS).rank(), 0, "rang de la copie");
                     helper.assertValueEqual(board(copier, challenge, Metric.PARTS).values(), List.of(2.0, 2.0),
                             "valeurs classées");
@@ -289,6 +331,34 @@ public final class ChallengeGameTests {
             opened++;
             helper.assertValueEqual(sent(player, OpenChallengesPayload.class).size(), opened, "ouvertures avec " + held);
         }
+        leave(helper, player);
+        helper.succeed();
+    }
+
+    /** Chaque paquet du banc arrive entier, dans les deux sens. */
+    @GameTest(template = GridTestKit.EMPTY)
+    public static void everyPacketTravels(GameTestHelper helper) {
+        ServerPlayer player = visitor(helper);
+        BlockPos pos = helper.absolutePos(BENCH);
+        Challenge challenge = challenge(helper, "serial_receiver");
+        PlayerChallenges book = PlayerChallenges.EMPTY.with(challenge, challenge.reference());
+        ChallengeRegistry registry = ChallengeRegistry.get(player.server);
+        toClient(player, new LeaderboardPayload(registry.view(challenge, player)));
+        registry.submit(challenge, player, challenge.reference(), "empreinte");
+        LeaderboardView view = registry.view(challenge, player);
+        helper.assertValueEqual(toClient(player, new LeaderboardPayload(view)).view().boards().getFirst().top().size(), 1,
+                "lignes du classement");
+
+        toClient(player, new OpenChallengesPayload(pos, PlayerChallenges.EMPTY));
+        toClient(player, new OpenChallengesPayload(pos, book));
+        for (ChallengeOutcome outcome : List.of(
+                new ChallengeOutcome.Passed(challenge.reference(), Measures.NONE, false, challenge.experience()),
+                new ChallengeOutcome.Failed(new ChallengeFailure.WrongOutput(3, "RX=1", "VALID=0", "VALID=X")),
+                new ChallengeOutcome.Crashed(), new NotStarted(NotStarted.Reason.BUSY))) {
+            toClient(player, new ChallengeResultPayload(challenge.id(), outcome, book));
+        }
+        toServer(player, new SubmitChallengePayload(pos, challenge.id(), SLOT));
+        toServer(player, new RequestLeaderboardPayload(pos, challenge.id()));
         leave(helper, player);
         helper.succeed();
     }

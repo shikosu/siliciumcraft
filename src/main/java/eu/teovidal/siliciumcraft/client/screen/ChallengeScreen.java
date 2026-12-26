@@ -5,6 +5,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -69,12 +70,15 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
     private static final int PAGE_HEIGHT = FOOTER_Y - PAGE_Y - 4;
     private static final int ARROW_WIDTH = 12;
     private static final int SUBMIT_WIDTH = 60;
-    /** Place des intitulés d'un tableau : « Puissance » est le plus long. */
-    private static final int LABEL_ROOM = 50;
-    /** Un nombre comme « 8,90 MHz » fait 42 pixels ; au-delà de cette largeur, les colonnes s'éloignent trop. */
-    private static final int MAX_COLUMN = 56;
+    /** Place d'une valeur au classement : « 8,90 MHz » fait 42 pixels. */
     private static final int VALUE_ROOM = 46;
     private static final int SCROLLBAR = 2;
+    /** Entre le panneau et les bords d'une fenêtre étroite, des deux côtés réunis. */
+    private static final int WINDOW_MARGIN = 4;
+    /** Ce qui entoure les textes dans le panneau : la liste, trois marges, la barre de défilement et son écart. */
+    private static final int AROUND_TEXT = 3 * PADDING + LIST_WIDTH + SCROLLBAR + 2;
+    /** Largeur des textes dans la plus petite fenêtre du jeu, de 320 pixels. */
+    static final int NARROWEST_TEXT = 320 - WINDOW_MARGIN - AROUND_TEXT;
     private static final int SCROLL_STEP = 10;
     private static final int GAP = 5;
     private static final int CHART_HEIGHT = 40;
@@ -169,7 +173,7 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
 
     @Override
     protected void init() {
-        panelWidth = Math.min(MAX_WIDTH, width - 4);
+        panelWidth = Math.min(MAX_WIDTH, width - WINDOW_MARGIN);
         left = (width - panelWidth) / 2;
         top = (height - PANEL_HEIGHT) / 2;
         rows.clear();
@@ -215,7 +219,7 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
 
     /** Largeur des textes : la barre de défilement garde sa place. */
     private int textWidth() {
-        return pageWidth() - SCROLLBAR - 2;
+        return panelWidth - AROUND_TEXT;
     }
 
     private void updateRows() {
@@ -358,11 +362,12 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
         built.add(paragraph(ChallengeWording.text("ports.outputs", challenge.spec().labels(false)), REFERENCE));
         built.add(gap());
         Measures best = progress.best(challenge);
-        built.add(row(DIM_TEXT, ChallengeWording.text("column.measure"), ChallengeWording.text("column.reference"),
-                ChallengeWording.text("column.record")));
+        List<List<Cell>> lines = new ArrayList<>();
+        lines.add(header("measure", "reference", "record"));
         for (Metric metric : challenge.metrics()) {
-            built.add(measures(metric, OptionalDouble.empty(), challenge.reference().get(metric), best.get(metric)));
+            lines.add(measures(metric, OptionalDouble.empty(), challenge.reference().get(metric), best.get(metric)));
         }
+        built.add(table(lines));
         built.add(gap());
         for (Metric metric : challenge.metrics()) {
             built.add(paragraph(Component.empty().append(ChallengeWording.metric(metric)).append(" : ")
@@ -400,15 +405,16 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
     }
 
     private void passed(List<Block> built, ChallengeOutcome.Passed passed) {
-        built.add(row(DIM_TEXT, ChallengeWording.text("column.measure"), ChallengeWording.text("column.obtained"),
-                ChallengeWording.text("column.reference"), ChallengeWording.text("column.before")));
+        List<List<Cell>> lines = new ArrayList<>();
+        lines.add(header("measure", "obtained", "reference", "before"));
         boolean record = false;
         for (Metric metric : challenge.metrics()) {
             OptionalDouble before = passed.before().get(metric);
             OptionalDouble obtained = passed.measures().get(metric);
-            built.add(measures(metric, obtained, challenge.reference().get(metric), before));
+            lines.add(measures(metric, obtained, challenge.reference().get(metric), before));
             record |= before.isPresent() && metric.isBetter(obtained.orElseThrow(), before.getAsDouble());
         }
+        built.add(table(lines));
         built.add(gap());
         if (record) {
             built.add(paragraph(ChallengeWording.text("record_beaten"), OK));
@@ -445,7 +451,7 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
                 .withLocale(InventionReportScreen.locale()).withZone(ZoneId.systemDefault());
         for (Leaderboard.Row row : board.top()) {
             built.add(new RankRow(row.rank() + ". " + row.name(), ChallengeWording.value(ranked, row.value()),
-                    dates.format(Instant.ofEpochMilli(row.dateMs())), row.rank() == board.rank() ? TITLE : TEXT));
+                    dates.format(Instant.ofEpochMilli(row.dateMs())), row.own() ? TITLE : TEXT));
         }
         built.add(gap());
         built.add(paragraph(board.rank() > 0
@@ -487,50 +493,52 @@ public class ChallengeScreen extends Screen implements TutorialSubject {
         };
     }
 
-    /** Intitulé à gauche, puis des colonnes alignées à droite. */
     private record Cell(Component text, int color) {
     }
 
-    private Block row(int color, Component... cells) {
-        List<Cell> row = new ArrayList<>();
-        for (Component cell : cells) {
-            row.add(new Cell(cell, color));
-        }
-        return row(row);
-    }
-
-    private Block row(List<Cell> cells) {
+    /** Intitulés à gauche, puis des colonnes alignées à droite. */
+    private Block table(List<List<Cell>> rows) {
+        TableLayout layout = TableLayout.of(textWidth(), rows.stream()
+                .map(row -> row.stream().mapToInt(cell -> font.width(cell.text())).toArray()).toList());
         return new Block() {
             @Override
             public int height() {
-                return LINE;
+                return rows.size() * LINE;
             }
 
             @Override
             public void draw(GuiGraphics graphics, int x, int y) {
-                graphics.drawString(font, cells.getFirst().text(), x, y, cells.getFirst().color(), false);
-                int column = Math.min(MAX_COLUMN, (textWidth() - LABEL_ROOM) / (cells.size() - 1));
-                for (int i = 1; i < cells.size(); i++) {
-                    Cell cell = cells.get(i);
-                    int right = x + textWidth() - (cells.size() - 1 - i) * column;
-                    graphics.drawString(font, cell.text(), right - font.width(cell.text()), y, cell.color(), false);
+                for (List<Cell> row : rows) {
+                    graphics.drawString(font, row.getFirst().text(), x, y, row.getFirst().color(), false);
+                    for (int i = 1; i < row.size(); i++) {
+                        Cell cell = row.get(i);
+                        int cellLeft = x + layout.rights().get(i - 1) - font.width(cell.text());
+                        graphics.drawString(font, cell.text(), cellLeft, y, cell.color(), false);
+                    }
+                    y += LINE;
                 }
             }
         };
+    }
+
+    private static List<Cell> header(String... columns) {
+        return Arrays.stream(columns).map(column -> new Cell(ChallengeWording.text("column." + column), DIM_TEXT))
+                .toList();
     }
 
     /**
      * Une grandeur : la mesure de l'essai s'il y en a une, la référence, puis le record. Ce qui bat la référence est en
      * vert.
      */
-    private Block measures(Metric metric, OptionalDouble obtained, OptionalDouble reference, OptionalDouble record) {
+    private static List<Cell> measures(Metric metric, OptionalDouble obtained, OptionalDouble reference,
+                                       OptionalDouble record) {
         List<Cell> cells = new ArrayList<>();
         cells.add(new Cell(ChallengeWording.metric(metric), TEXT));
         obtained.ifPresent(value -> cells.add(new Cell(number(metric, obtained), color(metric, value, reference))));
         cells.add(new Cell(number(metric, reference), REFERENCE));
         cells.add(new Cell(number(metric, record), record.isPresent()
                 ? color(metric, record.getAsDouble(), reference) : DIM_TEXT));
-        return row(cells);
+        return cells;
     }
 
     private static int color(Metric metric, double value, OptionalDouble reference) {

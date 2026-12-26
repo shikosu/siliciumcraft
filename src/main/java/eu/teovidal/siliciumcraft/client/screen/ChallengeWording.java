@@ -30,6 +30,7 @@ public final class ChallengeWording {
     /** Les mesures ont 3 chiffres significatifs ; le quatrième efface l'arrondi binaire. */
     private static final MathContext PLAIN_DIGITS = new MathContext(4);
     private static final Pattern DECIMAL_POINT = Pattern.compile("(?<=\\d)\\.(?=\\d)");
+    private static final char NO_BREAK_SPACE = '\u00A0';
 
     private ChallengeWording() {
         // Classe utilitaire : pas d'instance.
@@ -80,6 +81,14 @@ public final class ChallengeWording {
                 : value(value * metric.displayFactor(), metric.unit());
     }
 
+    /**
+     * Un nombre dans une phrase, son unité avec lui : Minecraft ne coupe une ligne qu'aux espaces ordinaires. Une
+     * virgule suivie d'une espace sépare deux nombres, et peut finir la ligne.
+     */
+    private static String tied(String text) {
+        return text.replace(' ', NO_BREAK_SPACE).replace("," + NO_BREAK_SPACE, ", ");
+    }
+
     private static String value(double value, String unit) {
         if (!Double.isFinite(value)) {
             return "—";
@@ -125,14 +134,14 @@ public final class ChallengeWording {
             case ChallengeFailure.OutOfRange range -> {
                 String unit = range.check().unit();
                 lines.add(Double.isFinite(range.value())
-                        ? text("measured", text("check." + key(range.check())), value(range.value(), unit))
+                        ? text("measured", text("check." + key(range.check())), tied(value(range.value(), unit)))
                         : text("not_found", text("check." + key(range.check()))));
                 lines.add(allowed(range, unit));
                 condition(lines, range.condition());
             }
             case ChallengeFailure.Burnt burnt -> {
-                lines.add(text("burnt", burnt.ref(), value(burnt.value(), burnt.unit()),
-                        value(burnt.limit(), burnt.unit())));
+                lines.add(text("burnt", burnt.ref(), tied(value(burnt.value(), burnt.unit())),
+                        tied(value(burnt.limit(), burnt.unit()))));
                 condition(lines, burnt.condition());
             }
         }
@@ -141,15 +150,15 @@ public final class ChallengeWording {
 
     private static Component allowed(ChallengeFailure.OutOfRange range, String unit) {
         if (Double.isInfinite(range.min())) {
-            return text("at_most", value(range.max(), unit));
+            return text("at_most", tied(value(range.max(), unit)));
         }
-        return Double.isInfinite(range.max()) ? text("at_least", value(range.min(), unit))
-                : text("between", value(range.min(), unit), value(range.max(), unit));
+        return Double.isInfinite(range.max()) ? text("at_least", tied(value(range.min(), unit)))
+                : text("between", tied(value(range.min(), unit)), tied(value(range.max(), unit)));
     }
 
     private static void condition(List<Component> lines, String condition) {
         if (!condition.isEmpty()) {
-            lines.add(text("condition", localized(condition)));
+            lines.add(text("condition", tied(localized(condition))));
         }
     }
 

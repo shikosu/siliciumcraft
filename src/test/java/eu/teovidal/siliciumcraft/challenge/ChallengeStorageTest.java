@@ -68,9 +68,9 @@ class ChallengeStorageTest {
         ChallengeRegistry read = load(tag);
         Leaderboard board = read.board(ADDER);
         assertEquals(List.of("Ada", "Grace"),
-                board.top(Metric.PARTS, 5).stream().map(Leaderboard.Row::name).toList());
+                board.top(Metric.PARTS, 5, ADA).stream().map(Leaderboard.Row::name).toList());
         assertEquals(List.of("Grace", "Ada"),
-                board.top(Metric.DELAY, 5).stream().map(Leaderboard.Row::name).toList());
+                board.top(Metric.DELAY, 5, ADA).stream().map(Leaderboard.Row::name).toList());
         assertTrue(board.submit(GRACE, "Grace", adder(400, 2.0e-7), "aa", 3_000).copied(),
                 "l'auteur d'un circuit est oublié au rechargement");
         assertEquals(tag, save(load(tag)));
@@ -189,6 +189,8 @@ class ChallengeStorageTest {
         assertEquals(ADDER.metrics(), view.boards().stream().map(LeaderboardView.Board::metric).toList());
         assertEquals(2, view.boards().getFirst().rank());
         assertEquals(List.of(400.0, 600.0), view.boards().getFirst().values());
+        assertEquals(List.of(false, true), view.boards().getFirst().top().stream().map(Leaderboard.Row::own).toList());
         assertFalse(view.toString().contains("aa") || view.toString().contains("bb"));
+        assertFalse(view.toString().contains(ADA.toString()), "identifiant d'un autre joueur");
     }
 }

@@ -27,7 +27,7 @@ Où trouver le code :
 4. Revenir avec le plan sur soi, le choisir, l'essayer. Rien n'est consommé, et aucun composant ni aucune porte n'est exigé.
 5. Le résultat arrive en moins d'une seconde pour la plupart des circuits. Si l'écran est fermé avant, un message l'annonce dans le chat, et l'écran le garde.
 
-**Réussi** : chaque mesure est montrée à côté de la référence et de l'ancien record. **Raté** : le message nomme le cas.
+**Réussi** : chaque mesure est montrée à côté de la référence et du record **d'avant** l'essai (« — » à la première réussite). Le record à jour est dans l'énoncé. **Raté** : le message nomme le cas.
 
 | Échec | Ce que dit l'écran |
 | --- | --- |
@@ -132,7 +132,7 @@ L'oscillateur de référence a été comparé à LTspice (`ch1-astable-1khz.asc`
 ## 5. Le classement
 
 - **Pas de note globale** : elle mélangerait des nanosecondes et des transistors. Chaque défi a deux ou trois classements, un par mesure, où un joueur a au plus un record. On peut tenir les trois premières places avec trois circuits.
-- **Égalités** : même rang, et le suivant saute d'autant (1, 1, 3). La plus ancienne est écrite d'abord.
+- **Égalités** : même rang, et le suivant saute d'autant (1, 1, 3). La plus ancienne est écrite d'abord. Le tableau montre cinq lignes ; un joueur à égalité avec la dernière y prend sa place. Le serveur marque la ligne du joueur (en jaune), sans envoyer l'identifiant de personne.
 - **Copies** : chaque circuit a une empreinte (`CircuitSignature`), calculée sur ses composants, leurs valeurs et leurs liaisons. Déplacer, tourner ou renommer des pièces ne la change pas. Un circuit déjà présenté par un autre joueur compte dans le carnet de celui qui le copie (progrès et expérience compris), mais n'entre pas au classement.
 - **Discrétion** : le client reçoit des noms, des valeurs, des dates et des rangs. Jamais un plan, ni une empreinte.
 - **Répartition** : un histogramme en échelle logarithmique situe le joueur et la référence parmi tous les records.
@@ -157,7 +157,7 @@ Chaque défi porte un numéro de **version**. L'augmenter quand le banc ou l'én
 
 1. Le déclarer à la fin de son niveau dans `ChallengeCatalog` : identifiant définitif, ports, fonction ou juge, mesures. La liste de l'écran en montre 17 ; au-delà, il faudra la faire défiler.
 2. Dessiner sa référence dans `sim/challenge/reference`, l'ajouter à `References`, puis lancer `ReferencesTest`, qui donne les mesures à recopier.
-3. Écrire son nom (18 caractères environ, la largeur de la liste) et son énoncé dans `ChallengeTexts`, en français et en anglais. `ChallengeTextsTest` refuse un oubli. L'énoncé dit tout ce que le banc vérifie.
+3. Écrire son nom (18 caractères environ, la largeur de la liste) et son énoncé dans `ChallengeTexts`, en français et en anglais. L'énoncé dit tout ce que le banc vérifie. Y écrire « ~ » pour une espace insécable : `A~+~B`, `12~V`.
 4. Lancer `./gradlew runData`, et compléter les tables du §2.
 
 ## 9. Tests
@@ -168,5 +168,8 @@ Chaque défi porte un numéro de **version**. L'augmenter quand le banc ou l'én
 | `LogicBenchTest`, `AnalogBenchTest`, `LogicJudgesTest` | chaque sorte d'échec, avec son cas |
 | `CircuitSignatureTest` | même circuit redessiné, circuits voisins |
 | `LeaderboardTest` | records, égalités, copies, plafonds |
-| `ChallengeStorageTest` | sauvegarde, versions, entrées abîmées, paquets |
-| `ChallengeGameTests` | succès, échec expliqué, record battu, égalité, copie, carnet relu, paquets refusés |
+| `ChallengeStorageTest` | sauvegarde, versions, entrées abîmées, réponses du banc |
+| `ChallengePayloadTest` | aller-retour des paquets, quelle que soit la première classe chargée : deux classes qui s'initialisent l'une l'autre se voient à moitié prêtes |
+| `TableLayoutTest` | colonnes du résultat à 320 pixels de large, avec la police du jeu, dans les deux langues |
+| `ChallengeTextsTest` | aucun texte oublié ; formules et unités insécables |
+| `ChallengeGameTests` | succès, échec expliqué, record battu, égalité, copie, carnet relu, paquets relus dans les deux sens ou refusés |

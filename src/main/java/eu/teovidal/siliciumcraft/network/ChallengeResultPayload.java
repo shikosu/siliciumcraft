@@ -19,7 +19,7 @@ public record ChallengeResultPayload(String challenge, ChallengeOutcome outcome,
     public static final StreamCodec<ByteBuf, ChallengeResultPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, ChallengeResultPayload::challenge,
             ChallengeCodecs.OUTCOME_STREAM, ChallengeResultPayload::outcome,
-            ChallengeCodecs.PLAYER_STREAM, ChallengeResultPayload::progress,
+            PlayerChallenges.STREAM_CODEC, ChallengeResultPayload::progress,
             ChallengeResultPayload::new);
 
     @Override

@@ -1,7 +1,6 @@
 package eu.teovidal.siliciumcraft.network;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
-import eu.teovidal.siliciumcraft.challenge.ChallengeCodecs;
 import eu.teovidal.siliciumcraft.challenge.PlayerChallenges;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -17,7 +16,7 @@ public record OpenChallengesPayload(BlockPos pos, PlayerChallenges progress) imp
 
     public static final StreamCodec<ByteBuf, OpenChallengesPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, OpenChallengesPayload::pos,
-            ChallengeCodecs.PLAYER_STREAM, OpenChallengesPayload::progress,
+            PlayerChallenges.STREAM_CODEC, OpenChallengesPayload::progress,
             OpenChallengesPayload::new);
 
     @Override

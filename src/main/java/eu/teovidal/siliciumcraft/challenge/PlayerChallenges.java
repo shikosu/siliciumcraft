@@ -10,6 +10,9 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.sim.challenge.Challenge;
 import eu.teovidal.siliciumcraft.sim.challenge.ChallengeCatalog;
 import eu.teovidal.siliciumcraft.sim.challenge.Measures;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 
 /**
  * Défis réussis par un joueur, et ses meilleures mesures. Une copie du plan d'un autre y compte : c'est son carnet,
@@ -37,6 +40,8 @@ public record PlayerChallenges(Map<String, Progress> passed) {
     public static final Codec<PlayerChallenges> CODEC = Codec.unboundedMap(Codec.STRING, Progress.CODEC)
             .promotePartial(error -> SiliciumCraft.LOGGER.error("Défi illisible ignoré : {}", error))
             .xmap(PlayerChallenges::new, PlayerChallenges::passed);
+
+    public static final StreamCodec<ByteBuf, PlayerChallenges> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
     public PlayerChallenges {
         passed = Map.copyOf(passed);

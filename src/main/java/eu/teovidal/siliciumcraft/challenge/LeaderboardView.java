@@ -20,7 +20,7 @@ public record LeaderboardView(String challenge, List<Board> boards) {
     public static final int TOP = 5;
 
     /**
-     * @param top    premières lignes
+     * @param top    premières lignes ; celle du joueur est marquée
      * @param rank   rang du joueur, 0 s'il n'est pas classé
      * @param values toutes les valeurs classées, de la meilleure à la moins bonne, pour l'histogramme
      */
@@ -37,7 +37,7 @@ public record LeaderboardView(String challenge, List<Board> boards) {
 
     static LeaderboardView of(Challenge challenge, Leaderboard board, UUID player) {
         return new LeaderboardView(challenge.id(), challenge.metrics().stream()
-                .map(metric -> new Board(metric, board.top(metric, TOP), board.rank(metric, player).orElse(0),
+                .map(metric -> new Board(metric, board.top(metric, TOP, player), board.rank(metric, player).orElse(0),
                         board.values(metric)))
                 .toList());
     }
