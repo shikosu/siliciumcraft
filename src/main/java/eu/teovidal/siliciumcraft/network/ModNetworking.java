@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.network;
 
+import eu.teovidal.siliciumcraft.client.ChallengeClientHandlers;
 import eu.teovidal.siliciumcraft.client.ClientPayloadHandlers;
 import eu.teovidal.siliciumcraft.client.TerminalClientHandlers;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -55,6 +56,16 @@ public final class ModNetworking {
                 (payload, context) -> TerminalClientHandlers.uploadResult(payload));
         registrar.playToClient(CertificationVerdictPayload.TYPE, CertificationVerdictPayload.STREAM_CODEC,
                 CertificationVerdictPayload::handle);
+        registrar.playToServer(RequestLeaderboardPayload.TYPE, RequestLeaderboardPayload.STREAM_CODEC,
+                ChallengePayloadHandlers::leaderboard);
+        registrar.playToServer(SubmitChallengePayload.TYPE, SubmitChallengePayload.STREAM_CODEC,
+                ChallengePayloadHandlers::submit);
+        registrar.playToClient(OpenChallengesPayload.TYPE, OpenChallengesPayload.STREAM_CODEC,
+                (payload, context) -> ChallengeClientHandlers.open(payload));
+        registrar.playToClient(LeaderboardPayload.TYPE, LeaderboardPayload.STREAM_CODEC,
+                (payload, context) -> ChallengeClientHandlers.leaderboard(payload));
+        registrar.playToClient(ChallengeResultPayload.TYPE, ChallengeResultPayload.STREAM_CODEC,
+                (payload, context) -> ChallengeClientHandlers.result(payload));
         // Des lambdas et non des références de méthode : un serveur dédié ne charge ainsi jamais
         // la classe client.
         registrar.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,

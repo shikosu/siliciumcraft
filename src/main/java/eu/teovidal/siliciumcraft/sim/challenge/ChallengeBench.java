@@ -1,7 +1,12 @@
 package eu.teovidal.siliciumcraft.sim.challenge;
 
+import java.util.List;
+
 import eu.teovidal.siliciumcraft.sim.logicsheet.LogicDesign;
+import eu.teovidal.siliciumcraft.sim.logicsheet.LogicValidator;
+import eu.teovidal.siliciumcraft.sim.schematic.DesignValidator;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcException;
+import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 
 /**
@@ -26,7 +31,8 @@ public final class ChallengeBench {
         if (!(challenge.spec() instanceof LogicSpec spec)) {
             throw new IllegalArgumentException(challenge.id() + " n'est pas un défi logique");
         }
-        return judged(challenge, () -> LogicBench.run(spec, design, seed, maxWork));
+        return judged(challenge, LogicValidator.validate(design),
+                () -> LogicBench.run(spec, design, seed, maxWork));
     }
 
     /** Essaie un circuit électronique. Rien n'y est tiré au sort. */
@@ -38,14 +44,19 @@ public final class ChallengeBench {
         if (!(challenge.spec() instanceof AnalogSpec spec)) {
             throw new IllegalArgumentException(challenge.id() + " n'est pas un défi analogique");
         }
-        return judged(challenge, () -> AnalogBench.run(spec, design, maxWorkNs));
+        return judged(challenge, DesignValidator.validate(design),
+                () -> AnalogBench.run(spec, design, maxWorkNs));
     }
 
     private interface Trial {
         ChallengeVerdict.Passed run();
     }
 
-    private static ChallengeVerdict judged(Challenge challenge, Trial trial) {
+    /** @param issues défauts de structure : un plan venu d'un client modifié peut en avoir */
+    private static ChallengeVerdict judged(Challenge challenge, List<ErcIssue> issues, Trial trial) {
+        if (!issues.isEmpty()) {
+            return new ChallengeVerdict.Failed(new ChallengeFailure.Refused(issues.getFirst()));
+        }
         try {
             ChallengeVerdict.Passed passed = trial.run();
             return new ChallengeVerdict.Passed(passed.measures().only(challenge.metrics()), passed.signature());

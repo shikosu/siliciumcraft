@@ -9,6 +9,7 @@ public final class Tutorials {
     private static final List<Tutorial> ALL = Stream.of(EnergyTutorials.all(), DesignTutorials.all(),
             ComponentTutorials.all(), AudioTutorials.all(), BoardTutorials.all(), IndustryTutorials.all(), AssemblyTutorials.all(),
             SiliconTutorials.all(), LotTutorials.all(), ComputerTutorials.all(),
+            ChallengeTutorials.all(),
             // En dernier : elle vaut pour toutes les machines, et se lit après la leur.
             List.of(MachineTutorials.automation())).flatMap(List::stream).toList();
 

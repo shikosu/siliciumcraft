@@ -23,7 +23,7 @@ public final class ChallengeCatalog {
     /** Opérations de l'UAL, dans l'ordre des codes. */
     static final int ALU_OPERATIONS = 6;
 
-    /** Expérience d'une première réussite, par niveau : environ 7, 16 et 27 niveaux de joueur. */
+    /** Expérience d'une première réussite, par niveau : environ 7, 17 et 28 niveaux de joueur. */
     private static final int STARTER_XP = 100;
     private static final int CONFIRMED_XP = 400;
     private static final int EXPERT_XP = 1_200;

@@ -8,6 +8,7 @@ import com.mojang.logging.LogUtils;
 import eu.teovidal.siliciumcraft.board.BoardCompiler;
 import eu.teovidal.siliciumcraft.board.BoardManager;
 import eu.teovidal.siliciumcraft.certification.CertificationService;
+import eu.teovidal.siliciumcraft.challenge.ChallengeService;
 import eu.teovidal.siliciumcraft.cleanroom.CleanRoomManager;
 import eu.teovidal.siliciumcraft.datagen.ModDataGenerators;
 import eu.teovidal.siliciumcraft.energy.GridManager;
@@ -88,6 +89,8 @@ public class SiliciumCraft {
         modEventBus.addListener(ModNetworking::register);
         NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(BenchService.QUEUE::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(ChallengeService.QUEUE::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(ChallengeService.QUEUE::onServerStopping);
         NeoForge.EVENT_BUS.addListener(TerminalPayloadHandlers.ASSEMBLY::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(TerminalPayloadHandlers.ASSEMBLY::onServerStopping);
         NeoForge.EVENT_BUS.addListener(BoardCompiler::onServerStopping);

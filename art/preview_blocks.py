@@ -862,6 +862,12 @@ def shoot_phase14(out):
         render(out / f"scene_phase14_face{suffix}.png", (4.5, 2.2, -19), (4.5, 1.45, 0.5), lens=62, size=(1600, 520))
 
 
+def shoot_challenges(out):
+    shoot_block(out, "challenge_bench", "challenge_bench", {"facing": "north"})
+    shoot_front(out, "challenge_bench", "challenge_bench")
+    shoot_gui(out, "challenge_bench", "challenge_bench")
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--") + 1])
     out.mkdir(parents=True, exist_ok=True)
@@ -889,6 +895,9 @@ def main():
         return
     if "phase14" in sys.argv:                 # seulement la phase 14, pour itérer
         shoot_phase14(out)
+        return
+    if "challenges" in sys.argv:              # seulement le banc de défis, pour itérer
+        shoot_challenges(out)
         return
     if "phase8" in sys.argv:                  # seulement la phase 8, pour itérer
         shoot_phase8(out)
@@ -922,6 +931,7 @@ def main():
     shoot_phase12(out)
     shoot_phase13(out)
     shoot_phase14(out)
+    shoot_challenges(out)
 
 
 if __name__ == "__main__":

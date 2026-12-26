@@ -349,6 +349,36 @@
         },
         {
             dependencies: [
+                "1D55861E6B12D20E"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:challenge_bench"
+            },
+            id: "2ABFF3F986C02312",
+            optional: 1b,
+            rewards: [
+                {
+                    id: "1C9DB053556DF59E",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:challenge_passed",
+                    criterion: "",
+                    id: "76296E210E309DA5",
+                    type: "advancement"
+                }
+            ],
+            x: 9.5d,
+            y: 1.5d
+        },
+        {
+            dependencies: [
                 "5D966A0466C869FE"
             ],
             icon: {

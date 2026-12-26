@@ -15,6 +15,10 @@
         "Boards, components and chips by the batch"
     ],
     chapter.22B9EF723C379B25.title: "The Factory",
+    chapter.2A87BEA5C5C9FEDF.chapter_subtitle: [
+        "Sixteen briefs, and a ranking for each measure"
+    ],
+    chapter.2A87BEA5C5C9FEDF.title: "The Challenges",
     chapter.2EC80033500E8DDB.chapter_subtitle: [
         "A switch moved by a coil"
     ],
@@ -120,6 +124,12 @@
         "On Manual, the Cycle button makes one move. On Remote, a signal cable or a supervision station commands it."
     ],
     quest.0B8DFA0DF8D2BF99.title: "Robotic Arm",
+    quest.0BB87D1B7BA28870.quest_desc: [
+        "A 1 kHz oscillator that ignores its battery, a filter that keeps a single note, a receiver that reads bytes on one wire, the arithmetic unit of a processor.",
+        "",
+        "Pass all sixteen. After that, only the other players of the server can still surprise you."
+    ],
+    quest.0BB87D1B7BA28870.title: "Nothing Left to Prove",
     quest.0CE834A5A5EC650C.quest_desc: [
         "Two layers are enough: P then N, with 2 wires. Current flows from P to N, and not the other way.",
         "",
@@ -189,6 +199,14 @@
         "Aim next for the D flip-flop: it copies its input on the rising edge of the clock, and holds it until the next one. All of digital electronics beats to this rhythm."
     ],
     quest.14F252DE75402FF8.title: "One Bit to Remember",
+    quest.15114D9B05552A71.quest_desc: [
+        "It sets problems and marks your answers with real measures. It needs no power, consumes nothing and blocks nothing: this branch is for the pleasure of designing.",
+        "",
+        "Each brief gives the names of the inputs and outputs. Write them exactly the same on your plan, in capitals.",
+        "",
+        "&aGreen marks are for beginners, orange ones ask for practice, red ones for patience."
+    ],
+    quest.15114D9B05552A71.title: "Challenge Bench",
     quest.1539DDEA34A3DF5B.quest_desc: [
         "It projects a reduced image of the mask. Transistors 10 times smaller, gates 6 times faster than on a board, in 9 layers.",
         "",
@@ -277,6 +295,12 @@
         '["",{"text":"» A Single Crystal","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"467C0DCCCFD15E88"}}]'
     ],
     quest.2770B0740195CF42.title: "Era 4: Your First Chip",
+    quest.28A31FD402A849B3.quest_desc: [
+        "Each challenge comes with the measures of a reference circuit. It is correct and ordinary: a textbook would print it.",
+        "",
+        "Beat it on one measure, whichever you like. The bench never shows the circuit, only its numbers."
+    ],
+    quest.28A31FD402A849B3.title: "Better Than the Book",
     quest.28FB56CEDCA27F1C.quest_desc: [
         "A line empties the chest or the machine behind it and fills the one in front. If the way out is full, items queue: nothing falls, nothing is lost.",
         "",
@@ -317,6 +341,14 @@
         "&cThe board now belongs to this plan. If you change the circuit, etch another one."
     ],
     quest.2AAF5C2A88E0D94A.title: "2. Etch",
+    quest.2ABFF3F986C02312.quest_desc: [
+        "Sixteen briefs, from the voltage divider to the arithmetic unit of a processor. The bench tries your circuit and measures it, then compares it with your record, a reference and the other players.",
+        "",
+        "The first ones ask for two components: you can start long before your first gate.",
+        "",
+        '["",{"text":"» Challenge Bench","color":"gold","underlined":true,"clickEvent":{"action":"change_page","value":"15114D9B05552A71"}}]'
+    ],
+    quest.2ABFF3F986C02312.title: "On the Side: Challenges",
     quest.2C1B928989229E33.quest_desc: [
         "Put an ingot back in the puller to melt it again: impurities stay in the liquid. The crystal has 5 times fewer defects.",
         "",
@@ -429,6 +461,14 @@
         "It runs all the time, unless you put a signal cable on it: it then obeys your circuit."
     ],
     quest.3D07C96FE7AC5246.title: "Conveyor Motor",
+    quest.3DB2FC7C11B48D14.quest_desc: [
+        "Start with the voltage divider: 2.5 V from 5 V, even when the load draws 0.5 mA. Any 5 V technology will do.",
+        "",
+        "Equal resistors give half the supply, as long as nothing is connected. The load pulls OUT down: the smaller the resistors, the less it falls, and the more they consume.",
+        "",
+        "&aA failure names the case: what the bench applied, what it expected, what it got. Correct the plan and come back."
+    ],
+    quest.3DB2FC7C11B48D14.title: "Two Resistors",
     quest.3E599316B5855222.quest_desc: [
         "It spreads paste through a stencil, exactly where the components will sit. To get the stencil, put an iron ingot and your plan in the etching station.",
         "",
@@ -644,6 +684,14 @@
         "It is a RISC-V, RV32I version: 40 instructions, 32 registers of 32 bits. Its speed comes from your fastest NAND and flip-flop."
     ],
     quest.560AB21C7B145594.title: "Three Gates for a Processor",
+    quest.57CC30DC37012432.quest_desc: [
+        "A circuit is never simply better: it has fewer parts, or it is faster, or it consumes less. Each measure therefore has its own record and its own ranking.",
+        "",
+        "You can hold the three first places with three different circuits. Equal values share a rank.",
+        "",
+        "&cA circuit another player has already submitted counts for you, but never enters the ranking. Moving the parts around on the sheet does not make it a new one."
+    ],
+    quest.57CC30DC37012432.title: "No Overall Mark",
     quest.5A77E891F4B1D8E8.quest_desc: [
         "Add a grid between the two, and a small voltage on it commands a large current. The triode amplifies.",
         "",
@@ -878,6 +926,14 @@
         "&6From quartz to boards, your factory now makes everything."
     ],
     quest.73CF98BE4DBEDFF3.title: "The Ceiling Hoist",
+    quest.74403A9E7F735960.quest_desc: [
+        "For a logic plan, the bench adds up the transistors of every gate and follows the slowest path, with the delays you measured the day you invented them.",
+        "",
+        "A NAND has 4 transistors, an AND 6. Rewriting a formula with NANDs alone often saves a third of the circuit.",
+        "",
+        "&aTo go faster, invent a better gate: the ranking goes back to your very first bench."
+    ],
+    quest.74403A9E7F735960.title: "Gates Are Counted in Transistors",
     quest.766820CDC33C014E.quest_desc: [
         "A relay is a switch moved by a coil. It is slow and noisy, but it was enough to build the first computers.",
         "",
@@ -966,12 +1022,15 @@
     task.0C2FD2973DB20241.title: "Have a synth rack play one of your modules through a speaker",
     task.0CFC76995A2CC3F5.title: "Have a computer run a program",
     task.0D4AADC9C52195B8.title: "Make a transistor",
+    task.12616705DF946FB2.title: "Have a circuit accepted by the challenge bench",
     task.133DD1399995117A.title: "Wire a logic gate and have it accepted by the test bench",
     task.13E144FECD3FC992.title: "Got it: click here",
     task.1AF2D744C33348A0.title: "Make a 5 V regulator, an op-amp or an OTA",
+    task.24A7E5FBA2A82D57.title: "Pass every challenge of the bench",
     task.28193ACE0B409535.title: "Hear a relay click on one of your boards",
     task.2A1EBBC27D8857E9.title: "Get a tested and packaged chip",
     task.2E999BECA475B487.title: "Got it: click here",
+    task.2EA11665635F2D08.title: "Got it: click here",
     task.33055020E84EA34C.title: "Wait for the tubes of a board to get hot",
     task.3544EADBBD5580EB.title: "Have a processor of your own design certified as RV32I",
     task.392D5CC98427EDA4.title: "Have a computer run a program",
@@ -986,10 +1045,13 @@
     task.5EBB27FDB532B695.title: "Light a lamp through copper cables",
     task.621E65B2BE5B1C48.title: "Invent a latch or a flip-flop",
     task.62552F99C0938571.title: "Got it: click here",
+    task.652CE02ADEEC1410.title: "Got it: click here",
     task.68C928DC9CF0B5C8.title: "Light a lamp through copper cables",
     task.6ABD2E0AE956B22E.title: "Invent the three CMOS gates that open the plan of the reference processor",
     task.703A740BFCF8A6F2.title: "Let it out of a part: it cannot be put back in",
     task.70ECB4958B1F03B7.title: "Get a tested and packaged chip",
     task.7438DF27949092FF.title: "Place a board and power it",
-    task.7C6D5A89A7811252.title: "Got it: click here"
+    task.76296E210E309DA5.title: "Have a circuit accepted by the challenge bench",
+    task.7C6D5A89A7811252.title: "Got it: click here",
+    task.7D1C0E35662B3806.title: "Beat the reference circuit of a challenge on one measure"
 }

@@ -1,0 +1,179 @@
+{
+    default_hide_dependency_lines: 0b,
+    default_quest_shape: "",
+    filename: "challenges",
+    group: "230B44E8AD95776E",
+    icon: {
+        count: 1,
+        id: "siliciumcraft:challenge_bench"
+    },
+    id: "2A87BEA5C5C9FEDF",
+    order_index: 10,
+    quest_links: [],
+    quests: [
+        {
+            dependencies: [
+                "16F190EA4A20646A",
+                "60A4C6F339894347"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:challenge_bench"
+            },
+            id: "15114D9B05552A71",
+            rewards: [
+                {
+                    id: "03FB4CCFE7DA59B4",
+                    type: "xp",
+                    xp: 10
+                }
+            ],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    count: 1L,
+                    id: "2E5BB842830D22E6",
+                    item: {
+                        count: 1,
+                        id: "siliciumcraft:challenge_bench"
+                    },
+                    type: "item"
+                }
+            ],
+            x: 0.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "15114D9B05552A71"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:schematic_plan"
+            },
+            id: "3DB2FC7C11B48D14",
+            rewards: [
+                {
+                    id: "7B095404AD725EEA",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:challenge_passed",
+                    criterion: "",
+                    id: "12616705DF946FB2",
+                    type: "advancement"
+                }
+            ],
+            x: 2.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "3DB2FC7C11B48D14"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:multimeter"
+            },
+            id: "57CC30DC37012432",
+            rewards: [],
+            shape: "circle",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "2EA11665635F2D08",
+                    type: "checkmark"
+                }
+            ],
+            x: 5.0d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "3DB2FC7C11B48D14",
+                "16158927D063A981"
+            ],
+            icon: {
+                count: 1,
+                id: "siliciumcraft:logic_plan"
+            },
+            id: "74403A9E7F735960",
+            optional: 1b,
+            rewards: [],
+            shape: "diamond",
+            size: 1.0d,
+            tasks: [
+                {
+                    id: "652CE02ADEEC1410",
+                    type: "checkmark"
+                }
+            ],
+            x: 5.0d,
+            y: 2.0d
+        },
+        {
+            dependencies: [
+                "57CC30DC37012432"
+            ],
+            icon: {
+                count: 1,
+                id: "minecraft:target"
+            },
+            id: "28A31FD402A849B3",
+            rewards: [
+                {
+                    id: "0240E99B76DB595E",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:reference_beaten",
+                    criterion: "",
+                    id: "7D1C0E35662B3806",
+                    type: "advancement"
+                }
+            ],
+            x: 7.5d,
+            y: 0.0d
+        },
+        {
+            dependencies: [
+                "28A31FD402A849B3"
+            ],
+            icon: {
+                count: 1,
+                id: "minecraft:diamond"
+            },
+            id: "0BB87D1B7BA28870",
+            rewards: [
+                {
+                    id: "3AB1B83AA746CED8",
+                    type: "xp",
+                    xp: 50
+                }
+            ],
+            shape: "gear",
+            size: 1.5d,
+            tasks: [
+                {
+                    advancement: "siliciumcraft:all_challenges",
+                    criterion: "",
+                    id: "24A7E5FBA2A82D57",
+                    type: "advancement"
+                }
+            ],
+            x: 10.0d,
+            y: 0.0d
+        }
+    ]
+}
