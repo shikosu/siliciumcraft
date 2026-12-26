@@ -421,7 +421,10 @@ public final class SchematicEditor implements SheetEditing {
         if (!param.acceptsTyped(value)) {
             return false;
         }
-        Part changed = design().parts().get(index).withValue(param, value);
+        Part part = design().parts().get(index);
+        // Un convertisseur décoché ne laisse pas de trace : le plan redevient celui d'avant, empreinte comprise.
+        Part changed = param == ComponentCatalog.ADC && value == param.defaultValue()
+                ? part.withoutValue(param) : part.withValue(param, value);
         SchematicDesign alone = SchematicDesign.EMPTY.withParts(List.of(changed));
         if (!DesignValidator.validate(alone).isEmpty()) {
             return false;
@@ -438,7 +441,9 @@ public final class SchematicEditor implements SheetEditing {
         if (kind == null) {
             return false;
         }
-        return kind.params().stream().filter(ComponentCatalog::isToggle).findFirst()
+        // Le convertisseur ne se coche pas d'un double-clic : il change la largeur d'une broche.
+        return kind.params().stream()
+                .filter(param -> ComponentCatalog.isToggle(param) && param != ComponentCatalog.ADC).findFirst()
                 .filter(param -> cycle(index, param)).isPresent();
     }
 

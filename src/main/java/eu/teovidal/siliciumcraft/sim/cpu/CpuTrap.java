@@ -18,7 +18,9 @@ public final class CpuTrap extends RuntimeException {
         LOAD_FAULT,
         STORE_FAULT,
         ECALL,
-        EBREAK
+        EBREAK,
+        /** Point d'arrêt du débogueur : l'instruction n'est pas encore exécutée. */
+        BREAKPOINT
     }
 
     private final Cause cause;

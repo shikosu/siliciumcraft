@@ -14,6 +14,9 @@ import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
  */
 public record Plot(double left, double top, double right, double bottom, PlotAxis x, PlotAxis y) {
 
+    /** Fond des graduations : elles restent lisibles par-dessus une courbe. */
+    private static final int LABEL_BACKGROUND = 0xC0101418;
+
     /** @return l'abscisse d'une valeur, en pixels */
     public double pixelX(double value) {
         return left + x.fraction(value) * (right - left - 1);
@@ -45,23 +48,83 @@ public record Plot(double left, double top, double right, double bottom, PlotAxi
      */
     public void labels(CanvasPainter painter, Iterable<Double> xTicks, DoubleFunction<String> xText,
                        Iterable<Double> yTicks, DoubleFunction<String> yText, int scale, int color) {
-        double free = left;
-        for (double tick : xTicks) {
-            String text = xText.apply(tick);
-            double width = painter.textWidth(text, scale);
-            double start = Math.clamp(pixelX(tick) - width / 2, left, Math.max(left, right - width));
-            if (start >= free) {
-                painter.textAt(text, start, bottom - 9 * scale, scale, color);
-                free = start + width + 3 * scale;
-            }
-        }
+        abscissas(painter, xTicks, xText, bottom - 9 * scale, true, scale, color);
         for (double tick : yTicks) {
             String text = yText.apply(tick);
             double row = pixelY(tick) - 4 * scale;
             if (row >= top && row <= bottom - 19 * scale) { // la ligne du bas est celle des abscisses
-                painter.textAt(text, right - painter.textWidth(text, scale) - scale, row, scale, color);
+                double start = right - painter.textWidth(text, scale) - scale;
+                painter.rect(start - scale, row - scale, right, row + 8 * scale, LABEL_BACKGROUND);
+                painter.textAt(text, start, row, scale, color);
             }
         }
+    }
+
+    /**
+     * Valeurs des abscisses sous la zone, pour ne rien écrire sur la courbe. Une valeur qui chevaucherait la
+     * précédente est sautée.
+     */
+    public void labelsBelow(CanvasPainter painter, Iterable<Double> xTicks, DoubleFunction<String> xText, int scale,
+                            int color) {
+        abscissas(painter, xTicks, xText, bottom + 2 * scale, false, scale, color);
+    }
+
+    /** @param onCurve vrai si la ligne est dans la zone : un fond la détache alors de la courbe */
+    private void abscissas(CanvasPainter painter, Iterable<Double> ticks, DoubleFunction<String> text, double row,
+                           boolean onCurve, int scale, int color) {
+        double free = left;
+        for (double tick : ticks) {
+            String label = text.apply(tick);
+            double width = painter.textWidth(label, scale);
+            double start = Math.clamp(pixelX(tick) - width / 2, left, Math.max(left, right - width));
+            if (start >= free) {
+                if (onCurve) {
+                    painter.rect(start - scale, row - scale, start + width + scale, row + 9 * scale, LABEL_BACKGROUND);
+                }
+                painter.textAt(label, start, row, scale, color);
+                free = start + width + 3 * scale;
+            }
+        }
+    }
+
+    /**
+     * Valeurs des ordonnées à côté de la zone. Une valeur qui chevaucherait la précédente est sautée.
+     *
+     * @param onRight vrai pour les écrire à droite de la zone, faux pour les coller à sa gauche
+     */
+    public void labelsBeside(CanvasPainter painter, Iterable<Double> yTicks, DoubleFunction<String> yText,
+                             boolean onRight, int scale, int color) {
+        double free = bottom;
+        for (double tick : yTicks) { // de bas en haut
+            String text = yText.apply(tick);
+            double row = Math.clamp(pixelY(tick) - 4 * scale, top, Math.max(top, bottom - 8 * scale));
+            if (row + 8 * scale <= free) {
+                painter.textAt(text, onRight ? right + 2 * scale : left - painter.textWidth(text, scale) - 2 * scale,
+                        row, scale, color);
+                free = row;
+            }
+        }
+    }
+
+    /**
+     * Point d'une courbe le plus proche d'un endroit de l'écran.
+     *
+     * @param index    rang du point, −1 si la courbe n'en a aucun
+     * @param distance distance, en pixels
+     */
+    public record Nearest(int index, double distance) {
+    }
+
+    /** @return le point de cette courbe le plus proche de ({@code px}, {@code py}), en pixels */
+    public Nearest nearest(double[] xs, double[] ys, double px, double py) {
+        Nearest best = new Nearest(-1, Double.POSITIVE_INFINITY);
+        for (int i = 0; i < xs.length; i++) {
+            double distance = Math.hypot(pixelX(xs[i]) - px, pixelY(ys[i]) - py);
+            if (distance < best.distance) { // jamais vrai pour un point manquant (NaN)
+                best = new Nearest(i, distance);
+            }
+        }
+        return best;
     }
 
     /** Curseur vertical à cette fraction de la largeur. */
@@ -112,6 +175,21 @@ public record Plot(double left, double top, double right, double bottom, PlotAxi
                 painter.rect(left + column, a, left + column + 1, b + width, color);
             }
         }
+    }
+
+    /**
+     * Une courbe qui sort par le bas longerait le bord de la zone, comme un plateau. Celle-ci s'y arrête.
+     *
+     * @return les mêmes ordonnées, NaN là où un point et ses deux voisins sont sous {@code min}
+     */
+    public static double[] croppedBelow(double[] ys, double min) {
+        double[] cropped = ys.clone();
+        for (int i = 0; i < ys.length; i++) {
+            if (Math.max(ys[i], Math.max(ys[Math.max(i - 1, 0)], ys[Math.min(i + 1, ys.length - 1)])) < min) {
+                cropped[i] = Double.NaN;
+            }
+        }
+        return cropped;
     }
 
     /**

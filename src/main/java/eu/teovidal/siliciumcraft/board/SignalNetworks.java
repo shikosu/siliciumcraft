@@ -91,10 +91,10 @@ public final class SignalNetworks {
         return touching(device, side).map(other -> other.signalOut(side.getOpposite()));
     }
 
-    /** @return l'appareil dont les broches touchent directement cette face */
+    /** @return l'appareil qui pilote des broches touchant directement cette face */
     private Optional<SignalDevice> touching(SignalDevice device, Direction side) {
         return Optional.ofNullable(deviceAt(device.getBlockPos().relative(side)))
-                .filter(neighbor -> neighbor.hasPins(side.getOpposite()));
+                .filter(neighbor -> neighbor.drives() && neighbor.hasPins(side.getOpposite()));
     }
 
     /**

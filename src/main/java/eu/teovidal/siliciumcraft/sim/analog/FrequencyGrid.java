@@ -25,7 +25,7 @@ public record FrequencyGrid(double startHz, double stopHz, int pointsPerDecade) 
     }
 
     /** @return les fréquences, première et dernière comprises, en hertz */
-    double[] hertz() {
+    public double[] hertz() {
         double decades = Math.log10(stopHz / startHz);
         int intervals = Math.max(1, (int) Math.ceil(decades * pointsPerDecade - 1.0e-9));
         double[] hertz = new double[intervals + 1];

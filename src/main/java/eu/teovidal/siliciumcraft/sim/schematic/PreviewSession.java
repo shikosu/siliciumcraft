@@ -19,6 +19,7 @@ import eu.teovidal.siliciumcraft.sim.analog.EvolvingComponent;
 import eu.teovidal.siliciumcraft.sim.analog.ReactiveComponent;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
+import eu.teovidal.siliciumcraft.sim.analog.NonlinearComponent;
 import eu.teovidal.siliciumcraft.sim.analog.Relay;
 import eu.teovidal.siliciumcraft.sim.analog.SingularMatrixException;
 import eu.teovidal.siliciumcraft.sim.analog.Solution;
@@ -75,6 +76,67 @@ public final class PreviewSession implements AutoCloseable {
     private volatile PreviewSnapshot latest =
             new PreviewSnapshot(0, 0.0, 0.0, new double[0], ScopeCapture.EMPTY, Map.of(),
                     Optional.empty(), Optional.empty(), Map.of());
+
+    /**
+     * Les composants du circuit au moment de la dernière photo : l'état que montre l'écran.
+     *
+     * @param setup      schéma simulé
+     * @param components composants, dans l'ordre du circuit extrait
+     * @param solution   tensions des nœuds ; {@code null} si aucun pas n'a abouti
+     */
+    private record Present(Setup setup, List<Component> components, Solution solution, double timeS) {
+    }
+
+    private volatile Present present;
+
+    /**
+     * Donne à un circuit l'état que montre la simulation : c'est lui qui décide, par exemple, de quel côté est une
+     * bascule.
+     *
+     * @param circuit      circuit extrait du même dessin que celui qui est simulé, aux réglages près ; il peut avoir
+     *                     un ampèremètre de plus, voir {@link CircuitExtractor#forPreview(SchematicDesign, Part, int)}
+     * @param fromRevision première révision de la simulation en cours : l'état d'une simulation plus ancienne ne
+     *                     compte pas
+     * @return ses composants dans cet état, ou tels quels si rien n'est encore simulé
+     */
+    public List<Component> inPresentState(ExtractedCircuit circuit, int fromRevision) {
+        List<Component> fresh = circuit.circuit().components();
+        Present shown = present;
+        if (shown == null || shown.setup.revision() < fromRevision || shown.components.size() > fresh.size()) {
+            return fresh;
+        }
+        ExtractedCircuit simulated = shown.setup.circuit();
+        // Mêmes nœuds : un composant inchangé reste tel quel, point de fonctionnement compris. Un ampèremètre ajouté
+        // coupe une broche du composant qu'il mesure : celui-là est à relier autrement.
+        boolean sameNodes = simulated.nodeOfNet().equals(circuit.nodeOfNet());
+        boolean added = fresh.size() > shown.components.size();
+        Part metered = added ? circuit.origins().getLast() : null;
+        Solution at = !sameNodes || shown.solution == null ? null
+                : added ? withMeter(shown.solution, (VoltageSource) fresh.getLast()) : shown.solution;
+        List<Component> result = new ArrayList<>(fresh);
+        for (int i = 0; i < shown.components.size(); i++) {
+            Component old = shown.components.get(i);
+            if (old.getClass() != fresh.get(i).getClass()) {
+                return fresh;
+            }
+            Part origin = circuit.origins().get(i);
+            if (sameNodes && origin.equals(simulated.origins().get(i)) && !origin.equals(metered)) {
+                result.set(i, old);
+                continue;
+            }
+            Component next = carried(old, fresh.get(i), shown.timeS);
+            // Sans son point de fonctionnement, un AOP seul à repartir de 0 V suffit à retourner son trigger.
+            result.set(i, at != null && next instanceof NonlinearComponent bent ? bent.linearizedAt(at) : next);
+        }
+        return result;
+    }
+
+    /** Une solution où l'ampèremètre ajouté a ses deux côtés à la même tension. */
+    private static Solution withMeter(Solution shown, VoltageSource meter) {
+        Map<Node, Double> volts = new HashMap<>(shown.nodeVoltagesV());
+        volts.put(meter.minus(), shown.voltage(meter.plus()));
+        return new Solution(volts, shown.sourceCurrentsA());
+    }
 
     /**
      * Remplace la simulation en cours par une nouvelle, qui repart de t = 0.
@@ -362,6 +424,7 @@ public final class PreviewSession implements AutoCloseable {
             ScopeCapture scope = acquisition.capture(memory, currents,
                     TimeBase.DIVISIONS * setup.timeBase().divisionS());
             if (!Thread.currentThread().isInterrupted()) {
+                present = new Present(setup, solver.components(), solution, timeS);
                 latest = new PreviewSnapshot(setup.revision(), timeS, speed, netVolts, scope, warmParts(),
                         burn(), issue, motion());
             }

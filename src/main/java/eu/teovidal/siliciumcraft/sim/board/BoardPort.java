@@ -49,15 +49,21 @@ public record BoardPort(String name, int width, boolean input) {
     }
 
     /**
-     * Broches d'un schéma électronique : une par nom, même si l'étiquette est posée plusieurs fois.
+     * Broches d'un schéma électronique : une par nom, même si l'étiquette est posée plusieurs fois. Une sortie
+     * est numérisée sur 8 conducteurs dès qu'une de ses étiquettes le demande.
      */
     public static List<BoardPort> of(SchematicDesign design) {
         Map<String, BoardPort> ports = new LinkedHashMap<>();
         for (Part part : design.parts()) {
             ComponentCatalog.find(part.kind()).map(ComponentKind::role)
                     .filter(role -> role == ComponentKind.Role.INPUT || role == ComponentKind.Role.OUTPUT)
-                    .ifPresent(role -> ports.putIfAbsent(part.ref(),
-                            new BoardPort(part.ref(), 1, role == ComponentKind.Role.INPUT)));
+                    .ifPresent(role -> {
+                        boolean input = role == ComponentKind.Role.INPUT;
+                        int width = !input && part.value(ComponentCatalog.ADC) >= 0.5 ? ComponentCatalog.ADC_BITS : 1;
+                        ports.merge(part.ref(), new BoardPort(part.ref(), width, input),
+                                (first, next) -> next.width() > first.width() && next.input() == first.input()
+                                        ? next : first);
+                    });
         }
         return List.copyOf(ports.values());
     }

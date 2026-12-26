@@ -11,6 +11,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import eu.teovidal.siliciumcraft.sim.audio.example.ModuleExample;
+import eu.teovidal.siliciumcraft.sim.board.Fingerprint;
+import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
 import eu.teovidal.siliciumcraft.sim.sheet.NetMap;
 import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
@@ -198,6 +200,21 @@ class SchematicEditorTest {
         ParamSpec width = ComponentCatalog.find("pulse_source").orElseThrow().params().stream()
                 .filter(p -> p.key().equals("width")).findFirst().orElseThrow();
         assertFalse(editor.setValue(2, width, 50.0)); // plus large que la période
+    }
+
+    @Test
+    @DisplayName("Convertisseur : pas de double-clic, et décoché il ne laisse rien dans le plan")
+    void adcLeavesNoTrace() {
+        SchematicEditor editor = empty();
+        editor.place("output", at(0, 0), Orientation.R0);
+        String before = Fingerprint.of(editor.design(), Pinout.EMPTY);
+        assertFalse(editor.toggle(0));
+        assertEquals(before, Fingerprint.of(editor.design(), Pinout.EMPTY));
+        assertTrue(editor.cycle(0, ComponentCatalog.ADC));
+        assertFalse(before.equals(Fingerprint.of(editor.design(), Pinout.EMPTY)));
+        assertTrue(editor.cycle(0, ComponentCatalog.ADC));
+        assertEquals(Map.of(), editor.design().parts().getFirst().values());
+        assertEquals(before, Fingerprint.of(editor.design(), Pinout.EMPTY));
     }
 
     @Test

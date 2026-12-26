@@ -48,6 +48,15 @@ public final class Circuit {
         return component;
     }
 
+    /**
+     * Remplace un composant, par exemple pour relier une de ses bornes ailleurs.
+     *
+     * @param index rang du composant, dans l'ordre d'ajout
+     */
+    public void replace(int index, Component component) {
+        components.set(index, Objects.requireNonNull(component, "component"));
+    }
+
     /** @return nombre de nœuds, masse comprise */
     public int nodeCount() {
         return nodeCount;

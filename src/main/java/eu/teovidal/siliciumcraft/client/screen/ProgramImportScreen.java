@@ -1,8 +1,11 @@
 package eu.teovidal.siliciumcraft.client.screen;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.client.CKit;
 import eu.teovidal.siliciumcraft.client.ProgramFolder;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,6 +26,8 @@ public class ProgramImportScreen extends TerminalChildScreen {
 
     private List<Path> files = List.of();
     private int scroll;
+    /** Résultat du dernier « Kit C », à la place de l'aide. */
+    private Component report;
 
     public ProgramImportScreen(TerminalScreen terminal) {
         super(Component.translatable("screen.siliciumcraft.import.title"), terminal);
@@ -34,14 +39,28 @@ public class ProgramImportScreen extends TerminalChildScreen {
         int y = height - 24;
         addRenderableWidget(Button.builder(Component.translatable("screen.siliciumcraft.import.open_folder"),
                 b -> Util.getPlatform().openPath(ProgramFolder.path()))
-                .bounds(width / 2 - 156, y, 100, 18).build());
+                .bounds(width / 2 - 158, y, 76, 18).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.siliciumcraft.import.refresh"),
                 b -> {
                     files = ProgramFolder.list();
                     scroll = 0;
-                }).bounds(width / 2 - 50, y, 100, 18).build());
+                }).bounds(width / 2 - 79, y, 76, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.siliciumcraft.import.kit"),
+                b -> writeKit()).bounds(width / 2, y, 76, 18).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, b -> back())
-                .bounds(width / 2 + 56, y, 100, 18).build());
+                .bounds(width / 2 + 79, y, 76, 18).build());
+    }
+
+    /** Écrit le kit C dans le dossier des programmes, sans toucher à ce que le joueur y a modifié. */
+    private void writeKit() {
+        try {
+            CKit.Result result = CKit.write(ProgramFolder.path());
+            report = Component.translatable("screen.siliciumcraft.import.kit_written", result.written(),
+                    result.kept(), CKit.FOLDER);
+        } catch (IOException failure) {
+            SiliciumCraft.LOGGER.warn("Kit C non écrit", failure);
+            report = Component.translatable("screen.siliciumcraft.import.kit_failed");
+        }
     }
 
     private int rows() {
@@ -84,8 +103,9 @@ public class ProgramImportScreen extends TerminalChildScreen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, 10, TITLE);
-        graphics.drawCenteredString(font, Component.translatable(files.isEmpty()
-                ? "screen.siliciumcraft.import.empty" : "screen.siliciumcraft.import.help"), width / 2, 24, DIM_TEXT);
+        Component help = report != null ? report : Component.translatable(files.isEmpty()
+                ? "screen.siliciumcraft.import.empty" : "screen.siliciumcraft.import.help");
+        graphics.drawCenteredString(font, help, width / 2, 24, DIM_TEXT);
         int left = (width - LIST_WIDTH) / 2;
         int hovered = fileAt(mouseX, mouseY);
         for (int row = 0; row < rows() && row + scroll < files.size(); row++) {

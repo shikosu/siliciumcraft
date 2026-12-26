@@ -37,6 +37,7 @@ BLOCK_STATES = {
     "audio_rack": {"facing": FACING, "lit": BOOLEAN},
     "audio_speaker": {"facing": FACING},
     "challenge_bench": {"facing": FACING},
+    **{m: {"facing": FACING} for m in ("seven_segment", "led_matrix")},
     "lead_battery": {"facing": FACING, "charge": ("0", "1", "2", "3", "4")},
     "circuit_breaker": {"facing": FACING, "closed": BOOLEAN},
     "power_cable": {d: BOOLEAN for d in ("north", "east", "south", "west", "up", "down")},
@@ -89,7 +90,7 @@ NO_OVERLAP = ("diffusion_furnace", "arc_furnace", "crystal_puller", "wafer_saw",
               "inserter", "wave_solderer", "etching_line", "spindle_drill",
               "passives_line", "discretes_line",
               "pod_loader", "photo_cell", "process_cell", "wafer_prober", "ceiling_rail", "hoist_dock",
-              "audio_rack", "audio_speaker", "challenge_bench")
+              "audio_rack", "audio_speaker", "seven_segment", "led_matrix", "challenge_bench")
 # Budget propre à certains blocs ; les autres suivent MAX_TRIANGLES. Les cylindres faits
 # de tranches coûtent plus cher que les pavés des premières machines.
 TRIANGLE_BUDGETS = {"electronic_workbench": 400, "test_bench": 400, "logic_workbench": 400,

@@ -134,8 +134,8 @@ final class LogicJudges {
      *
      * L'horloge de l'émetteur s'écarte de celle du récepteur de 2 % au plus. Les 256 octets passent dans le désordre,
      * puis de nouveau : un essai de 40 000 cycles en envoie environ 360. Le banc glisse aussi trois ennuis, dont aucun
-     * ne doit donner de VALID : un parasite d'un cycle, un octet sans bit d'arrêt, suivi d'une remise à zéro, et un octet interrompu
-     * par une remise à zéro, que RX soit alors à 0 ou à 1.
+     * ne doit donner de VALID : un parasite d'un cycle, un octet sans bit d'arrêt, suivi d'une remise à zéro, et un
+     * octet interrompu par une remise à zéro, que RX soit alors à 0 ou à 1.
      */
     static final class SerialReceiver implements LogicSpec.Judge {
         private static final int CYCLES_PER_BIT = 8;

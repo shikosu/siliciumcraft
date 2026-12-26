@@ -38,6 +38,8 @@
     "siliciumcraft:audio_rack",
     "siliciumcraft:audio_speaker",
     "siliciumcraft:audio_keyboard",
+    "siliciumcraft:seven_segment",
+    "siliciumcraft:led_matrix",
     "siliciumcraft:wire_drawer",
     "siliciumcraft:signal_cable",
     "siliciumcraft:bus_cable_8",

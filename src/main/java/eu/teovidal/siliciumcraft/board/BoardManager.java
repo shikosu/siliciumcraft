@@ -8,6 +8,7 @@ import java.util.Set;
 
 import eu.teovidal.siliciumcraft.ServerConfig;
 import eu.teovidal.siliciumcraft.block.BoardHostBlockEntity;
+import eu.teovidal.siliciumcraft.block.display.DisplayWalls;
 import eu.teovidal.siliciumcraft.registry.ModAttachments;
 import eu.teovidal.siliciumcraft.sim.board.AnalogBoard;
 import eu.teovidal.siliciumcraft.sim.board.Board;
@@ -89,6 +90,7 @@ public final class BoardManager {
         for (ServerLevel level : server.getAllLevels()) {
             BoardManager manager = get(level);
             manager.signals.update(level);
+            DisplayWalls.get(level).tick(level); // avant que les cartes ne publient : un seul instant pour tous
             manager.members.values().forEach(BoardHostBlockEntity::prepare);
             Set<BoardHostBlockEntity> stalled = manager.signals.stalled();
             manager.members.values().forEach(host -> host.setStalled(stalled.contains(host)));

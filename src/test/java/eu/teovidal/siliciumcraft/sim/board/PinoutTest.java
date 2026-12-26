@@ -50,6 +50,30 @@ class PinoutTest {
     }
 
     @Test
+    @DisplayName("Sortie élargie à 8 bits : elle se replace, sa voisine placée à la main ne bouge pas")
+    void widenedPortMovesNotItsNeighbours() {
+        Pinout chosen = new Pinout(Map.of("B", new PinSlot(BoardFace.RIGHT, 1), "Y", new PinSlot(BoardFace.RIGHT, 0)));
+        for (List<BoardPort> ports : List.of(List.of(out("Y", 8), out("B", 1)), List.of(out("B", 1), out("Y", 8)))) {
+            Pinout adapted = chosen.complete(ports).orElseThrow();
+            assertTrue(adapted.fits(ports));
+            assertEquals(new PinSlot(BoardFace.RIGHT, 1), adapted.slots().get("B"));
+            assertEquals(new PinSlot(BoardFace.RIGHT, 2), adapted.slots().get("Y"));
+            assertEquals(List.of(), chosen.changedFaces(adapted));
+        }
+    }
+
+    @Test
+    @DisplayName("Sans place sur sa face, la sortie élargie change de face, et on le sait")
+    void widenedPortReportsItsNewFace() {
+        Pinout chosen = new Pinout(Map.of("B", new PinSlot(BoardFace.RIGHT, 1), "Y", new PinSlot(BoardFace.RIGHT, 0)));
+        for (List<BoardPort> ports : List.of(List.of(out("Y", 32), out("B", 1)), List.of(out("B", 1), out("Y", 32)))) {
+            Pinout adapted = chosen.complete(ports).orElseThrow();
+            assertEquals(new PinSlot(BoardFace.RIGHT, 1), adapted.slots().get("B"));
+            assertEquals(List.of("Y"), chosen.changedFaces(adapted));
+        }
+    }
+
+    @Test
     @DisplayName("Bus : 5 faces de 32 conducteurs, pas un de plus")
     void facesHaveLimitedRoom() {
         List<BoardPort> ports = new ArrayList<>();

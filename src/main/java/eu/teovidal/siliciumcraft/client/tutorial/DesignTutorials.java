@@ -71,6 +71,9 @@ final class DesignTutorials {
         d.tip(CAPTION,
                 "Press P to place a probe: it reads the voltage of a wire.",
                 "Appuyez sur P pour poser une sonde : elle mesure la tension d'un fil.");
+        d.tip(CAPTION,
+                "Tabs under the sheet show it over time (Scope), by frequency (Bode), or as a DC curve (Curves).",
+                "Sous la feuille, des onglets la montrent dans le temps (Oscillo), en fréquence (Bode) ou en courbe.");
         d.stop(sheet);
     }
 

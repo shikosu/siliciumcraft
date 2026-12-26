@@ -10,6 +10,7 @@ import org.lwjgl.glfw.GLFW;
 
 import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
 import eu.teovidal.siliciumcraft.client.canvas.Viewport;
+import eu.teovidal.siliciumcraft.client.screen.ToolbarLayout.Slot;
 import eu.teovidal.siliciumcraft.sim.board.BoardPort;
 import eu.teovidal.siliciumcraft.sim.board.Pinout;
 import eu.teovidal.siliciumcraft.sim.board.PinoutEditor;
@@ -101,6 +102,8 @@ public abstract class SheetEditorScreen<D> extends Screen {
     private Pinout chosenPinout;
     private Pinout savedPinout;
     private Pinout sentPinout;
+    /** Broches changées de face par l'enregistrement en cours. */
+    private List<String> movedPins = List.of();
     protected List<ErcIssue> serverIssues = List.of();
     private Component message = Component.empty();
     private int messageColor = TEXT;
@@ -108,6 +111,7 @@ public abstract class SheetEditorScreen<D> extends Screen {
     protected boolean closeConfirmed;
 
     // ---- Widgets --------------------------------------------------------------------
+    private ToolbarLayout toolbar;
     protected EditBox nameBox;
     private Button selectButton;
     private Button wireButton;
@@ -237,7 +241,11 @@ public abstract class SheetEditorScreen<D> extends Screen {
                 savedDesign = pendingSave;
                 savedPinout = sentPinout;
             }
-            say(Component.translatable("screen.siliciumcraft.editor.saved"), WIRE);
+            if (movedPins.isEmpty()) {
+                say(Component.translatable("screen.siliciumcraft.editor.saved"), WIRE);
+            } else {
+                sayMovedPins(movedPins);
+            }
         } else {
             say(Component.translatable("screen.siliciumcraft.editor.refused"), ERROR);
         }
@@ -250,7 +258,8 @@ public abstract class SheetEditorScreen<D> extends Screen {
         closeConfirmed = false;
         say(Component.translatable("screen.siliciumcraft.editor.saving"), TEXT);
         // Seuls les ports du plan partent : un port supprimé ou renommé n'alourdit pas le paquet.
-        sentPinout = chosenPinout.complete(ports(pendingSave)).orElse(Pinout.EMPTY);
+        sentPinout = wantedPinout().complete(ports(pendingSave)).orElse(Pinout.EMPTY);
+        movedPins = wantedPinout().changedFaces(sentPinout);
         onSave.accept(pendingSave, sentPinout);
     }
 
@@ -270,19 +279,35 @@ public abstract class SheetEditorScreen<D> extends Screen {
             return true;
         }
         List<BoardPort> ports = ports(design());
-        return !chosenPinout.complete(ports).equals(savedPinout.complete(ports));
+        return !wantedPinout().complete(ports).equals(savedPinout.complete(ports));
     }
 
     // ---- Brochage --------------------------------------------------------------------
 
+    /** Ce qu'on essaie de garder : les places enregistrées, puis celles que le joueur a changées depuis. */
+    private Pinout wantedPinout() {
+        return savedPinout.overlaid(chosenPinout);
+    }
+
+    /** Prévient si le plan, tel qu'il est, envoie une broche déjà placée sur une autre face. */
+    protected void warnMovedPins() {
+        Pinout wanted = wantedPinout();
+        wanted.complete(ports(design())).map(wanted::changedFaces).filter(moved -> !moved.isEmpty())
+                .ifPresent(this::sayMovedPins);
+    }
+
+    private void sayMovedPins(List<String> names) {
+        say(Component.translatable("screen.siliciumcraft.editor.pins_moved", String.join(", ", names)), WARNING);
+    }
+
     /** Ajoute le bouton « Broches ». */
-    protected void addPinoutButton(int x) {
-        button(x, 48, Component.translatable("screen.siliciumcraft.pinout.button"),
-                "screen.siliciumcraft.pinout.button_tip", this::openPinout);
+    protected void addPinoutButton() {
+        button(Slot.PINOUT, Component.translatable(toolbar.isCompact() ? "screen.siliciumcraft.pinout.button_short"
+                : "screen.siliciumcraft.pinout.button"), "screen.siliciumcraft.pinout.button_tip", this::openPinout);
     }
 
     private void openPinout() {
-        Optional<PinoutEditor> pinout = PinoutEditor.of(chosenPinout, ports(design()));
+        Optional<PinoutEditor> pinout = PinoutEditor.of(wantedPinout(), ports(design()));
         if (pinout.isEmpty()) {
             say(Component.translatable("screen.siliciumcraft.pinout.too_many"), ERROR);
             return;
@@ -300,11 +325,16 @@ public abstract class SheetEditorScreen<D> extends Screen {
         return false;
     }
 
-    protected void addNameBox(int maxLength, String value) {
-        nameBox = new EditBox(font, 4, 3, 84, 14,
+    /** Commence la barre d'outils par le champ du nom. */
+    protected void addNameBox(ToolbarLayout layout, int maxLength, String value) {
+        toolbar = layout;
+        ToolbarLayout.Place place = layout.at(Slot.NAME);
+        nameBox = new EditBox(font, place.left(), 3, place.width(), 14,
                 Component.translatable("screen.siliciumcraft.editor.name"));
         nameBox.setMaxLength(maxLength);
-        nameBox.setHint(Component.translatable("screen.siliciumcraft.editor.name"));
+        // L'invite n'est pas coupée au bord du champ.
+        nameBox.setHint(Component.translatable(layout.isCompact() ? "screen.siliciumcraft.editor.name_short"
+                : "screen.siliciumcraft.editor.name"));
         showName(value);
         addRenderableWidget(nameBox);
     }
@@ -315,35 +345,32 @@ public abstract class SheetEditorScreen<D> extends Screen {
         nameBox.moveCursorToStart(false);
     }
 
-    protected Button button(int x, int w, Component label, String tooltipKey, Runnable action) {
-        return button(x, w, label, Component.translatable(tooltipKey), action);
-    }
-
-    private Button button(int x, int w, Component label, Component tooltip, Runnable action) {
+    /** Ajoute un bouton à sa place dans la barre d'outils. */
+    protected Button button(Slot slot, Component label, String tooltipKey, Runnable action) {
+        ToolbarLayout.Place place = toolbar.at(slot);
         return addRenderableWidget(Button.builder(label, pressed -> {
             action.run();
             refresh();
-        }).bounds(x, 2, w, 16).tooltip(Tooltip.create(tooltip)).build());
+        }).bounds(place.left(), 2, place.width(), 16).tooltip(Tooltip.create(Component.translatable(tooltipKey)))
+                .build());
     }
 
-    /** Ajoute « Sél. » et « Fil ». @return l'abscisse du bouton suivant */
-    protected int addToolButtons(int x) {
-        selectButton = button(x, 30, Component.translatable("screen.siliciumcraft.editor.select"),
+    /** Ajoute « Sél. » et « Fil ». */
+    protected void addToolButtons() {
+        selectButton = button(Slot.SELECT, Component.translatable("screen.siliciumcraft.editor.select"),
                 "screen.siliciumcraft.editor.tip.select", () -> setTool(Tool.SELECT));
-        wireButton = button(x + 31, 30, Component.translatable("screen.siliciumcraft.editor.wire"),
+        wireButton = button(Slot.WIRE, Component.translatable("screen.siliciumcraft.editor.wire"),
                 "screen.siliciumcraft.editor.tip.wire", () -> setTool(Tool.WIRE));
-        return x + 62;
     }
 
-    /** Ajoute annuler, refaire et « Enregistrer ». @return l'abscisse qui suit « refaire » */
-    protected int addHistoryButtons(int x) {
-        undoButton = button(x, 16, Component.literal("↶"), "screen.siliciumcraft.editor.tip.undo",
+    /** Ajoute annuler, refaire et « Enregistrer ». */
+    protected void addHistoryButtons() {
+        undoButton = button(Slot.UNDO, Component.literal("↶"), "screen.siliciumcraft.editor.tip.undo",
                 this::undo);
-        redoButton = button(x + 17, 16, Component.literal("↷"), "screen.siliciumcraft.editor.tip.redo",
+        redoButton = button(Slot.REDO, Component.literal("↷"), "screen.siliciumcraft.editor.tip.redo",
                 this::redo);
-        button(width - 76, 72, Component.translatable("screen.siliciumcraft.editor.save"),
-                "screen.siliciumcraft.editor.tip.save", this::save);
-        return x + 34;
+        button(Slot.SAVE, Component.translatable(toolbar.isCompact() ? "screen.siliciumcraft.editor.save_short"
+                : "screen.siliciumcraft.editor.save"), "screen.siliciumcraft.editor.tip.save", this::save);
     }
 
     protected void updateHistoryButtons() {
@@ -388,6 +415,11 @@ public abstract class SheetEditorScreen<D> extends Screen {
         return 0;
     }
 
+    /** @return hauteur des boutons posés sur le bas de la feuille : le cadrage la laisse libre */
+    protected int footerHeight() {
+        return 0;
+    }
+
     /** Cadre le dessin ; une feuille vide est cadrée autour de l'origine. */
     protected void frame(List<SheetGeometry.Box> boxes) {
         double minX = -10;
@@ -407,7 +439,7 @@ public abstract class SheetEditorScreen<D> extends Screen {
         double s = guiScale();
         int top = TOP + legendHeight();
         view.fit(minX, minY, maxX, maxY, paletteWidth() * s, top * s,
-                (canvasRight() - paletteWidth()) * s, (canvasBottom() - top) * s, (int) (8 * s));
+                (canvasRight() - paletteWidth()) * s, (canvasBottom() - footerHeight() - top) * s, (int) (8 * s));
     }
 
     protected double gridX(double mouseX) {

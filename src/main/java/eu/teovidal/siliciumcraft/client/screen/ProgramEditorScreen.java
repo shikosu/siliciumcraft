@@ -14,6 +14,7 @@ import eu.teovidal.siliciumcraft.network.UploadResultPayload;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.AsmError;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.AsmResult;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.Assembler;
+import eu.teovidal.siliciumcraft.sim.cpu.asm.ExampleProgram;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.SourceBuffer;
 import eu.teovidal.siliciumcraft.sim.cpu.asm.SourceBuffer.Move;
 import net.minecraft.Util;
@@ -78,6 +79,8 @@ public class ProgramEditorScreen extends TerminalChildScreen {
 
     private EditBox nameBox;
     private Button saveButton;
+    /** Bord gauche du bouton des exemples : le titre et le nom s'arrêtent avant. */
+    private int examplesX;
     private double scroll;
     private double targetScroll;
     private long lastFrame = Util.getMillis();
@@ -138,14 +141,22 @@ public class ProgramEditorScreen extends TerminalChildScreen {
     @Override
     protected void init() {
         String name = nameBox == null ? draftName : nameBox.getValue();
-        nameBox = new EditBox(font, 4, 4, 110, 16, Component.translatable("screen.siliciumcraft.program.name"));
+        // Dans une fenêtre étroite, le bouton d'enregistrement et le nom se serrent.
+        int saveWidth = width >= 420 ? 150 : 110;
+        int saveX = width - 64 - saveWidth;
+        examplesX = saveX - 64;
+        nameBox = new EditBox(font, 4, 4, Math.clamp(examplesX - 8, 40, 110), 16, Component.translatable("screen.siliciumcraft.program.name"));
         nameBox.setMaxLength(BlobRef.MAX_NAME_LENGTH);
         nameBox.setValue(name);
         nameBox.setHint(Component.translatable("screen.siliciumcraft.program.name"));
         addRenderableWidget(nameBox);
         saveButton = addRenderableWidget(Button.builder(
                 Component.translatable("screen.siliciumcraft.program.save"), b -> save())
-                .bounds(width - 214, 3, 150, 18).build());
+                .bounds(saveX, 3, saveWidth, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.siliciumcraft.program.examples"), b -> {
+            setFocused(null);
+            minecraft.setScreen(new ProgramExamplesScreen(this));
+        }).bounds(examplesX, 3, 60, 18).build());
         addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, b -> onClose())
                 .bounds(width - 60, 3, 56, 18).build());
     }
@@ -216,14 +227,23 @@ public class ProgramEditorScreen extends TerminalChildScreen {
             return;
         }
         // Remplace le texte sans l'enregistrer : Ctrl+Z revient en arrière.
-        terminal().read(file, true).ifPresent(data -> {
-            buffer.selectAll();
-            buffer.insert(new String(data, StandardCharsets.UTF_8));
-            buffer.move(Move.TEXT_START, false);
-            nameBox.setValue(file.getFileName().toString());
-            changed();
-            revealCursor();
-        });
+        terminal().read(file, true).ifPresent(data ->
+                replaceText(new String(data, StandardCharsets.UTF_8), file.getFileName().toString()));
+    }
+
+    /** Remplace le texte par un exemple, sans rien enregistrer : Ctrl+Z revient en arrière. */
+    void open(ExampleProgram example) {
+        replaceText(example.source(), example.fileName());
+    }
+
+    private void replaceText(String text, String name) {
+        buffer.selectAll();
+        buffer.insert(text);
+        buffer.move(Move.TEXT_START, false);
+        nameBox.setValue(name);
+        targetScroll = 0;
+        changed();
+        revealCursor();
     }
 
     // ---- Disposition -----------------------------------------------------------------
@@ -506,7 +526,7 @@ public class ProgramEditorScreen extends TerminalChildScreen {
             scroll = targetScroll;
         }
         // Le titre seulement s'il tient entre le nom et le bouton.
-        if (font.width(title) <= width - 214 - 126) {
+        if (font.width(title) <= examplesX - 126) {
             graphics.drawString(font, title, 120, 8, TITLE, false);
         }
         drawText(graphics);

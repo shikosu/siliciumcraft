@@ -2,11 +2,13 @@ package eu.teovidal.siliciumcraft.block;
 
 import java.io.ByteArrayOutputStream;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
 import eu.teovidal.siliciumcraft.network.ComputerStatusPayload;
+import eu.teovidal.siliciumcraft.network.DebugStatePayload;
 import eu.teovidal.siliciumcraft.network.TerminalOutputPayload;
 import eu.teovidal.siliciumcraft.network.TerminalSession;
 import eu.teovidal.siliciumcraft.network.TerminalSnapshotPayload;
@@ -38,6 +40,8 @@ public class TerminalBlockEntity extends BlockEntity implements SerialDevice {
     public static final double REACH_MARGIN = 4.0;
     /** 2,5 états par seconde. */
     private static final int STATUS_TICKS = 8;
+    /** 5 états par seconde pour qui débogue. */
+    private static final int DEBUG_TICKS = 4;
     private static final int LIT_TICKS = 10;
     private static final String SCREEN_TAG = "screen";
 
@@ -172,6 +176,29 @@ public class TerminalBlockEntity extends BlockEntity implements SerialDevice {
         watchers.forEach(player -> PacketDistributor.sendToPlayer(player, payload));
     }
 
+    /** @return {@code true} si un autre que lui a le débogueur ouvert sur ce terminal */
+    public boolean debuggedByOthers(ServerPlayer player) {
+        return watchers.stream().anyMatch(other -> other != player
+                && other.getData(ModAttachments.TERMINAL_SESSION).isDebugging());
+    }
+
+    /** Le débogueur n'est lu, à chaque tick, et envoyé que si quelqu'un l'a ouvert. */
+    private void sendDebug() {
+        List<ServerPlayer> debugging = watchers.stream()
+                .filter(player -> player.getData(ModAttachments.TERMINAL_SESSION).isDebugging()).toList();
+        if (debugging.isEmpty()) {
+            return;
+        }
+        Optional<HostDebugger.Snapshot> read = host().flatMap(SerialHost::debugger).flatMap(HostDebugger::read);
+        if (ticks % DEBUG_TICKS != 0) {
+            return;
+        }
+        ComputerStatusPayload status = status();
+        debugging.forEach(player -> PacketDistributor.sendToPlayer(player, status));
+        read.ifPresent(snapshot -> debugging.forEach(
+                player -> PacketDistributor.sendToPlayer(player, new DebugStatePayload(worldPosition, snapshot))));
+    }
+
     static void serverTick(Level level, BlockPos pos, BlockState state, TerminalBlockEntity terminal) {
         terminal.tick(level, state);
     }
@@ -186,6 +213,7 @@ public class TerminalBlockEntity extends BlockEntity implements SerialDevice {
                 ComputerStatusPayload status = status();
                 watchers.forEach(player -> PacketDistributor.sendToPlayer(player, status));
             }
+            sendDebug();
         }
         if (watchers.isEmpty()) {
             overflowed = false;

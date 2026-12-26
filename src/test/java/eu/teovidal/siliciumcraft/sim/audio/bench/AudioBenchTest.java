@@ -21,6 +21,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.JackSignal;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits;
+import eu.teovidal.siliciumcraft.sim.sheet.Orientation;
 
 /** Règles communes du banc : jacks, raisons de refus, budget, déterminisme. */
 class AudioBenchTest {
@@ -37,6 +38,15 @@ class AudioBenchTest {
     @Test
     void refusesAModuleWithoutOutput() {
         Reports.refused(Reason.NO_OUTPUT, new AudioSheet().oscillator());
+    }
+
+    @Test
+    void refusesASensor() {
+        SchematicDesign design = Modules.relaxation().design();
+        List<Part> parts = new ArrayList<>(design.parts());
+        parts.add(new Part("thermistor", 100, 100, Orientation.R0, "TH1", Map.of()));
+        assertEquals(new AudioReport.Rejected(Reason.SENSOR, List.of("TH1")),
+                AudioBench.test(design.withParts(parts)));
     }
 
     @Test

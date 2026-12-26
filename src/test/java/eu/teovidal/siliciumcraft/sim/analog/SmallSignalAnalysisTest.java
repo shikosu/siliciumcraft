@@ -380,7 +380,7 @@ class SmallSignalAnalysisTest {
         Probe loopIn = new Probe.Voltage(returned);
         BodeCurve curve = analysis.sweep(new FrequencyGrid(1.0, 1.0e7, 20), loopOut, loopIn);
         assertEquals(180.0, curve.phaseDeg()[0], 10.0); // comptée après l'entrée inverseuse
-        BodeMeasures.UnityGain unity = analysis.measure(curve, loopOut, loopIn).unityGain().orElseThrow();
+        BodeMeasures.UnityGain unity = analysis.measure(curve, loopOut, loopIn, true).unityGain().orElseThrow();
         assertEquals(1.2e6 / 11.0, unity.hertz(), 2.0e3);
         assertEquals(90.0, unity.phaseMarginDeg(), 2.0);
     }
@@ -418,7 +418,7 @@ class SmallSignalAnalysisTest {
         Probe ground = new Probe.Voltage(Node.GROUND);
         BodeCurve silent = analysis.sweep(new FrequencyGrid(10.0, 1.0e3, 10), ground, null);
         assertEquals(BodeCurve.FLOOR_DB, silent.gainDb()[3]);
-        assertEquals(0.0, silent.phaseDeg()[3]);
+        assertTrue(Double.isNaN(silent.phaseDeg()[3]));
     }
 
     @Test
