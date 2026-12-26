@@ -57,11 +57,11 @@ public final class ChallengeCatalog {
         analog("schmitt_trigger", 2, Level.CONFIRMED, CONFIRMED_XP, AnalogSpec.INPUT_AND_OUTPUT, BoardSupply.LOGIC_5V,
                 AnalogTrials::schmittTrigger,
                 Measures.of(Metric.ERROR, 0.0123, Metric.PARTS, 4, Metric.POWER, 3.78e-3));
-        sequential("decade_counter", 1, Level.CONFIRMED, CONFIRMED_XP,
+        sequential("decade_counter", 2, Level.CONFIRMED, CONFIRMED_XP,
                 List.of(ChallengePort.in(LogicSpec.CLOCK, 1), ChallengePort.in("RESET", 1),
                         ChallengePort.in("EN", 1), ChallengePort.out("Q", 4), ChallengePort.out("CO", 1)),
                 new LogicSpec.Sequential(LogicJudges.DecadeCounter::new, 4_000),
-                Measures.of(Metric.PARTS, 318, Metric.FREQUENCY, 8.9e6, Metric.ENERGY, 4.08e-9));
+                Measures.of(Metric.PARTS, 318, Metric.FREQUENCY, 8.9e6, Metric.ENERGY, 4.27e-9));
         analog("voltage_reference", 1, Level.CONFIRMED, CONFIRMED_XP, AnalogSpec.OUTPUT_ONLY, BoardSupply.AUDIO_12V,
                 AnalogTrials::voltageReference,
                 Measures.of(Metric.ERROR, 6.24e-3, Metric.PARTS, 5, Metric.POWER, 0.249));
@@ -90,12 +90,12 @@ public final class ChallengeCatalog {
         analog("band_pass", 2, Level.EXPERT, EXPERT_XP, AnalogSpec.INPUT_AND_OUTPUT, BoardSupply.AUDIO_12V,
                 AnalogTrials::bandPass,
                 Measures.of(Metric.ERROR, 1.9e-3, Metric.PARTS, 6, Metric.REJECTION, 39.9));
-        sequential("serial_receiver", 1, Level.EXPERT, EXPERT_XP,
+        sequential("serial_receiver", 2, Level.EXPERT, EXPERT_XP,
                 List.of(ChallengePort.in(LogicSpec.CLOCK, 1), ChallengePort.in("RESET", 1),
                         ChallengePort.in("RX", 1), ChallengePort.out("DATA", 8).in(Radix.HEXADECIMAL),
                         ChallengePort.out("VALID", 1)),
                 new LogicSpec.Sequential(LogicJudges.SerialReceiver::new, 40_000),
-                Measures.of(Metric.PARTS, 1_200, Metric.FREQUENCY, 7.83e6, Metric.ENERGY, 6.56e-9));
+                Measures.of(Metric.PARTS, 1_200, Metric.FREQUENCY, 7.83e6, Metric.ENERGY, 5.7e-9));
         combinational("alu", 1, Level.EXPERT, EXPERT_XP,
                 List.of(ChallengePort.in("A", 8), ChallengePort.in("B", 8), ChallengePort.in("OP", 3),
                         ChallengePort.out("Y", 8), ChallengePort.out("ZERO", 1)),

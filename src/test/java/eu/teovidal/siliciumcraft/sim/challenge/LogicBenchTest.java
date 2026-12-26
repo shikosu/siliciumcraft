@@ -188,6 +188,57 @@ class LogicBenchTest {
         assertTrue(wrong.expected().matches("Q=\\d CO=[01]") && !wrong.expected().equals(wrong.obtained()));
     }
 
+    /**
+     * Un autre récepteur série que celui de référence : un registre à décalage de dix bits, au repos à 1, où le bit de
+     * départ avance jusqu'au bout. La bascule qui échantillonne RX n'est pas remise à zéro.
+     *
+     * @param misread octet toujours lu de travers ; −1 pour un circuit juste
+     */
+    private static LogicDesign shiftReceiver(int misread) {
+        LogicPen d = new LogicPen();
+        Net clock = d.clock("CLK", 1_000_000);
+        Net run = d.not(d.in("RESET"));
+        Net line = d.net(1);
+        d.flipFlop(line, d.in("RX"), clock);
+        Net busy = d.net(1);
+        Net[] phase = d.bits(3);
+        Net[] shift = d.bits(10);
+        Net three = d.and(phase[0], phase[1]);
+        d.flipFlop(phase[0], d.and(busy, d.not(phase[0])), clock);
+        d.flipFlop(phase[1], d.and(busy, d.xor(phase[1], phase[0])), clock);
+        d.flipFlop(phase[2], d.and(busy, d.xor(phase[2], three)), clock);
+        Net middle = d.all(busy, d.not(phase[2]), three);
+        for (int i = 0; i < 10; i++) {
+            Net next = d.mux(middle, shift[i], i == 9 ? line : shift[i + 1]);
+            d.flipFlop(shift[i], d.nand(busy, d.not(next)), clock);
+        }
+        Net done = d.and(busy, d.not(shift[0]));
+        Net glitch = d.all(middle, line, d.all(shift));
+        d.flipFlop(busy, d.and(run, d.mux(busy, d.not(line), d.not(d.or(done, glitch)))), clock);
+        Net[] data = new Net[8];
+        System.arraycopy(shift, 1, data, 0, 8);
+        if (misread >= 0) {
+            Net[] match = new Net[8];
+            for (int i = 0; i < 8; i++) {
+                match[i] = (misread >> i & 1) == 1 ? data[i] : d.not(data[i]);
+            }
+            data[0] = d.xor(data[0], d.all(match));
+        }
+        d.out("DATA", data);
+        d.out("VALID", d.and(done, shift[9]));
+        return d.design("RX2");
+    }
+
+    @Test
+    @DisplayName("Un récepteur juste passe avec toutes les graines, le même avec un octet faux jamais")
+    void serialTrialsAreFair() {
+        Challenge challenge = ChallengeCatalog.find("serial_receiver").orElseThrow();
+        for (long seed = 1; seed <= 20; seed++) {
+            assertInstanceOf(ChallengeVerdict.Passed.class, ChallengeBench.run(challenge, shiftReceiver(-1), seed));
+            failure(WrongOutput.class, ChallengeBench.run(challenge, shiftReceiver(0x5A), seed));
+        }
+    }
+
     @Test
     @DisplayName("Un plafond de calcul, et un essai qui s'interrompt")
     void workIsBounded() {

@@ -221,7 +221,7 @@
   "challenge.siliciumcraft.schmitt_trigger": "Trigger de Schmitt",
   "challenge.siliciumcraft.schmitt_trigger.goal": "OUT bascule quand IN dépasse 3 V en montant, et ne revient que quand IN passe sous 2 V en descendant, à 5 %% près. Inverseur ou non. Niveau bas sous 1 V, haut au-dessus de 3 V, quelle que soit IN. La charge vaut 10 kΩ.",
   "challenge.siliciumcraft.serial_receiver": "Récepteur série",
-  "challenge.siliciumcraft.serial_receiver.goal": "Lisez des octets envoyés sur un seul fil : RX repose à 1, puis un bit de départ à 0, 8 bits du poids faible au poids fort, un bit d'arrêt à 1. Chacun dure 8 cycles de CLK, à 2 %% près. Pour chaque octet, VALID vaut 1 pendant un cycle, avec DATA, durant le bit d'arrêt ou les 8 cycles suivants. Un parasite d'un cycle n'est pas un départ ; un octet sans bit d'arrêt n'est pas annoncé. RESET relance tout.",
+  "challenge.siliciumcraft.serial_receiver.goal": "Lisez des octets envoyés sur un seul fil : RX repose à 1, puis un bit de départ à 0, 8 bits du poids faible au poids fort, un bit d'arrêt à 1. Chacun dure 8 cycles de CLK, à 2 %% près. Pour chaque octet, VALID vaut 1 pendant un cycle, avec DATA, durant le bit d'arrêt ou les 8 cycles suivants. Un parasite d'un cycle n'est pas un départ ; un octet sans bit d'arrêt n'est pas annoncé. RESET relance tout, même au milieu d'un octet.",
   "challenge.siliciumcraft.seven_segments": "Sept segments",
   "challenge.siliciumcraft.seven_segments.goal": "Allumez les segments qui dessinent le chiffre D, de 0 à 9. Le bit 0 de SEG est le segment a, le bit 6 le segment g : 1 s'écrit 0000110, le 6 et le 9 ont leur barre. Au-delà de 9, tout est permis.",
   "challenge.siliciumcraft.voltage_reference": "Référence 3,3 V",

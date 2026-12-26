@@ -221,7 +221,7 @@
   "challenge.siliciumcraft.schmitt_trigger": "Schmitt Trigger",
   "challenge.siliciumcraft.schmitt_trigger.goal": "OUT flips when IN rises past 3 V, and flips back only when IN falls below 2 V, each within 5 %%. Inverting or not. Low is under 1 V, high above 3 V, whatever IN is, with a 10 kΩ load.",
   "challenge.siliciumcraft.serial_receiver": "Serial Receiver",
-  "challenge.siliciumcraft.serial_receiver.goal": "Read bytes sent on one wire: RX rests at 1, then a start bit at 0, 8 bits from least to most significant, a stop bit at 1. Each lasts 8 cycles of CLK, give or take 2 %%. For each byte, VALID is 1 for one cycle, with DATA, during the stop bit or the 8 cycles after it. A glitch of one cycle is not a start; a byte without its stop bit is not announced. RESET restarts everything.",
+  "challenge.siliciumcraft.serial_receiver.goal": "Read bytes sent on one wire: RX rests at 1, then a start bit at 0, 8 bits from least to most significant, a stop bit at 1. Each lasts 8 cycles of CLK, give or take 2 %%. For each byte, VALID is 1 for one cycle, with DATA, during the stop bit or the 8 cycles after it. A glitch of one cycle is not a start; a byte without its stop bit is not announced. RESET restarts everything, even in the middle of a byte.",
   "challenge.siliciumcraft.seven_segments": "Seven Segments",
   "challenge.siliciumcraft.seven_segments.goal": "Light the segments that draw the digit D, from 0 to 9. SEG bit 0 is segment a, bit 6 is segment g: 1 is 0000110, 6 and 9 keep their tail. Above 9, anything goes.",
   "challenge.siliciumcraft.voltage_reference": "3.3 V Reference",

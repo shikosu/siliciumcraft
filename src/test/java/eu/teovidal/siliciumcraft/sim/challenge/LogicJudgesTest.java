@@ -4,12 +4,45 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.IntBinaryOperator;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import eu.teovidal.siliciumcraft.sim.challenge.LogicSpec.Sequential;
+
 /** Les arbitres eux-mêmes, devant des circuits écrits en Java. */
 class LogicJudgesTest {
+
+    private static Sequential trial(String challenge) {
+        LogicSpec spec = (LogicSpec) ChallengeCatalog.find(challenge).orElseThrow().spec();
+        return (Sequential) spec.behaviour();
+    }
+
+    // ---- Compteur ----------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Compteur : les 40 cas (dix états, RESET, EN) sont joués à chaque essai")
+    void everyCaseOfTheCounter() {
+        Sequential trial = trial("decade_counter");
+        for (long seed = 0; seed < 500; seed++) {
+            LogicSpec.Judge judge = trial.judge().apply(seed);
+            Set<Integer> seen = new HashSet<>();
+            int[] first = judge.nextInputs();
+            assertEquals(1, first[0], "le premier front remet à zéro");
+            int count = 0;
+            for (int cycle = 1; cycle < trial.cycles(); cycle++) {
+                int[] inputs = judge.nextInputs();
+                seen.add(count << 2 | inputs[0] << 1 | inputs[1]);
+                count = inputs[0] == 1 ? 0 : (count + inputs[1]) % 10;
+            }
+            assertEquals(40, seen.size(), "graine " + seed);
+        }
+    }
+
+    // ---- CRC ---------------------------------------------------------------------------------------
 
     @Test
     @DisplayName("CRC-8 : le message « 123456789 » donne 0xF4, la valeur de contrôle publiée")
@@ -23,8 +56,14 @@ class LogicJudgesTest {
         assertEquals(0xF4, crc);
     }
 
+    // ---- Récepteur série ---------------------------------------------------------------------------
+
     /** Récepteur série au cycle près, avec des défauts au choix. */
     private static final class Receiver {
+        /** Ce que RESET fait vraiment, d'après RESET et RX. */
+        private IntBinaryOperator resetWiring = (reset, line) -> reset;
+        /** Octet toujours lu de travers ; −1 pour aucun. */
+        private int misread = -1;
         private final int sampleAt;
         private final boolean checksStart;
         private final boolean checksStop;
@@ -40,7 +79,7 @@ class LogicJudgesTest {
 
         int[] clock(int reset, int line) {
             valid = 0;
-            if (reset == 1) {
+            if (resetWiring.applyAsInt(reset, line) == 1) {
                 count = -1;
             } else if (count < 0) {
                 count = line == 0 ? 0 : -1;
@@ -58,13 +97,14 @@ class LogicJudgesTest {
                     count = -1;
                 }
             }
-            return new int[] {data, valid};
+            return new int[] {data == misread ? data ^ 1 : data, valid};
         }
     }
 
     private static boolean accepts(Receiver receiver, long seed) {
-        LogicSpec.Judge judge = new LogicJudges.SerialReceiver(seed);
-        for (int cycle = 0; cycle < 40_000; cycle++) {
+        Sequential trial = trial("serial_receiver");
+        LogicSpec.Judge judge = trial.judge().apply(seed);
+        for (int cycle = 0; cycle < trial.cycles(); cycle++) {
             int[] inputs = judge.nextInputs();
             if (judge.judge(inputs, receiver.clock(inputs[0], inputs[1])).isPresent()) {
                 return false;
@@ -83,6 +123,31 @@ class LogicJudgesTest {
             assertTrue(!accepts(new Receiver(7, true, true), seed), "à la fin du bit");
             assertTrue(!accepts(new Receiver(4, false, true), seed), "sans filtre des parasites");
             assertTrue(!accepts(new Receiver(4, true, false), seed), "sans contrôle du bit d'arrêt");
+        }
+    }
+
+    @Test
+    @DisplayName("Récepteur série : un seul octet toujours mal lu suffit à échouer")
+    void everyByteIsSent() {
+        for (int data = 0; data < 256; data++) {
+            for (long seed = 0; seed < 4; seed++) {
+                Receiver receiver = new Receiver(4, true, true);
+                receiver.misread = data;
+                assertTrue(!accepts(receiver, seed), "octet " + data + ", graine " + seed);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Récepteur série : RESET arrive au milieu d'un octet, que RX soit à 0 ou à 1")
+    void resetComesInTheMiddleOfAByte() {
+        for (long seed = 0; seed < 200; seed++) {
+            Receiver whenHigh = new Receiver(4, true, true);
+            whenHigh.resetWiring = (reset, line) -> reset & line;
+            assertTrue(!accepts(whenHigh, seed), "RESET sans effet quand RX = 0, graine " + seed);
+            Receiver whenLow = new Receiver(4, true, true);
+            whenLow.resetWiring = (reset, line) -> reset & 1 - line;
+            assertTrue(!accepts(whenLow, seed), "RESET sans effet quand RX = 1, graine " + seed);
         }
     }
 }
