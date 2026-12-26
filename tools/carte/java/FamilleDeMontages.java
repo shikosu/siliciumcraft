@@ -19,6 +19,9 @@ interface FamilleDeMontages {
     /** @return le nom du fichier de rangées, sans extension */
     String nom();
 
+    /** @return ce que montrent ses rangées, pour le panneau d'accueil */
+    String titre();
+
     /** @return la carte nommée {@code "design"} dans un plan, ou vide si elle n'est pas de cette famille */
     default Optional<BoardDesign> carte(String nom) {
         return Optional.empty();

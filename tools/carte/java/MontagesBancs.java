@@ -136,6 +136,11 @@ final class MontagesBancs implements FamilleDeMontages {
         return "bancs";
     }
 
+    @Override
+    public String titre() {
+        return "établis et bancs de test";
+    }
+
     // ---- Objets des coffres ------------------------------------------------------------------------------
 
     @Override

@@ -7,4 +7,9 @@ final class MontagesCapteurs implements FamilleDeMontages {
     public String nom() {
         return "capteurs";
     }
+
+    @Override
+    public String titre() {
+        return "capteurs, afficheurs, programmes";
+    }
 }

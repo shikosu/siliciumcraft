@@ -49,6 +49,11 @@ final class MontagesMachines implements FamilleDeMontages {
     }
 
     @Override
+    public String titre() {
+        return "fil, transistors et tubes, lithographie fine, ROM";
+    }
+
+    @Override
     public Optional<ItemStack> objet(String nom) {
         return Optional.ofNullable(switch (nom) {
             case "plan_ram" -> planRam();

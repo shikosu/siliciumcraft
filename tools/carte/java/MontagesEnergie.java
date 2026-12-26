@@ -90,6 +90,11 @@ final class MontagesEnergie implements FamilleDeMontages {
     }
 
     @Override
+    public String titre() {
+        return "énergie, protection, bus";
+    }
+
+    @Override
     public Optional<BoardDesign> carte(String nom) {
         return switch (nom) {
             case "energie_clignotant" -> Optional.of(clignotant());

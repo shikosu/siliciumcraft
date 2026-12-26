@@ -156,6 +156,11 @@ public final class CarteUsines {
     }
 
     private static final List<Site> SITES = new ArrayList<>();
+    /** Titre de chaque rangée posée, du sud vers le nord. */
+    private static final List<String> TITRES = new ArrayList<>();
+    /** Titres des rangées de {@code carte.json}, dans l'ordre. */
+    private static final List<String> TITRES_DES_USINES = List.of("bases, centrale, atelier, ligne de surface",
+            "lignes traversante et complète, composants", "silicium, salle blanche", "synthés, échecs, cube 3D");
     private static int ticks = -1;
     private static final Map<String, Integer> FINIS = new TreeMap<>();
     /** Étape en cours de chaque montage, et tick où elle a commencé. */
@@ -244,13 +249,17 @@ public final class CarteUsines {
     /** Rangées de {@code carte.json}, puis une ou plusieurs par famille ({@code rangees/<famille>.json}). */
     private static List<JsonArray> rangees() throws IOException {
         List<JsonArray> toutes = new ArrayList<>();
+        List<String> titres = new ArrayList<>(TITRES_DES_USINES);
         lire("carte.json").getAsJsonArray("rangees").forEach(ligne -> toutes.add(ligne.getAsJsonArray()));
         for (FamilleDeMontages famille : FAMILLES) {
-            lire("rangees/" + famille.nom() + ".json").getAsJsonArray("rangees")
-                    .forEach(ligne -> toutes.add(ligne.getAsJsonArray()));
+            for (JsonElement ligne : lire("rangees/" + famille.nom() + ".json").getAsJsonArray("rangees")) {
+                toutes.add(ligne.getAsJsonArray());
+                titres.add(famille.titre());
+            }
         }
         List<JsonArray> gardees = new ArrayList<>();
-        for (JsonArray ligne : toutes) {
+        for (int i = 0; i < toutes.size(); i++) {
+            JsonArray ligne = toutes.get(i);
             JsonArray gardee = new JsonArray();
             ligne.forEach(fiche -> {
                 if (SEULEMENT.isEmpty() || SEULEMENT.contains(fiche.getAsJsonObject().get("plan").getAsString())) {
@@ -259,6 +268,7 @@ public final class CarteUsines {
             });
             if (!gardee.isEmpty()) {
                 gardees.add(gardee);
+                TITRES.add(titres.get(i));
             }
         }
         return gardees;
@@ -518,47 +528,66 @@ public final class CarteUsines {
 
     private static final int GALERIE_PAS = 5;
     private static final int GALERIE_COLONNES = 18;
+    private static final double ECHELLE_TABLEAU = 0.75;
+    /** Hauteur d'une ligne d'un texte flottant à l'échelle 1, en blocs. */
+    private static final double LIGNE_DE_TEXTE = 0.25;
+    /** Du centre de l'accueil au centre de chaque moitié du tableau. */
+    private static final double DEMI_TABLEAU_X = 6.0;
 
     /** Tableau des superficies, face au point d'arrivée. */
     private static void accueil(ServerLevel level) throws IOException {
         List<Site> sorted = new ArrayList<>(SITES);
         sorted.sort(java.util.Comparator.comparingInt(Site::aire).reversed());
+        // Un nouveau joueur arrive tourné vers le sud : le tableau lui fait face, les usines sont dans son dos.
+        double z = 11.5;
+        int half = (sorted.size() + 1) / 2;
+        int total = sorted.stream().mapToInt(Site::aire).sum();
+        tableau(level, DEMI_TABLEAU_X, z, sorted.subList(0, half), "");
+        tableau(level, -DEMI_TABLEAU_X, z, sorted.subList(half, sorted.size()), "§b§lTotal\n§b§l" + total + " m²");
+        double top = AIR_Y + 0.6 + (half + 3) * LIGNE_DE_TEXTE * ECHELLE_TABLEAU;
+        texte(level, 0.5, top + 0.6, z, 180, 0, 1.6, "fixed", "center", 500, 0xE0102030, Component.literal(
+                "§6§l" + lire("carte.json").get("titre").getAsString() + "\n§f" + sorted.size()
+                        + " montages · 1 case du damier = 1 bloc = 1 m²"));
+        texte(level, 15.5, AIR_Y + 1.2, z - 3, 145, 0, 0.8, "fixed", "left", 260, 0xE0102030, Component.literal(
+                "§6§lMode d'emploi§r\n§e1.§f Tout est éteint : ferme les disjoncteurs d'un montage, s'il en a, pour le démarrer."
+                        + "\n§e2.§f Suis le panneau à gauche de chaque montage."
+                        + "\n§e3.§f Le tonneau au pied du panneau contient deux recharges complètes."
+                        + "\n§e4.§f Double-saut pour voler : les surfaces se lisent mieux d'en haut."));
+        StringBuilder rows = new StringBuilder("§6§lDemi-tour : les montages sont derrière toi§r");
+        for (int i = 0; i < TITRES.size(); i++) {
+            rows.append("\n§e").append(i + 1).append(i == 0 ? "re" : "e").append(" rangée :§f ").append(TITRES.get(i));
+        }
+        texte(level, -14.5, AIR_Y + 1.2, z - 3, -145, 0, 0.8, "fixed", "left", 260, 0xE0102030,
+                Component.literal(rows.append("\n§eAu fond :§f chaque bloc du mod, seul").toString()));
+    }
+
+    /** Une moitié du tableau d'accueil, centrée sur x ; {@code foot} finit la colonne des aires, sur deux lignes. */
+    private static void tableau(ServerLevel level, double x, double z, List<Site> sites, String foot) {
         StringBuilder names = new StringBuilder("§6§lMontage");
         StringBuilder sizes = new StringBuilder("§6§lEmprise");
         StringBuilder areas = new StringBuilder("§6§lAire");
         StringBuilder heights = new StringBuilder("§6§lHauteur");
-        int total = 0;
-        for (Site site : sorted) {
+        for (Site site : sites) {
             names.append("\n§f").append(site.nom());
             sizes.append("\n§f").append(site.largeur()).append(" × ").append(site.profondeur());
             areas.append("\n§e").append(site.aire()).append(" m²");
             heights.append("\n§f").append(site.hauteur()).append(site.hauteur() == 1 ? " bloc" : " blocs");
-            total += site.aire();
         }
-        names.append("\n§b§lTotal");
-        sizes.append("\n ");
-        areas.append("\n§b§l").append(total).append(" m²");
-        heights.append("\n ");
-        // Un nouveau joueur arrive tourné vers le sud : le tableau lui fait face, les usines sont dans son dos.
-        double z = 11.5;
-        double[] x = {4.4, 1.0, -1.2, -3.4};
+        double[] offset = {3.4, 0.0, -2.2, -4.4};
         StringBuilder[] columns = {names, sizes, areas, heights};
         for (int i = 0; i < columns.length; i++) {
-            texte(level, x[i], AIR_Y + 0.6, z, 180, 0, 0.75, "fixed", i == 0 ? "left" : "center", 400, 0xE0102030,
-                    Component.literal(columns[i].toString()));
+            // Le texte grandit vers le haut : des lignes vides gardent les titres des deux moitiés à la même hauteur.
+            int lines = sites.size() + 1;
+            String[] end = foot.isEmpty() || columns[i] != areas ? new String[0] : foot.split("\n");
+            for (String line : end) {
+                columns[i].append('\n').append(line);
+            }
+            for (int line = lines + end.length; line < (SITES.size() + 1) / 2 + 3; line++) {
+                columns[i].append("\n ");
+            }
+            texte(level, x + 0.5 + offset[i], AIR_Y + 0.6, z, 180, 0, ECHELLE_TABLEAU, "fixed",
+                    i == 0 ? "left" : "center", 400, 0xE0102030, Component.literal(columns[i].toString()));
         }
-        texte(level, 0.5, AIR_Y + 5.2, z, 180, 0, 1.6, "fixed", "center", 500, 0xE0102030, Component.literal(
-                "§6§l" + lire("carte.json").get("titre").getAsString() + "\n§f1 case du damier = 1 bloc = 1 m²"));
-        texte(level, 9.5, AIR_Y + 1.2, z - 1, 155, 0, 0.8, "fixed", "left", 260, 0xE0102030, Component.literal(
-                "§6§lMode d'emploi§r\n§e1.§f Tout est éteint : un montage démarre quand tu fermes ses disjoncteurs."
-                        + "\n§e2.§f Suis le panneau à gauche de chaque montage."
-                        + "\n§e3.§f Le tonneau au pied du panneau contient deux recharges complètes."
-                        + "\n§e4.§f Double-saut pour voler : les surfaces se lisent mieux d'en haut."));
-        texte(level, -8.5, AIR_Y + 1.2, z - 1, -155, 0, 0.8, "fixed", "left", 260, 0xE0102030, Component.literal(
-                "§6§lDemi-tour : les usines sont derrière toi§r\n§e1re rangée :§f bases, centrale, atelier, "
-                        + "ligne de surface\n§e2e :§f lignes traversante et complète, composants"
-                        + "\n§e3e :§f silicium, salle blanche\n§e4e :§f synthés et ordinateurs"
-                        + "\n§eAu fond :§f chaque bloc du mod, seul"));
     }
 
     /** Au nord : chaque bloc du mod posé seul, avec son nom et sa taille. */
