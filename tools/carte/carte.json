@@ -9,7 +9,7 @@
      "Ferme le disjoncteur (clic droit, main vide).",
      "Le tri part tout seul : condensateurs vers le fond, résistances tout droit.",
      "Ouvre le bras : chaque appui sur « Cycle » porte jusqu'à 16 objets.",
-     "Attendu : 16 + 16 pièces rangées en 6 s environ."
+     "Attendu : 16 + 16 pièces rangées en 8 s environ."
     ],
     "repere": [
      [
@@ -104,7 +104,7 @@
     "texte": [
      "Ferme les 4 disjoncteurs (clic droit, main vide).",
      "Fours, tireuse et scie tournent seuls : 16 wafers en 9 min 30 s environ.",
-     "Ensuite, à la main sur l'établi du sud (matières dans le tonneau). Masques : 7 masques vierges + le plan dans l'aligneur.",
+     "Ensuite, à la main sur les 3 machines du sud (matières dans le tonneau). Masques : 7 masques vierges + le plan dans l'aligneur.",
      "Pour chacune des 7 couches : wafer + jeu de masques + 1 résine dans l'aligneur, puis wafer + matière au procédé.",
      "Matières, dans l'ordre : gaz, poudre d'os, gaz, poudre d'os, argile, gaz, fil de cuivre.",
      "Test : wafer + plan + 64 boîtiers DIP dans le testeur."
@@ -366,7 +366,8 @@
      "Ferme le disjoncteur (clic droit, main vide).",
      "Ouvre le terminal et tape un coup : e2e4 puis Entrée.",
      "q puis Entrée, puis o et Entrée : nouvelle partie.",
-     "L'ordinateur vérifie les déplacements des pièces, il ne joue pas contre toi."
+     "L'ordinateur vérifie les déplacements des pièces, il ne joue pas contre toi.",
+     "Pour voir le programme tourner : bouton Débogueur du terminal, puis Pause et Pas à pas."
     ]
    },
    {
