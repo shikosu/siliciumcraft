@@ -1175,6 +1175,8 @@ public final class CarteUsines {
         return count;
     }
 
+    private static final PreuvesUsines PREUVES = new PreuvesUsines();
+
     private static boolean reussi(ServerLevel level, Site site) {
         boolean[] ok = {FAMILLES.stream().allMatch(famille -> famille.reussi(level, site.id(), site.origine(), ticks))};
         eachBlock(site, "siliciumcraft:audio_rack", (at, block) ->
@@ -1186,6 +1188,11 @@ public final class CarteUsines {
         eachBlock(site, "siliciumcraft:terminal", (at, block) ->
                 ok[0] &= ticks > 400 && level.getBlockEntity(at) instanceof TerminalBlockEntity terminal
                         && !ecran(terminal).isBlank());
+        if (PREUVES.concerne(site.id())) {
+            // Ces montages ont leur propre preuve ; celle du silicium compte aussi les wafers polis.
+            return ok[0] && PREUVES.prouve(level, site.id(), site.origine(),
+                    new BlockPos(site.minX(), AIR_Y, site.maxZ()), MOTS, ticks);
+        }
         if (site.id().equals("lots")) {
             eachBlock(site, "siliciumcraft:supervision_station", (at, block) ->
                     ok[0] &= ((SupervisionStationBlockEntity) level.getBlockEntity(at)).order(0).finished() == 25);
@@ -1215,6 +1222,7 @@ public final class CarteUsines {
     private static String etat(ServerLevel level, Site site) {
         StringBuilder text = new StringBuilder();
         FAMILLES.forEach(famille -> text.append(famille.etat(level, site.id(), site.origine())));
+        text.append(PREUVES.etat(site.id()));
         if (site.id().equals("lots")) {
             text.append("commande lancée au tick ").append(DEBUTS.get(site.id())).append(", air ISO ")
                     .append(CleanRooms.isoClass(level, site.origine().offset(3, 2, 0)))
