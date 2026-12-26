@@ -866,7 +866,7 @@
   "screen.siliciumcraft.curve.note.hysteresis": "The way back, darker, does not follow the same path",
   "screen.siliciumcraft.curve.note.loop": "Loop gain, without opening the loop. Phase margin: what is left before oscillation at 0 dB",
   "screen.siliciumcraft.curve.note.missing_points": "Where the curve stops, the circuit has no steady state",
-  "screen.siliciumcraft.curve.note.no_plateau": "The gain still rises at the edge of the range: no cutoff can be read. Widen it on that side",
+  "screen.siliciumcraft.curve.note.no_plateau": "The gain still rises at the edge of the range, and no cutoff falls inside. Widen it on that side",
   "screen.siliciumcraft.curve.note.reversed_meter": "The ammeter is backwards, + on the feedback side: the curve accounts for it",
   "screen.siliciumcraft.curve.note.several_states": "This circuit has another stable state. The curve is that of the state shown: switch it, then ↻",
   "screen.siliciumcraft.curve.note.truncated": "Too long to compute: the end is missing. Ask for fewer curves",

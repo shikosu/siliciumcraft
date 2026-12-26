@@ -203,7 +203,7 @@ final class BodePanel extends CurvePanel {
 
     /** Une boucle se juge à sa marge : l'absence de plateau n'y gêne rien. */
     private static boolean missesPlateau(CurveResult.Bode bode) {
-        return !bode.measures().plateau() && !bode.loop();
+        return bode.measures().missesPlateau() && !bode.loop();
     }
 
     private static void slope(List<Piece> pieces, String key, double decibelsPerDecade) {
@@ -257,8 +257,8 @@ final class BodePanel extends CurvePanel {
         Plot phasePlot = new Plot(plot.left(), plot.top(), plot.right(), plot.bottom(), frequency, phase);
         gainPlot.grid(painter, hertz, gains, GRATICULE, AXIS);
         phasePlot.envelope(painter, curve.hertz(), curve.phaseDeg(), area.thick(), PHASE_COLOR);
-        gainPlot.envelope(painter, curve.hertz(), curve.gainDb(), area.thick() + 1, gainColor());
-        double levelDb = bode.measures().maxGainDb() - CUTOFF_DB;
+        gainPlot.envelope(painter, curve.hertz(), Plot.croppedBelow(curve.gainDb(), gain.min()), area.thick() + 1, gainColor());
+        double levelDb = bode.measures().plateauDb() - CUTOFF_DB;
         if (levelDb > gain.min()) {
             for (BodeMeasures.Cutoff cutoff : bode.measures().cutoffs()) {
                 painter.disc(gainPlot.pixelX(cutoff.hertz()), gainPlot.pixelY(levelDb), 2.0 * scale, gainColor());

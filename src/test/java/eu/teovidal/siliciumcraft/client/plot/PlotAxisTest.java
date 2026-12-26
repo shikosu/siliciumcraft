@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.client.plot;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -78,5 +79,15 @@ class PlotAxisTest {
         double[] ys = {0, 5, Double.NaN, 10};
         assertEquals(new Plot.Nearest(1, 1.0), plot.nearest(xs, ys, 51, 50));
         assertEquals(-1, plot.nearest(new double[] {1}, new double[] {Double.NaN}, 0, 0).index());
+    }
+
+    @Test
+    @DisplayName("Une courbe qui sort par le bas s'arrête au bord : elle ne le longe pas")
+    void croppedBelow() {
+        double[] gain = {0.0, -60.0, -130.0, -140.0, -400.0, -130.0, -10.0};
+        // Le premier point sous le bord reste : le trait descend jusqu'à lui.
+        assertArrayEquals(new double[] {0.0, -60.0, -130.0, Double.NaN, Double.NaN, -130.0, -10.0},
+                Plot.croppedBelow(gain, -120.0));
+        assertArrayEquals(new double[] {-1.0}, Plot.croppedBelow(new double[] {-1.0}, -120.0));
     }
 }

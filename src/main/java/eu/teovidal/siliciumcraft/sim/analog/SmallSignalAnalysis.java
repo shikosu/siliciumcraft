@@ -38,10 +38,12 @@ public final class SmallSignalAnalysis {
     /** Deux gains plus proches que ceci sont égaux, en décibels : un plateau commence à sa première fréquence. */
     private static final double SAME_GAIN_DB = 1.0e-6;
     /**
-     * Un gain qui penche moins que ceci au bord de la plage y a atteint son plateau, en décibels par décade. Pour un
-     * premier ordre, la coupure mesurée depuis ce bord est alors juste à 1 % près.
+     * Un gain qui penche moins que ceci a atteint son plateau, en décibels par décade. Pour un premier ordre, la coupure
+     * comptée depuis cet endroit est alors juste à 0,1 % près.
      */
-    private static final double PLATEAU_DB_PER_DEC = 0.2;
+    private static final double PLATEAU_DB_PER_DEC = 0.02;
+    /** Pas de la recherche d'un plateau au-delà de la plage, en décades. */
+    private static final double SEARCH_DECADES = 0.25;
     /** Un gain ne franchit 0 dB que s'il est d'abord monté plus haut que ceci, en décibels : 1, arrondi, n'y suffit pas. */
     private static final double ABOVE_UNITY_DB = 0.1;
     /** Perte à la coupure, en décibels : la moitié de la puissance. */
@@ -293,16 +295,19 @@ public final class SmallSignalAnalysis {
         double ratio = Math.pow(10.0, SLOPE_DECADES);
         double startSlope = slope(gain[0], gainAt(hertz[0] * ratio, output, reference));
         double endSlope = slope(gainAt(hertz[last] / ratio, output, reference), gain[last]);
-        boolean plateau = !(top == 0 && Math.abs(startSlope) > PLATEAU_DB_PER_DEC
-                || top == last && Math.abs(endSlope) > PLATEAU_DB_PER_DEC);
+        double plateauDb = topDb;
+        if (top == 0 && Math.abs(startSlope) > PLATEAU_DB_PER_DEC) {
+            plateauDb = plateauBeyond(hertz[0], -SEARCH_DECADES, output, reference);
+        } else if (top == last && Math.abs(endSlope) > PLATEAU_DB_PER_DEC) {
+            plateauDb = plateauBeyond(hertz[last], SEARCH_DECADES, output, reference);
+        }
 
-        double levelDb = topDb - CUTOFF_DB;
+        double levelDb = plateauDb - CUTOFF_DB; // NaN sans plateau : aucun gain n'est alors en dessous
         List<BodeMeasures.Cutoff> cutoffs = new ArrayList<>();
         Optional<BodeMeasures.UnityGain> unity = Optional.empty();
         double crestDb = Double.NEGATIVE_INFINITY; // gain maximal depuis le dernier passage de 0 dB
         for (int i = 0; i < last; i++) {
-            if (plateau && gain[i] < levelDb != gain[i + 1] < levelDb
-                    && cutoffs.size() < BodeMeasures.MAX_CUTOFFS) {
+            if (gain[i] < levelDb != gain[i + 1] < levelDb && cutoffs.size() < BodeMeasures.MAX_CUTOFFS) {
                 cutoffs.add(new BodeMeasures.Cutoff(crossing(hertz[i], hertz[i + 1], levelDb, output, reference),
                         gain[i] < levelDb));
             }
@@ -318,7 +323,36 @@ public final class SmallSignalAnalysis {
                 crestDb = Double.NEGATIVE_INFINITY;
             }
         }
-        return new BodeMeasures(topDb, topHz, plateau, cutoffs, startSlope, endSlope, unity);
+        return new BodeMeasures(topDb, topHz, plateauDb, cutoffs, startSlope, endSlope, unity);
+    }
+
+    /**
+     * Suit le gain au-delà de la plage tant qu'il monte : jusqu'à son plateau, ou son sommet s'il redescend.
+     *
+     * @param decades pas, en décades : négatif vers les basses fréquences
+     * @return ce gain, en décibels ; NaN s'il monte encore à la dernière fréquence calculable
+     */
+    private double plateauBeyond(double edgeHz, double decades, Probe output, Probe reference) {
+        double ratio = Math.pow(10.0, decades);
+        double hertz = edgeHz;
+        double gainDb = gainAt(hertz, output, reference);
+        while (true) {
+            double nextHz = hertz * ratio;
+            if (nextHz < FrequencyGrid.MIN_HZ || nextHz > FrequencyGrid.MAX_HZ) {
+                return Double.NaN;
+            }
+            double nextDb = gainAt(nextHz, output, reference);
+            if (nextDb < gainDb) {
+                double beforeHz = hertz / ratio;
+                return gainAt(summit(Math.min(beforeHz, nextHz), Math.max(beforeHz, nextHz), output, reference),
+                        output, reference);
+            }
+            if (nextDb - gainDb < PLATEAU_DB_PER_DEC * SEARCH_DECADES) {
+                return nextDb;
+            }
+            hertz = nextHz;
+            gainDb = nextDb;
+        }
     }
 
     /** @return la pente entre deux gains à {@link #SLOPE_DECADES} l'un de l'autre ; NaN si l'un est au plancher */

@@ -866,7 +866,7 @@
   "screen.siliciumcraft.curve.note.hysteresis": "Le retour, plus sombre, ne suit pas le même chemin",
   "screen.siliciumcraft.curve.note.loop": "Gain de boucle, sans ouvrir la boucle. Marge de phase : ce qui reste avant l'oscillation à 0 dB",
   "screen.siliciumcraft.curve.note.missing_points": "Là où la courbe s'arrête, le circuit n'a pas d'état stable",
-  "screen.siliciumcraft.curve.note.no_plateau": "Le gain monte encore au bord de la plage : aucune coupure ne s'y lit. Élargissez-la de ce côté",
+  "screen.siliciumcraft.curve.note.no_plateau": "Le gain monte encore au bord de la plage, et aucune coupure n'y tombe. Élargissez-la de ce côté",
   "screen.siliciumcraft.curve.note.reversed_meter": "L'ampèremètre est à l'envers, + du côté du retour : la courbe en tient compte",
   "screen.siliciumcraft.curve.note.several_states": "Ce circuit a un autre état stable. La courbe est celle de l'état affiché : basculez-le, puis ↻",
   "screen.siliciumcraft.curve.note.truncated": "Calcul trop long : la fin manque. Demandez moins de courbes",
