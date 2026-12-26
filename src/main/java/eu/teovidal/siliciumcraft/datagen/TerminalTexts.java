@@ -198,6 +198,6 @@ final class TerminalTexts {
                     "ebreak",
                     "ebreak"),
             new Text("terminal.explain.ebreak",
-                    "The program asked to stop.",
-                    "Le programme a demandé l'arrêt."));
+                    "Run or Step resumes after it.",
+                    "Marche ou Pas à pas reprennent après lui."));
 }

@@ -101,13 +101,35 @@ public final class Computer {
                 creditQ8 = 0;
                 remainder = 0;
             }
-            case RUN -> paused = false;
+            case RUN -> {
+                resumeAfterBreak();
+                paused = false;
+            }
             case PAUSE -> paused = true;
             case STEP -> {
                 paused = true;
-                steps = Math.min(steps + 1, Short.MAX_VALUE);
+                // Sortir d'un EBREAK est à lui seul un pas : on voit la flèche avancer, puis on continue.
+                if (!resumeAfterBreak()) {
+                    steps = Math.min(steps + 1, Short.MAX_VALUE);
+                }
             }
         }
+    }
+
+    /**
+     * EBREAK est un point d'arrêt écrit dans le programme : repartir passe à l'instruction suivante, registres
+     * et mémoire intacts. ECALL, qui signale la fin du programme, et les fautes attendent un RESET.
+     *
+     * @return {@code true} si le processeur était arrêté sur un EBREAK
+     */
+    private boolean resumeAfterBreak() {
+        if (stop == null || stop.reason() != CpuTrap.Cause.EBREAK) {
+            return false;
+        }
+        core.skip();
+        stop = null;
+        steps = 0;
+        return true;
     }
 
     /** Ce qui s'est passé pendant {@link #run}. */

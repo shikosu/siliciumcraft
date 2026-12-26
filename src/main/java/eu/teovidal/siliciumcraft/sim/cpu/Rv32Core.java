@@ -63,6 +63,11 @@ public final class Rv32Core {
         pc = savedPc;
     }
 
+    /** Passe à l'instruction suivante sans l'exécuter : sortie d'un EBREAK. */
+    void skip() {
+        pc += WORD_BYTES;
+    }
+
     /**
      * Exécute une instruction.
      *

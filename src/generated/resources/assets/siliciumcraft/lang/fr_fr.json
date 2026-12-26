@@ -1200,7 +1200,7 @@
   "screen.siliciumcraft.supervision_station.steps.wafers": "Pas de 1 lot de 25 ; Maj : 10, Ctrl : 100",
   "screen.siliciumcraft.supervision_station.taken": "Suivie par un autre poste",
   "screen.siliciumcraft.terminal.editor": "Éditeur",
-  "screen.siliciumcraft.terminal.explain.ebreak": "Le programme a demandé l'arrêt.",
+  "screen.siliciumcraft.terminal.explain.ebreak": "Marche ou Pas à pas reprennent après lui.",
   "screen.siliciumcraft.terminal.explain.ecall": "Le programme a appelé un système ; il n'y en a pas.",
   "screen.siliciumcraft.terminal.explain.fetch_fault": "Aucune instruction à cet endroit : le programme finit-il par ebreak ?",
   "screen.siliciumcraft.terminal.explain.illegal_instruction": "Le mot lu n'est pas une instruction RV32I.",

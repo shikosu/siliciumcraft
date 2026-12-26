@@ -1200,7 +1200,7 @@
   "screen.siliciumcraft.supervision_station.steps.wafers": "Step of 1 lot of 25; Shift: 10, Ctrl: 100",
   "screen.siliciumcraft.supervision_station.taken": "Run by another station",
   "screen.siliciumcraft.terminal.editor": "Editor",
-  "screen.siliciumcraft.terminal.explain.ebreak": "The program asked to stop.",
+  "screen.siliciumcraft.terminal.explain.ebreak": "Run or Step resumes after it.",
   "screen.siliciumcraft.terminal.explain.ecall": "The program called for a system; there is none.",
   "screen.siliciumcraft.terminal.explain.fetch_fault": "No instruction there: does the program end with ebreak?",
   "screen.siliciumcraft.terminal.explain.illegal_instruction": "The word read is no RV32I instruction.",
