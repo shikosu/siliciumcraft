@@ -26,7 +26,18 @@ public final class Rv32Encoding {
     /** Champ funct7 de SUB, SRA et SRAI : seul le bit 30 distingue ces instructions de ADD, SRL et SRLI. */
     public static final int FUNCT7_ALTERNATE = 0b0100000;
 
+    /** Registres que la convention d'appel réserve : adresse de retour, pile, second lien. */
+    public static final int RA = 1;
+    public static final int SP = 2;
+    public static final int T0 = 5;
+
     private Rv32Encoding() {
+    }
+
+    /** @return vrai pour un appel de fonction : un saut qui range l'adresse de retour dans ra ou t0 */
+    public static boolean isCall(int word) {
+        boolean jump = opcode(word) == JAL || opcode(word) == JALR && funct3(word) == 0;
+        return jump && (rd(word) == RA || rd(word) == T0);
     }
 
     public static int opcode(int word) {

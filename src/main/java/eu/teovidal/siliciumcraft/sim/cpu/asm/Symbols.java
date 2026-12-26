@@ -250,6 +250,17 @@ final class Symbols {
         return result;
     }
 
+    /** Les adresses des étiquettes nommées, sans les {@code .equ}. */
+    Map<String, Integer> labels() {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        names.forEach((name, definitions) -> {
+            if (!definitions.isEmpty() && definitions.get(0).expr == null) {
+                result.put(name, (int) located(places[definitions.get(0).index], 0).number());
+            }
+        });
+        return result;
+    }
+
     private static AsmException error(Expr at, Code code, String detail) {
         return new AsmException(at.line(), at.column(), code, detail);
     }
