@@ -136,6 +136,6 @@ Choix et idées laissées de côté : D159.
 ## Avant une publication
 
 - [ ] Licence du mod (Q08) : pas de fichier `LICENSE`, et `gradle.properties` dit « All Rights Reserved »
-- [ ] Origine des programmes d'exemple : `chess.asm` et `cube_mv.asm`, dont les échecs et le cube sont des portages, ne portent ni auteur ni licence
+- [ ] Licence des échecs : le portage vient de `chess.asm`, de g4m3boy666 ([Assembly-Chess](https://github.com/g4m3boy666/Assembly-Chess)), dont le dépôt n'a pas de licence. Le cube, lui, est de l'auteur du mod
 - [ ] `neoforge.mods.toml` : auteurs, logo, adresse de suivi des défauts
 - [ ] Équilibrage en survie

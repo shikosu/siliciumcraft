@@ -1,4 +1,5 @@
-# Cube en fil de fer pour SiliciumCraft : portage en RV32I de cube_mv.asm (NASM x86-64, Linux).
+# Cube en fil de fer pour SiliciumCraft : portage en RV32I de cube_mv.asm (NASM x86-64, Linux),
+# de l'auteur du mod.
 #
 # Touches : flèches haut/bas = rotation autour de X, gauche/droite = autour de Y,
 #           W / S = autour de Z, Espace = arrêter, R = tout remettre à zéro.

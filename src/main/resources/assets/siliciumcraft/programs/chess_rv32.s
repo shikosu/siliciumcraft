@@ -1,4 +1,5 @@
 # Échecs pour SiliciumCraft : portage en RV32I de chess.asm (NASM x86-64, Linux).
+# Original de g4m3boy666 : https://github.com/g4m3boy666/Assembly-Chess
 #
 # Jouer : taper un coup « e2e4 » puis Entrée. « q » propose une nouvelle partie.
 # Réponses : « PB » (pièce, puis B = blanc ou N = noir) si le coup est joué, « !! » sinon.
