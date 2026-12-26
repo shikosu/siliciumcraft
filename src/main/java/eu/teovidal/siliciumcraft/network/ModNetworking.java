@@ -49,6 +49,8 @@ public final class ModNetworking {
                 (payload, context) -> TerminalClientHandlers.output(payload));
         registrar.playToClient(ComputerStatusPayload.TYPE, ComputerStatusPayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.status(payload));
+        registrar.playToClient(DebugNoticePayload.TYPE, DebugNoticePayload.STREAM_CODEC,
+                (payload, context) -> TerminalClientHandlers.debugNotice(payload));
         registrar.playToClient(DebugStatePayload.TYPE, DebugStatePayload.STREAM_CODEC,
                 (payload, context) -> TerminalClientHandlers.debugState(payload));
         registrar.playToClient(SourceTextPayload.TYPE, SourceTextPayload.STREAM_CODEC,

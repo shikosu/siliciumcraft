@@ -176,6 +176,12 @@ public class TerminalBlockEntity extends BlockEntity implements SerialDevice {
         watchers.forEach(player -> PacketDistributor.sendToPlayer(player, payload));
     }
 
+    /** @return {@code true} si un autre que lui a le débogueur ouvert sur ce terminal */
+    public boolean debuggedByOthers(ServerPlayer player) {
+        return watchers.stream().anyMatch(other -> other != player
+                && other.getData(ModAttachments.TERMINAL_SESSION).isDebugging());
+    }
+
     /** Le débogueur n'est lu, à chaque tick, et envoyé que si quelqu'un l'a ouvert. */
     private void sendDebug() {
         List<ServerPlayer> debugging = watchers.stream()

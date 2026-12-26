@@ -24,6 +24,7 @@ import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BlobStore;
 import eu.teovidal.siliciumcraft.network.ComputerControlPayload;
 import eu.teovidal.siliciumcraft.network.ComputerStatusPayload;
+import eu.teovidal.siliciumcraft.network.DebugNoticePayload;
 import eu.teovidal.siliciumcraft.network.DebugStatePayload;
 import eu.teovidal.siliciumcraft.network.DebuggerPayload;
 import eu.teovidal.siliciumcraft.network.RequestSourcePayload;
@@ -732,6 +733,37 @@ public final class TerminalGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(register(chassis[0], 8) == 1
                         && stoppedOn(chassis[0], CpuTrap.Cause.BREAKPOINT), "point d'arrêt perdu : "
                         + register(chassis[0], 8)))
+                .thenExecute(() -> {
+                    drain(player);
+                    // Trois de plus tiennent, pas un cinquième, même avant le calcul suivant.
+                    for (int address = 0x100; address < 0x10C; address += 4) {
+                        helper.assertTrue(debug(player, pos, DebuggerPayload.Action.BREAKPOINT, address, ""),
+                                "point refusé");
+                    }
+                    helper.assertTrue(!debug(player, pos, DebuggerPayload.Action.BREAKPOINT, 0x10C, ""),
+                            "cinquième accepté");
+                    helper.assertTrue(debug(player, pos, DebuggerPayload.Action.CODE, 0x40, ""), "vue refusée");
+                    received.clear();
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    received.addAll(drain(player));
+                    helper.assertTrue(of(received, DebugNoticePayload.class).stream().anyMatch(
+                            refused -> refused.notice() == DebugNoticePayload.Notice.TOO_MANY_BREAKPOINTS),
+                            "refus muet");
+                    helper.assertTrue(!of(received, DebugStatePayload.class).getLast().state().followsPc(),
+                            "vue non déplacée");
+                    // Rouvert seul : la vue suit de nouveau pc.
+                    debug(player, pos, DebuggerPayload.Action.CLOSE, 0, "");
+                    debug(player, pos, DebuggerPayload.Action.OPEN, 0, "");
+                    received.clear();
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    received.addAll(drain(player));
+                    helper.assertTrue(of(received, DebugStatePayload.class).getLast().state().followsPc(),
+                            "vue restée ailleurs");
+                })
                 .thenExecute(() -> {
                     // Trop loin : ni pose, ni réception.
                     player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 30.5);

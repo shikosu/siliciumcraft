@@ -20,8 +20,12 @@ public interface HostDebugger {
     record Snapshot(DebugView view, List<SymbolTable.Entry> labels, boolean followsPc) {
     }
 
-    /** Pose ou retire un point d'arrêt. */
-    void toggleBreakpoint(int address);
+    /**
+     * Pose ou retire un point d'arrêt.
+     *
+     * @return {@code false} s'il y en a déjà {@code Computer.MAX_BREAKPOINTS} ailleurs
+     */
+    boolean toggleBreakpoint(int address);
 
     /** @param address première instruction à montrer ; vide pour suivre {@code pc} */
     void showCode(OptionalInt address);

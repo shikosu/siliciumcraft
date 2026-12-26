@@ -119,6 +119,8 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     private boolean debugRequested;
     @Nullable
     private Snapshot debugSnapshot;
+    /** Points d'arrêt au dernier calcul : pour refuser tout de suite le cinquième. */
+    private List<Integer> breakpoints = List.of();
 
     public ChassisBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CHASSIS.get(), pos, state);
@@ -209,6 +211,7 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
         debugCode = OptionalInt.empty();
         debugRequested = false;
         debugSnapshot = null;
+        breakpoints = List.of();
         forgetBoard();
     }
 
@@ -238,7 +241,11 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
             throw new IllegalArgumentException("Ce n'est pas l'état d'un ordinateur");
         });
         // La carte vient d'être créée : aucun autre fil ne la calcule encore.
-        board().ifPresent(created -> monitor = ((ComputerBoard) created).computer().monitor());
+        board().ifPresent(created -> {
+            Computer computer = ((ComputerBoard) created).computer();
+            monitor = computer.monitor();
+            breakpoints = computer.breakpoints();
+        });
     }
 
     /** @return le programme de la carte ROM, ou une mémoire effacée avec la raison dans {@link #program} */
@@ -317,6 +324,7 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     protected void afterStep(Board computed) {
         Computer computer = ((ComputerBoard) computed).computer();
         monitor = computer.monitor();
+        breakpoints = computer.breakpoints();
         if (debugRequested) {
             debugRequested = false;
             debugSnapshot = snapshot(computer);
@@ -358,10 +366,21 @@ public class ChassisBlockEntity extends BoardHostBlockEntity implements SerialHo
     }
 
     @Override
-    public void toggleBreakpoint(int address) {
+    public boolean toggleBreakpoint(int address) {
+        // Ce que seront les points d'arrêt une fois les demandes en attente appliquées.
+        Set<Integer> points = new LinkedHashSet<>(breakpoints);
+        for (int toggled : toggles) {
+            if (!points.remove(toggled & ~3)) {
+                points.add(toggled & ~3);
+            }
+        }
+        if (!points.contains(address & ~3) && points.size() >= Computer.MAX_BREAKPOINTS) {
+            return false;
+        }
         if (isWorkable() && toggles.size() < MAX_TOGGLES) {
             toggles.add(address);
         }
+        return true;
     }
 
     @Override

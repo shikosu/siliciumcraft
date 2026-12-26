@@ -161,18 +161,37 @@ public final class TerminalPayloadHandlers {
             return false;
         }
         HostDebugger debugger = host.get();
-        OptionalInt address = payload.target().isEmpty() ? OptionalInt.of(payload.address())
-                : debugger.resolve(payload.target());
         switch (payload.action()) {
-            case BREAKPOINT -> address.ifPresent(debugger::toggleBreakpoint);
-            case CODE -> address.ifPresent(found -> debugger.showCode(OptionalInt.of(found)));
-            case MEMORY -> address.ifPresent(debugger::showMemory);
+            // Un débogueur qu'on rouvre seul suit de nouveau pc ; à plusieurs, la vue ne saute pas.
+            case OPEN -> {
+                if (!terminal.get().debuggedByOthers(player)) {
+                    debugger.showCode(OptionalInt.empty());
+                }
+            }
             case FOLLOW -> debugger.showCode(OptionalInt.empty());
-            case OPEN, CLOSE -> { }
+            case BREAKPOINT, CODE, MEMORY -> {
+                OptionalInt address = payload.target().isEmpty() ? OptionalInt.of(payload.address())
+                        : debugger.resolve(payload.target());
+                if (address.isEmpty()) {
+                    return refuse(player, payload.pos(), DebugNoticePayload.Notice.UNKNOWN_TARGET);
+                }
+                if (payload.action() == DebuggerPayload.Action.CODE) {
+                    debugger.showCode(address);
+                } else if (payload.action() == DebuggerPayload.Action.MEMORY) {
+                    debugger.showMemory(address.getAsInt());
+                } else if (!debugger.toggleBreakpoint(address.getAsInt())) {
+                    return refuse(player, payload.pos(), DebugNoticePayload.Notice.TOO_MANY_BREAKPOINTS);
+                }
+            }
+            case CLOSE -> { }
         }
         terminal.get().requestStatus();
-        return payload.action() == DebuggerPayload.Action.OPEN
-                || payload.action() == DebuggerPayload.Action.FOLLOW || address.isPresent();
+        return true;
+    }
+
+    private static boolean refuse(ServerPlayer player, BlockPos pos, DebugNoticePayload.Notice notice) {
+        PacketDistributor.sendToPlayer(player, new DebugNoticePayload(pos, notice));
+        return false;
     }
 
     private static boolean isTape(ItemStack stack) {

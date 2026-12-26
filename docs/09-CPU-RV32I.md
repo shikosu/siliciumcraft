@@ -115,9 +115,9 @@ Pour programmer, on tient une **bande perforée** : le terminal ouvre l'éditeur
 
 Bouton « Débogueur » du terminal. Comme l'écran, ce qu'on y regarde est commun à tous les joueurs ; seuls ceux qui l'ont ouvert reçoivent des données, 5 fois par seconde.
 
-- **Code** : 16 instructions autour de `pc` (la molette parcourt, « Suivre pc » y revient) et les 32 registres ; ceux qui viennent de changer sont en orange. Un programme assemblé en jeu montre ses étiquettes.
-- **Points d'arrêt** : 4 au plus, par un clic sur une instruction, ou en tapant une étiquette ou une adresse hexadécimale. L'arrêt a lieu **avant** l'instruction. RESET les garde ; changer une carte les efface. Ils sont sauvegardés avec l'ordinateur.
-- **Continuer, Pause, Pas à pas, Passer** : « Passer » exécute un appel (`jal` ou `jalr` avec retour dans `ra` ou `t0`) d'un bloc et se met en pause au retour, reconnu à l'adresse et à la pile (une récursion s'arrête au bon niveau).
+- **Code** : 16 instructions autour de `pc` (la molette parcourt, sans sortir du début de la zone ; « Suivre pc » y revient, comme à la réouverture du débogueur par un joueur seul) et les 32 registres ; ceux qui viennent de changer sont en orange. Un programme assemblé en jeu montre ses étiquettes.
+- **Points d'arrêt** : 4 au plus, par un clic sur une instruction, ou en tapant une étiquette ou une adresse hexadécimale. L'arrêt a lieu **avant** l'instruction. Les adresses posées sont affichées, et un clic y mène ; un cinquième point ou une étiquette inconnue est signalé. RESET les garde ; changer une carte les efface. Ils sont sauvegardés avec l'ordinateur.
+- **Continuer, Pause, Pas à pas, Passer** : « Passer » exécute un appel (`jal` ou `jalr` avec retour dans `ra` ou `t0`) d'un bloc et se met en pause au retour, reconnu à l'adresse et à la pile (une récursion s'arrête au bon niveau). Pour un retour dans `t0` (`__riscv_save_N`, qui réserve de la pile), seule l'adresse compte.
 - **Mémoire** : 256 octets de ROM ou de RAM à partir d'une adresse choisie, en hexadécimal et en texte. Les périphériques n'y sont pas.
 
 Sans point d'arrêt, la boucle d'exécution est celle d'avant (6,6 ns par instruction, mesuré). Avec un point d'arrêt posé, une seconde boucle vérifie `pc` avant chaque instruction (environ 7,4 à 7,9 ns). Le saut des boucles d'attente reste actif dans les deux : il ne saute que la répétition d'un tour entier déjà vérifié.

@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import org.lwjgl.glfw.GLFW;
 
+import eu.teovidal.siliciumcraft.block.ChassisStatus;
 import eu.teovidal.siliciumcraft.block.HostDebugger;
 import eu.teovidal.siliciumcraft.network.ComputerControlPayload;
 import eu.teovidal.siliciumcraft.network.DebuggerPayload;
@@ -39,6 +40,9 @@ public class DebuggerScreen extends TerminalChildScreen {
     private static final int REGISTER_X = CODE_CELLS * MonoText.CELL_WIDTH + 8;
     private static final int REGISTER_COLUMN = 14 * MonoText.CELL_WIDTH;
     private static final int STATUS_Y_FROM_BOTTOM = 54;
+    /** Les points d'arrêt posés, ou le dernier refus, juste au-dessus de l'état. */
+    private static final int POINTS_Y_FROM_BOTTOM = 65;
+    private static final int POINT_GAP = 8;
     private static final int CONTROLS_Y_FROM_BOTTOM = 43;
     private static final int TARGET_Y_FROM_BOTTOM = 21;
     /** Lignes par cran de molette. */
@@ -58,6 +62,7 @@ public class DebuggerScreen extends TerminalChildScreen {
     private EditBox target;
     private Button codeTab;
     private Button memoryTabButton;
+    private Button followButton;
     private List<Button> controls = List.of();
 
     DebuggerScreen(TerminalScreen terminal) {
@@ -106,7 +111,7 @@ public class DebuggerScreen extends TerminalChildScreen {
         addRenderableWidget(Button.builder(text("go"), button -> go()).bounds(width - 224, y, 54, 18).build());
         addRenderableWidget(Button.builder(text("breakpoint"), button -> toggleTyped())
                 .bounds(width - 168, y, 100, 18).build());
-        addRenderableWidget(Button.builder(text("follow"), button -> {
+        followButton = addRenderableWidget(Button.builder(text("follow"), button -> {
             memoryTab = false;
             send(DebuggerPayload.Action.FOLLOW, 0, "");
         }).bounds(width - 66, y, 62, 18).build());
@@ -144,6 +149,7 @@ public class DebuggerScreen extends TerminalChildScreen {
     protected void childTick() {
         codeTab.active = memoryTab;
         memoryTabButton.active = !memoryTab;
+        followButton.active = memoryTab || terminal().debugState().map(state -> !state.followsPc()).orElse(false);
         controls.forEach(button -> button.active = terminal().monitor().isPresent());
     }
 
@@ -172,8 +178,41 @@ public class DebuggerScreen extends TerminalChildScreen {
                 && row < state.get().view().code().size() ? row : -1;
     }
 
+    private List<Integer> breakpoints() {
+        return terminal().debugState().map(state -> state.view().breakpoints()).orElse(List.of());
+    }
+
+    private int pointsStart() {
+        return 4 + font.width(text("points")) + POINT_GAP;
+    }
+
+    /** @return le rang du point d'arrêt dont l'adresse est sous la souris, ou -1 */
+    private int pointAt(double mouseX, double mouseY) {
+        int y = height - POINTS_Y_FROM_BOTTOM;
+        if (terminal().debugNotice().isPresent() || mouseY < y || mouseY >= y + font.lineHeight) {
+            return -1;
+        }
+        List<Integer> points = breakpoints();
+        int x = pointsStart();
+        for (int i = 0; i < points.size(); i++) {
+            int end = x + font.width(TerminalScreen.hex(points.get(i)));
+            if (mouseX >= x && mouseX < end) {
+                return i;
+            }
+            x = end + POINT_GAP;
+        }
+        return -1;
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int point = pointAt(mouseX, mouseY);
+        if (button == 0 && point >= 0) {
+            memoryTab = false;
+            send(DebuggerPayload.Action.CODE,
+                    DebugView.scrolled(breakpoints().get(point), -4 * DebugView.LINES_BEFORE_PC), "");
+            return true;
+        }
         int row = codeRow(mouseX, mouseY);
         if (button == 0 && row >= 0) {
             send(DebuggerPayload.Action.BREAKPOINT,
@@ -192,9 +231,10 @@ public class DebuggerScreen extends TerminalChildScreen {
         DebugView view = state.get().view();
         int rows = -(int) Math.signum(scrollY) * WHEEL_ROWS;
         if (memoryTab) {
-            send(DebuggerPayload.Action.MEMORY, view.memoryStart() + rows * DebugView.MEMORY_ROW_BYTES, "");
+            send(DebuggerPayload.Action.MEMORY,
+                    DebugView.scrolled(view.memoryStart(), rows * DebugView.MEMORY_ROW_BYTES), "");
         } else {
-            send(DebuggerPayload.Action.CODE, view.codeStart() + rows * 4, "");
+            send(DebuggerPayload.Action.CODE, DebugView.scrolled(view.codeStart(), rows * 4), "");
         }
         return true;
     }
@@ -214,6 +254,7 @@ public class DebuggerScreen extends TerminalChildScreen {
             graphics.drawString(font, title, 4, 8, TITLE, false);
         }
         drawState(graphics);
+        drawBreakpoints(graphics, mouseX, mouseY);
         Optional<HostDebugger.Snapshot> state = terminal().debugState();
         graphics.pose().pushPose();
         graphics.pose().translate(0, TOP, 0);
@@ -222,6 +263,8 @@ public class DebuggerScreen extends TerminalChildScreen {
             graphics.drawString(font, text("waiting"), 4, 0, DIM_TEXT, false);
         } else if (memoryTab) {
             drawMemory(graphics, state.get().view());
+        } else if (state.get().view().code().isEmpty()) {
+            drawUnmapped(graphics, state.get().view().codeStart());
         } else {
             int hovered = codeRow(mouseX, mouseY);
             graphics.drawManaged(() -> {
@@ -242,7 +285,14 @@ public class DebuggerScreen extends TerminalChildScreen {
         Monitor state = monitor.get();
         Component line;
         int color = TEXT;
-        if (state.stop().isPresent()) {
+        Optional<ChassisStatus> chassis = terminal().chassisStatus()
+                .filter(status -> status == ChassisStatus.NO_POWER || status == ChassisStatus.WAITING);
+        if (chassis.isPresent()) {
+            // Les registres restent affichés, mais rien ne tourne : comme sur le terminal.
+            line = Component.translatable("screen.siliciumcraft.chassis.status."
+                    + chassis.get().name().toLowerCase(Locale.ROOT));
+            color = chassis.get() == ChassisStatus.NO_POWER ? BREAKPOINT : CHANGED;
+        } else if (state.stop().isPresent()) {
             line = Component.translatable("screen.siliciumcraft.terminal.stop."
                     + state.stop().get().name().toLowerCase(Locale.ROOT));
             color = BREAKPOINT;
@@ -253,9 +303,33 @@ public class DebuggerScreen extends TerminalChildScreen {
         String pc = "pc " + TerminalScreen.hex(state.pc()) + "  ";
         graphics.drawString(font, pc, 4, y, TEXT, false);
         graphics.drawString(font, line, 4 + font.width(pc), y, color, false);
-        List<Integer> points = terminal().debugState().map(read -> read.view().breakpoints()).orElse(List.of());
-        String count = "● " + points.size() + "/" + Computer.MAX_BREAKPOINTS;
-        graphics.drawString(font, count, width - 4 - font.width(count), y, BREAKPOINT, false);
+    }
+
+    /** « Points d'arrêt : » puis les adresses, cliquables ; un refus prend leur place trois secondes. */
+    private void drawBreakpoints(GuiGraphics graphics, int mouseX, int mouseY) {
+        int y = height - POINTS_Y_FROM_BOTTOM;
+        var notice = terminal().debugNotice();
+        if (notice.isPresent()) {
+            graphics.drawString(font, text(notice.get().name().toLowerCase(Locale.ROOT)), 4, y, CHANGED, false);
+            return;
+        }
+        List<Integer> points = breakpoints();
+        graphics.drawString(font, text("points"), 4, y, DIM_TEXT, false);
+        int hovered = pointAt(mouseX, mouseY);
+        int x = pointsStart();
+        for (int i = 0; i < points.size(); i++) {
+            String address = TerminalScreen.hex(points.get(i));
+            graphics.drawString(font, address, x, y, i == hovered ? TEXT : BREAKPOINT, false);
+            x += font.width(address) + POINT_GAP;
+        }
+        if (points.isEmpty()) {
+            graphics.drawString(font, "-", x, y, DIM_TEXT, false);
+        }
+    }
+
+    private void drawUnmapped(GuiGraphics graphics, int address) {
+        graphics.drawString(font, Component.translatable("screen.siliciumcraft.debugger.unmapped",
+                TerminalScreen.hex(address)), 4, 0, CHANGED, false);
     }
 
     private void drawCode(GuiGraphics graphics, HostDebugger.Snapshot state, int hovered) {
@@ -320,8 +394,7 @@ public class DebuggerScreen extends TerminalChildScreen {
     private void drawMemory(GuiGraphics graphics, DebugView view) {
         byte[] memory = view.memory();
         if (memory.length == 0) {
-            graphics.drawString(font, Component.translatable("screen.siliciumcraft.debugger.unmapped",
-                    TerminalScreen.hex(view.memoryStart())), 4, 0, CHANGED, false);
+            drawUnmapped(graphics, view.memoryStart());
             return;
         }
         graphics.drawManaged(() -> {

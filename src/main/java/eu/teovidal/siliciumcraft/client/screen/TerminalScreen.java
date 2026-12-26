@@ -24,6 +24,7 @@ import eu.teovidal.siliciumcraft.client.UploadSender;
 import eu.teovidal.siliciumcraft.item.EngineeringFormat;
 import eu.teovidal.siliciumcraft.network.ComputerControlPayload;
 import eu.teovidal.siliciumcraft.network.ComputerStatusPayload;
+import eu.teovidal.siliciumcraft.network.DebugNoticePayload;
 import eu.teovidal.siliciumcraft.network.RequestSourcePayload;
 import eu.teovidal.siliciumcraft.network.SourceTextPayload;
 import eu.teovidal.siliciumcraft.network.TerminalInputPayload;
@@ -58,6 +59,7 @@ public class TerminalScreen extends Screen {
     /** Sans réponse au bout de 10 s après le dernier morceau, l'envoi est tenu pour perdu. */
     private static final int ANSWER_TICKS = 200;
     private static final long BELL_MS = 250;
+    private static final long NOTICE_MS = 3000;
     private static final long BLINK_MS = 500;
 
     private static final int TERM_WIDTH = TerminalBuffer.COLUMNS * MonoText.CELL_WIDTH;
@@ -104,6 +106,9 @@ public class TerminalScreen extends Screen {
     private Monitor lastMonitor;
     private HostDebugger.Snapshot debugState;
     private Button debuggerButton;
+    /** Dernier refus du débogueur, et quand il est arrivé. */
+    private DebugNoticePayload.Notice debugNotice;
+    private long debugNoticeAt;
     private final ArrayDeque<Byte> keys = new ArrayDeque<>();
     private UploadSender upload;
     private int unanswered;
@@ -166,6 +171,20 @@ public class TerminalScreen extends Screen {
 
     Optional<Monitor> monitor() {
         return status == null ? Optional.empty() : status.monitor();
+    }
+
+    public void debugNotice(DebugNoticePayload.Notice received) {
+        debugNotice = received;
+        debugNoticeAt = Util.getMillis();
+    }
+
+    /** @return le refus à montrer encore */
+    Optional<DebugNoticePayload.Notice> debugNotice() {
+        return Util.getMillis() - debugNoticeAt < NOTICE_MS ? Optional.ofNullable(debugNotice) : Optional.empty();
+    }
+
+    Optional<ChassisStatus> chassisStatus() {
+        return status == null ? Optional.empty() : status.status();
     }
 
     public void debugState(HostDebugger.Snapshot received) {
@@ -563,17 +582,32 @@ public class TerminalScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawString(font, title, MARGIN, 4, TITLE, false);
-        graphics.drawString(font, message, MARGIN + font.width(title) + 10, 4, messageColor, false);
+        int messageEnd = debuggerButton.getX() - MARGIN;
         if (upload != null) {
             String percent = upload.percent() + " %";
-            graphics.drawString(font, percent, debuggerButton.getX() - MARGIN - font.width(percent), 4, DIM_TEXT,
-                    false);
+            messageEnd -= font.width(percent);
+            graphics.drawString(font, percent, messageEnd, 4, DIM_TEXT, false);
+            messageEnd -= MARGIN;
         }
+        drawMessage(graphics, MARGIN + font.width(title) + 10, messageEnd, mouseX, mouseY);
         Layout layout = layout();
         drawTerminal(graphics, layout);
         drawStatus(graphics);
         if (registersShown()) {
             drawRegisters(graphics);
+        }
+    }
+
+    /** Le message du titre, coupé avant ce qui le suit ; en entier sous la souris. */
+    private void drawMessage(GuiGraphics graphics, int x, int end, int mouseX, int mouseY) {
+        if (font.width(message) <= end - x) {
+            graphics.drawString(font, message, x, 4, messageColor, false);
+            return;
+        }
+        String cut = font.plainSubstrByWidth(message.getString(), Math.max(0, end - x - font.width("…"))) + "…";
+        graphics.drawString(font, cut, x, 4, messageColor, false);
+        if (mouseX >= x && mouseX < end && mouseY < TITLE_HEIGHT) {
+            graphics.renderTooltip(font, font.split(message, width / 2), mouseX, mouseY);
         }
     }
 
