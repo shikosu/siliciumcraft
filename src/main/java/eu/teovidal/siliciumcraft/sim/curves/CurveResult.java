@@ -15,10 +15,11 @@ public sealed interface CurveResult {
      * @param measures      mesures lues dessus
      * @param ratioUnit     unité du gain avant les décibels : vide, « Ω » (tension / courant) ou « S » (l'inverse)
      * @param loop          vrai si c'est le gain d'une boucle : la marge de phase a alors un sens
+     * @param reversedMeter vrai si l'ampèremètre de la boucle était posé à l'envers : la courbe en tient compte
      * @param severalStates vrai si le circuit a un autre état de repos que celui-ci
      */
-    record Bode(BodeCurve curve, BodeMeasures measures, String ratioUnit, boolean loop, boolean severalStates)
-            implements CurveResult {
+    record Bode(BodeCurve curve, BodeMeasures measures, String ratioUnit, boolean loop, boolean reversedMeter,
+                boolean severalStates) implements CurveResult {
     }
 
     /**

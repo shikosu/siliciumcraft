@@ -128,6 +128,8 @@ class CurvePanelTest {
                     <= TEXT_WIDTH);
             assertTrue(readingWidth(text(language, "margin", "88°"), text(language, "maximum", "108,8 dB"))
                     <= TEXT_WIDTH);
+            assertTrue(readingWidth("888 MHz", text(language, "no_output")) <= TEXT_WIDTH);
+            assertTrue(readingWidth(text(language, "no_plateau"), "…") <= TEXT_WIDTH);
             assertTrue(readingWidth("RV12 0,88", "I(RV12) -888 mA") <= TEXT_WIDTH);
             assertTrue(readingWidth(text(language, "extremes", "I(V12)", "-888 mA", "888 mA")) <= TEXT_WIDTH);
             assertTrue(readingWidth(text(language, "computing", 100)) <= TEXT_WIDTH);

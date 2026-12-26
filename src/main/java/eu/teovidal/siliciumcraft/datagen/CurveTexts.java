@@ -29,8 +29,8 @@ final class CurveTexts {
                     "Première valeur. Les préfixes marchent : 10k, 50u. Entrée valide"),
             new Text("curve.tip.to", "Last value. Prefixes work: 10k, 50u. Enter confirms",
                     "Dernière valeur. Les préfixes marchent : 10k, 50u. Entrée valide"),
-            new Text("curve.bad_range", "Refused: two different values, %s to %s.",
-                    "Refusé : deux valeurs, de %s à %s."),
+            new Text("curve.bad_range", "Refused: two values far enough apart, %s to %s.",
+                    "Refusé : deux valeurs assez écartées, de %s à %s."),
 
             // ---- À la place de la courbe : cinq lignes de 150 pixels au plus ----
             new Text("curve.computing", "Computing… %s%%", "Calcul… %s %%"),
@@ -68,10 +68,9 @@ final class CurveTexts {
             new Text("curve.output", "Out: %s", "S : %s"),
             new Text("curve.tip.input",
                     "Input: the source that is wiggled. Select a component, then click here, or click for the next "
-                            + "one. An ammeter in a feedback path, + towards the amplifier output, gives the loop gain",
+                            + "one. An ammeter in a feedback path gives the loop gain",
                     "Entrée : la source qu'on fait varier. Sélectionnez un composant puis cliquez ici, ou cliquez "
-                            + "pour la suivante. Un ampèremètre dans une contre-réaction, + vers la sortie de "
-                            + "l'ampli, donne le gain de boucle"),
+                            + "pour la suivante. Un ampèremètre dans une contre-réaction donne le gain de boucle"),
             new Text("curve.tip.output", "Output: the probe to measure", "Sortie : la sonde à mesurer"),
             new Text("curve.model.title", "Simplified models:", "Modèles simplifiés :"),
             new Text("curve.model.transistor",
@@ -82,6 +81,8 @@ final class CurveTexts {
                     "- AOP : un seul pôle, un vrai a moins de marge de phase"),
             new Text("curve.margin", "margin %s", "marge %s"),
             new Text("curve.cutoff", "fc %s", "fc %s"),
+            new Text("curve.no_plateau", "flat part out of range", "plateau hors plage"),
+            new Text("curve.no_output", "no signal", "signal nul"),
             new Text("curve.maximum", "max %s", "max %s"),
             new Text("curve.bandwidth", "band %s", "bande %s"),
             new Text("curve.unity", "0 dB at %s", "0 dB à %s"),
@@ -91,6 +92,12 @@ final class CurveTexts {
             new Text("curve.note.several_states",
                     "This circuit has another stable state. The curve is that of the state shown: switch it, then ↻",
                     "Ce circuit a un autre état stable. La courbe est celle de l'état affiché : basculez-le, puis ↻"),
+            new Text("curve.note.no_plateau",
+                    "The gain still rises at the edge of the range: no cutoff can be read. Widen it on that side",
+                    "Le gain monte encore au bord de la plage : aucune coupure ne s'y lit. Élargissez-la de ce côté"),
+            new Text("curve.note.reversed_meter",
+                    "The ammeter is backwards, + on the feedback side: the curve accounts for it",
+                    "L'ampèremètre est à l'envers, + du côté du retour : la courbe en tient compte"),
             new Text("curve.note.loop",
                     "Loop gain, without opening the loop. Phase margin: what is left before oscillation at 0 dB",
                     "Gain de boucle, sans ouvrir la boucle. Marge de phase : ce qui reste avant l'oscillation à 0 dB"),

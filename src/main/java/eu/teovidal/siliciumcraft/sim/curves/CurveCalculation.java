@@ -12,6 +12,7 @@ import eu.teovidal.siliciumcraft.sim.analog.BodeCurve;
 import eu.teovidal.siliciumcraft.sim.analog.Component;
 import eu.teovidal.siliciumcraft.sim.analog.CurrentSource;
 import eu.teovidal.siliciumcraft.sim.analog.DcSweep;
+import eu.teovidal.siliciumcraft.sim.analog.FrequencyGrid;
 import eu.teovidal.siliciumcraft.sim.analog.Node;
 import eu.teovidal.siliciumcraft.sim.analog.NonConvergenceException;
 import eu.teovidal.siliciumcraft.sim.analog.OperatingPoint;
@@ -25,6 +26,7 @@ import eu.teovidal.siliciumcraft.sim.analog.SweepVariable;
 import eu.teovidal.siliciumcraft.sim.analog.VoltageSource;
 import eu.teovidal.siliciumcraft.sim.analog.Waveform;
 import eu.teovidal.siliciumcraft.sim.curves.CurveResult.Reason;
+import eu.teovidal.siliciumcraft.sim.schematic.AudioParts;
 import eu.teovidal.siliciumcraft.sim.schematic.CircuitExtractor;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentCatalog;
 import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind.Role;
@@ -164,8 +166,9 @@ public final class CurveCalculation {
                 Role role = roleOf(part);
                 // L'ampèremètre ajouté par l'extracteur est le dernier composant.
                 int source = holdsItsOwnMeter(part) ? indexOf(part, VoltageSource.class) : components.size() - 1;
-                yield Optional.of(new Measured(new Probe.Current(source),
-                        role == Role.CIRCUIT || role == Role.AMMETER ? 1.0 : -1.0, "A"));
+                boolean delivers = role != Role.CIRCUIT && role != Role.AMMETER
+                        || part.kind().equals("jack") && AudioParts.isInput(part); // il tient lieu du module voisin
+                yield Optional.of(new Measured(new Probe.Current(source), delivers ? -1.0 : 1.0, "A"));
             }
         };
     }
@@ -185,15 +188,9 @@ public final class CurveCalculation {
         boolean loop = input.kind() == Stimulus.Kind.LOOP;
         boolean current = input.kind() == Stimulus.Kind.CURRENT;
         int source = indexOf(input.part(), current ? CurrentSource.class : VoltageSource.class);
-        Probe output;
-        Probe reference = null;
+        Probe output = null;
         String ratioUnit = "";
-        if (loop) {
-            // Le signal sort par « + », du côté qui attaque, et revient de l'autre côté après un tour complet.
-            VoltageSource cut = (VoltageSource) components.get(source);
-            output = new Probe.Voltage(cut.plus());
-            reference = new Probe.Voltage(cut.minus());
-        } else {
+        if (!loop) {
             Optional<Measured> measured = probed(request.probe().orElseThrow());
             if (measured.isEmpty()) {
                 return new CurveResult.Refused(Reason.LOOSE_PROBE);
@@ -203,6 +200,15 @@ public final class CurveCalculation {
             ratioUnit = current && volts ? "Ω" : !current && !volts ? "S" : "";
         }
         OperatingPoint rest = OperatingPoint.of(nodeCount, components, CurveCalculation::stopIfInterrupted);
+        Probe reference = null;
+        boolean reversed = false;
+        if (loop) {
+            // Le signal part du côté qui attaque, « + » d'habitude, et y revient par l'autre côté après un tour complet.
+            VoltageSource cut = (VoltageSource) components.get(source);
+            reversed = isReversed(rest, source, cut);
+            output = new Probe.Voltage(reversed ? cut.minus() : cut.plus());
+            reference = new Probe.Voltage(reversed ? cut.plus() : cut.minus());
+        }
         double expected = request.grid().hertz().length;
         int[] solved = {0};
         SmallSignalAnalysis analysis = new SmallSignalAnalysis(rest, source, () -> {
@@ -210,11 +216,42 @@ public final class CurveCalculation {
             progress = Math.min(1.0, ++solved[0] / expected);
         });
         BodeCurve curve = analysis.sweep(request.grid(), output, reference);
-        if (!Arrays.stream(curve.gainDb()).allMatch(db -> db > BodeCurve.FLOOR_DB)) {
+        // Un filtre raide finit sous le plancher de calcul : le reste de sa courbe est bon.
+        if (Arrays.stream(curve.gainDb()).noneMatch(db -> db > BodeCurve.FLOOR_DB)) {
             return new CurveResult.Refused(Reason.NO_SIGNAL);
         }
-        return new CurveResult.Bode(curve, analysis.measure(curve, output, reference), ratioUnit, loop,
+        return new CurveResult.Bode(curve, analysis.measure(curve, output, reference, loop), ratioUnit, loop, reversed,
                 rest.severalStates());
+    }
+
+    /**
+     * Dans quel sens tourne la boucle ? On l'ouvre à l'ampèremètre, ce que permet un circuit réduit à ses tangentes :
+     * rien n'y sature. Attaqué d'un côté, le circuit amplifie vers l'autre ; attaqué de l'autre, il ne fait au mieux
+     * que laisser passer.
+     *
+     * @return vrai si la boucle n'amplifie que de « + » vers « − ». Si elle n'amplifie nulle part, ou des deux côtés,
+     *         rien n'est prouvé : le branchement du joueur est gardé
+     */
+    private boolean isReversed(OperatingPoint rest, int source, VoltageSource cut) {
+        return highestGain(rest, source, cut.minus(), cut.plus()) < 1.0
+                && highestGain(rest, source, cut.plus(), cut.minus()) > 1.0;
+    }
+
+    /** @return le plus grand gain de {@code from} vers {@code to}, l'ampèremètre enlevé, une fréquence par décade */
+    private static double highestGain(OperatingPoint rest, int source, Node from, Node to) {
+        List<Component> opened = new ArrayList<>(rest.components());
+        opened.set(source, new VoltageSource(from, Node.GROUND, 0.0));
+        SmallSignalAnalysis analysis = new SmallSignalAnalysis(new OperatingPoint(rest.nodeCount(), opened,
+                rest.solution(), rest.modes(), false), source, CurveCalculation::stopIfInterrupted);
+        double highest = 0.0;
+        for (double hertz : new FrequencyGrid(FrequencyGrid.MIN_HZ, FrequencyGrid.MAX_HZ, 1).hertz()) {
+            try {
+                highest = Math.max(highest, analysis.transfer(hertz, new Probe.Voltage(to), null).magnitude());
+            } catch (SingularMatrixException floating) {
+                return 0.0; // plus rien ne tient l'autre côté : aucun signal n'y arrive
+            }
+        }
+        return highest;
     }
 
     // ---- Balayage --------------------------------------------------------------------------

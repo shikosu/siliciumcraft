@@ -48,17 +48,7 @@ public record Plot(double left, double top, double right, double bottom, PlotAxi
      */
     public void labels(CanvasPainter painter, Iterable<Double> xTicks, DoubleFunction<String> xText,
                        Iterable<Double> yTicks, DoubleFunction<String> yText, int scale, int color) {
-        double free = left;
-        for (double tick : xTicks) {
-            String text = xText.apply(tick);
-            double width = painter.textWidth(text, scale);
-            double start = Math.clamp(pixelX(tick) - width / 2, left, Math.max(left, right - width));
-            if (start >= free) {
-                painter.rect(start - scale, bottom - 10 * scale, start + width + scale, bottom, LABEL_BACKGROUND);
-                painter.textAt(text, start, bottom - 9 * scale, scale, color);
-                free = start + width + 3 * scale;
-            }
-        }
+        abscissas(painter, xTicks, xText, bottom - 9 * scale, true, scale, color);
         for (double tick : yTicks) {
             String text = yText.apply(tick);
             double row = pixelY(tick) - 4 * scale;
@@ -76,13 +66,22 @@ public record Plot(double left, double top, double right, double bottom, PlotAxi
      */
     public void labelsBelow(CanvasPainter painter, Iterable<Double> xTicks, DoubleFunction<String> xText, int scale,
                             int color) {
+        abscissas(painter, xTicks, xText, bottom + 2 * scale, false, scale, color);
+    }
+
+    /** @param onCurve vrai si la ligne est dans la zone : un fond la détache alors de la courbe */
+    private void abscissas(CanvasPainter painter, Iterable<Double> ticks, DoubleFunction<String> text, double row,
+                           boolean onCurve, int scale, int color) {
         double free = left;
-        for (double tick : xTicks) {
-            String text = xText.apply(tick);
-            double width = painter.textWidth(text, scale);
+        for (double tick : ticks) {
+            String label = text.apply(tick);
+            double width = painter.textWidth(label, scale);
             double start = Math.clamp(pixelX(tick) - width / 2, left, Math.max(left, right - width));
             if (start >= free) {
-                painter.textAt(text, start, bottom + 2 * scale, scale, color);
+                if (onCurve) {
+                    painter.rect(start - scale, row - scale, start + width + scale, row + 9 * scale, LABEL_BACKGROUND);
+                }
+                painter.textAt(label, start, row, scale, color);
                 free = start + width + 3 * scale;
             }
         }

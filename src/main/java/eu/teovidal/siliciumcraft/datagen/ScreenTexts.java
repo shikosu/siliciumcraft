@@ -429,7 +429,7 @@ final class ScreenTexts {
                     "f_max : —"),
             new Text("logic.loop_short",
                     "loop: no f_max",
-                    "boucle : pas de f_max"),
+                    "boucle, pas de f_max"),
             new Text("logic.loop",
                     "Combinational loop",
                     "Boucle combinatoire"),

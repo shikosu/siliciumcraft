@@ -31,6 +31,17 @@ class PlotAxisTest {
     }
 
     @Test
+    @DisplayName("Axe logarithmique étroit : toujours au moins deux graduations")
+    void narrowLogarithmic() {
+        assertEquals(List.of(300.0, 350.0, 400.0, 450.0), PlotAxis.logarithmic(300.0, 450.0).ticks(4));
+        // 1,1 : le plus petit rapport qu'accepte le diagramme de Bode.
+        for (double min = 1.0; min < 10.0; min += 0.1) {
+            PlotAxis axis = PlotAxis.logarithmic(min, min * 1.1);
+            assertTrue(axis.ticks(3).size() >= 2, axis + " : " + axis.ticks(3));
+        }
+    }
+
+    @Test
     @DisplayName("Axe à intervalles imposés : le gain et la phase d'un passe-bas partagent le graticule")
     void stepped() {
         double[] decibels = {5, 10, 20, 40, 80};

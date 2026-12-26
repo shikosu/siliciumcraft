@@ -2,6 +2,7 @@ package eu.teovidal.siliciumcraft.client.screen;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -168,9 +169,14 @@ final class BodePanel extends CurvePanel {
         int point = cursorPoint(bode.curve());
         if (point >= 0) {
             pieces.add(new Piece(Component.literal(hertz(bode.curve().hertz()[point], locale)), CURSOR));
-            pieces.add(new Piece(Component.literal(decibels(bode.curve().gainDb()[point], bode.ratioUnit(), locale)),
-                    gainColor()));
-            pieces.add(new Piece(Component.literal(degrees(bode.curve().phaseDeg()[point], locale)), PHASE_COLOR));
+            double phaseDeg = bode.curve().phaseDeg()[point];
+            if (Double.isNaN(phaseDeg)) {
+                pieces.add(new Piece(text("no_output"), DIM_TEXT));
+            } else {
+                pieces.add(new Piece(Component.literal(decibels(bode.curve().gainDb()[point], bode.ratioUnit(),
+                        locale)), gainColor()));
+                pieces.add(new Piece(Component.literal(degrees(phaseDeg, locale)), PHASE_COLOR));
+            }
         }
         if (bode.severalStates()) {
             pieces.add(new Piece(text("several_states"), NOTICE));
@@ -178,6 +184,9 @@ final class BodePanel extends CurvePanel {
         if (bode.loop()) {
             measures.unityGain().ifPresent(unity -> pieces.add(
                     new Piece(text("margin", degrees(unity.phaseMarginDeg(), locale)), TEXT)));
+        }
+        if (missesPlateau(bode)) {
+            pieces.add(new Piece(text("no_plateau"), NOTICE));
         }
         measures.cutoffs().forEach(cutoff -> pieces.add(new Piece(text("cutoff", hertz(cutoff.hertz(), locale)), TEXT)));
         pieces.add(new Piece(text("maximum", decibels(measures.maxGainDb(), bode.ratioUnit(), locale)), TEXT));
@@ -190,6 +199,11 @@ final class BodePanel extends CurvePanel {
         slope(pieces, "end_slope", measures.endSlopeDbPerDec());
         slope(pieces, "start_slope", measures.startSlopeDbPerDec());
         return pieces;
+    }
+
+    /** Une boucle se juge à sa marge : l'absence de plateau n'y gêne rien. */
+    private static boolean missesPlateau(CurveResult.Bode bode) {
+        return !bode.measures().plateau() && !bode.loop();
     }
 
     private static void slope(List<Piece> pieces, String key, double decibelsPerDecade) {
@@ -205,8 +219,14 @@ final class BodePanel extends CurvePanel {
             if (bode.severalStates()) {
                 notes.add(text("note.several_states"));
             }
+            if (missesPlateau(bode)) {
+                notes.add(text("note.no_plateau"));
+            }
             if (bode.loop()) {
                 notes.add(text("note.loop"));
+            }
+            if (bode.reversedMeter()) {
+                notes.add(text("note.reversed_meter"));
             }
         }
         return notes;
@@ -223,8 +243,9 @@ final class BodePanel extends CurvePanel {
         double highest = Arrays.stream(curve.gainDb()).max().orElseThrow();
         double lowest = Math.max(highest - GAIN_SPAN_DB, Arrays.stream(curve.gainDb()).min().orElseThrow());
         PlotAxis gain = PlotAxis.stepped(lowest, highest, area.rows(), GAIN_STEPS_DB);
-        PlotAxis phase = PlotAxis.stepped(Arrays.stream(curve.phaseDeg()).min().orElseThrow(),
-                Arrays.stream(curve.phaseDeg()).max().orElseThrow(), area.rows(), PHASE_STEPS_DEG);
+        // Une courbe a toujours au moins un point au-dessus du plancher, et donc une phase.
+        DoubleSummaryStatistics turned = Arrays.stream(curve.phaseDeg()).filter(Double::isFinite).summaryStatistics();
+        PlotAxis phase = PlotAxis.stepped(turned.getMin(), turned.getMax(), area.rows(), PHASE_STEPS_DEG);
         PlotAxis frequency = PlotAxis.logarithmic(curve.hertz()[0], curve.hertz()[curve.size() - 1]);
         List<Double> gains = gain.divisions(area.rows());
         List<Double> phases = phase.divisions(area.rows());

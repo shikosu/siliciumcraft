@@ -1,9 +1,10 @@
 package eu.teovidal.siliciumcraft.sim.curves;
 
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.schematic.AudioParts;
@@ -56,6 +57,11 @@ public record Stimulus(String name, Kind kind, Part part) {
     /** Bornes de saisie d'une tension et d'un courant : celles des générateurs du catalogue. */
     private static final double MAX_VOLTS = 1.0e3;
     private static final double MAX_AMPS = 100.0;
+    /**
+     * Étendue minimale d'une plage, en fraction de sa plus grande valeur : en dessous, les graduations s'écriraient
+     * toutes pareil, et les points se confondraient.
+     */
+    private static final double MIN_SPAN_REL = 1.0e-3;
 
     /** @return les entrées possibles d'un Bode : le signal d'abord, puis l'alimentation, puis les boucles */
     public static List<Stimulus> inputs(SchematicDesign design) {
@@ -70,10 +76,19 @@ public record Stimulus(String name, Kind kind, Part part) {
                 .sorted(Comparator.comparingInt(Stimulus::variableRank)).toList();
     }
 
-    /** Un sinus ou un jack est presque toujours l'entrée ; une source continue, presque toujours une alimentation. */
+    /**
+     * Ce qui porte un signal est presque toujours l'entrée : un sinus, le jack du son, un créneau. Un sinus ou un jack
+     * d'amplitude nulle n'est qu'une commande ; une source continue, presque toujours une alimentation.
+     */
     private int inputRank() {
-        return kind == Kind.LOOP ? 4 : role() == Role.SUPPLY ? 3
-                : part.kind().equals("sine_source") || part.kind().equals("jack") ? 0 : role() == Role.INPUT ? 1 : 2;
+        if (kind == Kind.LOOP) {
+            return 6;
+        }
+        return switch (part.kind()) {
+            case "sine_source", "jack" -> value("amplitude") > 0.0 ? 0 : 2;
+            case "pulse_source" -> value("low") != value("high") ? 1 : 4;
+            default -> role() == Role.INPUT ? 3 : role() == Role.SUPPLY ? 5 : 4;
+        };
     }
 
     private int variableRank() {
@@ -81,13 +96,10 @@ public record Stimulus(String name, Kind kind, Part part) {
     }
 
     private static List<Stimulus> all(SchematicDesign design) {
-        List<Stimulus> found = new ArrayList<>();
-        for (Part part : design.parts()) {
-            of(part, Technology.of(design).supply())
-                    .filter(each -> found.stream().noneMatch(other -> other.name.equals(each.name)))
-                    .ifPresent(found::add);
-        }
-        return found;
+        BoardSupply supply = Technology.of(design).supply();
+        Set<String> names = new HashSet<>();
+        return design.parts().stream().flatMap(part -> of(part, supply).stream()).filter(each -> names.add(each.name))
+                .toList();
     }
 
     /** @return ce que ce composant permet de faire varier */
@@ -144,12 +156,14 @@ public record Stimulus(String name, Kind kind, Part part) {
         Range limits = limits();
         double low = Math.min(range.from(), range.to());
         double high = Math.max(range.from(), range.to());
-        return low >= limits.from() && high <= limits.to() && low < high;
+        return low >= limits.from() && high <= limits.to()
+                && high - low >= MIN_SPAN_REL * Math.max(Math.abs(low), Math.abs(high)) && low < high;
     }
 
     /**
      * Plage proposée : celle que le composant couvre déjà. Une source continue va de 0 à sa valeur, un sinus d'une
-     * crête à l'autre.
+     * crête à l'autre. Réglée à zéro, une source va jusqu'à l'alimentation, des deux côtés si la carte a deux rails :
+     * un trigger centré sur 0 V ne basculerait pas autrement.
      *
      * @param supply alimentation de la carte, pour une source réglée à zéro
      */
@@ -159,9 +173,9 @@ public record Stimulus(String name, Kind kind, Part part) {
             case VOLTAGE -> switch (role()) {
                 case SUPPLY -> new Range(0.0, nominalV);
                 case INPUT -> new Range(0.0, supply.signalV(nominalV));
-                default -> generatorRange(nominalV);
+                default -> generatorRange(new Range(supply.hasNegativeRail() ? -nominalV : 0.0, nominalV));
             };
-            case CURRENT -> fromZero(value("amps"), DEFAULT_CURRENT_A);
+            case CURRENT -> fromZero(value("amps"), new Range(0.0, DEFAULT_CURRENT_A));
             case RESISTANCE -> {
                 ParamSpec ohms = param("ohms");
                 yield new Range(Math.max(ohms.min(), part.value(ohms) / RESISTANCE_SPAN),
@@ -171,22 +185,22 @@ public record Stimulus(String name, Kind kind, Part part) {
         };
     }
 
-    private Range generatorRange(double nominalV) {
+    private Range generatorRange(Range rails) {
         return switch (part.kind()) {
-            case "dc_source" -> fromZero(value("volts"), nominalV);
+            case "dc_source" -> fromZero(value("volts"), rails);
             case "pulse_source" -> value("low") != value("high") ? new Range(value("low"), value("high"))
-                    : fromZero(value("high"), nominalV);
+                    : fromZero(value("high"), rails);
             default -> { // sinus et jack
                 double offsetV = value("offset");
                 double amplitudeV = value("amplitude");
                 yield amplitudeV > 0.0 ? new Range(offsetV - amplitudeV, offsetV + amplitudeV)
-                        : fromZero(offsetV, nominalV);
+                        : fromZero(offsetV, rails);
             }
         };
     }
 
-    private static Range fromZero(double value, double otherwise) {
-        return new Range(0.0, value != 0.0 ? value : otherwise);
+    private static Range fromZero(double value, Range otherwise) {
+        return value != 0.0 ? new Range(0.0, value) : otherwise;
     }
 
     /**

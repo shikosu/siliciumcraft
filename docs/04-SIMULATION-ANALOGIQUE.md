@@ -347,22 +347,23 @@ Chaque bouton de choix passe au suivant, mais **le composant sélectionné sur l
 
 | Choix | D'office |
 | --- | --- |
-| Entrée (Bode) | Un sinus ou un jack ; sinon une entrée, une source continue, l'alimentation, une boucle |
+| Entrée (Bode) | Ce qui porte un signal : un sinus ou un jack d'amplitude non nulle, puis un créneau. Sinon un sinus ou un jack à 0 V, une entrée, une source continue, l'alimentation, une boucle |
 | Sortie (Bode), Y (Courbes) | La première sonde qui n'est pas posée sur la source elle-même. Sans sonde, Courbes montre le courant de ce qui varie, sauf si c'est déjà un courant |
-| Fréquences | 10 Hz à 1 MHz |
-| Ce qui varie | La première source de tension, de 0 à sa valeur, ou d'une crête à l'autre ; une résistance, de R/10 à 10·R, en logarithmique ; un potentiomètre, d'un bout à l'autre |
+| Fréquences | 10 Hz à 1 MHz. La fin vaut au moins 1,1 fois le début |
+| Ce qui varie | La première source de tension, de 0 à sa valeur, ou d'une crête à l'autre ; réglée à 0 V, de 0 à l'alimentation, ou de −12 à +12 V en technologie audio ; une résistance, de R/10 à 10·R, en logarithmique ; un potentiomètre, d'un bout à l'autre |
 | Famille | Aucune, puis la source de courant d'abord ; 2, 3, 5 ou 8 courbes |
 | Aller et retour | Oui : une hystérésis se voit sans la chercher. Le retour est plus sombre |
 
-- **Courant d'un composant** : l'extracteur ajoute un ampèremètre de 0 V, invisible, au collecteur ou au drain d'un transistor, à la sortie d'un circuit intégré, à la première broche ailleurs. Positif, il entre dans le composant ; pour une source, positif veut dire débité.
-- **Gain de boucle** : un ampèremètre posé dans le retour, « + » vers la sortie de l'ampli, est proposé comme entrée « Boucle ». La sortie n'a alors rien à choisir.
+- **Courant d'un composant** : l'extracteur ajoute un ampèremètre de 0 V, invisible, au collecteur ou au drain d'un transistor, à la sortie d'un circuit intégré, à la première broche ailleurs. Positif, il entre dans le composant ; pour une source ou un jack d'entrée, positif veut dire débité. Son nœud est le dernier du circuit : les autres gardent leur numéro, et le montage l'état affiché.
+- **Gain de boucle** : un ampèremètre posé dans le retour est proposé comme entrée « Boucle ». La sortie n'a alors rien à choisir. Son « + » va vers la sortie de l'ampli ; à l'envers, la courbe est retournée et l'infobulle le dit (§10).
+- **Coupures** : aucune si le gain monte encore au bord de la plage. Le bandeau écrit « plateau hors plage », et l'infobulle dit d'élargir de ce côté.
 - **Unité du gain** : dB pour un rapport de deux tensions ; dB(Ω) ou dB(S) entre une tension et un courant. La fréquence de gain unité n'y a pas de sens : elle n'est pas montrée.
 
 **Point de départ** (décision D182) : l'analyse part de l'état affiché par la simulation. Une bascule est donc analysée du côté où elle est, et « 2 états » le rappelle. L'alimentation est prise établie, à sa valeur nominale : la haute tension d'une carte à tubes met 2 ms à monter. Un sinus est pris à sa moyenne.
 
 **Calcul** : sur son propre fil. Une autre demande, une modification du dessin, un autre onglet ou la fermeture de l'écran l'interrompent avant la résolution suivante. Au-delà de 250 ms, l'avancement s'affiche et ↻ devient ✕, qui abandonne. La courbe suit le dessin toute seule ; après une bascule venue de la simulation, c'est ↻ qui la refait.
 
-**Refus**, dits à la place de la courbe avec quoi faire : circuit qui oscille (et sa fréquence, si elle est connue), équilibre qui ne tient pas, circuit sans solution, entrée qui n'arrive pas en sortie, sonde dans le vide.
+**Refus**, dits à la place de la courbe avec quoi faire : circuit qui oscille (et sa fréquence, si elle est connue), équilibre qui ne tient pas, circuit sans solution, entrée qui n'arrive en sortie à aucune fréquence, sonde dans le vide.
 
 Le bouton **?** de Bode n'apparaît que si le schéma contient un transistor ou un AOP : il dit ce que leur modèle ne montre pas (§10).
 
@@ -447,8 +448,12 @@ C'est la partie délicate : résoudre directement le régime continu donne à un
 
 - **Grille** : de 1 mHz à 1 GHz, 200 points par décade au plus. Chaque résonance (pôles de Q > 2) a son propre point. Entre deux points où la phase tourne de plus de 20°, le balayage en ajoute (1 000 au plus).
 - **Phase dépliée** : chaque point prend l'angle le plus proche du précédent. Un montage inverseur part de +180°.
+- **Plancher** : une sortie 10¹⁴ fois plus petite que la plus grande tension du circuit n'est que de l'arrondi. Elle est comptée nulle, −400 dB et sans phase (NaN). Quatre cellules RC en cascade y arrivent trois décades et demie au-dessus de leur fréquence ; le reste de la courbe est bon.
 - **Mesures** (`BodeMeasures`) : gain maximal, coupures à −3 dB sous ce maximum (avec leur sens), pentes au début et à la fin, fréquence de gain unité et marge de phase. Chaque fréquence est recalculée par le solveur, pas interpolée.
-- **Gain de boucle, sans ouvrir la boucle** : une source de 0 V en série dans le retour sert d'essai, et on compare la tension de ses deux côtés. Ouvrir la boucle ferait saturer l'AOP. La mesure est juste si le côté qui attaque a une impédance bien plus faible que le côté attaqué, comme à la sortie d'un AOP. La marge est comptée depuis −180°, que la boucle parte de 0° ou de 180°.
+- **Plateau** : une coupure se compte depuis un plateau. Si le maximum est à un bord de la plage et que la courbe y penche de plus de 0,2 dB par décade, le vrai maximum est au-delà : aucune coupure n'est donnée. À ce seuil, celle d'un premier ordre est juste à 1 % près ; à 1 dB par décade, elle serait fausse de 5 %.
+- **Gain unité** : la descente sous 0 dB ne compte que si le gain est d'abord monté à plus de 0,1 dB. Un gain de 1 arrondi ne franchit rien.
+- **Gain de boucle, sans ouvrir la boucle** : une source de 0 V en série dans le retour sert d'essai, et on compare la tension de ses deux côtés. Ouvrir la boucle ferait saturer l'AOP. La mesure est juste si le côté qui attaque a une impédance bien plus faible que le côté attaqué, comme à la sortie d'un AOP. Le rapport de ces deux tensions est −T, T étant le gain de boucle. La marge, 180° + arg T, est donc l'angle de ce rapport au gain unité, dans ]−180°, 180°]. Elle ne dépend pas de la plage.
+- **Sens de l'ampèremètre** : à l'envers, le rapport serait −1/T. Le circuit réduit à ses tangentes ne sature pas : on peut donc y ouvrir la boucle, et l'attaquer d'un côté puis de l'autre, de 1 mHz à 1 GHz. Si elle n'amplifie que de « + » vers « − », l'ampèremètre est à l'envers et le rapport est retourné. Si elle n'amplifie dans aucun sens, ou dans les deux, rien n'est prouvé : le branchement est gardé.
 
 ### Ce que la courbe ne montre pas
 

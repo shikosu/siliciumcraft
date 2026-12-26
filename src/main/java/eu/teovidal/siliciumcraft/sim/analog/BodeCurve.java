@@ -4,11 +4,12 @@ package eu.teovidal.siliciumcraft.sim.analog;
  * Diagramme de Bode : gain et phase à chaque fréquence. Les fréquences sont celles de la {@link FrequencyGrid}, plus
  * quelques-unes ajoutées là où la courbe tourne vite.
  *
- * <p>La phase est dépliée : elle ne saute jamais de 360° d'un point au suivant. Elle part de ]−180°, +180°].
+ * <p>La phase est dépliée : elle ne saute jamais de 360° d'un point au suivant. Elle part de ]−180°, +180°]. Là où la
+ * sortie est nulle, elle n'existe pas : elle vaut NaN.
  *
  * @param hertz    fréquences croissantes, en hertz
  * @param gainDb   gain en décibels, jamais sous {@link #FLOOR_DB}
- * @param phaseDeg phase en degrés
+ * @param phaseDeg phase en degrés, ou NaN
  */
 public record BodeCurve(double[] hertz, double[] gainDb, double[] phaseDeg) {
 

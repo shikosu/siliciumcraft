@@ -68,6 +68,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 /**
  * Éditeur logique : palette à gauche, feuille au centre, propriétés à droite, commandes de simulation
@@ -89,6 +90,8 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private static final int CONFLICT = 0xFFFF3030;
     private static final int BUS = 0xFF4FD8B0;
     private static final int CRITICAL = 0xFF00E5FF;
+    /** Une couleur de texte s'écrit sans opacité. */
+    private static final int RGB = 0xFFFFFF;
 
     /** Événements traités au plus par image : au-delà, la simulation ralentit, pas le jeu. */
     private static final int EVENTS_PER_FRAME = 20_000;
@@ -190,6 +193,7 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private long lastFrameMs;
 
     private Button upButton;
+    private SimBarLayout simBar;
     private Button playButton;
     private Button pathButton;
 
@@ -279,18 +283,18 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         addPinoutButton();
 
         int bar = canvasBottom() + 3;
-        playButton = barButton(PALETTE_WIDTH + 3, bar, 18, "||", "screen.siliciumcraft.logic.play",
-                this::toggleRunning);
-        barButton(PALETTE_WIDTH + 23, bar, 18, "▶|", "screen.siliciumcraft.logic.step", this::step);
-        barButton(PALETTE_WIDTH + 45, bar, 12, "−", "screen.siliciumcraft.logic.slower",
+        simBar = SimBarLayout.of(canvasRight() - PALETTE_WIDTH);
+        playButton = barButton(simBar.play(), bar, "||", "screen.siliciumcraft.logic.play", this::toggleRunning);
+        barButton(simBar.step(), bar, "▶|", "screen.siliciumcraft.logic.step", this::step);
+        barButton(simBar.slower(), bar, "−", "screen.siliciumcraft.logic.slower",
                 () -> speed = Math.max(0, speed - 1));
-        barButton(PALETTE_WIDTH + 115, bar, 12, "+", "screen.siliciumcraft.logic.faster",
+        barButton(simBar.faster(), bar, "+", "screen.siliciumcraft.logic.faster",
                 () -> speed = Math.min(SPEEDS_PS.length - 1, speed + 1));
         pathButton = addRenderableWidget(Button.builder(
                 Component.translatable("screen.siliciumcraft.logic.path"), b -> {
                     showPath = !showPath;
                     setFocused(null);
-                }).bounds(PALETTE_WIDTH + 3, bar + 14, 70, 13).tooltip(Tooltip.create(
+                }).bounds(PALETTE_WIDTH + simBar.path().left(), bar + 14, simBar.path().width(), 13).tooltip(Tooltip.create(
                         Component.translatable("screen.siliciumcraft.logic.path_tip"))).build());
 
         analysed = null;
@@ -298,11 +302,12 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
         refresh();
     }
 
-    private Button barButton(int x, int y, int w, String label, String tooltipKey, Runnable action) {
+    private Button barButton(ToolbarLayout.Place place, int y, String label, String tooltipKey, Runnable action) {
         return addRenderableWidget(Button.builder(Component.literal(label), b -> {
             action.run();
             refresh();
-        }).bounds(x, y, w, 13).tooltip(Tooltip.create(Component.translatable(tooltipKey))).build());
+        }).bounds(PALETTE_WIDTH + place.left(), y, place.width(), 13)
+                .tooltip(Tooltip.create(Component.translatable(tooltipKey))).build());
     }
 
     @Override
@@ -1674,32 +1679,42 @@ public class LogicEditorScreen extends SheetEditorScreen<LogicDesign> {
     private void drawSimBar(GuiGraphics graphics) {
         playButton.setMessage(Component.literal(running ? "||" : "▶"));
         int y = canvasBottom() + 6;
+        boolean overloaded = session != null && late && running;
+        ToolbarLayout.Place room = simBar.speed();
         graphics.drawCenteredString(font, Component.translatable("screen.siliciumcraft.logic.speed",
-                engineering(SPEEDS_PS[speed] / PS_PER_SECOND, "s")), PALETTE_WIDTH + 86, y, TEXT);
+                engineering(SPEEDS_PS[speed] / PS_PER_SECOND, "s")), PALETTE_WIDTH + room.left() + room.width() / 2, y,
+                overloaded ? WARNING : TEXT);
         if (session == null) {
             return;
         }
-        Component clock = late && running
+        Component clock = overloaded
                 ? Component.translatable("screen.siliciumcraft.logic.late")
                 : Component.translatable("screen.siliciumcraft.logic.time",
                         engineering(session.timePs() / PS_PER_SECOND, "s"));
-        graphics.drawString(font, font.plainSubstrByWidth(clock.getString(),
-                canvasRight() - PALETTE_WIDTH - 132), PALETTE_WIDTH + 130, y,
-                late && running ? WARNING : DIM_TEXT, false);
+        if (font.width(clock) <= simBar.clock().width()) { // un temps coupé se lirait comme un autre
+            graphics.drawString(font, clock, PALETTE_WIDTH + simBar.clock().left(), y,
+                    overloaded ? WARNING : DIM_TEXT, false);
+        }
     }
 
     private void drawPath(GuiGraphics graphics) {
         pathButton.active = timing != null;
-        int y = canvasBottom() + 20;
         if (showPath) {
             graphics.fill(pathButton.getX() + 1, pathButton.getY() + 12,
                     pathButton.getX() + pathButton.getWidth() - 1, pathButton.getY() + 13, CRITICAL);
         }
-        Component text = loop ? Component.translatable("screen.siliciumcraft.logic.loop_short")
+        MutableComponent limit = loop ? Component.translatable("screen.siliciumcraft.logic.loop_short")
                 : timing == null || timing.minPeriodPs() == 0
                 ? Component.translatable("screen.siliciumcraft.logic.no_fmax")
                 : Component.translatable("screen.siliciumcraft.logic.fmax",
                         engineering(timing.maxFrequencyHz(), "Hz"));
-        graphics.drawString(font, text, PALETTE_WIDTH + 78, y, loop ? WARNING : TEXT, false);
+        if (loop) {
+            limit.withStyle(style -> style.withColor(WARNING & RGB));
+        }
+        if (simBar.compact()) {
+            pathButton.setMessage(limit);
+        } else {
+            graphics.drawString(font, limit, PALETTE_WIDTH + simBar.limit().left(), canvasBottom() + 20, TEXT, false);
+        }
     }
 }

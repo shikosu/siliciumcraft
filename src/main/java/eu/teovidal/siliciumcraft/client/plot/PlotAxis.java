@@ -13,6 +13,9 @@ import java.util.List;
  */
 public record PlotAxis(double min, double max, boolean log) {
 
+    /** Un pas arrondi vaut au plus 2,5 fois le pas voulu : en demander cinq donne toujours deux graduations. */
+    private static final int ENOUGH_INTERVALS = 5;
+
     /** Marge des bornes, en fraction d'un intervalle de graduation : les arrondis. */
     private static final double ROUNDING = 1.0e-6;
     /** Dépassement admis par {@link #stepped}, en fraction d'un pas : une phase de −90,3° tient sur un axe de −90°. */
@@ -90,7 +93,8 @@ public record PlotAxis(double min, double max, boolean log) {
 
     /**
      * Graduations : en linéaire, des multiples d'un pas 1, 2 ou 5 ; en logarithmique, les puissances de
-     * 10, complétées par 2 et 5 s'il y en a peu.
+     * 10, complétées par 2 et 5 s'il y en a peu. Une plage logarithmique trop étroite pour en contenir deux, comme 300
+     * à 450 Hz, prend celles du linéaire, à leur place sur l'axe.
      *
      * @param count nombre d'intervalles voulu au plus (linéaire), au moins 1
      */
@@ -108,7 +112,7 @@ public record PlotAxis(double min, double max, boolean log) {
                     }
                 }
             }
-            return ticks;
+            return ticks.size() >= 2 ? ticks : linear(min, max).ticks(Math.max(count, ENOUGH_INTERVALS));
         }
         double step = niceCeil((max - min) / count);
         for (long i = (long) Math.ceil(min / step - ROUNDING); i * step <= max + step * ROUNDING; i++) {

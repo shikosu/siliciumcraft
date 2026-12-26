@@ -62,10 +62,9 @@ public final class CircuitExtractor {
     private boolean startNoise;
     /** Aperçu : les tubes sont déjà chauds, on n'attend pas 10 s à chaque retouche. */
     private boolean hotTubes;
-    /** Composant dont on mesure le courant, sa broche, et la source de 0 V qui le mesure ; {@code null} sinon. */
+    /** Composant dont on mesure le courant, et ses nœuds ; {@code null} sinon. */
     private Part metered;
-    private int meteredPin;
-    private VoltageSource meter;
+    private List<Node> meteredNodes;
     private final Map<Part, ComponentKind> kindOf = new LinkedHashMap<>();
     private final NetMap nets;
     private final Circuit circuit = new Circuit();
@@ -102,7 +101,8 @@ public final class CircuitExtractor {
     }
 
     /**
-     * Le même circuit, avec un ampèremètre en série dans une broche. Sa source de 0 V est le dernier composant ; le
+     * Le même circuit, avec un ampèremètre en série dans une broche. Sa source de 0 V est le dernier composant, et son
+     * nœud le dernier nœud : tous les autres gardent leur numéro, et donc l'état que leur donne la simulation. Le
      * courant compté positif <b>entre</b> dans le composant mesuré.
      *
      * @param metered composant mesuré, ou {@code null} pour n'en mesurer aucun
@@ -111,14 +111,13 @@ public final class CircuitExtractor {
     public static ExtractedCircuit forPreview(SchematicDesign design, Part metered, int pin) {
         CircuitExtractor extractor = new CircuitExtractor(design, false);
         extractor.metered = metered;
-        extractor.meteredPin = pin;
         extractor.startNoise = true;
         extractor.hotTubes = true;
         extractor.addParts();
         extractor.addPortSources();
         extractor.addInputCapacitances();
-        if (extractor.meter != null) {
-            extractor.add(extractor.meter, metered, Ratings.NONE);
+        if (extractor.meteredNodes != null) {
+            extractor.insertMeter(pin);
         }
         return new ExtractedCircuit(extractor.circuit, extractor.nets, extractor.nodeOfNet,
                 extractor.origins, extractor.ratings);
@@ -220,12 +219,11 @@ public final class CircuitExtractor {
             if (present) {
                 List<Node> nodes = new ArrayList<>(
                         kind.pins().stream().map(pin -> nodeOf(part, pin)).toList());
-                if (part.equals(metered)) {
-                    Node inside = circuit.addNode();
-                    meter = new VoltageSource(nodes.set(meteredPin, inside), inside, 0.0);
-                }
                 for (int i = 0; i < kind.model().internalNodes(); i++) {
                     nodes.add(circuit.addNode());
+                }
+                if (part.equals(metered)) {
+                    meteredNodes = nodes;
                 }
                 List<Component> built = kind.model().build(bench ? AudioParts.unplugged(part) : part, nodes);
                 for (int i = 0; i < built.size(); i++) {
@@ -236,16 +234,31 @@ public final class CircuitExtractor {
     }
 
     private void add(Component component, Part origin, Ratings limits) {
-        if (startNoise && component instanceof Capacitor capacitor) {
-            double fraction = (origins.size() + 1) * GOLDEN_RATIO % 1.0;
-            circuit.add(capacitor.withState(START_NOISE_V * fraction));
-        } else if (hotTubes && (component instanceof Triode || component instanceof VacuumDiode)) {
-            circuit.add(((EvolvingComponent) component).withMemory(List.of(1.0)));
-        } else {
-            circuit.add(component);
-        }
+        circuit.add(atStart(component, origins.size()));
         origins.add(origin);
         ratings.add(limits);
+    }
+
+    /** @return ce composant dans son état de départ ; {@code index} est son rang dans le circuit */
+    private Component atStart(Component component, int index) {
+        if (startNoise && component instanceof Capacitor capacitor) {
+            double fraction = (index + 1) * GOLDEN_RATIO % 1.0;
+            return capacitor.withState(START_NOISE_V * fraction);
+        }
+        return hotTubes && (component instanceof Triode || component instanceof VacuumDiode)
+                ? ((EvolvingComponent) component).withMemory(List.of(1.0)) : component;
+    }
+
+    /** Coupe une broche du composant mesuré, déjà en place, et relie les deux bouts par une source de 0 V. */
+    private void insertMeter(int pin) {
+        int first = origins.indexOf(metered);
+        Node inside = circuit.addNode();
+        Node outside = meteredNodes.set(pin, inside);
+        List<Component> built = kindOf.get(metered).model().build(metered, meteredNodes);
+        for (int i = 0; i < built.size(); i++) {
+            circuit.replace(first + i, atStart(built.get(i), first + i));
+        }
+        add(new VoltageSource(outside, inside, 0.0), metered, Ratings.NONE);
     }
 
     /** Une source par nom de broche, même si la broche est posée plusieurs fois. */

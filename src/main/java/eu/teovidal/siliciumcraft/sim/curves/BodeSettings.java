@@ -17,9 +17,12 @@ public final class BodeSettings {
     /** Plage de départ, en hertz : l'audio, et une décade ou deux au-dessus. */
     private static final double DEFAULT_START_HZ = 10.0;
     private static final double DEFAULT_STOP_HZ = 1.0e6;
+    /** Rapport minimal entre les deux bornes : quelques points, et un axe qui a deux bouts. */
+    static final double MIN_RATIO = 1.1;
     /** Assez pour qu'un écran de 400 pixels n'ait pas de facettes sur trois décades. */
     private static final int POINTS_PER_DECADE = 100;
 
+    private final SheetMemory sheet = new SheetMemory();
     private String input;
     private GridPoint probe;
     private double startHz = DEFAULT_START_HZ;
@@ -27,7 +30,7 @@ public final class BodeSettings {
 
     /** @return la source d'entrée ; vide si le schéma n'en a aucune */
     public Optional<Stimulus> input(SchematicDesign design) {
-        List<Stimulus> all = Stimulus.inputs(design);
+        List<Stimulus> all = sheet.inputs(design);
         return Choices.named(all, input).or(() -> all.stream().findFirst());
     }
 
@@ -38,13 +41,13 @@ public final class BodeSettings {
             return Optional.empty();
         }
         return Optional.ofNullable(probe).filter(design.probes()::contains)
-                .or(() -> Choices.probeAwayFrom(source.get(), design))
+                .or(() -> sheet.probeAwayFrom(source.get(), design))
                 .or(() -> design.probes().stream().findFirst());
     }
 
     /** @param selection composant sélectionné sur la feuille */
     public void nextInput(SchematicDesign design, Optional<Part> selection) {
-        List<Stimulus> all = Stimulus.inputs(design);
+        List<Stimulus> all = sheet.inputs(design);
         if (!all.isEmpty()) {
             input = Choices.next(all, input(design).orElseThrow(), Choices.selected(all, selection, design)).name();
         }
@@ -64,7 +67,8 @@ public final class BodeSettings {
 
     /** @return faux, sans rien changer, si la plage n'est pas calculable */
     public boolean setRange(double newStartHz, double newStopHz) {
-        if (!(newStartHz >= FrequencyGrid.MIN_HZ && newStopHz <= FrequencyGrid.MAX_HZ && newStartHz < newStopHz)) {
+        if (!(newStartHz >= FrequencyGrid.MIN_HZ && newStopHz <= FrequencyGrid.MAX_HZ
+                && newStopHz >= newStartHz * MIN_RATIO)) {
             return false;
         }
         startHz = newStartHz;

@@ -22,6 +22,7 @@ public final class SweepSettings {
     private static final List<Integer> COUNTS = List.of(2, 3, 5, 8);
     private static final int DEFAULT_COUNT = 5;
 
+    private final SheetMemory sheet = new SheetMemory();
     private String variable;
     private String family;
     private final Map<String, Range> ranges = new HashMap<>();
@@ -36,13 +37,13 @@ public final class SweepSettings {
 
     /** @return la grandeur balayée ; vide si le schéma n'en a aucune */
     public Optional<Stimulus> variable(SchematicDesign design) {
-        List<Stimulus> all = Stimulus.variables(design);
+        List<Stimulus> all = sheet.variables(design);
         return Choices.named(all, variable).or(() -> all.stream().findFirst());
     }
 
     /** @param selection composant sélectionné sur la feuille */
     public void nextVariable(SchematicDesign design, Optional<Part> selection) {
-        List<Stimulus> all = Stimulus.variables(design);
+        List<Stimulus> all = sheet.variables(design);
         if (!all.isEmpty()) {
             variable = Choices.next(all, variable(design).orElseThrow(),
                     Choices.selected(all, selection, design)).name();
@@ -65,7 +66,7 @@ public final class SweepSettings {
     private List<Stimulus> families(SchematicDesign design) {
         Optional<Stimulus> swept = variable(design);
         // Le courant de base ou de grille d'abord : c'est l'usage le plus courant d'une famille.
-        return Stimulus.variables(design).stream().filter(each -> !swept.equals(Optional.of(each)))
+        return sheet.variables(design).stream().filter(each -> !swept.equals(Optional.of(each)))
                 .sorted(Comparator.comparing(each -> each.kind() != Stimulus.Kind.CURRENT)).toList();
     }
 
@@ -126,7 +127,7 @@ public final class SweepSettings {
         if (swept.isEmpty()) {
             return Optional.empty();
         }
-        Optional<Reading> probe = Choices.probeAwayFrom(swept.get(), design).map(Reading.AtProbe::new);
+        Optional<Reading> probe = sheet.probeAwayFrom(swept.get(), design).map(Reading.AtProbe::new);
         return probe.isPresent() || swept.get().kind() == Stimulus.Kind.CURRENT ? probe
                 : Optional.of(new Reading.Through(swept.get().name()));
     }
