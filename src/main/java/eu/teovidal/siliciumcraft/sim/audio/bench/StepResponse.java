@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import eu.teovidal.siliciumcraft.sim.analog.Complex;
+
 /**
  * Réponse de la sortie à un petit échelon sur l'entrée : elle contient le gain à toutes les fréquences.
  *
@@ -30,8 +32,8 @@ record StepResponse(Curve curve, double stepV, Optional<Ringing> tail) {
 
     /** @return le module de H à cette fréquence, au moins {@link #FLOOR} */
     double gain(double hz) {
-        Phasor measured = curve.slopeTransform(hz, 0.0, curve.endS());
-        Phasor whole = tail.map(ringing -> measured.plus(ringing.transform(hz))).orElse(measured);
+        Complex measured = curve.slopeTransform(hz, 0.0, curve.endS());
+        Complex whole = tail.map(ringing -> measured.plus(ringing.transform(hz))).orElse(measured);
         return Math.max(FLOOR, whole.magnitude() / Math.abs(stepV));
     }
 

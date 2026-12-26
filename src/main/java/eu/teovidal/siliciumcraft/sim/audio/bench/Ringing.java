@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.sim.audio.bench;
 
 import java.util.Optional;
 
+import eu.teovidal.siliciumcraft.sim.analog.Complex;
+
 /**
  * Fin de la réponse d'un circuit résonant : un sinus qui s'amortit. À Q = 300, il lui faut 900 périodes pour
  * s'éteindre ; quelques dizaines suffisent à le mesurer, et sa transformée jusqu'à l'infini est connue.
@@ -25,7 +27,7 @@ import java.util.Optional;
  * @param residueV     ce que ce sinus n'explique pas, crête à crête dans la dernière fenêtre, en volts
  * @param centerV      tension autour de laquelle il oscille, en volts
  */
-record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, double decay, double disagreement,
+record Ringing(double endS, double dampingPerS, double pulsation, Complex slope, double decay, double disagreement,
                double residueV, double centerV) {
 
     /**
@@ -71,9 +73,9 @@ record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, 
      */
     private static Optional<Ringing> measure(Curve curve, double guess, double windowS) {
         double endS = curve.endS();
-        Phasor first = curve.demodulatedSlope(guess, endS - 3.0 * windowS, windowS);
-        Phasor second = curve.demodulatedSlope(guess, endS - 2.0 * windowS, windowS);
-        Phasor third = curve.demodulatedSlope(guess, endS - windowS, windowS);
+        Complex first = curve.demodulatedSlope(guess, endS - 3.0 * windowS, windowS);
+        Complex second = curve.demodulatedSlope(guess, endS - 2.0 * windowS, windowS);
+        Complex third = curve.demodulatedSlope(guess, endS - windowS, windowS);
         if (!(first.magnitude() > 0.0 && second.magnitude() > 0.0 && third.magnitude() > 0.0)) {
             return Optional.empty();
         }
@@ -85,9 +87,9 @@ record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, 
         double damping = decay / windowS;
         double pulsation = guess + turn / windowS;
 
-        Phasor atWindow = amplitude(third, -damping, pulsation, guess, windowS);
-        Phasor atEnd = atWindow.times(Phasor.exp(-decay, pulsation * windowS));
-        Residue residue = residue(curve, new Phasor(-damping, pulsation), atEnd, endS, windowS);
+        Complex atWindow = amplitude(third, -damping, pulsation, guess, windowS);
+        Complex atEnd = atWindow.times(Complex.exp(-decay, pulsation * windowS));
+        Residue residue = residue(curve, new Complex(-damping, pulsation), atEnd, endS, windowS);
         return Optional.of(new Ringing(endS, damping, pulsation, atEnd, decay, Math.abs(late - early),
                 residue.highestV() - residue.lowestV(), (residue.highestV() + residue.lowestV()) / 2.0));
     }
@@ -96,44 +98,44 @@ record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, 
      * Remonte de la mesure d'une fenêtre à S, au début de cette fenêtre. La démodulation y a ajouté l'image du sinus
      * à la fréquence opposée, presque effacée par la fenêtre de Hann : on la retire en deux passes.
      */
-    private static Phasor amplitude(Phasor measured, double growthPerS, double pulsation, double guess, double windowS) {
-        Phasor direct = hann(new Phasor(growthPerS, pulsation - guess), windowS);
-        Phasor image = hann(new Phasor(growthPerS, -pulsation - guess), windowS);
-        Phasor slope = measured.times(2.0).dividedBy(direct);
+    private static Complex amplitude(Complex measured, double growthPerS, double pulsation, double guess, double windowS) {
+        Complex direct = hann(new Complex(growthPerS, pulsation - guess), windowS);
+        Complex image = hann(new Complex(growthPerS, -pulsation - guess), windowS);
+        Complex slope = measured.times(2.0).dividedBy(direct);
         for (int pass = 0; pass < 2; pass++) {
-            Phasor leak = slope.conjugate().times(image).times(-1.0);
+            Complex leak = slope.conjugate().times(image).times(-1.0);
             slope = measured.times(2.0).plus(leak).dividedBy(direct);
         }
         return slope;
     }
 
     /** @return ∫ de 0 à L de hann(u)·e^(q·u) du */
-    private static Phasor hann(Phasor q, double windowS) {
+    private static Complex hann(Complex q, double windowS) {
         double turn = 2.0 * Math.PI / windowS;
         return integral(q, windowS).times(0.5)
-                .plus(integral(new Phasor(q.re(), q.im() + turn), windowS).times(-0.25))
-                .plus(integral(new Phasor(q.re(), q.im() - turn), windowS).times(-0.25));
+                .plus(integral(new Complex(q.re(), q.im() + turn), windowS).times(-0.25))
+                .plus(integral(new Complex(q.re(), q.im() - turn), windowS).times(-0.25));
     }
 
     /** @return ∫ de 0 à L de e^(q·u) du */
-    private static Phasor integral(Phasor q, double windowS) {
+    private static Complex integral(Complex q, double windowS) {
         if (q.magnitude() * windowS < 1.0e-6) {
-            return new Phasor(windowS, 0.0); // (e^(qL) − 1)/q perdrait ses chiffres
+            return new Complex(windowS, 0.0); // (e^(qL) − 1)/q perdrait ses chiffres
         }
-        return Phasor.exp(q.re() * windowS, q.im() * windowS).plus(new Phasor(-1.0, 0.0)).dividedBy(q);
+        return Complex.exp(q.re() * windowS, q.im() * windowS).plus(new Complex(-1.0, 0.0)).dividedBy(q);
     }
 
     /** Ce que le sinus laisse de la courbe dans la dernière fenêtre, en volts. */
     private record Residue(double lowestV, double highestV) {
     }
 
-    private static Residue residue(Curve curve, Phasor p, Phasor atEnd, double endS, double windowS) {
-        Phasor swing = atEnd.dividedBy(p); // volts
+    private static Residue residue(Curve curve, Complex p, Complex atEnd, double endS, double windowS) {
+        Complex swing = atEnd.dividedBy(p); // volts
         double highest = Double.NEGATIVE_INFINITY;
         double lowest = Double.POSITIVE_INFINITY;
         for (int i = curve.indexAt(endS - windowS); i < curve.size(); i++) {
             double t = curve.timeS(i) - endS;
-            double residue = curve.value(i) - swing.times(Phasor.exp(p.re() * t, p.im() * t)).re();
+            double residue = curve.value(i) - swing.times(Complex.exp(p.re() * t, p.im() * t)).re();
             highest = Math.max(highest, residue);
             lowest = Math.min(lowest, residue);
         }
@@ -158,10 +160,10 @@ record Ringing(double endS, double dampingPerS, double pulsation, Phasor slope, 
     }
 
     /** @return ∫ de T à l'infini de (dv/dt)·e^(−jωt) dt, en volts, t compté depuis le début de la courbe */
-    Phasor transform(double hz) {
+    Complex transform(double hz) {
         double omega = 2.0 * Math.PI * hz;
-        Phasor direct = slope.dividedBy(new Phasor(dampingPerS, omega - pulsation));
-        Phasor image = slope.conjugate().dividedBy(new Phasor(dampingPerS, omega + pulsation));
-        return direct.plus(image).times(0.5).times(Phasor.exp(0.0, -omega * endS));
+        Complex direct = slope.dividedBy(new Complex(dampingPerS, omega - pulsation));
+        Complex image = slope.conjugate().dividedBy(new Complex(dampingPerS, omega + pulsation));
+        return direct.plus(image).times(0.5).times(Complex.exp(0.0, -omega * endS));
     }
 }

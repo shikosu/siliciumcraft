@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.sim.audio.bench;
 
 import java.util.Arrays;
 
+import eu.teovidal.siliciumcraft.sim.analog.Complex;
+
 /**
  * Courbe linéaire par morceaux d'une grandeur au cours du temps, un point par pas du solveur. Les intégrales sont
  * exactes sur ces segments : la seule erreur est celle du solveur.
@@ -125,7 +127,7 @@ final class Curve {
      *   ∫ (dv/dt)·e^(−jωt) dt = Σ Δv · sinc(ω·Δt/2) · e^(−jω·t_milieu)        t compté depuis fromS
      * </pre>
      */
-    Phasor slopeTransform(double hz, double fromS, double toS) {
+    Complex slopeTransform(double hz, double fromS, double toS) {
         double pulsation = 2.0 * Math.PI * hz; // rad/s
         double re = 0.0;
         double im = 0.0;
@@ -146,7 +148,7 @@ final class Curve {
             t = nextS;
             v = nextV;
         }
-        return new Phasor(re, im);
+        return new Complex(re, im);
     }
 
     /**
@@ -155,7 +157,7 @@ final class Curve {
      * @param pulsation fréquence de démodulation, en rad/s
      * @return ∫ hann(t)·(dv/dt)·e^(−jωt) dt, en volts, t compté depuis fromS
      */
-    Phasor demodulatedSlope(double pulsation, double fromS, double windowS) {
+    Complex demodulatedSlope(double pulsation, double fromS, double windowS) {
         double re = 0.0;
         double im = 0.0;
         double t = fromS;
@@ -178,7 +180,7 @@ final class Curve {
             t = nextS;
             v = nextV;
         }
-        return new Phasor(re, im);
+        return new Complex(re, im);
     }
 
     /**
@@ -187,10 +189,10 @@ final class Curve {
      * @param rank 1 pour le fondamental
      * @return A·e^(jφ), pour un terme A·cos(k·ω·(t − fromS) + φ)
      */
-    Phasor harmonic(int rank, double fromS, double periodS) {
-        Phasor slope = slopeTransform(rank / periodS, fromS, fromS + periodS);
+    Complex harmonic(int rank, double fromS, double periodS) {
+        Complex slope = slopeTransform(rank / periodS, fromS, fromS + periodS);
         double re = slope.re() - (valueAt(fromS + periodS) - valueAt(fromS));
         double scale = Math.PI * rank;
-        return new Phasor(slope.im() / scale, -re / scale); // division par j·π·k
+        return new Complex(slope.im() / scale, -re / scale); // division par j·π·k
     }
 }
