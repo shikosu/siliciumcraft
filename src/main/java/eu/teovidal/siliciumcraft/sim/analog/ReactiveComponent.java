@@ -1,5 +1,7 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
+import java.util.List;
+
 /**
  * Composant à mémoire (condensateur, bobine, relais, transformateur) : son comportement à l'instant t
  * dépend d'un <b>état</b> hérité du pas précédent (tension aux bornes pour un
@@ -34,6 +36,23 @@ public sealed interface ReactiveComponent extends Component permits Capacitor, I
 
     /** @return un composant identique, dans cet état */
     ReactiveComponent withState(double state);
+
+    /**
+     * Ce qu'il devient quand plus rien ne bouge depuis longtemps : dv/dt et di/dt sont nuls. Un condensateur est alors
+     * ouvert, à une très faible fuite près, et une bobine se réduit à la résistance de son fil.
+     *
+     * @return les résistances qui le remplacent en régime continu (toujours en même nombre pour un même type)
+     */
+    List<Resistor> steady();
+
+    /**
+     * @param solution solution du circuit en régime continu, calculée avec {@link #steady}
+     * @return un composant identique, dans l'état d'équilibre correspondant
+     */
+    ReactiveComponent settled(Solution solution);
+
+    /** Ajoute son admittance exacte à la pulsation du système, en petits signaux (docs/04 §10). */
+    void stampAc(AcSystem system);
 
     /** @throws IllegalArgumentException si la résistance série n'est pas finie et positive ou nulle */
     static void checkSeriesOhm(double ohms) {

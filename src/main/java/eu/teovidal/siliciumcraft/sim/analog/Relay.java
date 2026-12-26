@@ -187,6 +187,43 @@ public record Relay(Node coilA, Node coilB, Node common, Node nc, Node no, doubl
         return new Relay(coilA, coilB, common, nc, no, coilV, newCurrentA, position, pulled, contact);
     }
 
+    /** La bobine d'abord, puis les contacts NC et NO tels qu'ils sont. */
+    @Override
+    public List<Resistor> steady() {
+        return List.of(new Resistor(coilA, coilB, coilOhm()),
+                new Resistor(common, nc, 1.0 / contactS(Contact.NC)),
+                new Resistor(common, no, 1.0 / contactS(Contact.NO)));
+    }
+
+    /** L'inductance est un fil : iL = v/r. L'armature ne bouge pas (voir {@link #armatureAtRest}). */
+    @Override
+    public Relay settled(Solution solution) {
+        return withState(voltage(solution, coilA, coilB) / coilOhm());
+    }
+
+    /**
+     * @return ce relais une fois l'armature arrivée là où le courant iL l'envoie, rebonds finis ; {@code this} si elle
+     *         y est déjà
+     */
+    Relay armatureAtRest() {
+        boolean attracted = attracts(pulled, currentA);
+        double end = attracted ? 1.0 : 0.0;
+        return attracted == pulled && position == end && contact == contactAt(end, attracted) ? this
+                : new Relay(coilA, coilB, common, nc, no, coilV, currentA, end, attracted, contactAt(end, attracted));
+    }
+
+    /**
+     * Armature immobile : à l'échelle d'un petit signal elle n'a aucune raison de partir. La bobine vaut donc
+     * r + (Rp ∥ jωL), et les contacts gardent leur résistance.
+     */
+    @Override
+    public void stampAc(AcSystem system) {
+        Complex core = new Complex(1.0 / lossOhm(), -1.0 / (system.radPerS() * coilH())).inverse();
+        system.stampAdmittance(coilA, coilB, core.plus(new Complex(coilOhm(), 0.0)).inverse());
+        system.stampAdmittance(common, nc, new Complex(contactS(Contact.NC), 0.0));
+        system.stampAdmittance(common, no, new Complex(contactS(Contact.NO), 0.0));
+    }
+
     /** La bobine chauffe ; le courant est celui des contacts, la tension la plus grande des deux côtés. */
     @Override
     public Stress stress(Solution solution) {

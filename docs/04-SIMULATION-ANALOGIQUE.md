@@ -311,7 +311,140 @@ Quand la simulation ne suit pas le temps réel :
 | TR-3 | Multivibrateur astable, 47 kΩ et 10 µF (`tr3-astable.asc`) | Période : 0,6796 s | 1 % vs LTspice |
 | TR-4 | LC 0,1 H et 1 mF sans perte | Amplitude après 100 périodes | 1 % vs calcul exact |
 
-Les fichiers `.asc` LTspice de référence vont dans `src/test/resources/ltspice/`.
+Les fichiers `.asc` LTspice de référence vont dans `src/test/resources/ltspice/`. L'analyse en petits signaux et le balayage continu ont leurs propres tableaux, §10 et §11.
+
+## 10. Analyse en petits signaux (phase 10)
+
+L'équivalent du « .ac » de SPICE : le diagramme de Bode d'un montage (`SmallSignalAnalysis`, décision D169). L'écran viendra ensuite ; seul le moteur existe.
+
+### Équation
+
+Autour du point de repos x₀, chaque composant est remplacé par sa tangente. On ajoute une source d'essai de 1 V ou 1 A à une source du circuit, on éteint toutes les autres, et on résout à chaque fréquence, en complexes :
+
+```
+(G + Y(ω)) · x = b          ω = 2π·f
+```
+
+- **G** est réelle. Ce sont les tampons de Newton (§5) au point de repos, sans leurs ordonnées à l'origine. Elle ne dépend pas de la fréquence.
+- **Y(ω)** vient des seuls composants à mémoire. Les modèles compagnons (§4) n'y servent pas : l'admittance est exacte.
+- **b** ne contient que la source d'essai.
+
+LU dense complexe à pivot partiel (`ComplexLu`), avec les seuils de D26 et D28. L'essai vaut 1, mais le circuit est devenu linéaire : la réponse est celle d'un signal infiniment petit.
+
+### Tampons complexes
+
+Une admittance y entre i et j se place comme une conductance : +y sur la diagonale, −y ailleurs.
+
+| Composant | Tampon |
+| --- | --- |
+| Condensateur, r en série | y = jωC / (1 + jωrC) |
+| Bobine, r en série | y = 1 / (r + jωL) |
+| Bobine du relais | y = 1 / (r + (R_p ∥ jωL)) ; contacts : leur résistance, armature immobile |
+| Transformateur, n = U_2/U_1 | y_m = 1/R_fer + 1/(jωL_m) et D = y_m + 1/r_1 + n²/r_2 |
+| | y_11 = (y_m + n²/r_2) / (r_1·D), y_22 = (y_m + 1/r_1) / (r_2·D), y_12 = y_21 = −n / (r_1·r_2·D) |
+
+### Point de repos
+
+C'est la partie délicate : résoudre directement le régime continu donne à un multivibrateur un équilibre où il ne s'arrête jamais, donc une belle courbe fausse. `OperatingPoint` procède en trois temps (D170) :
+
+1. **Se poser** (`Settling`). Depuis son état présent, sources figées à t = 0, le circuit avance en Euler implicite jusqu'à ce que plus rien ne bouge. Le pas quadruple au calme. Une bascule garde ainsi l'état dans lequel on l'analyse.
+2. **Résoudre exactement** le régime continu à cet endroit (`SteadyCircuit`). Condensateur : ouvert, avec 1 TΩ de fuite, comme le G_min de SPICE. Bobine : sa résistance, au moins 1 µΩ. Relais : bobine, contacts, et armature là où le courant l'envoie.
+3. **Vérifier que l'équilibre tient** (`NaturalModes`). Un pas d'Euler implicite h multiplie l'état du circuit par M = (I − h·A)⁻¹, mesurée colonne par colonne. Ses valeurs propres μ donnent les pôles, λ = (1 − 1/μ)/h, avec h de 0,1 ps à 1 000 s.
+
+| Pôles à partie réelle positive | Conclusion |
+| --- | --- |
+| Aucun | Point de repos accepté |
+| Un nombre impair, tous réels | Milieu d'une bascule : on la pousse un peu, elle se pose d'un côté. `severalStates` est vrai |
+| Une paire complexe | Oscillateur : `RestPointException`, avec la fréquence de départ quand elle est connue |
+| Un nombre pair de réels, ou un circuit qui ne se pose jamais | Oscillateur à relaxation : `RestPointException` |
+
+`severalStates` est aussi vrai quand un second calcul, parti des tensions retournées, trouve un autre équilibre. Un « non » n'est donc pas une preuve.
+
+### Courbe et mesures
+
+- **Grille** : de 1 mHz à 1 GHz, 200 points par décade au plus. Chaque résonance (pôles de Q > 2) a son propre point. Entre deux points où la phase tourne de plus de 20°, le balayage en ajoute (1 000 au plus).
+- **Phase dépliée** : chaque point prend l'angle le plus proche du précédent. Un montage inverseur part de +180°.
+- **Mesures** (`BodeMeasures`) : gain maximal, coupures à −3 dB sous ce maximum (avec leur sens), pentes au début et à la fin, fréquence de gain unité et marge de phase. Chaque fréquence est recalculée par le solveur, pas interpolée.
+- **Gain de boucle, sans ouvrir la boucle** : une source de 0 V en série dans le retour sert d'essai, et on compare la tension de ses deux côtés. Ouvrir la boucle ferait saturer l'AOP. La mesure est juste si le côté qui attaque a une impédance bien plus faible que le côté attaqué, comme à la sortie d'un AOP. La marge est comptée depuis −180°, que la boucle parte de 0° ou de 180°.
+
+### Ce que la courbe ne montre pas
+
+La réponse est celle des **modèles** du mod. Elle est approchée pour :
+
+| Composant | Limite |
+| --- | --- |
+| Diode, Zener, LED | Aucune capacité de jonction ni de diffusion : trop rapides |
+| BJT, MOSFET | Seulement les 5 pF de la grille ou de la base à la masse. Pas de capacité grille-drain, donc **pas d'effet Miller** : la bande d'un étage à transistor est très optimiste |
+| JFET | Aucune capacité (celles d'un 2N5457 réel sont de quelques picofarads) |
+| Triode | Les trois capacités entre électrodes y sont, donc l'effet Miller aussi. La cathode garde sa température, qui ne dépend que du filament |
+| Diode à vide | Aucune capacité |
+| AOP | Un seul pôle, produit gain-bande exact. Pas de second pôle : la marge de phase d'un AOP réel est plus faible. **Pente maximale et écrêtage invisibles** : un petit signal ne les atteint jamais |
+| OTA | Un seul pôle, dû à ses 5 pF de sortie |
+| 7805 | Statique : réjection de 78 dB et 17 mΩ à toute fréquence. En réalité, les deux se dégradent en montant. Température de la puce figée |
+| Transformateur | Pas de fuites : aucune chute en haute fréquence |
+| Relais | Armature immobile : elle ne bouge que pour un grand signal |
+| Condensateur polarisé | ESR constante, pas d'inductance |
+| Haut-parleur, buzzer | Résistances pures : pas de résonance mécanique |
+| Sources variables | Figées à t = 0 : valeur moyenne d'un sinus, niveau bas d'un créneau |
+
+### Validation
+
+| Référence | Circuit | Écart admis |
+| --- | --- | --- |
+| Théorie | RC : 1/√(1 + (ωRC)²) et −arctan(ωRC), sur neuf décades | 10⁻¹² |
+| LTspice `ac1` à `ac7` | RC, RLC, émetteur commun, AOP (boucles fermée et ouverte), triode, transformateur et relais, JFET et CMOS, filtre OTA-C | 0,01 dB et 0,1° |
+| Régime continu | Chaque composant du catalogue : gain à 1 nHz contre pente mesurée | 10⁻⁴ |
+| Transitoire | Chaque composant du catalogue : sinusoïde de 2 mV à 1 kHz (sauf les générateurs de signaux) | 5·10⁻³ |
+| Transitoire | Filtre à OTA d'exemple entier, 28 nœuds, à 200 Hz, 1 et 3 kHz | 10⁻³ |
+
+Un composant ajouté au catalogue passe d'office dans `CatalogueSmallSignalTest`.
+
+## 11. Balayage en régime continu (phase 10)
+
+L'équivalent du « .dc » de SPICE et du traceur de caractéristiques (`DcSweep`, décision D171). Une grandeur varie : une source, une résistance, ou toute fonction qui remplace des sources et des résistances (la position d'un potentiomètre en change deux). Une deuxième donne une famille de courbes, par exemple I_C(V_CE) pour plusieurs I_B. Les condensateurs et les bobines sont remplacés comme au §10.
+
+**Continuation.** Chaque point part de la solution du précédent, à l'aller puis au retour. Un trigger de Schmitt garde donc son état tant que cet état existe, et le tracé montre l'hystérésis. Newton seul peut toutefois sauter trop tôt sur l'autre branche, ou se poser sur l'équilibre instable du milieu. Deux contrôles :
+
+- **Saut** : un nœud qui bouge de plus de 0,1 V, plus 4 fois son mouvement au point précédent, fait refaire le point par glissement depuis la dernière solution (`solveByPowerUp`).
+- **Tenue** : avec une capacité parasite imaginaire sur chaque nœud, le nombre de modes réels qui s'éloignent est impair quand
+
+```
+signe(det G) ≠ signe(det(G + g·I)),   g très grand
+```
+
+  Le point est alors refait par glissement ; s'il ne tient toujours pas, il est manquant. Ce contrôle ne voit pas un nombre pair de modes : un oscillateur a donc une courbe continue, celle de son équilibre. C'est aussi ce que fait SPICE.
+
+**Un point manquant vaut NaN**, jamais une valeur inventée, et le suivant repart du dernier bon. Un ronfleur à relais, par exemple, n'a aucun point au-dessus de sa tension de collage.
+
+| Référence | Circuit | Écart admis |
+| --- | --- | --- |
+| LTspice `dc1` | I_C(V_CE) d'un NPN pour I_B = 10, 30 et 50 µA | 0,1 % |
+| LTspice `dc2` | Zener 5,1 V, de −10 à +15 V | 0,1 % |
+| LTspice `nl2` | Inverseur CMOS, aller et retour | 0,1 % (ou 10 µV) |
+| LTspice `dc3` | Trigger de Schmitt à TL072, aller et retour | 0,1 % ; bascule au même pas de 20 mV |
+| Calcul | Relais : colle à 0,62·U_n, décolle à 0,30·U_n | un pas |
+
+### Budgets et mesures
+
+| Plafond | Valeur |
+| --- | --- |
+| Point de repos | 3 000 pas, deux essais au plus |
+| Bode | 2 401 points de grille + 1 000 ajoutés + les résonances |
+| Balayage continu | 1 000 points par courbe, 16 courbes, 8 sondes, 200 000 itérations de Newton en tout. Au-delà, la suite est manquante et `truncated` est vrai |
+
+Les deux analyses acceptent un `Runnable`, appelé avant chaque résolution, qui les interrompt en levant une exception.
+
+Mesures du 2026-12-26, un cœur du PC de développement, JDK 21, code déjà chaud :
+
+| Circuit | Point de repos | Bode, 6 décades à 50 points | Balayage continu |
+| --- | --- | --- | --- |
+| Filtre à OTA, 28 nœuds | 9 ms | 1,6 ms | 17 ms (402 points) |
+| 10 étages à BJT, 33 nœuds | 9 à 18 ms | 2 à 16 ms | 12 à 25 ms (201 points) |
+| 20 étages, 63 nœuds | 13 à 20 ms | 7 à 9 ms | 28 à 35 ms (201 points) |
+| 40 étages, 123 nœuds | 49 à 57 ms | 25 à 28 ms | 116 ms (201 points) |
+| VCO, 22 nœuds : refusé | 143 ms | — | — |
+
+Un balayage qui épuise ses 200 000 itérations prendrait environ 40 s à 123 nœuds (extrapolé). L'écran devra donc calculer hors du fil de rendu et interrompre un calcul devenu inutile.
 
 ## Références
 
