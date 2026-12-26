@@ -29,4 +29,15 @@ public record DebugView(int codeStart, List<Integer> code, int memoryStart, byte
             throw new IllegalArgumentException("Vue de débogage trop grosse");
         }
     }
+
+    /**
+     * Où mène un défilement : remonter s'arrête au début de la zone (ROM, RAM…), au lieu de passer dans la
+     * zone d'avant, qui n'a rien à montrer.
+     *
+     * @param delta déplacement en octets, négatif pour remonter
+     */
+    public static int scrolled(int start, int delta) {
+        int region = start & -MemoryMap.REGION_BYTES;
+        return delta < 0 && Integer.compareUnsigned(start - region, -delta) < 0 ? region : start + delta;
+    }
 }

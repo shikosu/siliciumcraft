@@ -168,6 +168,8 @@ public final class Computer {
         core.skip();
         stop = null;
         steps = 0;
+        // Un « repartir d'ici » resté en attente (l'EBREAK l'a interrompu) ne vaut pas pour pc + 4.
+        passBreakpoint = false;
         return true;
     }
 
@@ -175,6 +177,9 @@ public final class Computer {
      * Devant un appel de fonction, laisse tourner jusqu'au retour puis se met en pause ; devant toute autre
      * instruction, fait un pas. Le retour se reconnaît à l'adresse <b>et</b> à la pile : dans une fonction
      * récursive, un appel plus profond repasse au même endroit avec une pile plus basse.
+     *
+     * <p>Un appel qui range son retour dans t0 ne compare pas la pile : ces petites routines du compilateur
+     * ({@code __riscv_save_N}) rendent la main après en avoir réservé, et ne sont pas récursives.
      */
     private void stepOverCall() {
         if (stop != null && !stopped(CpuTrap.Cause.BREAKPOINT) || !bus.isMapped(core.pc())
@@ -182,7 +187,9 @@ public final class Computer {
             control(Control.STEP);
             return;
         }
-        stepOver = Optional.of(new ComputerState.StepOver(core.pc() + 4, core.register(Rv32Encoding.SP)));
+        int lowestStack = Rv32Encoding.rd(bus.peek(core.pc())) == Rv32Encoding.T0 ? 0
+                : core.register(Rv32Encoding.SP); // 0 : toute pile convient, la comparaison est sans signe
+        stepOver = Optional.of(new ComputerState.StepOver(core.pc() + 4, lowestStack));
         leaveBreakpoint();
         passBreakpoint = true;
         paused = false;

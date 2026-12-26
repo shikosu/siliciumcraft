@@ -195,4 +195,83 @@ class DebuggerTest {
         }
         assertEquals(31, new SymbolTable.Entry(0, "x".repeat(99)).name().length());
     }
+
+    /** nop ; ebreak ; li s0, 7 ; boucle */
+    private static final ComputerSpec AROUND_EBREAK = Programs.computer(
+            Programs.addi(0, 0, 0), Rv32Encoding.EBREAK_WORD, Programs.addi(S0, 0, 7), Programs.beq(0, 0, 0));
+
+    @Test
+    @DisplayName("Un point d'arrêt juste après un EBREAK n'est pas manqué")
+    void breakpointRightAfterAnEbreak() {
+        Computer computer = new Computer(AROUND_EBREAK);
+        computer.toggleBreakpoint(8);
+        computer.control(Control.STEP);
+        run(computer); // en pause devant l'ebreak
+        assertEquals(4, computer.pc());
+        computer.control(Control.RUN);
+        run(computer);
+        assertEquals(Optional.of(Cause.EBREAK), computer.stop());
+        computer.control(Control.RUN);
+        run(computer);
+        assertEquals(Optional.of(Cause.BREAKPOINT), computer.stop());
+        assertEquals(8, computer.pc());
+        assertEquals(0, computer.register(S0));
+    }
+
+    @Test
+    @DisplayName("Un point d'arrêt posé sur un EBREAK ne fait pas manquer le suivant")
+    void breakpointOnAnEbreak() {
+        Computer computer = new Computer(AROUND_EBREAK);
+        computer.toggleBreakpoint(4);
+        computer.toggleBreakpoint(8);
+        run(computer);
+        assertEquals(4, computer.pc());
+        computer.control(Control.RUN);
+        run(computer);
+        assertEquals(Optional.of(Cause.EBREAK), computer.stop());
+        computer.control(Control.RUN);
+        run(computer);
+        assertEquals(Optional.of(Cause.BREAKPOINT), computer.stop());
+        assertEquals(8, computer.pc());
+    }
+
+    @Test
+    @DisplayName("La molette s'arrête au début de la zone et remonte toujours à l'adresse 0")
+    void scrollingStopsAtTheStartOfTheRegion() {
+        assertEquals(0, DebugView.scrolled(8, -16));
+        assertEquals(0, DebugView.scrolled(0, -16));
+        assertEquals(24, DebugView.scrolled(8, 16));
+        assertEquals(MemoryMap.RAM, DebugView.scrolled(MemoryMap.RAM + 8, -64));
+        assertEquals(MemoryMap.RAM + 16, DebugView.scrolled(MemoryMap.RAM + 80, -64));
+        assertEquals(MemoryMap.DEVICES, DebugView.scrolled(MemoryMap.DEVICES, -16));
+        assertEquals(DebugView.CODE_WORDS, computer()
+                .debugView(OptionalInt.of(DebugView.scrolled(8, -16)), MemoryMap.RAM).code().size());
+    }
+
+    @Test
+    @DisplayName("Passer un appel par t0 qui réserve de la pile (façon __riscv_save) rend la main")
+    void stepOverACallThroughT0() {
+        AsmResult program = Assembler.assemble("""
+                    li sp, 0x10001000
+                    jal t0, save
+                    li s0, 1
+                end:
+                    j end
+                save:
+                    addi sp, sp, -16
+                    jr t0
+                """);
+        assertEquals(List.of(), program.errors());
+        Computer computer = new Computer(new ComputerSpec(Programs.CPU, RomImage.of(program.image()), 4096,
+                2 * Ram.PAGE_BYTES, 0, 0, true));
+        int call = program.labels().get("end") - 8;
+        computer.toggleBreakpoint(call);
+        run(computer);
+        assertEquals(call, computer.pc());
+        computer.control(Control.STEP_OVER);
+        run(computer);
+        assertTrue(computer.paused());
+        assertEquals(call + 4, computer.pc());
+        assertEquals(0, computer.register(S0));
+    }
 }
