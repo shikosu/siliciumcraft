@@ -14,6 +14,17 @@ public sealed interface Waveform {
     double voltsAt(double timeS);
 
     /**
+     * Un solveur à pas variable doit s'arrêter sur ces instants : au repos son pas s'allonge, et il enjamberait
+     * une impulsion courte sans la voir.
+     *
+     * @param timeS instant en secondes (≥ 0)
+     * @return le délai avant le prochain changement brusque de pente, en secondes (&gt; 0) ; +inf s'il n'y en a pas
+     */
+    default double nextCornerS(double timeS) {
+        return Double.POSITIVE_INFINITY;
+    }
+
+    /**
      * Tension constante.
      *
      * @param volts tension en volts
@@ -31,23 +42,39 @@ public sealed interface Waveform {
     }
 
     /**
-     * Sinusoïde {@code offset + amplitude · sin(2π·f·t)}, équivalent de SINE() en SPICE.
+     * Sinusoïde {@code offset + amplitude · sin(2π·f·t + φ)}, équivalent de SINE() en SPICE.
      *
      * @param offsetV     valeur moyenne, en volts
      * @param amplitudeV  amplitude (valeur crête), en volts
      * @param frequencyHz fréquence en hertz (strictement positive)
+     * @param phaseRad    phase à t = 0, en radians
      */
-    record Sine(double offsetV, double amplitudeV, double frequencyHz) implements Waveform {
+    record Sine(double offsetV, double amplitudeV, double frequencyHz, double phaseRad) implements Waveform {
 
         public Sine {
             requireFinite(offsetV, "valeur moyenne");
             requireFinite(amplitudeV, "amplitude");
             requirePositive(frequencyHz, "fréquence");
+            requireFinite(phaseRad, "phase");
+        }
+
+        /** Sinusoïde de phase nulle. */
+        public Sine(double offsetV, double amplitudeV, double frequencyHz) {
+            this(offsetV, amplitudeV, frequencyHz, 0.0);
         }
 
         @Override
         public double voltsAt(double timeS) {
-            return offsetV + amplitudeV * Math.sin(2.0 * Math.PI * frequencyHz * timeS);
+            return offsetV + amplitudeV * Math.sin(2.0 * Math.PI * frequencyHz * timeS + phaseRad);
+        }
+
+        /**
+         * Ce sinus, pris en cours de route à la place d'un autre : sa phase est choisie pour que l'angle soit
+         * le même à {@code timeS}. Changer la fréquence d'un générateur ne fait ainsi aucun saut.
+         */
+        public Sine continuing(Sine previous, double timeS) {
+            double phase = previous.phaseRad + 2.0 * Math.PI * (previous.frequencyHz - frequencyHz) * timeS;
+            return new Sine(offsetV, amplitudeV, frequencyHz, phase % (2.0 * Math.PI));
         }
     }
 
@@ -96,6 +123,8 @@ public sealed interface Waveform {
 
         /** Écart d'arrondi accepté entre la période et la somme des durées (sans unité). */
         private static final double PERIOD_TOLERANCE_REL = 1.0e-9;
+        /** Un coin plus proche que ce nombre d'arrondis de l'instant est déjà atteint (sans unité). */
+        private static final int REACHED_ULPS = 8;
 
         public Pulse {
             requireFinite(lowV, "niveau bas");
@@ -131,6 +160,29 @@ public sealed interface Waveform {
                 return highV - (highV - lowV) * fallElapsedS / fallS;
             }
             return lowV;
+        }
+
+        @Override
+        public double nextCornerS(double timeS) {
+            double reachedS = REACHED_ULPS * Math.ulp(timeS);
+            if (delayS - timeS > reachedS) {
+                return delayS - timeS;
+            }
+            double phaseS = Math.max(0.0, timeS - delayS) % periodS;
+            // Coins d'une période, dans l'ordre : fin de montée, fin de palier, fin de descente, période suivante.
+            double cornerS = riseS;
+            if (cornerS - phaseS > reachedS) {
+                return cornerS - phaseS;
+            }
+            cornerS += widthS;
+            if (cornerS - phaseS > reachedS) {
+                return cornerS - phaseS;
+            }
+            cornerS += fallS;
+            if (cornerS - phaseS > reachedS) {
+                return cornerS - phaseS;
+            }
+            return periodS - phaseS > reachedS ? periodS - phaseS : periodS - phaseS + riseS;
         }
     }
 

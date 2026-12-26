@@ -28,7 +28,7 @@ public final class GridSolver {
      * à 256 jonctions cela fait ~5,6 millions, soit environ 2 ms (mesuré) sur les 50 ms
      * d'un tick.
      */
-    static final int MAX_JUNCTIONS = 256;
+    public static final int MAX_JUNCTIONS = 256;
 
     private GridSolver() {
         // Classe utilitaire : pas d'instance.

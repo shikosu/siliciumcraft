@@ -139,6 +139,45 @@ final class TransistorQuests {
 
                         Cela arrive une fois à tout le monde. Mettez 5 V aux bornes d'une résistance de 10 Ω : 2,5 W,
                         c'est beaucoup trop pour elle.
+                        """),
+                Quest.at(2, 3.5, "sensors", ModItems.LDR).detour().title("Sensing the World", "Sentir le monde")
+                        .after("arc").own(ModItems.ALUMINIUM_INGOT).own(ModItems.LDR).own(ModItems.THERMISTOR)
+                        .text("""
+                        A photoresistor conducts better in the light: 1 MΩ in the dark, about 160 Ω in full daylight.
+                        An NTC thermistor conducts better when warm: 10 kΩ at 25 °C.
+
+                        Neither gives a voltage. Put a 10 kΩ resistor in series between VCC and ground, and take the
+                        output in the middle: that is a voltage divider.
+
+                        + In the editor, set the light or the temperature of the part to try your circuit. On a placed
+                        board, the part measures the world around it.
+                        """, """
+                        Une photorésistance conduit mieux à la lumière : 1 MΩ dans le noir, environ 160 Ω en plein
+                        jour. Une thermistance CTN conduit mieux au chaud : 10 kΩ à 25 °C.
+
+                        Aucune ne donne une tension. Mettez-la en série avec 10 kΩ entre VCC et la masse, et prenez la
+                        sortie au milieu : c'est un pont diviseur.
+
+                        + Dans l'éditeur, réglez la lumière ou la température du composant pour essayer le montage.
+                        Sur une carte posée, il mesure ce qui l'entoure.
+                        """),
+                Quest.at(4.5, 3.5, "adc", ModItems.BUS_CABLE_8).detour().title("From Volts to Numbers",
+                                "Des volts aux nombres")
+                        .after("sensors", "boards.signal").own(ModItems.BUS_CABLE_8).read()
+                        .text("""
+                        Select an output in the editor and choose "8-bit ADC": it becomes an analog to digital
+                        converter on 8 wires.
+
+                        code = 256 × V / Vref, rounded down, from 0 to 255, twenty times per second. Vref is 5 V, or the
+                        grid voltage on a relay board. An 8-bit bus cable carries it to a logic board or to a
+                        processor.
+                        """, """
+                        Choisissez une sortie dans l'éditeur et mettez-la sur « CAN 8 bits » : elle devient un
+                        convertisseur analogique-numérique sur 8 fils.
+
+                        code = 256 × V / Vref, arrondi par défaut, de 0 à 255, vingt fois par seconde. Vref vaut 5 V,
+                        ou la tension du réseau sur une carte à relais. Un câble bus 8 bits le porte à une carte
+                        logique ou à un processeur.
                         """)));
     }
 }

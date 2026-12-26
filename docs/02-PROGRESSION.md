@@ -42,9 +42,13 @@ La progression suit l'histoire réelle de l'électronique en six ères. Chacune 
 | 0 · Électricité | Résistance, interrupteur, source (pile), voltmètre, ampèremètre. Dans le monde : dynamo, câble, lampe | 12 V | Dynamo à manivelle, tréfileuse (fil de cuivre, câble de puissance), accumulateur, disjoncteur | Éditeur électronique (version basique) |
 | 1 · Relais | Bobine, relais inverseur, condensateur, buzzer | 12 V | Bobineuse | Automatismes : temporisation, mémoire, oscillateur, contacteur de puissance |
 | 2 · Tubes | Diode et triode à vide, transformateur, condensateur haute tension | 250 V, fabriqués sur la carte à partir du 12 V | Pompe à vide | Amplification, redressement |
-| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre ; condensateur polarisé et JFET (audio) | 5 V ; ±12 V sur la carte (audio) | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
+| 3 · Transistors | Diode Si, Zener, LED, BJT NPN/PNP, MOSFET N/P, potentiomètre, photorésistance et thermistance (établi, avec silicium ou aluminium) ; condensateur polarisé et JFET (audio) | 5 V ; ±12 V sur la carte (audio) | Four à diffusion (dopants, silicium et fil → diodes et transistors), banc de test | **Invention des portes**, éditeur logique, PCB |
 | 4 · CI | Régulateur 5 V et AOP ; AOP audio et OTA ; quartz et puces (éditeur logique) | 5 V ; ±12 V sur la carte (audio) | Chaîne silicium (6 machines), salle blanche | Puces sur mesure, mémoires |
 | 5 · CPU | CPU, ROM, RAM, carte d'E/S | 5 V | Châssis, terminal, banc de certification | Ordinateur programmable |
+
+## Afficheurs
+
+L'afficheur 7 segments (8 DEL, 1 résistance) et la matrice 8×8 (6 DEL, 2 NMOS, 1 résistance) s'ouvrent avec la DEL, en ère 3, et les portes logiques. Ils demandent 12 V et donnent une raison de construire un décodeur et un registre (`08-MONDE.md`). Ils ont leur chapitre de quêtes, « Afficheurs », dans le groupe « À côté ».
 
 ## Branche audio
 

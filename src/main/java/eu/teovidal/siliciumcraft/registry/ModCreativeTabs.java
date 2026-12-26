@@ -46,6 +46,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PMOS);
                         output.accept(ModItems.JFET_N);
                         output.accept(ModItems.JFET_P);
+                        output.accept(ModItems.LDR);
+                        output.accept(ModItems.THERMISTOR);
                         output.accept(ModItems.BATTERY);
                         output.accept(ModItems.COIL_WINDER);
                         output.accept(ModItems.VACUUM_PUMP);
@@ -71,6 +73,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.OP_AMP_AUDIO);
                         output.accept(ModItems.OTA);
                         output.accept(ModItems.AUDIO_RACK);
+                        output.accept(ModItems.SEVEN_SEGMENT);
+                        output.accept(ModItems.LED_MATRIX);
                         output.accept(ModItems.AUDIO_SPEAKER);
                         output.accept(ModItems.AUDIO_KEYBOARD);
                         output.accept(ModItems.AUDIO_CABLE);

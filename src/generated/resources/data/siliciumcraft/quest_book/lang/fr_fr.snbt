@@ -15,6 +15,10 @@
         "Cartes, composants et puces à la chaîne"
     ],
     chapter.22B9EF723C379B25.title: "L'usine",
+    chapter.292BAE2003E83184.chapter_subtitle: [
+        "Montrer ce que calculent vos circuits"
+    ],
+    chapter.292BAE2003E83184.title: "Afficheurs",
     chapter.2EC80033500E8DDB.chapter_subtitle: [
         "Un interrupteur actionné par une bobine"
     ],
@@ -112,6 +116,14 @@
         "Cliquez dessus pour l'accorder à la tension de la ligne : 12, 24 ou 48 V."
     ],
     quest.082E762C272D1582.title: "Garder une réserve",
+    quest.09593FEFD892551C.quest_desc: [
+        "Des matrices côte à côte forment un seul écran, sans bords. Un câble d'alimentation et un bus derrière l'une d'elles servent à toutes.",
+        "",
+        "Cliquez chacune pour lui donner son numéro, de 0 à 15, puis choisissez-la avec les conducteurs 12 à 15. Quatre font 16 points sur 16.",
+        "",
+        "&aAccroupi, un clic revient au numéro précédent."
+    ],
+    quest.09593FEFD892551C.title: "Un écran",
     quest.0B8DFA0DF8D2BF99.quest_desc: [
         "Il déplace des objets entre coffres, bandes et machines, à 3 blocs au plus. Apprenez-lui le geste avec le boîtier : cliquez sur le bras, la prise, puis la dépose.",
         "",
@@ -261,6 +273,16 @@
         "Un jack est la prise qui relie deux modules : un fil de cuivre, une pépite de fer et un papier en donnent 2."
     ],
     quest.24B71F3AAF709790.title: "Des oreilles et des prises",
+    quest.24E11AEACBD47E7D.quest_desc: [
+        "L'afficheur ne connaît pas les nombres : construisez le décodeur BCD vers 7 segments dans l'éditeur logique. Quatre bits en entrée, sept segments en sortie.",
+        "",
+        "Segments à allumer, le bit 0 étant a, en hexadécimal : 0 vaut 3F, 1 vaut 06, 2 vaut 5B, 3 vaut 4F, 4 vaut 66, 5 vaut 6D, 6 vaut 7D, 7 vaut 07, 8 vaut 7F, 9 vaut 6F.",
+        "",
+        "&6Une ROM fait le même travail, avec cette table pour contenu.",
+        "",
+        "&cUn conducteur en l'air ou en conflit vaut 0."
+    ],
+    quest.24E11AEACBD47E7D.title: "Le décodeur",
     quest.258C31A41D1E9871.quest_desc: [
         "Une poussière est plus grosse qu'un transistor. Enfermez les machines dans une pièce étanche et mettez un filtre au plafond : il souffle dedans, et se branche dehors en 24 V.",
         "",
@@ -347,6 +369,14 @@
         "Le processeur a plus de 40 broches : il lui faut un boîtier QFP."
     ],
     quest.2DD3BF338E01F8AE.title: "Neuf puces",
+    quest.2E59DC695C0F441F.quest_desc: [
+        "Une photorésistance conduit mieux à la lumière : 1 MΩ dans le noir, environ 160 Ω en plein jour. Une thermistance CTN conduit mieux au chaud : 10 kΩ à 25 °C.",
+        "",
+        "Aucune ne donne une tension. Mettez-la en série avec 10 kΩ entre VCC et la masse, et prenez la sortie au milieu : c'est un pont diviseur.",
+        "",
+        "&aDans l'éditeur, réglez la lumière ou la température du composant pour essayer le montage. Sur une carte posée, il mesure ce qui l'entoure."
+    ],
+    quest.2E59DC695C0F441F.title: "Sentir le monde",
     quest.2F212D66D4C8A702.quest_desc: [
         "Un gros relais pour les câbles : un signal de redstone ferme la ligne, son absence l'ouvre.",
         "",
@@ -443,6 +473,16 @@
         "Tous servent dans l'éditeur électronique : alimentations stables, comparateurs, filtres, amplificateurs."
     ],
     quest.3ECD14CCC9278828.title: "Ni 0 ni 1",
+    quest.3F61F6DFA6484FD8.quest_desc: [
+        "La matrice garde chacune de ses 8 lignes dans un verrou. Sur un bus de 16 conducteurs : 0 à 7 les points d'une ligne, 8 à 10 son numéro, 11 l'écriture, 12 à 15 le numéro de la matrice.",
+        "",
+        "Tant que l'écriture vaut 1, la ligne choisie recopie les données à chaque tick. À 0, l'image reste. Un compteur et une ROM sur la même carte dessinent une image en 8 ticks. Sur deux cartes, la donnée arrive un tick après.",
+        "",
+        "&aLa ligne 0 est en haut, le bit 7 à gauche.",
+        "",
+        "&cSans courant pendant 1 seconde, l'image est perdue."
+    ],
+    quest.3F61F6DFA6484FD8.title: "64 points",
     quest.3FED2A8B511B5040.quest_desc: [
         "Elle vide une ampoule de verre et la scelle. Sans air, des électrons peuvent voler d'un fil à l'autre.",
         "",
@@ -539,6 +579,14 @@
         "L'îlot de procédés traite 25 wafers aussi vite qu'un seul. Et la boîte arrête la poussière : un lot gagne une classe ISO sur celle de la pièce."
     ],
     quest.4DDE69D6EBEF4CF4.title: "Des puces par lots",
+    quest.4F022D117C43D0A4.quest_desc: [
+        "Un afficheur 7 segments demande 8 DEL et une résistance. Donnez-lui 12 V et un bus par toute face sauf la façade.",
+        "",
+        "Il lit a, b, c, d, e, f, g et le point, à partir du conducteur 0. Cliquez-le pour partir de 8, 16 ou 24 : un bus de 32 conducteurs pilote quatre chiffres.",
+        "",
+        "&aDes afficheurs côte à côte partagent un seul câble d'alimentation et un seul bus."
+    ],
+    quest.4F022D117C43D0A4.title: "Un chiffre",
     quest.4F619BE0A5DB4ACA.quest_desc: [
         "Deux lingots de cuivre et du papier dans la tréfileuse font un câble de 6 mm² : sa section est quatre fois plus grande, il perd quatre fois moins et porte 40 A.",
         "",
@@ -772,6 +820,12 @@
         "Le gaz fait pousser les oxydes, la poudre d'os et l'argile dopent, le cuivre fait les pistes."
     ],
     quest.666ECFCC9D01C515.title: "Les courses d'un wafer",
+    quest.668143CEB6A12477.quest_desc: [
+        "Choisissez une sortie dans l'éditeur et mettez-la sur « CAN 8 bits » : elle devient un convertisseur analogique-numérique sur 8 fils.",
+        "",
+        "code = 256 × V / Vref, arrondi par défaut, de 0 à 255, vingt fois par seconde. Vref vaut 5 V, ou la tension du réseau sur une carte à relais. Un câble bus 8 bits le porte à une carte logique ou à un processeur."
+    ],
+    quest.668143CEB6A12477.title: "Des volts aux nombres",
     quest.6807FE9FF794575B.quest_desc: [
         "Une placeuse ne sait pas piocher dans un tas. L'embobineuse range les composants en vrac sur une bande, 256 par bobine, une seule sorte à la fois.",
         "",
@@ -977,11 +1031,13 @@
     task.392D5CC98427EDA4.title: "Faites exécuter un programme à un ordinateur",
     task.3AAC78319AAF3B10.title: "Exécutez un programme sur un processeur dessiné porte par porte",
     task.4A0513FAE03A0841.title: "Câblez une porte logique et faites-la accepter par le banc de test",
+    task.4AC43236A1BA1433.title: "Compris : cliquez ici",
     task.4FD7879B56EE8B3E.title: "Compris : cliquez ici",
     task.53949E08271AE5E4.title: "Câblez un circuit sonore et faites-le accepter par le banc de test",
     task.541D5D954C7B6D00.title: "Compris : cliquez ici",
     task.567BFBE3F7D8D232.title: "Compris : cliquez ici",
     task.57AAB80022D1B89C.title: "Attendez que les tubes d'une carte soient chauds",
+    task.5A3C565D0D5984C5.title: "Compris : cliquez ici",
     task.5C3DFBBCAF852B8A.title: "Entendez un relais claquer sur l'une de vos cartes",
     task.5EBB27FDB532B695.title: "Allumez une lampe au bout de vos câbles de cuivre",
     task.621E65B2BE5B1C48.title: "Inventez un verrou ou une bascule",

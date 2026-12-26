@@ -1,0 +1,82 @@
+package eu.teovidal.siliciumcraft.client.plot;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Axe d'un tracé, linéaire ou logarithmique : passage d'une valeur à sa place sur l'axe, et place des
+ * graduations. Sans import Minecraft.
+ *
+ * @param min valeur au début de l'axe (strictement positive en logarithmique)
+ * @param max valeur à la fin, plus grande que {@code min}
+ * @param log échelle logarithmique
+ */
+public record PlotAxis(double min, double max, boolean log) {
+
+    /** Marge des bornes, en fraction d'un intervalle de graduation : les arrondis. */
+    private static final double ROUNDING = 1.0e-6;
+
+    public PlotAxis {
+        if (!(max > min) || !Double.isFinite(max - min) || log && !(min > 0.0)) {
+            throw new IllegalArgumentException("Axe invalide : de " + min + " à " + max + (log ? " (log)" : ""));
+        }
+    }
+
+    public static PlotAxis linear(double min, double max) {
+        return new PlotAxis(min, max, false);
+    }
+
+    public static PlotAxis logarithmic(double min, double max) {
+        return new PlotAxis(min, max, true);
+    }
+
+    /** @return la place d'une valeur : 0 au début de l'axe, 1 à la fin, hors de [0 ; 1] en dehors */
+    public double fraction(double value) {
+        return log ? Math.log(value / min) / Math.log(max / min) : (value - min) / (max - min);
+    }
+
+    /** @return la valeur à cette place */
+    public double value(double fraction) {
+        return log ? min * Math.pow(max / min, fraction) : min + fraction * (max - min);
+    }
+
+    /**
+     * Graduations : en linéaire, des multiples d'un pas 1, 2 ou 5 ; en logarithmique, les puissances de
+     * 10, complétées par 2 et 5 s'il y en a peu.
+     *
+     * @param count nombre d'intervalles voulu au plus (linéaire), au moins 1
+     */
+    public List<Double> ticks(int count) {
+        List<Double> ticks = new ArrayList<>();
+        if (log) {
+            int first = (int) Math.floor(Math.log10(min));
+            int last = (int) Math.ceil(Math.log10(max));
+            int[] series = last - first <= 3 ? new int[] {1, 2, 5} : new int[] {1};
+            for (int decade = first; decade <= last; decade++) {
+                for (int factor : series) {
+                    double tick = factor * Math.pow(10, decade);
+                    if (tick >= min * (1 - ROUNDING) && tick <= max * (1 + ROUNDING)) {
+                        ticks.add(tick);
+                    }
+                }
+            }
+            return ticks;
+        }
+        double step = niceCeil((max - min) / count);
+        for (long i = (long) Math.ceil(min / step - ROUNDING); i * step <= max + step * ROUNDING; i++) {
+            ticks.add(i * step);
+        }
+        return ticks;
+    }
+
+    /** @return le premier nombre de la suite 1-2-5 au moins égal à {@code value} (strictement positif) */
+    public static double niceCeil(double value) {
+        double decade = Math.pow(10, Math.floor(Math.log10(value)));
+        for (double factor : new double[] {1, 2, 5}) {
+            if (factor * decade >= value * (1 - ROUNDING)) {
+                return factor * decade;
+            }
+        }
+        return 10 * decade;
+    }
+}

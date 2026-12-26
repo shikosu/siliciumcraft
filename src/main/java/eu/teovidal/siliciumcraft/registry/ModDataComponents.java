@@ -1,6 +1,7 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import com.mojang.serialization.Codec;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -8,6 +9,7 @@ import eu.teovidal.siliciumcraft.SiliciumCraft;
 import eu.teovidal.siliciumcraft.design.AccumulatorCharge;
 import eu.teovidal.siliciumcraft.design.BlobRef;
 import eu.teovidal.siliciumcraft.design.BoardCodecs;
+import eu.teovidal.siliciumcraft.design.BurntPart;
 import eu.teovidal.siliciumcraft.design.DesignRef;
 import eu.teovidal.siliciumcraft.design.MaskSet;
 import eu.teovidal.siliciumcraft.design.PodContent;
@@ -83,6 +85,12 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("pinout", builder -> builder
                     .persistent(BoardCodecs.PINOUT)
                     .networkSynchronized(BoardCodecs.PINOUT_STREAM));
+
+    /** Composants partis en fumée sur cette carte. Absent : aucun. */
+    public static final Supplier<DataComponentType<List<BurntPart>>> BURNT_PARTS =
+            COMPONENTS.registerComponentType("burnt_parts", builder -> builder
+                    .persistent(BurntPart.CODEC)
+                    .networkSynchronized(BurntPart.STREAM_CODEC));
 
     /** Plan dont une plaque porte le tracé. */
     public static final Supplier<DataComponentType<DesignRef>> DESIGN_REF =

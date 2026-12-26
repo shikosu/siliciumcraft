@@ -1,6 +1,8 @@
 package eu.teovidal.siliciumcraft.registry;
 
 import eu.teovidal.siliciumcraft.SiliciumCraft;
+import eu.teovidal.siliciumcraft.block.display.LedMatrixBlockEntity;
+import eu.teovidal.siliciumcraft.block.display.SevenSegmentBlockEntity;
 import eu.teovidal.siliciumcraft.block.AudioKeyboardBlockEntity;
 import eu.teovidal.siliciumcraft.block.AudioRackBlockEntity;
 import eu.teovidal.siliciumcraft.block.AudioSpeakerBlockEntity;
@@ -142,6 +144,12 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AudioKeyboardBlockEntity>>
             AUDIO_KEYBOARD = register(ModBlocks.AUDIO_KEYBOARD, AudioKeyboardBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SevenSegmentBlockEntity>>
+            SEVEN_SEGMENT = register(ModBlocks.SEVEN_SEGMENT, SevenSegmentBlockEntity::new);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LedMatrixBlockEntity>>
+            LED_MATRIX = register(ModBlocks.LED_MATRIX, LedMatrixBlockEntity::new);
 
     private static <T extends BlockEntity> DeferredHolder<BlockEntityType<?>, BlockEntityType<T>> register(
             DeferredBlock<? extends Block> block, BlockEntityType.BlockEntitySupplier<T> factory) {

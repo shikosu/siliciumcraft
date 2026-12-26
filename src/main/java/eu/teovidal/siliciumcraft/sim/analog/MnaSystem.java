@@ -269,13 +269,13 @@ public final class MnaSystem {
     }
 
     /** @return la ligne de la loi des nœuds, ou {@link #NONE} pour la masse */
-    private int row(Node node) {
+    int row(Node node) {
         requireKnown(node);
         return nodeRow[node.index()];
     }
 
     /** @return la colonne de la tension du nœud, ou {@link #NONE} pour la masse */
-    private int column(Node node) {
+    int column(Node node) {
         requireKnown(node);
         return nodeColumn[node.index()];
     }
@@ -323,6 +323,11 @@ public final class MnaSystem {
     /** @return matrice G (le solveur la modifie en place pendant la LU) */
     double[][] matrix() {
         return matrix;
+    }
+
+    /** Annule toutes les sources écrites jusqu'ici : il ne reste que la réponse aux variations. */
+    void clearSources() {
+        Arrays.fill(rhs, 0.0);
     }
 
     /** @return vecteur b */

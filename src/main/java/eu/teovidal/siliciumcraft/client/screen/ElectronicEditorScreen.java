@@ -26,6 +26,7 @@ import eu.teovidal.siliciumcraft.sim.schematic.ComponentKind;
 import eu.teovidal.siliciumcraft.sim.schematic.DesignValidator;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcChecker;
 import eu.teovidal.siliciumcraft.sim.schematic.ErcIssue;
+import eu.teovidal.siliciumcraft.sim.schematic.ExtractedCircuit;
 import eu.teovidal.siliciumcraft.sim.schematic.ParamSpec;
 import eu.teovidal.siliciumcraft.sim.schematic.Part;
 import eu.teovidal.siliciumcraft.sim.schematic.PreviewSession;
@@ -33,6 +34,8 @@ import eu.teovidal.siliciumcraft.sim.schematic.PreviewSnapshot;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicDesign;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicEditor;
 import eu.teovidal.siliciumcraft.sim.schematic.SchematicLimits;
+import eu.teovidal.siliciumcraft.sim.schematic.SensorParts;
+import eu.teovidal.siliciumcraft.sim.board.BoardSupply;
 import eu.teovidal.siliciumcraft.sim.schematic.Technology;
 import eu.teovidal.siliciumcraft.sim.schematic.TimeBase;
 import eu.teovidal.siliciumcraft.sim.sheet.GridPoint;
@@ -59,6 +62,10 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     // ---- Disposition, en pixels d'interface ------------------------------------------
     /** Hauteur d'une ligne de légende, sur le haut de la feuille. */
     private static final int LEGEND_LINE = 13;
+    /** Hauteur laissée à la feuille quand l'oscilloscope est agrandi. */
+    private static final int SMALL_CANVAS = 60;
+    /** Un cran de molette tourne un potentiomètre de cette part de sa course. */
+    private static final double WIPER_NOTCH = 0.05;
     /** Largeur de la barre de l'échelle des couleurs. */
     private static final int VOLTAGE_BAR_WIDTH = 40;
     private static final int PALETTE_WIDTH = 46;
@@ -100,6 +107,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private SchematicDesign analysed;
     private TimeBase analysedTimeBase;
     private int revision;
+    /** Première révision de la simulation en cours : un réglage changé ne la relance pas. */
+    private int runRevision;
     private NetMap nets;
     private Map<GridPoint, Integer> branches = Map.of();
     private List<ErcIssue> issues = List.of();
@@ -118,8 +127,6 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private Button listenButton;
     /** Proposé tant que la feuille audio est vide : il ne recouvre donc jamais un dessin. */
     private Button examplesButton;
-    /** Faux sur un écran étroit : « Écouter » prend la place du numéro de voie, que la légende montre aussi. */
-    private boolean channelShown;
     private final List<AbstractWidget> propertyWidgets = new ArrayList<>();
     private final List<ValueField> fields = new ArrayList<>();
     private Part shownPart;
@@ -172,58 +179,51 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                 "screen.siliciumcraft.editor.tip.probe", () -> setTool(Tool.PROBE));
         addPinoutButton(addHistoryButtons(x + 42) + 4);
 
-        int scopeHeight = Math.clamp(height * 36 / 100, 84, 180);
+        int scopeHeight = scopeHeight();
         scope.setBounds(PALETTE_WIDTH, height - STATUS - scopeHeight,
                 width - PALETTE_WIDTH - PROPERTIES_WIDTH, scopeHeight);
-        int scopeX = PALETTE_WIDTH + 2;
-        int scopeY = height - STATUS - scopeHeight + 2;
-        scopeButton(scopeX, scopeY, "−", "faster", () -> timeBase = timeBase.faster());
-        scopeButton(scopeX + 62, scopeY, "+", "slower", () -> timeBase = timeBase.slower());
-        scopeButton(scopeX + 80, scopeY, "−", "scale_down", () -> scope.changeScale(-1));
-        scopeButton(scopeX + 94, scopeY, "+", "scale_up", () -> scope.changeScale(1));
-        addRenderableWidget(Button.builder(Component.literal("auto"), b -> {
-            scope.autoScale();
-            setFocused(null);
-        }).bounds(scopeX + 108, scopeY, 28, 12).build());
-        addListenButton(scopeX + 140, scopeY);
+        int listenLeft = scope.init(this::addRenderableWidget,
+                () -> changeTimeBase(timeBase.faster()), () -> changeTimeBase(timeBase.slower()),
+                this::restart, () -> {
+                    commitFields();
+                    rebuildWidgets();
+                });
+        addListenButton(listenLeft, height - STATUS - scopeHeight + 15);
         addExamplesButton();
 
         if (!framed) {
             frameDesign();
             framed = true;
         }
+        refresh();
+    }
+
+    private int scopeHeight() {
+        return scope.large() ? height - STATUS - TOP - SMALL_CANVAS : Math.clamp(height * 36 / 100, 84, 180);
+    }
+
+    private void changeTimeBase(TimeBase next) {
+        timeBase = next;
+        refresh();
+    }
+
+    /** Relance la simulation à t = 0. */
+    private void restart() {
         analysed = null;
         refresh();
     }
 
-    private void scopeButton(int x, int y, String label, String tooltipKey, Runnable action) {
-        addRenderableWidget(Button.builder(Component.literal(label), pressed -> {
-            action.run();
-            refresh();
-        }).bounds(x, y, 12, 12).tooltip(Tooltip.create(
-                Component.translatable("screen.siliciumcraft.scope.tip." + tooltipKey))).build());
-    }
-
-    /**
-     * Ajoute « Écouter » entre le numéro de voie et la vitesse. Quand la place manque, dans l'ordre : l'avancement
-     * se réduit à un pourcentage, la vitesse se raccourcit, le numéro de voie disparaît, puis le bouton ne montre
-     * plus qu'un symbole.
-     *
-     * @param left première abscisse libre après « auto »
-     */
+    /** Ajoute « Écouter » à droite des réglages de base de l'oscilloscope. */
     private void addListenButton(int left, int y) {
-        int right = canvasRight() - 2;
-        int channel = font.width(channelText(SchematicLimits.MAX_PROBES)) + 6;
-        int speed = font.width(speedText("1/1000")) + 8;
+        int room = canvasRight() - 2 - left;
         int wide = ListenControl.buttonWidth(font, true);
-        int wanted = right - left - channel - speed >= wide ? wide : ListenControl.buttonWidth(font, false);
-        channelShown = right - left - channel >= wanted;
-        int x = channelShown ? left + channel : left;
+        int wanted = room >= wide ? wide : ListenControl.buttonWidth(font, false);
         listenButton = addRenderableWidget(Button.builder(Component.empty(), pressed -> {
             listen();
             setFocused(null);
-        }).bounds(x, y, Math.min(wanted, right - x), 12).tooltip(Tooltip.create(
+        }).bounds(left, y, Math.min(wanted, room), 12).tooltip(Tooltip.create(
                 Component.translatable("screen.siliciumcraft.editor.tip.listen"))).build());
+        scope.addToBase(listenButton);
     }
 
     /** Ajoute « Montages d'exemple… » au milieu de la feuille. {@link #render} le dessine, par-dessus la grille. */
@@ -260,7 +260,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
     @Override
     protected int canvasBottom() {
-        return height - STATUS - Math.clamp(height * 36 / 100, 84, 180);
+        return height - STATUS - scopeHeight();
     }
 
     @Override
@@ -298,10 +298,11 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
                 serverIssues = List.of();
                 closeConfirmed = false;
             }
+            SchematicDesign previous = analysed;
             analysed = design;
             analysedTimeBase = timeBase;
             revision++;
-            simulate(design);
+            simulate(previous, design);
         }
         familyButton.setMessage(technologyName(technology()));
         examplesButton.visible = technology() == Technology.AUDIO && tool == Tool.SELECT
@@ -313,7 +314,12 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         rebuildProperties();
     }
 
-    private void simulate(SchematicDesign design) {
+    /**
+     * Si seuls des réglages ont changé, la simulation en cours les prend au vol ; sinon elle repart de t = 0.
+     *
+     * @param previous schéma simulé jusqu'ici ; {@code null} pour relancer
+     */
+    private void simulate(SchematicDesign previous, SchematicDesign design) {
         nets = CircuitExtractor.netsOf(design);
         branches = SchematicEditor.branches(design);
         List<ErcIssue> invalid = DesignValidator.validate(design);
@@ -323,8 +329,15 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         }
         if (hasErrors()) {
             session.stop();
-        } else {
-            session.start(revision, CircuitExtractor.forPreview(design), design.probes(), timeBase);
+            runRevision = revision;
+            return;
+        }
+        ExtractedCircuit circuit = CircuitExtractor.forPreview(design);
+        session.setTrigger(scope.trigger());
+        if (previous == null || !SchematicEditor.sameLayout(previous, design)
+                || !session.adjust(revision, circuit, design.probes(), timeBase)) {
+            session.start(revision, circuit, design.probes(), timeBase);
+            runRevision = revision;
         }
     }
 
@@ -392,7 +405,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
     private Optional<PreviewSnapshot> snapshot() {
         return Optional.ofNullable(session).map(PreviewSession::latest)
-                .filter(photo -> photo.revision() == revision);
+                // Une photo d'avant le dernier réglage reste bonne le temps que le calcul le prenne.
+                .filter(photo -> photo.revision() >= runRevision && photo.revision() <= revision);
     }
 
     /** Défauts à montrer : dessin, serveur, puis simulation. */
@@ -410,10 +424,20 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     private void nextFamily() {
         Technology[] all = Technology.values();
         editor.setFamily(all[(technology().ordinal() + 1) % all.length].name());
+        shownPart = null; // l'infobulle du convertisseur dit la référence de la technologie
     }
 
     private Technology technology() {
         return Technology.of(editor.design());
+    }
+
+    /** @return la référence du convertisseur : la tension d'un « 1 » sur une carte de cette technologie */
+    private static Component referenceName(Technology technology) {
+        BoardSupply supply = technology.supply();
+        return supply == BoardSupply.RELAY_12V
+                ? Component.translatable("screen.siliciumcraft.editor.vref_grid")
+                : Component.literal(EngineeringFormat.format(supply.signalV(supply.nominalV()), "V",
+                        InventionReportScreen.locale()));
     }
 
     /** « CMOS », « TTL » et « RTL » ne se traduisent pas. */
@@ -505,22 +529,37 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         int y = FIELDS_TOP;
         for (ParamSpec param : kind.params()) {
             if (ComponentCatalog.positionsOf(param) > 0) {
-                propertyWidgets.add(addRenderableWidget(Button.builder(
+                Button state = addRenderableWidget(Button.builder(
                         Component.translatable("screen.siliciumcraft.editor." + stateName(param, part)), b -> {
                             // Relu au clic : un composant grillé entre-temps a décalé les rangs.
                             editor.singlePart().ifPresent(selected -> editor.cycle(selected, param));
                             setFocused(null);
                             refresh();
-                        }).bounds(x, y + 10, PROPERTIES_WIDTH - 8, 14).build()));
+                            if (param == ComponentCatalog.ADC) {
+                                warnMovedPins();
+                            }
+                        }).bounds(x, y + 10, PROPERTIES_WIDTH - 8, 14).build());
+                if (param == ComponentCatalog.ADC) {
+                    state.setTooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.editor.tip.adc",
+                            referenceName(technology()))));
+                }
+                propertyWidgets.add(state);
             } else {
                 EditBox box = new EditBox(font, x, y + 10, PROPERTIES_WIDTH - 8, 12,
                         Component.translatable("param.siliciumcraft." + param.key()));
                 String initial = InventionReportScreen.quantity(part.value(param), "").strip();
-                if (param.unit().isEmpty()) { // une proportion s'écrit « 0.5 », pas « 500m »
+                // Une proportion s'écrit « 0.5 », pas « 500m » ; une température ne prend pas non plus de préfixe.
+                if (param.unit().isEmpty() || param == SensorParts.CELSIUS) {
                     initial = BigDecimal.valueOf(part.value(param)).stripTrailingZeros().toPlainString();
                 }
                 box.setValue(initial);
                 box.moveCursorToStart(false);
+                if (param == ComponentCatalog.POSITION) {
+                    box.setTooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.editor.tip.wiper")));
+                }
+                if (param == SensorParts.LUX || param == SensorParts.CELSIUS) {
+                    box.setTooltip(Tooltip.create(Component.translatable("screen.siliciumcraft.editor.tip.ambient")));
+                }
                 fields.add(new ValueField(param, box, initial));
                 propertyWidgets.add(addRenderableWidget(box));
             }
@@ -532,6 +571,9 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     /** @return la fin de la clé de traduction de l'état d'un réglage à positions */
     private static String stateName(ParamSpec param, Part part) {
         boolean on = part.value(param) >= 0.5;
+        if (param == ComponentCatalog.ADC) {
+            return on ? "bits_eight" : "bits_one";
+        }
         if (param == ComponentCatalog.LEVEL) {
             return on ? "high" : "low";
         }
@@ -577,7 +619,7 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     @Override
     protected void clickPanel(double mouseX, double mouseY) {
         if (!clickPalette(mouseX, mouseY)) {
-            scope.click(mouseX, mouseY, editor.design().probes().size());
+            scope.click(mouseX, mouseY);
         }
     }
 
@@ -620,7 +662,44 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
     }
 
     @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        return scope.drag(mouseX) || super.mouseDragged(mouseX, mouseY, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        scope.release();
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    /** Maj + molette sur un potentiomètre le tourne, pendant que la simulation continue. */
+    private boolean turnPotentiometer(double mouseX, double mouseY, double notches) {
+        if (!hasShiftDown() || !inCanvas(mouseX, mouseY) || notches == 0) {
+            return false;
+        }
+        OptionalInt index = editor.partAt(gridX(mouseX), gridY(mouseY));
+        if (index.isEmpty()) {
+            return false;
+        }
+        Part part = editor.design().parts().get(index.getAsInt());
+        if (!part.kind().equals("potentiometer")) {
+            return false;
+        }
+        commitFields();
+        double turned = part.value(ComponentCatalog.POSITION) + Math.signum(notches) * WIPER_NOTCH;
+        // Arrondi au cran : on retombe ainsi exactement sur 0, 0,5 et 1.
+        double position = Math.clamp(Math.round(turned / WIPER_NOTCH) * WIPER_NOTCH, 0.0, 1.0);
+        editor.setValue(index.getAsInt(), ComponentCatalog.POSITION, position);
+        refresh();
+        return true;
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        // Avec Maj, certains systèmes rendent la molette sur l'axe horizontal.
+        if (turnPotentiometer(mouseX, mouseY, scrollY != 0 ? scrollY : scrollX)) {
+            return true;
+        }
         if (mouseX < PALETTE_WIDTH && mouseY >= TOP && mouseY < height - STATUS) {
             paletteScroll = Math.clamp(firstRow() - (int) Math.signum(scrollY), 0,
                     paletteRows() - visibleRows());
@@ -650,6 +729,9 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         listenButton.setMessage(listening.label(font, listenButton.getWidth()));
         super.render(graphics, mouseX, mouseY, partialTick);
         CanvasPainter painter = new CanvasPainter(graphics, font, guiScale());
+        if (session != null) {
+            session.setTrigger(scope.trigger());
+        }
         Optional<PreviewSnapshot> photo = snapshot();
         List<ErcIssue> found = shownIssues();
         double volts = fullScale(photo);
@@ -662,8 +744,8 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
 
         drawPalette(graphics, painter);
         drawProperties(graphics);
-        scope.render(graphics, font, painter, guiScale(), editor.design().probes().size(), photo,
-                timeBase, InventionReportScreen.locale());
+        scope.render(graphics, font, painter, guiScale(), editor.design().probes().size(),
+                photo.map(PreviewSnapshot::scope), timeBase, InventionReportScreen.locale());
         drawScopeHeader(graphics, photo);
         drawStatus(graphics, found);
         drawToolMarker(graphics);
@@ -1029,34 +1111,24 @@ public class ElectronicEditorScreen extends SheetEditorScreen<SchematicDesign> {
         }
     }
 
+    /** La base de temps, et la vitesse de la simulation sur la ligne des onglets. */
     private void drawScopeHeader(GuiGraphics graphics, Optional<PreviewSnapshot> photo) {
         int y = canvasBottom() + 4;
-        graphics.drawCenteredString(font, ScopePanel.timeLabel(timeBase), PALETTE_WIDTH + 39, y + 1,
-                TEXT);
-        if (channelShown && !editor.design().probes().isEmpty()) {
-            graphics.drawString(font, channelText(scope.selected() + 1), PALETTE_WIDTH + 142, y + 1,
-                    ScopePanel.CHANNEL_COLORS[scope.selected()], false);
+        if (listenButton.visible) { // l'onglet de base est affiché
+            graphics.drawCenteredString(font, ScopePanel.timeLabel(timeBase), PALETTE_WIDTH + 39, y + 14, TEXT);
         }
         double speed = photo.map(PreviewSnapshot::speed).orElse(0.0);
         if (speed > 0) {
             String factor = speed >= 0.95 ? "1" : "1/" + Math.round(1 / speed);
-            int right = canvasRight() - 4;
-            int room = right - listenButton.getX() - listenButton.getWidth() - 4;
-            Component text = speedText(factor);
-            if (font.width(text) > room) {
+            int left = PALETTE_WIDTH + 2 + 3 * 35;
+            int right = canvasRight() - 2 - 40;
+            Component text = Component.translatable("screen.siliciumcraft.scope.speed", factor);
+            if (font.width(text) > right - left) {
                 text = Component.literal("×" + factor);
             }
-            if (font.width(text) <= room) {
+            if (font.width(text) <= right - left) {
                 graphics.drawString(font, text, right - font.width(text), y + 1, DIM_TEXT, false);
             }
         }
-    }
-
-    private static Component channelText(int channel) {
-        return Component.translatable("screen.siliciumcraft.scope.selected", channel);
-    }
-
-    private static Component speedText(String factor) {
-        return Component.translatable("screen.siliciumcraft.scope.speed", factor);
     }
 }

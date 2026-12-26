@@ -1,0 +1,142 @@
+package eu.teovidal.siliciumcraft.client.plot;
+
+import java.util.Arrays;
+import java.util.function.DoubleFunction;
+
+import eu.teovidal.siliciumcraft.client.canvas.CanvasPainter;
+
+/**
+ * Zone de tracé : un rectangle en pixels physiques et ses deux axes. Sert à l'oscilloscope, et à toute
+ * autre courbe (réponse en fréquence, caractéristique). À utiliser dans {@link CanvasPainter#draw}.
+ *
+ * @param x axe horizontal, de gauche à droite
+ * @param y axe vertical, de bas en haut
+ */
+public record Plot(double left, double top, double right, double bottom, PlotAxis x, PlotAxis y) {
+
+    /** @return l'abscisse d'une valeur, en pixels */
+    public double pixelX(double value) {
+        return left + x.fraction(value) * (right - left - 1);
+    }
+
+    /** @return l'ordonnée d'une valeur, en pixels */
+    public double pixelY(double value) {
+        return bottom - 1 - y.fraction(value) * (bottom - top - 1);
+    }
+
+    /** Graticule : un trait par graduation. L'axe zéro ressort. */
+    public void grid(CanvasPainter painter, Iterable<Double> xTicks, Iterable<Double> yTicks, int color,
+                     int zeroColor) {
+        for (double tick : xTicks) {
+            double px = Math.floor(pixelX(tick));
+            painter.rect(px, top, px + 1, bottom, tick == 0.0 && x.min() < 0.0 ? zeroColor : color);
+        }
+        for (double tick : yTicks) {
+            double py = Math.floor(pixelY(tick));
+            painter.rect(left, py, right, py + 1, tick == 0.0 ? zeroColor : color);
+        }
+    }
+
+    /**
+     * Valeurs des graduations, dans la zone : les abscisses en bas, les ordonnées à droite. Une abscisse
+     * qui chevaucherait la précédente est sautée.
+     *
+     * @param scale agrandissement du texte, en pixels physiques par pixel de police
+     */
+    public void labels(CanvasPainter painter, Iterable<Double> xTicks, DoubleFunction<String> xText,
+                       Iterable<Double> yTicks, DoubleFunction<String> yText, int scale, int color) {
+        double free = left;
+        for (double tick : xTicks) {
+            String text = xText.apply(tick);
+            double width = painter.textWidth(text, scale);
+            double start = Math.clamp(pixelX(tick) - width / 2, left, Math.max(left, right - width));
+            if (start >= free) {
+                painter.textAt(text, start, bottom - 9 * scale, scale, color);
+                free = start + width + 3 * scale;
+            }
+        }
+        for (double tick : yTicks) {
+            String text = yText.apply(tick);
+            double row = pixelY(tick) - 4 * scale;
+            if (row >= top && row <= bottom - 19 * scale) { // la ligne du bas est celle des abscisses
+                painter.textAt(text, right - painter.textWidth(text, scale) - scale, row, scale, color);
+            }
+        }
+    }
+
+    /** Curseur vertical à cette fraction de la largeur. */
+    public void cursor(CanvasPainter painter, double fraction, double width, int color) {
+        double px = Math.floor(left + fraction * (right - left - 1));
+        painter.rect(px, top, px + width, bottom, color);
+    }
+
+    /**
+     * Courbe dont les abscisses sont croissantes, avec beaucoup plus de points que de colonnes ou
+     * beaucoup moins : une barre verticale du minimum au maximum par colonne de pixels. Les
+     * {@code NaN} coupent la courbe.
+     *
+     * @param width épaisseur du trait, en pixels
+     */
+    public void envelope(CanvasPainter painter, double[] xs, double[] ys, double width, int color) {
+        int columns = (int) (right - left);
+        if (columns <= 0) {
+            return;
+        }
+        double[] low = new double[columns];   // plus petite ordonnée en pixels
+        double[] high = new double[columns];  // plus grande
+        Arrays.fill(low, Double.POSITIVE_INFINITY);
+        Arrays.fill(high, Double.NEGATIVE_INFINITY);
+        for (int i = 1; i < xs.length; i++) {
+            double x0 = pixelX(xs[i - 1]) - left;
+            double x1 = pixelX(xs[i]) - left;
+            double y0 = pixelY(ys[i - 1]);
+            double y1 = pixelY(ys[i]);
+            if (Double.isNaN(y0 + y1 + x0 + x1) || x1 < 0 || x0 >= columns) {
+                continue;
+            }
+            int first = (int) Math.max(0, Math.floor(x0));
+            int last = (int) Math.min(columns - 1, Math.floor(x1));
+            double slope = x1 > x0 ? (y1 - y0) / (x1 - x0) : 0.0;
+            for (int column = first; column <= last; column++) {
+                // Les deux bouts du morceau de segment qui traverse cette colonne.
+                double a = x1 > x0 ? y0 + slope * (Math.clamp(column, x0, x1) - x0) : y0;
+                double b = x1 > x0 ? y0 + slope * (Math.clamp(column + 1.0, x0, x1) - x0) : y1;
+                low[column] = Math.min(low[column], Math.min(a, b));
+                high[column] = Math.max(high[column], Math.max(a, b));
+            }
+        }
+        for (int column = 0; column < columns; column++) {
+            if (low[column] <= high[column]) {
+                double a = Math.floor(Math.clamp(low[column], top, bottom - width));
+                double b = Math.floor(Math.clamp(high[column], top, bottom - width));
+                painter.rect(left + column, a, left + column + 1, b + width, color);
+            }
+        }
+    }
+
+    /**
+     * Courbe quelconque (mode XY), point après point. Un segment qui sort de la zone est ramené au bord.
+     *
+     * @param width épaisseur du trait, en pixels
+     */
+    public void path(CanvasPainter painter, double[] xs, double[] ys, double width, int color) {
+        double lastX = Double.NaN;
+        double lastY = Double.NaN;
+        for (int i = 0; i < xs.length; i++) {
+            double px = Math.clamp(pixelX(xs[i]), left, right - 1);
+            double py = Math.clamp(pixelY(ys[i]), top, bottom - 1);
+            if (Double.isNaN(px + py)) {
+                lastX = Double.NaN;
+                continue;
+            }
+            if (Double.isNaN(lastX)) {
+                lastX = px;
+                lastY = py;
+            } else if (Math.abs(px - lastX) + Math.abs(py - lastY) >= 1.0) { // au moins un pixel
+                painter.line(lastX, lastY, px, py, width, color);
+                lastX = px;
+                lastY = py;
+            }
+        }
+    }
+}

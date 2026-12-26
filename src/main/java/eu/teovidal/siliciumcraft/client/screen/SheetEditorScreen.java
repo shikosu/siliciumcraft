@@ -101,6 +101,8 @@ public abstract class SheetEditorScreen<D> extends Screen {
     private Pinout chosenPinout;
     private Pinout savedPinout;
     private Pinout sentPinout;
+    /** Broches changées de face par l'enregistrement en cours. */
+    private List<String> movedPins = List.of();
     protected List<ErcIssue> serverIssues = List.of();
     private Component message = Component.empty();
     private int messageColor = TEXT;
@@ -237,7 +239,11 @@ public abstract class SheetEditorScreen<D> extends Screen {
                 savedDesign = pendingSave;
                 savedPinout = sentPinout;
             }
-            say(Component.translatable("screen.siliciumcraft.editor.saved"), WIRE);
+            if (movedPins.isEmpty()) {
+                say(Component.translatable("screen.siliciumcraft.editor.saved"), WIRE);
+            } else {
+                sayMovedPins(movedPins);
+            }
         } else {
             say(Component.translatable("screen.siliciumcraft.editor.refused"), ERROR);
         }
@@ -250,7 +256,8 @@ public abstract class SheetEditorScreen<D> extends Screen {
         closeConfirmed = false;
         say(Component.translatable("screen.siliciumcraft.editor.saving"), TEXT);
         // Seuls les ports du plan partent : un port supprimé ou renommé n'alourdit pas le paquet.
-        sentPinout = chosenPinout.complete(ports(pendingSave)).orElse(Pinout.EMPTY);
+        sentPinout = wantedPinout().complete(ports(pendingSave)).orElse(Pinout.EMPTY);
+        movedPins = wantedPinout().changedFaces(sentPinout);
         onSave.accept(pendingSave, sentPinout);
     }
 
@@ -270,10 +277,26 @@ public abstract class SheetEditorScreen<D> extends Screen {
             return true;
         }
         List<BoardPort> ports = ports(design());
-        return !chosenPinout.complete(ports).equals(savedPinout.complete(ports));
+        return !wantedPinout().complete(ports).equals(savedPinout.complete(ports));
     }
 
     // ---- Brochage --------------------------------------------------------------------
+
+    /** Ce qu'on essaie de garder : les places enregistrées, puis celles que le joueur a changées depuis. */
+    private Pinout wantedPinout() {
+        return savedPinout.overlaid(chosenPinout);
+    }
+
+    /** Prévient si le plan, tel qu'il est, envoie une broche déjà placée sur une autre face. */
+    protected void warnMovedPins() {
+        Pinout wanted = wantedPinout();
+        wanted.complete(ports(design())).map(wanted::changedFaces).filter(moved -> !moved.isEmpty())
+                .ifPresent(this::sayMovedPins);
+    }
+
+    private void sayMovedPins(List<String> names) {
+        say(Component.translatable("screen.siliciumcraft.editor.pins_moved", String.join(", ", names)), WARNING);
+    }
 
     /** Ajoute le bouton « Broches ». */
     protected void addPinoutButton(int x) {
@@ -282,7 +305,7 @@ public abstract class SheetEditorScreen<D> extends Screen {
     }
 
     private void openPinout() {
-        Optional<PinoutEditor> pinout = PinoutEditor.of(chosenPinout, ports(design()));
+        Optional<PinoutEditor> pinout = PinoutEditor.of(wantedPinout(), ports(design()));
         if (pinout.isEmpty()) {
             say(Component.translatable("screen.siliciumcraft.pinout.too_many"), ERROR);
             return;

@@ -2,6 +2,8 @@ package eu.teovidal.siliciumcraft.sim.audio.engine;
 
 import java.util.List;
 
+import eu.teovidal.siliciumcraft.sim.dsp.Fft;
+
 /**
  * La forme d'onde sans repliement : une table par demi-octave, qui ne contient que les harmoniques permis à ses notes.
  * La forme est centrée (sans composante continue), dans les volts de la note mesurée.
@@ -195,7 +197,7 @@ final class WaveTables {
         double[] im = new double[length];
         System.arraycopy(real, 1, re, 1, harmonics);
         System.arraycopy(imaginary, 1, im, 1, harmonics);
-        WaveFft.inverse(re, im);
+        Fft.inverse(re, im);
         float[] table = new float[length];
         for (int i = 0; i < length; i++) {
             table[i] = (float) (2.0 * re[i]); // c_(−k) est le conjugué de c_k

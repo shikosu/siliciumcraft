@@ -84,6 +84,8 @@ public final class ModItems {
     public static final DeferredItem<Item> OTA = component("ota");
     public static final DeferredItem<Item> JFET_N = component("jfet_n");
     public static final DeferredItem<Item> JFET_P = component("jfet_p");
+    public static final DeferredItem<Item> LDR = component("ldr");
+    public static final DeferredItem<Item> THERMISTOR = component("thermistor");
 
     /** Grille enroulée d'une triode : une pièce pour la pompe à vide, pas un composant d'éditeur. */
     public static final DeferredItem<Item> TUBE_GRID = ITEMS.registerSimpleItem("tube_grid");
@@ -96,7 +98,8 @@ public final class ModItems {
     private static final List<DeferredItem<Item>> COMPONENT_ITEMS =
             List.of(RESISTOR, CAPACITOR, INDUCTOR, SWITCH, DIODE, NPN, PNP, NMOS, PMOS, QUARTZ_CRYSTAL,
                     RELAY, TRANSFORMER, VACUUM_DIODE, TRIODE, ZENER, LED, POTENTIOMETER, CAPACITOR_HV, BUZZER,
-                    REGULATOR, OP_AMP, CAPACITOR_POLARIZED, OP_AMP_AUDIO, SPEAKER, JACK, OTA, JFET_N, JFET_P);
+                    REGULATOR, OP_AMP, CAPACITOR_POLARIZED, OP_AMP_AUDIO, SPEAKER, JACK, OTA, JFET_N, JFET_P,
+                    LDR, THERMISTOR);
 
     /** Item de chaque composant : son identifiant est celui de son type dans une nomenclature. */
     private static final Map<String, DeferredItem<Item>> COMPONENTS =
@@ -270,6 +273,10 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem(ModBlocks.CONTACTOR);
     public static final DeferredItem<BlockItem> AUDIO_RACK =
             ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_RACK);
+    public static final DeferredItem<BlockItem> SEVEN_SEGMENT =
+            ITEMS.registerSimpleBlockItem(ModBlocks.SEVEN_SEGMENT);
+    public static final DeferredItem<BlockItem> LED_MATRIX =
+            ITEMS.registerSimpleBlockItem(ModBlocks.LED_MATRIX);
     public static final DeferredItem<BlockItem> AUDIO_SPEAKER =
             ITEMS.registerSimpleBlockItem(ModBlocks.AUDIO_SPEAKER);
     public static final DeferredItem<BlockItem> AUDIO_KEYBOARD =

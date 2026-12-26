@@ -1,0 +1,342 @@
+package eu.teovidal.siliciumcraft.sim.analog;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.DoubleStream;
+
+/**
+ * Analyse en petits signaux, le « .ac » de SPICE : une source d'essai de 1 V ou 1 A est ajoutée à une source du
+ * circuit, toutes les autres sont figées, et on résout {@code (G + Y(ω))·x = b} à chaque fréquence (voir
+ * {@code docs/04} §10).
+ *
+ * <p>L'essai vaut 1, mais le circuit est remplacé par sa tangente au point de repos : tout se passe comme si l'essai
+ * était infiniment petit. Un écrêtage, ou la pente maximale d'un AOP, n'apparaît donc jamais ici.
+ *
+ * <p>Un objet sert pour un circuit et une source ; il n'est pas prévu pour plusieurs fils à la fois.
+ */
+public final class SmallSignalAnalysis {
+
+    /** Une phase qui tourne de plus que ceci entre deux points fait ajouter un point entre eux, en degrés. */
+    private static final double SMOOTH_TURN_DEG = 20.0;
+    /** Coupures successives d'un même intervalle : assez pour suivre une résonance de facteur de qualité 100 000. */
+    private static final int MAX_DEPTH = 20;
+    /** Plafond de points ajoutés à la grille. */
+    private static final int MAX_ADDED_POINTS = 1_000;
+    /** Une résonance plus molle que ce facteur de qualité n'a pas besoin de son propre point. */
+    private static final double SHARP_QUALITY = 2.0;
+    /** Deux fréquences plus proches que cette fraction (sans unité) n'en font qu'une. */
+    private static final double SAME_FREQUENCY = 1.0e-9;
+    /** Sous cette fraction de la plus grande grandeur du circuit, une sortie n'est faite que d'arrondis. */
+    private static final double NOISE_REL = 1.0e-14;
+
+    /** Itérations d'une recherche de fréquence : l'intervalle y est divisé par 2 (ou 1,6) à chaque fois. */
+    private static final int SEARCH_ITERATIONS = 40;
+    /** Largeur sur laquelle une pente est mesurée, en décades. */
+    private static final double SLOPE_DECADES = 0.01;
+    /** Deux gains plus proches que ceci sont égaux, en décibels : un plateau commence à sa première fréquence. */
+    private static final double SAME_GAIN_DB = 1.0e-6;
+    /** Perte à la coupure, en décibels : la moitié de la puissance. */
+    private static final double CUTOFF_DB = 10.0 * Math.log10(2.0);
+
+    private final OperatingPoint rest;
+    private final MnaSystem frozen;
+    private final AcSystem system;
+    private final Runnable beforeSolve;
+    /** Solution à {@link #solvedHz} : parties réelle et imaginaire, dans l'ordre de {@link MnaSystem}. */
+    private final double[] xRe;
+    private final double[] xIm;
+    private double solvedHz = Double.NaN;
+    private final Probe source;
+
+    /**
+     * @param rest        point de repos du circuit
+     * @param sourceIndex indice de la source à faire varier : {@link VoltageSource} (1 V) ou {@link CurrentSource} (1 A)
+     */
+    public SmallSignalAnalysis(OperatingPoint rest, int sourceIndex) {
+        this(rest, sourceIndex, MnaSolver.UNWATCHED);
+    }
+
+    /**
+     * @param beforeSolve appelé avant chaque fréquence ; s'il lève une exception, le calcul est abandonné
+     * @throws IllegalArgumentException si le composant désigné n'est pas une source
+     */
+    public SmallSignalAnalysis(OperatingPoint rest, int sourceIndex, Runnable beforeSolve) {
+        this.rest = rest;
+        this.beforeSolve = beforeSolve;
+        List<Component> components = rest.components();
+        Component excited = sourceIndex >= 0 && sourceIndex < components.size() ? components.get(sourceIndex) : null;
+        this.source = switch (excited) {
+            case VoltageSource voltage -> new Probe.Voltage(voltage.plus(), voltage.minus());
+            case CurrentSource current -> null; // sa valeur, 1 A, est la référence
+            case null, default -> throw new IllegalArgumentException("Pas de source à l'indice " + sourceIndex);
+        };
+
+        this.frozen = new MnaSystem(rest.nodeCount(), SteadyCircuit.sourcesOf(components),
+                MnaSolver.DC_TIME_STEP_S, 0.0);
+        for (Component component : components) {
+            if (!(component instanceof ReactiveComponent || component instanceof VoltageSource)) {
+                component.stamp(frozen);
+            }
+        }
+        frozen.clearSources(); // les tangentes restent dans G, leurs ordonnées à l'origine disparaissent
+        for (int i = 0; i < components.size(); i++) {
+            double trial = i == sourceIndex ? 1.0 : 0.0;
+            if (components.get(i) instanceof VoltageSource voltage) {
+                frozen.stampVoltageSource(voltage.plus(), voltage.minus(), trial);
+            } else if (components.get(i) instanceof CurrentSource current) {
+                frozen.stampCurrentSource(current.from(), current.to(), trial);
+            }
+        }
+        this.system = new AcSystem(frozen);
+        this.xRe = new double[frozen.rhs().length];
+        this.xIm = new double[frozen.rhs().length];
+    }
+
+    // ---- Une fréquence -------------------------------------------------------------------
+
+    private void solveAt(double hertz) {
+        if (hertz == solvedHz) {
+            return;
+        }
+        beforeSolve.run();
+        solvedHz = Double.NaN;
+        system.begin(2.0 * Math.PI * hertz);
+        for (Component component : rest.components()) {
+            if (component instanceof ReactiveComponent reactive) {
+                reactive.stampAc(system);
+            }
+        }
+        system.factor().solve(frozen.rhs(), xRe, xIm);
+        solvedHz = hertz;
+    }
+
+    /** @return ce que lit la sonde à la fréquence résolue ; exactement 0 si ce ne sont que des arrondis */
+    private Complex read(Probe probe) {
+        Complex value = switch (probe) {
+            case Probe.Voltage voltage -> voltage(voltage.plus()).minus(voltage(voltage.minus()));
+            case Probe.Current current -> {
+                current.source(rest.components()); // vérifie l'indice
+                int order = (int) rest.components().subList(0, current.sourceIndex()).stream()
+                        .filter(VoltageSource.class::isInstance).count();
+                yield new Complex(frozen.sourceCurrent(xRe, order), frozen.sourceCurrent(xIm, order));
+            }
+        };
+        int nodes = rest.nodeCount() - 1;
+        boolean isVoltage = probe instanceof Probe.Voltage;
+        double largest = 0.0;
+        for (int i = isVoltage ? 0 : nodes; i < (isVoltage ? nodes : xRe.length); i++) {
+            largest = Math.max(largest, Math.abs(xRe[i]) + Math.abs(xIm[i]));
+        }
+        return value.magnitude() <= NOISE_REL * largest ? Complex.ZERO : value;
+    }
+
+    private Complex voltage(Node node) {
+        return new Complex(frozen.nodeVoltage(xRe, node), frozen.nodeVoltage(xIm, node));
+    }
+
+    /**
+     * @param hertz     fréquence, en hertz
+     * @param output    grandeur mesurée
+     * @param reference grandeur à laquelle on la compare, ou {@code null} pour la source d'essai. Deux sondes placées
+     *                  de part et d'autre d'une source en série dans une boucle donnent le gain de cette boucle,
+     *                  sans l'ouvrir
+     * @return leur rapport : V/V, A/V, V/A ou A/A ; ses composantes sont NaN si la référence est nulle
+     */
+    public Complex transfer(double hertz, Probe output, Probe reference) {
+        if (!(hertz > 0.0) || Double.isInfinite(hertz)) {
+            throw new IllegalArgumentException("Fréquence invalide (finie et > 0 requise) : " + hertz + " Hz");
+        }
+        solveAt(hertz);
+        Complex value = read(output);
+        if (reference == null || reference.equals(source)) {
+            return value;
+        }
+        Complex over = read(reference);
+        return over.magnitude() == 0.0 ? new Complex(Double.NaN, Double.NaN) : value.dividedBy(over);
+    }
+
+    // ---- Balayage ------------------------------------------------------------------------
+
+    /** Un point du diagramme. */
+    private record Sample(double hertz, Complex gain) {
+
+        double decibels() {
+            return BodeCurve.decibels(gain.magnitude());
+        }
+
+        /** @return l'angle parcouru depuis un autre point, au plus court, en degrés ; 0 si l'un des deux est nul */
+        double turnFrom(Sample other) {
+            if (!(gain.magnitude() > 0.0 && other.gain.magnitude() > 0.0)) {
+                return 0.0;
+            }
+            return Math.IEEEremainder(Math.toDegrees(gain.angle() - other.gain.angle()), 360.0);
+        }
+    }
+
+    /**
+     * Trace le diagramme de Bode. Chaque résonance du circuit a son point, même entre deux fréquences de la grille.
+     *
+     * @param reference voir {@link #transfer}
+     * @throws SingularMatrixException si le système n'a pas de solution à une fréquence
+     */
+    public BodeCurve sweep(FrequencyGrid grid, Probe output, Probe reference) {
+        double[] hertz = withResonances(grid);
+        List<Sample> samples = new ArrayList<>();
+        samples.add(new Sample(hertz[0], transfer(hertz[0], output, reference)));
+        int budget = hertz.length + MAX_ADDED_POINTS;
+        for (int i = 1; i < hertz.length; i++) {
+            Sample next = new Sample(hertz[i], transfer(hertz[i], output, reference));
+            refine(samples, next, output, reference, MAX_DEPTH, budget);
+            samples.add(next);
+        }
+        double[] phaseDeg = new double[samples.size()];
+        phaseDeg[0] = startPhaseDeg(samples.getFirst().gain);
+        for (int i = 1; i < phaseDeg.length; i++) {
+            phaseDeg[i] = phaseDeg[i - 1] + samples.get(i).turnFrom(samples.get(i - 1));
+        }
+        return new BodeCurve(samples.stream().mapToDouble(Sample::hertz).toArray(),
+                samples.stream().mapToDouble(Sample::decibels).toArray(), phaseDeg);
+    }
+
+    private double[] withResonances(FrequencyGrid grid) {
+        DoubleStream resonances = rest.modes().stream()
+                .filter(mode -> mode.im() > 0.0 && mode.magnitude() > -2.0 * SHARP_QUALITY * mode.re())
+                .mapToDouble(mode -> mode.im() / (2.0 * Math.PI))
+                .filter(hertz -> hertz > grid.startHz() && hertz < grid.stopHz());
+        double[] sorted = DoubleStream.concat(Arrays.stream(grid.hertz()), resonances).sorted().toArray();
+        List<Double> distinct = new ArrayList<>();
+        for (double hertz : sorted) {
+            if (distinct.isEmpty() || hertz > distinct.getLast() * (1.0 + SAME_FREQUENCY)) {
+                distinct.add(hertz);
+            }
+        }
+        return distinct.stream().mapToDouble(Double::doubleValue).toArray();
+    }
+
+    /** Ajoute à {@code samples} les points utiles entre son dernier et {@code next}, qui n'est pas ajouté. */
+    private void refine(List<Sample> samples, Sample next, Probe output, Probe reference, int depth, int budget) {
+        Sample previous = samples.getLast();
+        if (depth == 0 || samples.size() >= budget || Math.abs(next.turnFrom(previous)) <= SMOOTH_TURN_DEG) {
+            return;
+        }
+        double hertz = Math.sqrt(previous.hertz * next.hertz);
+        Sample middle = new Sample(hertz, transfer(hertz, output, reference));
+        refine(samples, middle, output, reference, depth - 1, budget);
+        samples.add(middle);
+        refine(samples, next, output, reference, depth - 1, budget);
+    }
+
+    /** −180° et +180° sont le même angle, et un arrondi choisit entre les deux : un montage inverseur part de +180°. */
+    private static double startPhaseDeg(Complex gain) {
+        if (!(gain.magnitude() > 0.0)) {
+            return 0.0;
+        }
+        double degrees = Math.toDegrees(gain.angle());
+        return degrees < -180.0 + 1.0e-6 ? degrees + 360.0 : degrees;
+    }
+
+    // ---- Mesures -------------------------------------------------------------------------
+
+    /** Mesure une courbe tracée par {@link #sweep} avec les mêmes sondes. */
+    public BodeMeasures measure(BodeCurve curve, Probe output, Probe reference) {
+        double[] gain = curve.gainDb();
+        double[] hertz = curve.hertz();
+        int last = curve.size() - 1;
+        double highest = Arrays.stream(gain).max().orElseThrow();
+        int top = 0;
+        while (!(gain[top] >= highest - SAME_GAIN_DB)) {
+            if (top++ == last) {
+                throw new IllegalArgumentException("Courbe sans aucune valeur : la référence est nulle");
+            }
+        }
+        double topHz = top == 0 || top == last ? hertz[top]
+                : summit(hertz[top - 1], hertz[top + 1], output, reference);
+        double topDb = gainAt(topHz, output, reference);
+        if (topDb < gain[top]) {
+            topHz = hertz[top];
+            topDb = gain[top];
+        }
+
+        double levelDb = topDb - CUTOFF_DB;
+        List<BodeMeasures.Cutoff> cutoffs = new ArrayList<>();
+        Optional<BodeMeasures.UnityGain> unity = Optional.empty();
+        for (int i = 0; i < last; i++) {
+            if (gain[i] < levelDb != gain[i + 1] < levelDb && cutoffs.size() < BodeMeasures.MAX_CUTOFFS) {
+                cutoffs.add(new BodeMeasures.Cutoff(crossing(hertz[i], hertz[i + 1], levelDb, output, reference),
+                        gain[i] < levelDb));
+            }
+            if (gain[i] >= 0.0 && gain[i + 1] < 0.0) {
+                double unityHz = crossing(hertz[i], hertz[i + 1], 0.0, output, reference);
+                Sample before = new Sample(hertz[i], transfer(hertz[i], output, reference));
+                Sample at = new Sample(unityHz, transfer(unityHz, output, reference));
+                unity = Optional.of(new BodeMeasures.UnityGain(unityHz,
+                        phaseMarginDeg(curve.phaseDeg()[0], curve.phaseDeg()[i] + at.turnFrom(before))));
+            }
+        }
+        double ratio = Math.pow(10.0, SLOPE_DECADES);
+        double startSlope = (gainAt(hertz[0] * ratio, output, reference) - gain[0]) / SLOPE_DECADES;
+        double endSlope = (gain[last] - gainAt(hertz[last] / ratio, output, reference)) / SLOPE_DECADES;
+        return new BodeMeasures(topDb, topHz, cutoffs, startSlope, endSlope, unity);
+    }
+
+    /**
+     * Une boucle fermée oscille quand le signal revient avec le même signe : à −180° du point de départ d'une boucle
+     * à contre-réaction. Selon l'endroit où on la mesure, elle part de 0° (retour compté avant la soustraction) ou de
+     * 180° (après). Un intégrateur retire déjà 90° au départ : l'un part alors de −90°, l'autre de +90°.
+     */
+    private static double phaseMarginDeg(double startDeg, double unityDeg) {
+        if (startDeg > 45.0) {
+            return unityDeg;
+        }
+        return startDeg > -135.0 ? 180.0 + unityDeg : 360.0 + unityDeg;
+    }
+
+    private double gainAt(double hertz, Probe output, Probe reference) {
+        return BodeCurve.decibels(transfer(hertz, output, reference).magnitude());
+    }
+
+    /** @return la fréquence où le gain passe par ce niveau, par dichotomie sur une échelle logarithmique */
+    private double crossing(double fromHz, double toHz, double levelDb, Probe output, Probe reference) {
+        boolean belowAtStart = gainAt(fromHz, output, reference) < levelDb;
+        double low = fromHz;
+        double high = toHz;
+        for (int i = 0; i < SEARCH_ITERATIONS && high > low * (1.0 + SAME_FREQUENCY); i++) {
+            double middle = Math.sqrt(low * high);
+            if (gainAt(middle, output, reference) < levelDb == belowAtStart) {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        return Math.sqrt(low * high);
+    }
+
+    /** @return la fréquence du gain maximal entre deux points, par la méthode du nombre d'or */
+    private double summit(double fromHz, double toHz, Probe output, Probe reference) {
+        double share = (Math.sqrt(5.0) - 1.0) / 2.0;
+        double low = Math.log(fromHz);
+        double high = Math.log(toHz);
+        double left = high - share * (high - low);
+        double right = low + share * (high - low);
+        double leftDb = gainAt(Math.exp(left), output, reference);
+        double rightDb = gainAt(Math.exp(right), output, reference);
+        for (int i = 0; i < SEARCH_ITERATIONS; i++) {
+            if (leftDb >= rightDb) {
+                high = right;
+                right = left;
+                rightDb = leftDb;
+                left = high - share * (high - low);
+                leftDb = gainAt(Math.exp(left), output, reference);
+            } else {
+                low = left;
+                left = right;
+                leftDb = rightDb;
+                right = low + share * (high - low);
+                rightDb = gainAt(Math.exp(right), output, reference);
+            }
+        }
+        return Math.exp((low + high) / 2.0);
+    }
+}

@@ -1,5 +1,6 @@
 package eu.teovidal.siliciumcraft.sim.analog;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -27,6 +28,12 @@ import java.util.Objects;
  */
 public record Capacitor(Node a, Node b, double farads, double voltageV, double seriesOhm)
         implements ReactiveComponent {
+
+    /**
+     * Fuite de l'isolant en régime continu, en ohms. Elle ne sert qu'à donner une tension à un nœud tenu par des
+     * condensateurs seulement ; SPICE prend la même valeur (G_min = 10⁻¹² S).
+     */
+    static final double LEAK_OHM = 1.0e12;
 
     public Capacitor {
         Objects.requireNonNull(a, "a");
@@ -88,6 +95,27 @@ public record Capacitor(Node a, Node b, double farads, double voltageV, double s
     @Override
     public Capacitor withState(double newVoltageV) {
         return new Capacitor(a, b, farads, newVoltageV, seriesOhm);
+    }
+
+    @Override
+    public List<Resistor> steady() {
+        return List.of(new Resistor(a, b, LEAK_OHM));
+    }
+
+    @Override
+    public Capacitor settled(Solution solution) {
+        return withState(solution.voltage(a) - solution.voltage(b));
+    }
+
+    /**
+     * Y = jωC / (1 + jωrC). Avec x = ωrC, la partie réelle vaut ωC·x/(1 + x²) et la partie imaginaire ωC/(1 + x²).
+     */
+    @Override
+    public void stampAc(AcSystem system) {
+        double susceptanceS = system.radPerS() * farads;
+        double x = susceptanceS * seriesOhm;
+        double scaledS = susceptanceS / (1.0 + x * x);
+        system.stampAdmittance(a, b, new Complex(scaledS * x, scaledS));
     }
 
     /** Un condensateur ne chauffe presque pas : seule sa tension compte. */
