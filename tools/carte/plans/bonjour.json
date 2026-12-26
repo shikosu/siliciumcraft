@@ -1,0 +1,12 @@
+{
+  "name": "bonjour",
+  "title": "Ordinateur : bonjour et débogueur",
+  "blocks": [
+    {"at": [0, 1, 1], "id": "siliciumcraft:combustion_generator", "facing": "south", "volts": 12, "fill": [[0, "minecraft:coal*64"]]},
+    {"at": [0, 1, 0], "id": "siliciumcraft:copper_cable"},
+    {"at": [1, 1, 0], "id": "siliciumcraft:circuit_breaker", "facing": "west", "rating": 6},
+    {"at": [2, 1, 0], "id": "siliciumcraft:copper_cable", "to": [3, 1, 0]},
+    {"at": [3, 1, 1], "id": "siliciumcraft:chassis", "facing": "south", "ordinateur": "hello"},
+    {"at": [4, 1, 1], "id": "siliciumcraft:terminal", "facing": "south"}
+  ]
+}
